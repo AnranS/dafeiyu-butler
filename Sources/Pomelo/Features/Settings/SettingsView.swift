@@ -25,7 +25,7 @@ struct SettingsView: View {
                     Toggle(isOn: $prefs.keepRunningInBackground) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("关闭窗口后常驻后台")
-                            Text("点红色关闭按钮或 ⌘W 只隐藏窗口；从菜单栏或程序坞图标可以再打开，⌘Q 才会退出")
+                            Text("点红色关闭按钮或 ⌘W 只隐藏窗口。开着菜单栏监控时，从程序坞退出或按 ⌘Q 也只关掉主界面，菜单栏继续运行；要彻底退出，用菜单栏面板里的“退出”或 ⌥⌘Q")
                                 .font(.uiCaption).foregroundStyle(Theme.ink3)
                         }
                     }

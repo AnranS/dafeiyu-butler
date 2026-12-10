@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh"
+      data-title-zh="Pomelo 柚子清理 · 原生 macOS 磁盘清理工具"
+      data-title-en="Pomelo · A native disk cleaner for macOS">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pomelo 柚子清理 · 原生 macOS 磁盘清理工具</title>
+<meta name="description" content="Pomelo 柚子清理：原生 SwiftUI 的 macOS 磁盘清理工具。智能清理、空间透镜、大文件、重复文件、相似照片、应用卸载、项目清理与菜单栏系统监控。A native SwiftUI disk cleaner for macOS.">
+<meta name="theme-color" content="#0b0b0d">
+<meta property="og:title" content="Pomelo 柚子清理 · Native macOS disk cleaner">
+<meta property="og:description" content="默认保守、可解释、可恢复的 macOS 磁盘清理工具 · Conservative, explainable, recoverable disk cleaning for macOS.">
+<meta property="og:image" content="https://anrans.github.io/pomelo/assets/clean-dark.png">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/icon-256.png">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search).get("lang"), s = null;
+    try { s = localStorage.getItem("pomelo-lang"); } catch (e) {}
+    var l = q || s || ((navigator.language || "").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
+    if (l !== "zh" && l !== "en") l = "en";
+    if (q) { try { localStorage.setItem("pomelo-lang", l); } catch (e) {} }
+    document.documentElement.setAttribute("data-lang", l);
+  })();
+</script>
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <img src="assets/favicon.png" alt="">
+      <span>Pomelo <small lang="zh-CN">柚子清理</small></span>
+    </a>
+    <div class="nav-links">
+      <a href="#features"><span lang="zh-CN">功能</span><span lang="en">Features</span></a>
+      <a href="#safety"><span lang="zh-CN">安全</span><span lang="en">Safety</span></a>
+      <a href="#monitor"><span lang="zh-CN">监控</span><span lang="en">Monitor</span></a>
+      <a href="#install"><span lang="zh-CN">安装</span><span lang="en">Install</span></a>
+      <a href="guide.html" data-keep-lang><span lang="zh-CN">使用指南</span><span lang="en">Guide</span></a>
+    </div>
+    <div class="nav-actions">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="zh" aria-pressed="true">中文</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <a class="btn small" href="https://github.com/AnranS/pomelo" aria-label="GitHub">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <img class="app-icon" src="assets/icon-256.png" alt="Pomelo">
+    <h1 lang="zh-CN">把磁盘空间，<span class="grad">安心地</span>要回来</h1>
+    <h1 lang="en">Get your disk space back, <span class="grad">safely</span></h1>
+    <p class="lede" lang="zh-CN">Pomelo 柚子清理是一个原生 macOS 磁盘清理工具。只做清理这一件事：默认保守、每一项都说得清来源，个人数据先进废纸篓。</p>
+    <p class="lede" lang="en">Pomelo is a native macOS disk cleaner that does one thing well: conservative by default, every item explained, and personal data always goes to the Trash first.</p>
+    <div class="cta">
+      <a class="btn primary" href="#install">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16"/></svg>
+        <span lang="zh-CN">安装 Pomelo</span><span lang="en">Install Pomelo</span>
+      </a>
+      <a class="btn" href="guide.html" data-keep-lang>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Zm0 15A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>
+        <span lang="zh-CN">阅读使用指南</span><span lang="en">Read the guide</span>
+      </a>
+    </div>
+    <p class="meta">macOS 14+ · Apple Silicon &amp; Intel · SwiftUI · MIT</p>
+    <div class="glass shot">
+      <img src="assets/clean-dark.png" width="1800" height="1132" alt="Pomelo 智能清理界面 / Pomelo Smart Clean">
+    </div>
+    <p class="meta" lang="en" style="margin-top:26px">The app interface is currently in Simplified Chinese.</p>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="section-head center">
+      <span class="eyebrow"><span lang="zh-CN">八个模块</span><span lang="en">Eight modules</span></span>
+      <h2 lang="zh-CN">找出真正占空间的东西</h2>
+      <h2 lang="en">Find what is really eating your disk</h2>
+      <p lang="zh-CN">从系统缓存到开发者构建产物，从重复文件到卸载残留，每个模块都只读扫描，删除前一定由你确认。</p>
+      <p lang="en">From system caches to build artifacts, from duplicates to uninstall leftovers — every scan is read-only, and nothing is deleted until you confirm.</p>
+    </div>
+    <div class="grid cols-4">
+      <article class="glass feature" style="--c: var(--accent)">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3c.6 3.9 2.1 5.4 6 6-3.9.6-5.4 2.1-6 6-.6-3.9-2.1-5.4-6-6 3.9-.6 5.4-2.1 6-6Z"/><path d="M18.5 15.5c.25 1.6.9 2.25 2.5 2.5-1.6.25-2.25.9-2.5 2.5-.25-1.6-.9-2.25-2.5-2.5 1.6-.25 2.25-.9 2.5-2.5Z"/></svg></div>
+        <h3><span lang="zh-CN">智能清理</span><span lang="en">Smart Clean</span></h3>
+        <p lang="zh-CN">缓存、日志、浏览器、聊天软件、开发工具、安装包、iOS 备份、本地快照，一次扫描，按安全程度自动勾选。</p>
+        <p lang="en">Caches, logs, browsers, chat apps, developer tools, installers, iOS backups and local snapshots — one scan, pre-selected by safety level.</p>
+      </article>
+      <article class="glass feature" style="--c: var(--teal)">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 3v18M12 11h9M16.5 11v10"/></svg></div>
+        <h3><span lang="zh-CN">空间透镜</span><span lang="en">Space Lens</span></h3>
+        <p lang="zh-CN">并行扫描主目录或整块磁盘，用方块图逐层点进去，看清到底是谁占了空间。</p>
+        <p lang="en">Scan your home folder or a whole disk in parallel, then drill down through a treemap to see exactly what takes up space.</p>
+      </article>
+      <article class="glass feature" style="--c: var(--blue)">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div>
+        <h3><span lang="zh-CN">大文件</span><span lang="en">Large Files</span></h3>
+        <p lang="zh-CN">按大小、类型、位置和上次使用时间筛选，按空格键快速查看，确认后再处理。</p>
+        <p lang="en">Filter by size, kind, location and last-used date. Press Space for Quick Look before you decide.</p>
+      </article>
+      <article class="glass feature" style="--c: var(--purple)">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8"/></svg></div>
+        <h3><span lang="zh-CN">重复文件</span><span lang="en">Duplicates</span></h3>
+        <p lang="zh-CN">大小 → 头尾哈希 → SHA-256 逐字节校验，识别 APFS 克隆，每组至少保留一份。</p>
+        <p lang="en">Size → head/tail hash → full SHA-256. Detects APFS clones and always keeps at least one copy per group.</p>
+      </article>
+      <article class="glass feature" style="--c: var(--pink)">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/></svg></div>
+        <h3><span lang="zh-CN">相似照片</span><span lang="en">Similar Photos</span></h3>
+        <p lang="zh-CN">用系统 Vision 在本机分析连拍、重复保存和轻微裁剪的照片，保留分辨率最高的一张。</p>
+        <p lang="en">On-device Vision analysis finds bursts, re-saves and slight crops, keeping the highest-resolution shot.</p>
+      </article>
+      <article class="glass feature" style="--c: var(--orange)">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m9.5 9.5 5 5m0-5-5 5"/></svg></div>
+        <h3><span lang="zh-CN">应用卸载</span><span lang="en">Uninstaller</span></h3>
+        <p lang="zh-CN">按 bundle id、名称和团队 ID 找出容器、缓存、偏好设置、启动项等残留，全部移到废纸篓。</p>
+        <p lang="en">Finds containers, caches, preferences and launch agents by bundle ID, name and Team ID — everything goes to the Trash.</p>
+      </article>
+      <article class="glass feature" style="--c: var(--amber)">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg></div>
+        <h3><span lang="zh-CN">项目清理</span><span lang="en">Project Cleanup</span></h3>
+        <p lang="zh-CN"><code>node_modules</code>、<code>target</code>、<code>.venv</code>、<code>Pods</code>、<code>DerivedData</code>……默认只勾选 30 天没动过的项目。</p>
+        <p lang="en"><code>node_modules</code>, <code>target</code>, <code>.venv</code>, <code>Pods</code>, <code>DerivedData</code>… only projects untouched for 30 days are pre-selected.</p>
+      </article>
+      <article class="glass feature" style="--c: var(--green)">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></div>
+        <h3><span lang="zh-CN">系统监控</span><span lang="en">System Monitor</span></h3>
+        <p lang="zh-CN">菜单栏实时显示网速、CPU、GPU、内存、温度；监控页有历史曲线、每核负载、显存和进程表。</p>
+        <p lang="en">Live network, CPU, GPU, memory and temperature in the menu bar, plus history charts, per-core load, VRAM and a process table.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="safety">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow"><span lang="zh-CN">安全设计</span><span lang="en">Safety by design</span></span>
+      <h2 lang="zh-CN">清理软件最怕删错，所以 Pomelo 宁可少删</h2>
+      <h2 lang="en">The worst thing a cleaner can do is delete the wrong file</h2>
+      <p lang="zh-CN">每一项都标注安全程度。只有能自动重新生成的东西会被默认勾选，个人数据默认移到废纸篓，可以随时恢复。</p>
+      <p lang="en">Every item carries a safety level. Only things that regenerate automatically are pre-selected, and personal data goes to the Trash so you can always restore it.</p>
+    </div>
+    <div class="grid cols-3">
+      <div class="glass level" style="--c: var(--green)">
+        <span class="tag"><span lang="zh-CN">可安全清理</span><span lang="en">Safe</span></span>
+        <h3><span lang="zh-CN">默认勾选</span><span lang="en">Selected by default</span></h3>
+        <p lang="zh-CN">应用缓存、日志、浏览器缓存、更新器残留等会自动重新生成的文件。</p>
+        <p lang="en">App caches, logs, browser caches and updater leftovers that regenerate on their own.</p>
+      </div>
+      <div class="glass level" style="--c: var(--amber)">
+        <span class="tag"><span lang="zh-CN">谨慎</span><span lang="en">Caution</span></span>
+        <h3><span lang="zh-CN">列出但不勾选</span><span lang="en">Listed, not selected</span></h3>
+        <p lang="zh-CN">模拟器运行时、Gradle 依赖、AI 模型、索引等重新下载代价较大的内容。</p>
+        <p lang="en">Simulator runtimes, Gradle dependencies, AI models and indexes that are costly to download again.</p>
+      </div>
+      <div class="glass level" style="--c: #f87171">
+        <span class="tag"><span lang="zh-CN">个人数据</span><span lang="en">Personal data</span></span>
+        <h3><span lang="zh-CN">不勾选，并移到废纸篓</span><span lang="en">Not selected, moved to Trash</span></h3>
+        <p lang="zh-CN">聊天图片视频、安装包、设备备份、Xcode 归档等只有你能判断的文件。</p>
+        <p lang="en">Chat media, installers, device backups and Xcode archives — only you can judge these.</p>
+      </div>
+    </div>
+    <div class="split" style="margin-top:56px">
+      <div>
+        <h3 style="font-size:22px" lang="zh-CN">永远不会碰的东西</h3>
+        <h3 style="font-size:22px" lang="en">Things Pomelo never touches</h3>
+        <ul class="checks" lang="zh-CN">
+          <li>iCloud 云盘、钥匙串、照片图库、邮件和聊天记录数据库</li>
+          <li>Cookies、Local Storage、IndexedDB 等网站数据</li>
+          <li>安全 / VPN / 终端管控 / 输入法 / 密码管理 / 网盘同步类软件的任何数据</li>
+          <li>App 本体：不删语言文件、不瘦身二进制，不会破坏代码签名</li>
+        </ul>
+        <ul class="checks" lang="en">
+          <li>iCloud Drive, Keychain, Photos library, mail and chat databases</li>
+          <li>Site data such as cookies, Local Storage and IndexedDB</li>
+          <li>Anything belonging to security, VPN, device management, input method, password manager or cloud sync software</li>
+          <li>App bundles themselves: no language stripping or binary thinning that would break code signatures</li>
+        </ul>
+      </div>
+      <div>
+        <h3 style="font-size:22px" lang="zh-CN">删除之前，再检查一遍</h3>
+        <h3 style="font-size:22px" lang="en">Checked again right before deletion</h3>
+        <ul class="checks" lang="zh-CN">
+          <li>受保护目录、系统目录、云盘目录、经过符号链接的路径一律拒绝</li>
+          <li>不跟随符号链接、不跨越挂载点，按时间过滤时保留最近修改的文件</li>
+          <li>清理确认需要按住按钮约 1 秒，回车不会误触发</li>
+          <li>清理浏览器、聊天软件缓存前提示先退出它们</li>
+        </ul>
+        <ul class="checks" lang="en">
+          <li>Protected, system and cloud-sync paths, and paths through symlinks, are always refused</li>
+          <li>Never follows symlinks or crosses mount points; recent files survive age filters</li>
+          <li>Cleaning requires press-and-hold for about a second — Return cannot trigger it</li>
+          <li>Asks you to quit browsers and chat apps before cleaning their caches</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="monitor">
+  <div class="wrap split reverse">
+    <div class="glass media"><img src="assets/monitor-dark.png" width="1800" height="1132" alt="系统监控 / System Monitor" loading="lazy"></div>
+    <div>
+      <span class="eyebrow"><span lang="zh-CN">系统监控</span><span lang="en">System monitor</span></span>
+      <h2 style="font-size:clamp(28px,3.4vw,38px);margin-top:14px" lang="zh-CN">菜单栏里的实时仪表盘</h2>
+      <h2 style="font-size:clamp(28px,3.4vw,38px);margin-top:14px" lang="en">A live dashboard in your menu bar</h2>
+      <p style="margin-top:14px;color:var(--ink3)" lang="zh-CN">网速、CPU、GPU、内存、温度、磁盘可选显示在菜单栏；点开是监控面板，主窗口还有完整的监控页。数据全部来自系统公开接口，只读，每次采样约 1–2 毫秒。</p>
+      <p style="margin-top:14px;color:var(--ink3)" lang="en">Pick any of network, CPU, GPU, memory, temperature and disk for the menu bar; click it for a detailed panel, or open the full monitor page. Everything comes from public, read-only system APIs, at about 1–2 ms per sample.</p>
+      <div class="menubar-strip"><img src="assets/menubar.png" width="474" height="60" alt="菜单栏监控 / Menu bar monitor" loading="lazy"></div>
+      <ul class="checks" lang="zh-CN">
+        <li>性能核 / 能效核分开显示，每个核心的负载一目了然</li>
+        <li>GPU 渲染器与 Tiler 占用、显存、温度与风扇转速</li>
+        <li>可排序、可搜索的进程表</li>
+      </ul>
+      <ul class="checks" lang="en">
+        <li>Performance and efficiency cores shown separately, per-core load at a glance</li>
+        <li>GPU renderer and tiler utilization, VRAM, temperatures and fan speed</li>
+        <li>A sortable, searchable process table</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="looks">
+  <div class="wrap">
+    <div class="section-head center">
+      <span class="eyebrow"><span lang="zh-CN">界面</span><span lang="en">Design</span></span>
+      <h2 lang="zh-CN">液态玻璃，深浅两用</h2>
+      <h2 lang="en">Liquid Glass, light or dark</h2>
+      <p lang="zh-CN">macOS 26 起使用系统 Liquid Glass，更早的系统自动退回毛玻璃。侧边栏一键切换深浅色，六种主题色随心换。</p>
+      <p lang="en">Uses system Liquid Glass on macOS 26 and later, with a frosted-glass fallback on older systems. Switch light/dark from the sidebar and choose from six accent colors.</p>
+      <div class="swatches" style="justify-content:center">
+        <span style="--c:#8b93ff" title="Indigo"></span><span style="--c:#ff8a9b" title="Pomelo"></span><span style="--c:#fb923c" title="Orange"></span><span style="--c:#2dd4bf" title="Teal"></span><span style="--c:#c084fc" title="Purple"></span><span style="--c:#60a5fa" title="Blue"></span>
+      </div>
+    </div>
+    <div class="grid cols-2">
+      <div class="glass media" style="padding:8px;border-radius:22px"><img style="border-radius:15px" src="assets/clean-light.png" width="1800" height="1132" alt="浅色模式 / Light mode" loading="lazy"></div>
+      <div class="glass media" style="padding:8px;border-radius:22px"><img style="border-radius:15px" src="assets/monitor-light.png" width="1800" height="1132" alt="浅色监控页 / Light monitor" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow"><span lang="zh-CN">安装</span><span lang="en">Install</span></span>
+      <h2 lang="zh-CN">三步开始使用</h2>
+      <h2 lang="en">Up and running in three steps</h2>
+      <p lang="zh-CN">目前从源码构建：需要 Xcode 26 及以上；构建出的 App 可在 macOS 14 及以上运行。</p>
+      <p lang="en">Pomelo is currently built from source. You need Xcode 26 or later; the app itself runs on macOS 14 and later.</p>
+    </div>
+    <div class="steps">
+      <div class="glass step">
+        <h3><span lang="zh-CN">构建并安装</span><span lang="en">Build and install</span></h3>
+        <pre><span class="p">$ </span>git clone https://github.com/AnranS/pomelo.git &amp;&amp; cd pomelo
+<span class="p">$ </span>./scripts/build_app.sh                 <span class="c"># → build/Pomelo.app</span>
+<span class="p">$ </span>cp -R build/Pomelo.app /Applications/</pre>
+      </div>
+      <div class="glass step">
+        <h3><span lang="zh-CN">授予“完全磁盘访问权限”</span><span lang="en">Grant Full Disk Access</span></h3>
+        <p lang="zh-CN">系统设置 › 隐私与安全性 › 完全磁盘访问权限 → 添加 Pomelo，然后重新打开 Pomelo。否则邮件、Safari、部分聊天软件和废纸篓等受保护目录无法扫描。</p>
+        <p lang="en">System Settings › Privacy &amp; Security › Full Disk Access → add Pomelo, then reopen it. Without it, protected locations such as Mail, Safari, some chat apps and the Trash cannot be scanned.</p>
+      </div>
+      <div class="glass step">
+        <h3><span lang="zh-CN">扫描，检查，按住确认</span><span lang="en">Scan, review, hold to confirm</span></h3>
+        <p lang="zh-CN">从“智能清理”开始：点中间的扫描球，看一遍勾选的项目，再按住“开始清理”约 1 秒。</p>
+        <p lang="en">Start with Smart Clean: hit the scan orb, review what is selected, then press and hold the clean button for about a second.</p>
+      </div>
+    </div>
+    <p class="note info" style="margin-top:20px">
+      <span lang="zh-CN">更详细的步骤、每个模块的用法和常见问题，请看 <a href="guide.html" data-keep-lang>使用指南</a>。</span>
+      <span lang="en">For step-by-step instructions, every module and the FAQ, see the <a href="guide.html" data-keep-lang>user guide</a>.</span>
+    </p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span><span lang="zh-CN">Pomelo 柚子清理 · MIT 许可</span><span lang="en">Pomelo · MIT License</span></span>
+    <span>
+      <a href="https://github.com/AnranS/pomelo">GitHub</a> ·
+      <a href="guide.html" data-keep-lang><span lang="zh-CN">使用指南</span><span lang="en">Guide</span></a> ·
+      <a href="https://github.com/AnranS/pomelo/blob/main/CREDITS.md"><span lang="zh-CN">致谢</span><span lang="en">Credits</span></a> ·
+      <a href="https://github.com/AnranS/pomelo/blob/main/README.en.md">README</a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>

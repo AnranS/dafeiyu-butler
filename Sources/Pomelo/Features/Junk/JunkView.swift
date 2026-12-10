@@ -40,7 +40,7 @@ struct JunkView: View {
         .sheet(isPresented: $vm.showConfirm) {
             JunkConfirmSheet(vm: vm)
                 .background(GlassBackdrop(dim: 0.55, glows: false))
-                .momentsAppearance()
+                .momentsAppearance(model.prefs.appearanceMode.colorScheme)
         }
     }
 }

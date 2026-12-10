@@ -276,7 +276,8 @@ struct MonitorPopover: View {
             }
             Text("已运行 \(uptimeText(s.uptime))")
             Spacer()
-            Button("退出") { NSApp.terminate(nil) }.controlSize(.small)
+            Button("退出") { AppDelegate.quitCompletely() }.controlSize(.small)
+                .help("彻底退出 Pomelo（包括菜单栏监控）")
         }
         .font(.uiCaption).foregroundStyle(Theme.ink3)
     }

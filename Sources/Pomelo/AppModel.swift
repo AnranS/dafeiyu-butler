@@ -172,6 +172,20 @@ final class AppModel {
                 exit(0)
             }
         }
+        // 调试：模拟 ⌘Q → 检查只隐藏到菜单栏 → 再走“彻底退出”
+        if args.contains("-PomeloTestQuit") {
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 2_500_000_000)
+                NSApp.terminate(nil)
+                try? await Task.sleep(nanoseconds: 800_000_000)
+                print("TEST after ⌘Q: alive=true windowVisible=\(mainWindow?.isVisible ?? false) policy=\(NSApp.activationPolicy().rawValue)")
+                fflush(stdout)
+                AppDelegate.quitCompletely()
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                print("TEST quitCompletely did not exit")
+                fflush(stdout)
+            }
+        }
         if let i = args.firstIndex(of: "-PomeloSection"), i + 1 < args.count,
            let s = AppSection(rawValue: args[i + 1]) {
             section = s
@@ -225,6 +239,10 @@ final class AppModel {
         AppDelegate.reopenHandler = { [weak self] in
             MainActor.assumeIsolated { self?.revealMainWindow() ?? false }
         }
+        // 程序坞“退出” / ⌘Q：开着菜单栏监控时只关掉主界面
+        AppDelegate.quitToMenuBarHandler = { [weak self] in
+            MainActor.assumeIsolated { self?.quitToMenuBar() ?? false }
+        }
         // 液态玻璃：窗口不画自己的底色，让毛玻璃背景透出桌面
         window.isOpaque = false
         window.backgroundColor = .clear
@@ -268,6 +286,19 @@ final class AppModel {
         if prefs.showMenuBarMonitor {
             DispatchQueue.main.async { NSApp.setActivationPolicy(.accessory) }
         }
+    }
+
+    /// 从程序坞退出或按 ⌘Q 时调用：开着菜单栏监控且允许常驻后台，就隐藏主窗口和程序坞图标、
+    /// 菜单栏继续运行，并返回 true（取消这次退出）；否则返回 false，正常退出
+    func quitToMenuBar() -> Bool {
+        guard prefs.showMenuBarMonitor, prefs.keepRunningInBackground else { return false }
+        if let w = mainWindow {
+            for sheet in w.sheets { w.endSheet(sheet) }
+            w.orderOut(nil)
+        }
+        mainWindowVisible = false
+        DispatchQueue.main.async { NSApp.setActivationPolicy(.accessory) }
+        return true
     }
 
     /// 把隐藏 / 最小化的主窗口带回前台；没有可用窗口时返回 false

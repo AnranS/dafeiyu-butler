@@ -6,7 +6,9 @@
 
 <p align="center">
   一个原生 macOS 磁盘清理工具 —— 只做清理，默认保守，可解释、可恢复。<br>
-  <sub>A native SwiftUI disk cleaner for macOS.</sub>
+  <a href="https://anrans.github.io/pomelo/"><b>官网</b></a> ·
+  <a href="https://anrans.github.io/pomelo/guide.html"><b>使用指南</b></a> ·
+  <a href="README.en.md">English</a>
 </p>
 
 <p align="center">
@@ -33,6 +35,9 @@ Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片
 > 截图中的主题色分别为默认的靛蓝和紫色，可在侧边栏的调色盘按钮里切换。
 
 ## 功能
+
+每个模块的详细用法、默认勾选规则和常见问题见 **[使用指南](https://anrans.github.io/pomelo/guide.html)**。
+
 
 | 模块 | 做什么 |
 |---|---|
@@ -86,7 +91,8 @@ Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片
 
 ## 常驻后台与开机自启
 
-- 点窗口的关闭按钮或按 ⌘W 只是隐藏窗口，Pomelo 继续在后台运行（菜单栏监控照常工作）；点程序坞图标或菜单栏面板里的“打开主窗口”即可恢复。⌘Q 才是真正退出。
+- 点窗口的关闭按钮或按 ⌘W 只是隐藏窗口，Pomelo 继续在后台运行（菜单栏监控照常工作）；点程序坞图标或菜单栏面板里的“打开主窗口”即可恢复。
+- 开着菜单栏监控时，在程序坞里右键“退出”或按 ⌘Q 也只关掉主界面和程序坞图标，菜单栏继续运行；要彻底退出，用菜单栏面板底部的“退出”或 ⌥⌘Q。关机、重启、注销不受影响。
 - 首次运行会把 Pomelo 注册为登录项（`SMAppService`），开机后静默启动、不弹窗口。可在 设置 › 启动与后台 里关闭“开机自启”或“关闭窗口后继续在后台运行”。
 - 登录项绑定的是 App 所在路径：把 `Pomelo.app` 移到“应用程序”文件夹后，请在设置里重新打开一次“开机自启”。
 
@@ -137,7 +143,7 @@ Sources/PomeloCore/          与 UI 无关的引擎（可单测）
 Sources/Pomelo/              SwiftUI App（每个模块一个 ViewModel + View）
 Sources/PomeloCLI/           只读命令行工具
 Tests/PomeloCoreTests/       单元测试
-docs/research.md             竞品调研（Lemon / CleanMyMac / Pearcleaner / Mole / DaisyDisk …）
+docs/                        官网（GitHub Pages）、截图、竞品调研 research.md
 scripts/                     打包脚本、图标生成
 ```
 

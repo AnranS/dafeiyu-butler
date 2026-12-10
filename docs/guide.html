@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh"
+      data-title-zh="使用指南 · Pomelo 柚子清理"
+      data-title-en="User guide · Pomelo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使用指南 · Pomelo 柚子清理</title>
+<meta name="description" content="Pomelo 柚子清理使用指南：安装、权限、智能清理、空间透镜、大文件、重复文件、相似照片、应用卸载、项目清理、系统监控与常见问题。Pomelo user guide.">
+<meta name="theme-color" content="#0b0b0d">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/icon-256.png">
+<link rel="stylesheet" href="assets/site.css">
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search).get("lang"), s = null;
+    try { s = localStorage.getItem("pomelo-lang"); } catch (e) {}
+    var l = q || s || ((navigator.language || "").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
+    if (l !== "zh" && l !== "en") l = "en";
+    if (q) { try { localStorage.setItem("pomelo-lang", l); } catch (e) {} }
+    document.documentElement.setAttribute("data-lang", l);
+  })();
+</script>
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="./" data-keep-lang>
+      <img src="assets/favicon.png" alt="">
+      <span>Pomelo <small lang="zh-CN">柚子清理</small></span>
+    </a>
+    <div class="nav-links">
+      <a href="./#features" data-keep-lang><span lang="zh-CN">功能</span><span lang="en">Features</span></a>
+      <a href="./#safety" data-keep-lang><span lang="zh-CN">安全</span><span lang="en">Safety</span></a>
+      <a href="./#install" data-keep-lang><span lang="zh-CN">安装</span><span lang="en">Install</span></a>
+      <a href="guide.html" aria-current="page"><span lang="zh-CN">使用指南</span><span lang="en">Guide</span></a>
+    </div>
+    <div class="nav-actions">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="zh" aria-pressed="true">中文</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <a class="btn small" href="https://github.com/AnranS/pomelo">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap guide">
+  <aside class="glass toc" aria-label="Contents">
+    <div class="eyebrow"><span lang="zh-CN">目录</span><span lang="en">Contents</span></div>
+    <a href="#install"><span lang="zh-CN">安装与首次运行</span><span lang="en">Install &amp; first run</span></a>
+    <a href="#tour"><span lang="zh-CN">界面一览</span><span lang="en">A quick tour</span></a>
+    <a href="#junk"><span lang="zh-CN">智能清理</span><span lang="en">Smart Clean</span></a>
+    <a href="#lens"><span lang="zh-CN">空间透镜</span><span lang="en">Space Lens</span></a>
+    <a href="#large"><span lang="zh-CN">大文件</span><span lang="en">Large Files</span></a>
+    <a href="#dupes"><span lang="zh-CN">重复文件</span><span lang="en">Duplicates</span></a>
+    <a href="#similar"><span lang="zh-CN">相似照片</span><span lang="en">Similar Photos</span></a>
+    <a href="#uninstall"><span lang="zh-CN">应用卸载</span><span lang="en">Uninstaller</span></a>
+    <a href="#projects"><span lang="zh-CN">项目清理</span><span lang="en">Project Cleanup</span></a>
+    <a href="#monitor"><span lang="zh-CN">系统监控与菜单栏</span><span lang="en">Monitor &amp; menu bar</span></a>
+    <a href="#background"><span lang="zh-CN">后台、退出与开机自启</span><span lang="en">Background, quit &amp; login</span></a>
+    <a href="#settings"><span lang="zh-CN">设置一览</span><span lang="en">Settings reference</span></a>
+    <a href="#cli"><span lang="zh-CN">命令行预览</span><span lang="en">Command line</span></a>
+    <a href="#faq"><span lang="zh-CN">常见问题</span><span lang="en">FAQ</span></a>
+  </aside>
+
+  <main class="doc">
+    <header>
+      <span class="eyebrow"><span lang="zh-CN">使用指南</span><span lang="en">User guide</span></span>
+      <h1 style="margin-top:14px"><span lang="zh-CN">Pomelo 使用指南</span><span lang="en">Using Pomelo</span></h1>
+      <p lang="zh-CN">从安装、授权到每个模块的用法。Pomelo 的扫描全部是只读的：只有在你勾选并按下按钮之后，才会移动或删除文件。</p>
+      <p lang="en">Everything from installation and permissions to every module. All scans are read-only: files are only moved or deleted after you select them and press a button.</p>
+      <p class="note info" lang="en" style="margin-top:18px"><strong>Note:</strong> the app interface is currently in Simplified Chinese. This guide gives the Chinese label next to each English name, e.g. Smart Clean (智能清理), so you can find it on screen.</p>
+    </header>
+
+    <!-- 1 安装 -->
+    <h2 id="install"><span class="num">01</span><span lang="zh-CN">安装与首次运行</span><span lang="en">Install &amp; first run</span></h2>
+    <div lang="zh-CN">
+      <h3>系统要求</h3>
+      <ul>
+        <li>运行：macOS 14 及以上，Apple 芯片或 Intel。macOS 26 及以上显示系统液态玻璃，更早的系统显示毛玻璃。</li>
+        <li>构建：Xcode 26 及以上。</li>
+      </ul>
+      <h3>从源码构建</h3>
+      <pre><span class="p">$ </span>git clone https://github.com/AnranS/pomelo.git &amp;&amp; cd pomelo
+<span class="p">$ </span>./scripts/build_app.sh                 <span class="c"># 生成 build/Pomelo.app</span>
+<span class="p">$ </span>UNIVERSAL=1 ./scripts/build_app.sh     <span class="c"># 可选：Apple 芯片 + Intel 通用版</span>
+<span class="p">$ </span>cp -R build/Pomelo.app /Applications/  <span class="c"># 安装到“应用程序”</span></pre>
+      <h3>授予“完全磁盘访问权限”</h3>
+      <p>没有这个权限时，邮件、Safari、部分聊天软件和废纸篓等受保护的位置扫描不到，结果会偏少。智能清理、空间透镜、大文件的首页会显示“建议开启‘完全磁盘访问权限’”的提示：</p>
+      <ol>
+        <li>点 <strong>打开系统设置</strong>。Pomelo 会打开“隐私与安全性 › 完全磁盘访问权限”，并在访达里选中 Pomelo.app。</li>
+        <li>把 Pomelo 拖进列表，打开它的开关。</li>
+        <li>回到 Pomelo。切回前台时它会自动重新检测，也可以点 <strong>重新检测</strong>；在 设置 › 权限 里能看到当前状态。</li>
+      </ol>
+      <p class="note">自己构建的版本使用临时签名，<strong>每次重新构建后签名都会变</strong>，需要在“完全磁盘访问权限”里把 Pomelo 重新勾选一次。</p>
+      <h3>第一次打开会发生什么</h3>
+      <ul>
+        <li>Pomelo 会<strong>自动注册为登录项</strong>（只做一次），之后每次开机都会在后台启动，不弹出窗口。不需要的话，在 设置 › 启动与后台 里关掉“开机自启”。</li>
+        <li>菜单栏会出现实时监控，默认显示网速和内存。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <h3>Requirements</h3>
+      <ul>
+        <li>To run: macOS 14 or later, on Apple Silicon or Intel. macOS 26 and later get the system Liquid Glass; older systems get frosted glass.</li>
+        <li>To build: Xcode 26 or later.</li>
+      </ul>
+      <h3>Build from source</h3>
+      <pre><span class="p">$ </span>git clone https://github.com/AnranS/pomelo.git &amp;&amp; cd pomelo
+<span class="p">$ </span>./scripts/build_app.sh                 <span class="c"># builds build/Pomelo.app</span>
+<span class="p">$ </span>UNIVERSAL=1 ./scripts/build_app.sh     <span class="c"># optional: Apple Silicon + Intel</span>
+<span class="p">$ </span>cp -R build/Pomelo.app /Applications/  <span class="c"># install</span></pre>
+      <h3>Grant Full Disk Access</h3>
+      <p>Without it, protected locations such as Mail, Safari, some chat apps and the Trash can't be scanned, so results will be smaller. Smart Clean, Space Lens and Large Files show a banner suggesting Full Disk Access (建议开启“完全磁盘访问权限”):</p>
+      <ol>
+        <li>Click <strong>Open System Settings</strong> (打开系统设置). Pomelo opens Privacy &amp; Security › Full Disk Access and selects Pomelo.app in Finder.</li>
+        <li>Drag Pomelo into the list and turn its switch on.</li>
+        <li>Switch back to Pomelo. It re-checks automatically when it becomes active, or click <strong>Check again</strong> (重新检测). The current status is also under Settings › Permissions (设置 › 权限).</li>
+      </ol>
+      <p class="note">Builds you make yourself are ad-hoc signed, and <strong>the signature changes with every rebuild</strong>, so tick Pomelo under Full Disk Access again after rebuilding.</p>
+      <h3>What happens on first launch</h3>
+      <ul>
+        <li>Pomelo <strong>registers itself as a login item once</strong>, so it starts in the background after every login without opening a window. Turn off "Launch at login" (开机自启) under Settings › Launch &amp; Background (启动与后台) if you don't want that.</li>
+        <li>A live monitor appears in the menu bar, showing network speed and memory by default.</li>
+      </ul>
+    </div>
+
+    <!-- 2 界面一览 -->
+    <h2 id="tour"><span class="num">02</span><span lang="zh-CN">界面一览</span><span lang="en">A quick tour</span></h2>
+    <figure class="glass"><img src="assets/clean-dark.png" width="1800" height="1132" alt="Pomelo 主窗口 / Pomelo main window" loading="lazy">
+      <figcaption><span lang="zh-CN">主窗口：左侧是模块和磁盘概况，右侧是当前模块。</span><span lang="en">The main window: modules and disk summary on the left, the current module on the right.</span></figcaption></figure>
+    <div lang="zh-CN">
+      <ul>
+        <li><strong>侧边栏</strong>按用途分组：CLEAN（智能清理）、ANALYZE（空间透镜、大文件、重复文件、相似照片）、APPS / DEV（应用卸载、项目清理）、MONITOR（系统监控），设置固定在最底部。</li>
+        <li>顶部的 <strong>月亮 / 太阳</strong> 按钮一键切换深浅色；<strong>调色盘</strong> 按钮可选外观（跟随系统 / 深色 / 浅色）和六种主题色。</li>
+        <li>底部的磁盘卡片显示可用空间和使用比例。智能清理有结果时，侧边栏会显示已勾选的大小。</li>
+        <li>快捷键：菜单栏“清理”菜单里，<kbd>⌘1</kbd>–<kbd>⌘8</kbd> 依次切到智能清理 … 系统监控。</li>
+        <li>每个扫描页都有 <strong>停止</strong> 按钮；扫描本身只读，可以随时停。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <ul>
+        <li>The <strong>sidebar</strong> is grouped by purpose: CLEAN (Smart Clean), ANALYZE (Space Lens, Large Files, Duplicates, Similar Photos), APPS / DEV (Uninstaller, Project Cleanup) and MONITOR (System Monitor). Settings (设置) sits at the bottom.</li>
+        <li>The <strong>moon / sun</strong> button at the top switches dark and light; the <strong>palette</strong> button chooses the appearance (system / dark / light) and one of six accent colors.</li>
+        <li>The disk card at the bottom shows free space and usage. When Smart Clean has results, the sidebar shows the selected size.</li>
+        <li>Shortcuts: in the "清理" menu, <kbd>⌘1</kbd>–<kbd>⌘8</kbd> jump to Smart Clean … System Monitor.</li>
+        <li>Every scanning screen has a <strong>Stop</strong> (停止) button; scans are read-only and can be stopped at any time.</li>
+      </ul>
+    </div>
+
+    <!-- 3 智能清理 -->
+    <h2 id="junk"><span class="num">03</span><span lang="zh-CN">智能清理</span><span lang="en">Smart Clean (智能清理)</span></h2>
+    <div lang="zh-CN">
+      <p>最常用的模块：一次扫描所有可清理的位置，按安全程度自动勾选。</p>
+      <h3>使用步骤</h3>
+      <ol>
+        <li>点首页中间的 <strong>扫描</strong>。扫描过程中会显示正在查找的规则和已找到的大小。</li>
+        <li>结果按类别排列（左侧），点类别在右侧查看具体项目。勾选框可以按类别或单项调整；<strong>恢复推荐勾选</strong> 和 <strong>全不选</strong> 在底部。</li>
+        <li>点项目旁的箭头可展开它包含的具体位置。右键项目：<strong>在访达中显示</strong>、<strong>拷贝路径</strong>、<strong>以后忽略此位置</strong>（加入忽略列表，以后不再扫描）。</li>
+        <li>点底部的 <strong>清理 X</strong>，在确认框里检查一遍，然后<strong>按住“按住开始清理”约 1 秒</strong>。提前松手只会提示“继续按住以确认”，回车键不会触发清理；按 <kbd>Esc</kbd> 取消。</li>
+        <li>清理完成后会显示释放了多少空间、移到废纸篓多少，以及未能清理的项目和原因。</li>
+      </ol>
+      <h3>安全等级</h3>
+      <table>
+        <tr><th>标记</th><th>含义</th><th>默认</th><th>清理方式</th></tr>
+        <tr><td><span class="pill" style="--c:#4ade80">可安全清理</span></td><td>缓存、日志等会自动重新生成的文件</td><td>勾选</td><td>直接删除</td></tr>
+        <tr><td><span class="pill" style="--c:#fbbf24">谨慎</span></td><td>模拟器运行时、Gradle / Maven / pnpm 等依赖、AI 模型、Docker 镜像等重新下载代价较大的内容</td><td>不勾选</td><td>直接删除</td></tr>
+        <tr><td><span class="pill" style="--c:#f87171">个人数据</span></td><td>聊天图片视频文件、设备备份、Xcode 归档等</td><td>不勾选</td><td>移到废纸篓（可在设置里关闭）</td></tr>
+      </table>
+      <p>项目上还可能出现 <strong>需管理员</strong>（系统级目录，清理时会弹一次系统密码框）和 <strong>移到废纸篓</strong> 标记。小于 100 KB 的项目不显示。</p>
+      <h3>扫描的类别</h3>
+      <p>应用缓存、浏览器缓存、聊天与办公软件（飞书、微信、QQ、企业微信、钉钉、Telegram）、开发工具、日志与崩溃报告、临时文件、安装包与固件、废纸篓、邮件附件、iOS 设备备份、Time Machine 本地快照。</p>
+      <h3>确认框里的选项</h3>
+      <ul>
+        <li><strong>正在运行的应用</strong>：如果勾选的缓存属于正在运行的应用（例如浏览器、飞书），会列出来，并提供“清理前自动退出这些应用”（默认开启）。Pomelo 只发送普通的退出请求，最多等 8 秒，不会强制结束。</li>
+        <li><strong>需要留意的项目</strong>：勾选了“谨慎”或“个人数据”时，会再列一遍让你确认。</li>
+      </ul>
+      <h3>需要知道的几点</h3>
+      <ul>
+        <li><strong>废纸篓</strong>是“可安全清理”并且默认勾选：只会清空扫描时已经在废纸篓里的东西，<strong>清空后无法恢复</strong>。不想清空就取消勾选它。没有完全磁盘访问权限时，它会变成“通过访达清空”，默认不勾选。</li>
+        <li>本次清理“移到废纸篓”的个人数据不会被同一次清理清空，可以从废纸篓“放回原处”。</li>
+        <li>结果页的 <strong>立即清空废纸篓</strong> 会<strong>永久清空整个废纸篓</strong>，包括刚移进去的个人数据，请确认后再点。</li>
+        <li>清理开始后不能中途取消。需要管理员权限的项目会合并成<strong>一次</strong>密码框；取消授权的话这些项目会跳过。</li>
+        <li>Time Machine 本地快照的大小无法精确统计，删除需要管理员权限。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <p>The module you'll use most: one scan covers every cleanable location and pre-selects items by safety level.</p>
+      <h3>Step by step</h3>
+      <ol>
+        <li>Click <strong>Scan</strong> (扫描) in the middle of the page. The scan shows which rule it is checking and how much it has found so far.</li>
+        <li>Results are grouped by category on the left; click a category to see its items on the right. Tick or untick whole categories or single items; <strong>Restore recommended</strong> (恢复推荐勾选) and <strong>Select none</strong> (全不选) are at the bottom.</li>
+        <li>Click the chevron next to an item to see the exact locations it contains. Right-click an item for <strong>Reveal in Finder</strong> (在访达中显示), <strong>Copy path</strong> (拷贝路径) and <strong>Ignore this location</strong> (以后忽略此位置, adds it to the ignore list so it is never scanned again).</li>
+        <li>Click <strong>Clean X</strong> (清理 X) at the bottom, review the confirmation sheet, then <strong>press and hold "按住开始清理" for about a second</strong>. Letting go early just shows a hint; Return never triggers cleaning, and <kbd>Esc</kbd> cancels.</li>
+        <li>When it finishes you'll see how much space was freed, how much went to the Trash, and any items that couldn't be cleaned, with reasons.</li>
+      </ol>
+      <h3>Safety levels</h3>
+      <table>
+        <tr><th>Label</th><th>Meaning</th><th>Default</th><th>How it's cleaned</th></tr>
+        <tr><td><span class="pill" style="--c:#4ade80">Safe · 可安全清理</span></td><td>Caches, logs and other files that regenerate automatically</td><td>Selected</td><td>Deleted</td></tr>
+        <tr><td><span class="pill" style="--c:#fbbf24">Caution · 谨慎</span></td><td>Simulator runtimes, Gradle / Maven / pnpm dependencies, AI models, Docker images — costly to download again</td><td>Not selected</td><td>Deleted</td></tr>
+        <tr><td><span class="pill" style="--c:#f87171">Personal data · 个人数据</span></td><td>Chat images, videos and files, device backups, Xcode archives</td><td>Not selected</td><td>Moved to Trash (configurable in Settings)</td></tr>
+      </table>
+      <p>Items can also carry <strong>Needs admin</strong> (需管理员 — system folders, one password prompt at clean time) and <strong>Move to Trash</strong> (移到废纸篓) tags. Items under 100 KB are hidden.</p>
+      <h3>Categories</h3>
+      <p>App caches, browser caches, chat &amp; office apps (Feishu/Lark, WeChat, QQ, WeCom, DingTalk, Telegram), developer tools, logs &amp; crash reports, temporary files, installers &amp; firmware, Trash, mail attachments, iOS device backups and Time Machine local snapshots.</p>
+      <h3>Options in the confirmation sheet</h3>
+      <ul>
+        <li><strong>Running apps</strong>: if selected caches belong to running apps (a browser, Feishu…), they are listed with the option "Quit these apps before cleaning" (清理前自动退出这些应用, on by default). Pomelo sends a normal quit request and waits up to 8 seconds; it never force-quits.</li>
+        <li><strong>Items worth a second look</strong>: if you selected Caution or Personal data items, they are listed again for confirmation.</li>
+      </ul>
+      <h3>Good to know</h3>
+      <ul>
+        <li><strong>The Trash</strong> is a Safe item and selected by default. Only what was already in the Trash at scan time is emptied, and <strong>that can't be undone</strong>. Untick it if you want to keep it. Without Full Disk Access it becomes "Empty via Finder" and is not selected.</li>
+        <li>Personal data moved to the Trash in a run is never emptied by the same run — you can use "Put Back" in Finder.</li>
+        <li><strong>Empty Trash now</strong> (立即清空废纸篓) on the result screen <strong>permanently empties the whole Trash</strong>, including personal data that was just moved there. Be sure before you click it.</li>
+        <li>Cleaning can't be cancelled once it has started. Items that need admin rights are batched into <strong>one</strong> password prompt; if you cancel it, those items are skipped.</li>
+        <li>The size of Time Machine local snapshots can't be measured precisely, and deleting them needs admin rights.</li>
+      </ul>
+    </div>
+
+    <!-- 4 空间透镜 -->
+    <h2 id="lens"><span class="num">04</span><span lang="zh-CN">空间透镜</span><span lang="en">Space Lens (空间透镜)</span></h2>
+    <div lang="zh-CN">
+      <ol>
+        <li>选择扫描范围：<strong>分析主目录</strong>、<strong>分析整个磁盘</strong> 或 <strong>选择文件夹…</strong>。之后可以从右上角的“重新扫描”菜单换位置。</li>
+        <li>左侧列表按大小排列，右侧是两层方块图。点文件夹（双击列表行，或点方块）进入下一层，点面包屑或返回箭头回到上一层。</li>
+        <li>选中项目后按 <kbd>空格</kbd> 快速查看；右键可 <strong>打开</strong>、<strong>在访达中显示</strong>、<strong>快速查看</strong>、<strong>拷贝路径</strong>、<strong>删除…</strong>。</li>
+        <li>删除时可选 <strong>移到废纸篓</strong> 或 <strong>立即删除（不可恢复）</strong>。</li>
+      </ol>
+      <ul>
+        <li>每个文件夹只单独列出最大的 60 个文件，其余合并为“其余 N 个较小的文件”。应用、图库等“包”显示为一项，但仍可以点进去。</li>
+        <li>照片、音乐、TV、iMovie 图库不能在这里删除，请在对应 App 中管理。</li>
+        <li>扫描整个磁盘时，系统文件、无权限目录、本地快照等算不到的部分会在底部显示为“另有约 X 未能统计”。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <ol>
+        <li>Choose what to scan: <strong>Analyze home folder</strong> (分析主目录), <strong>Analyze entire disk</strong> (分析整个磁盘) or <strong>Choose folder…</strong> (选择文件夹…). You can switch later from the "Rescan" (重新扫描) menu at the top right.</li>
+        <li>The list on the left is sorted by size; the right side is a two-level treemap. Open a folder by double-clicking its row or clicking its tile; use the breadcrumb or back chevron to go up.</li>
+        <li>Press <kbd>Space</kbd> on a selected item for Quick Look. Right-click for <strong>Open</strong>, <strong>Reveal in Finder</strong>, <strong>Quick Look</strong>, <strong>Copy path</strong> and <strong>Delete…</strong>.</li>
+        <li>When deleting, choose <strong>Move to Trash</strong> (移到废纸篓) or <strong>Delete immediately</strong> (立即删除, can't be undone).</li>
+      </ol>
+      <ul>
+        <li>Each folder lists its 60 largest files individually; the rest are grouped as "N smaller files". Packages such as apps and libraries appear as one item but can still be opened.</li>
+        <li>Photos, Music, TV and iMovie libraries can't be deleted here — manage them in their own apps.</li>
+        <li>For whole-disk scans, space that can't be measured (system files, unreadable folders, local snapshots) is shown at the bottom as "about X not measured".</li>
+      </ul>
+    </div>
+
+    <!-- 5 大文件 -->
+    <h2 id="large"><span class="num">05</span><span lang="zh-CN">大文件</span><span lang="en">Large Files (大文件)</span></h2>
+    <div lang="zh-CN">
+      <ol>
+        <li>在顶部选择 <strong>最小</strong> 尺寸（≥ 50 MB / 100 MB / 500 MB / 1 GB / 5 GB，默认 ≥ 100 MB），点文件夹按钮选择扫描位置（默认主目录），然后 <strong>开始扫描</strong>。</li>
+        <li>用筛选缩小范围：<strong>类型</strong>（视频、音频、图片、压缩包、磁盘映像、安装包、文档、应用……）、<strong>位置</strong>（我的文件 / 应用数据）、<strong>时间</strong>（1 个月 / 半年 / 1 年未使用）。点表头可按名称、大小、修改时间、上次使用排序。</li>
+        <li>勾选要处理的文件（<strong>默认一个都不勾</strong>）。<kbd>空格</kbd> 快速查看，双击在访达中显示。</li>
+        <li>点 <strong>移到废纸篓</strong>（可恢复），或 <strong>直接删除…</strong>（会再确认一次，不可恢复）。</li>
+      </ol>
+      <p class="note">标着 <strong>应用数据</strong> 的文件属于某个应用（位于资源库等位置），删除可能影响该应用；勾选它们时底部会提示。图库文件不能在这里勾选。</p>
+    </div>
+    <div lang="en">
+      <ol>
+        <li>Pick a <strong>minimum</strong> size at the top (≥ 50 MB / 100 MB / 500 MB / 1 GB / 5 GB, default ≥ 100 MB), choose where to look with the folder button (your home folder by default), then click <strong>Start scan</strong> (开始扫描).</li>
+        <li>Narrow it down with filters: <strong>kind</strong> (video, audio, images, archives, disk images, installers, documents, apps…), <strong>location</strong> (my files / app data) and <strong>time</strong> (unused for 1 month / 6 months / 1 year). Click a column header to sort by name, size, modified or last used.</li>
+        <li>Tick the files you want to handle — <strong>nothing is selected by default</strong>. <kbd>Space</kbd> opens Quick Look; double-click reveals in Finder.</li>
+        <li>Click <strong>Move to Trash</strong> (移到废纸篓, recoverable), or <strong>Delete…</strong> (直接删除…, asks once more and can't be undone).</li>
+      </ol>
+      <p class="note">Files tagged <strong>App data</strong> (应用数据) belong to an app (inside Library and similar places), and deleting them may affect that app; you'll see a warning when they are ticked. Library packages can't be selected here.</p>
+    </div>
+
+    <!-- 6 重复文件 -->
+    <h2 id="dupes"><span class="num">06</span><span lang="zh-CN">重复文件</span><span lang="en">Duplicates (重复文件)</span></h2>
+    <div lang="zh-CN">
+      <ol>
+        <li>点位置按钮确认要比较的文件夹（默认：桌面、文稿、下载、图片、影片、音乐），可选“包含隐藏文件”；选择最小文件大小（默认 ≥ 1 MB），开始扫描。</li>
+        <li>Pomelo 先比大小，再比文件头尾各 64 KB，最后用 SHA-256 逐字节校验，不会误判。</li>
+        <li>用 <strong>自动选择</strong> 决定每组保留哪一份：<strong>保留最早创建的</strong>（默认）、保留最新修改的、保留路径最短的。</li>
+        <li>检查后点 <strong>移到废纸篓</strong>。</li>
+      </ol>
+      <ul>
+        <li>只有照片、视频、音频、文档、安装包等“你自己的内容”会被自动勾选；其他组标着“非照片 / 文档，请确认用途”，需要手动勾选。</li>
+        <li>每组至少保留一份，全部勾选时会提示。</li>
+        <li>标着 <strong>APFS 克隆</strong> 的文件本来就共享磁盘空间，删除几乎不释放空间。</li>
+        <li>不扫描：资源库、废纸篓、git 仓库、node_modules / venv / Pods / build 等开发目录，以及没有下载到本地的 iCloud 文件。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <ol>
+        <li>Check the folders to compare with the locations button (default: Desktop, Documents, Downloads, Pictures, Movies, Music), optionally include hidden files, pick a minimum size (default ≥ 1 MB) and start the scan.</li>
+        <li>Pomelo compares size, then the first and last 64 KB, then a full SHA-256 — no false matches.</li>
+        <li>Use <strong>Auto-select</strong> (自动选择) to decide which copy to keep in each group: <strong>keep the oldest created</strong> (default), keep the most recently modified, or keep the shortest path.</li>
+        <li>Review, then click <strong>Move to Trash</strong> (移到废纸篓).</li>
+      </ol>
+      <ul>
+        <li>Only your own content — photos, videos, audio, documents, installers — is auto-selected. Other groups are tagged "not a photo/document, check what it is" and must be ticked by hand.</li>
+        <li>At least one copy per group is always kept; you'll be warned if you try to tick them all.</li>
+        <li>Files tagged <strong>APFS clone</strong> already share disk space, so deleting them frees almost nothing.</li>
+        <li>Not scanned: Library, Trash, git repositories, developer folders such as node_modules / venv / Pods / build, and iCloud files that aren't downloaded.</li>
+      </ul>
+    </div>
+
+    <!-- 7 相似照片 -->
+    <h2 id="similar"><span class="num">07</span><span lang="zh-CN">相似照片</span><span lang="en">Similar Photos (相似照片)</span></h2>
+    <div lang="zh-CN">
+      <ol>
+        <li>确认要扫描的文件夹（默认：图片、桌面、下载、文稿）。<strong>不会扫描“照片”App 的图库。</strong></li>
+        <li>选择灵敏度：<strong>几乎相同</strong>、<strong>相似</strong>（默认）、<strong>宽松</strong>。分析用系统 Vision 在本机完成。</li>
+        <li>每组标出 <strong>建议保留</strong> 的一张：像素最多的那张（相同时选文件更大、更新的）。点缩略图切换勾选，双击快速查看。</li>
+        <li>点 <strong>移到废纸篓</strong>。</li>
+      </ol>
+      <p>只有整组都是相机格式（JPG、HEIC、DNG、RAW 等）时才自动勾选；含 PNG、截图等的组标着“可能是设计稿 / 素材，未自动勾选”。每组最后一张不能被勾选。</p>
+    </div>
+    <div lang="en">
+      <ol>
+        <li>Check the folders to scan (default: Pictures, Desktop, Downloads, Documents). <strong>The Photos app library is not scanned.</strong></li>
+        <li>Pick a sensitivity: <strong>Nearly identical</strong> (几乎相同), <strong>Similar</strong> (相似, default) or <strong>Loose</strong> (宽松). Analysis runs on-device with Vision.</li>
+        <li>Each group marks a <strong>suggested keeper</strong> (建议保留): the photo with the most pixels (ties go to the larger, newer file). Click a thumbnail to toggle it; double-click for Quick Look.</li>
+        <li>Click <strong>Move to Trash</strong> (移到废纸篓).</li>
+      </ol>
+      <p>Groups are only auto-selected when every photo is a camera format (JPG, HEIC, DNG, RAW…). Groups containing PNGs or screenshots are tagged "may be design files, not auto-selected". The last photo in a group can never be ticked.</p>
+    </div>
+
+    <!-- 8 应用卸载 -->
+    <h2 id="uninstall"><span class="num">08</span><span lang="zh-CN">应用卸载</span><span lang="en">Uninstaller (应用卸载)</span></h2>
+    <div lang="zh-CN">
+      <h3>已安装的应用</h3>
+      <ol>
+        <li>在列表里搜索或排序（按大小 / 名称 / 上次使用），选中一个应用。系统自带应用和 Pomelo 自己不在列表里。</li>
+        <li>右侧列出 <strong>相关文件</strong>，并标注可信度：<span class="pill" style="--c:#4ade80">确定</span>（按 bundle id 精确匹配）、<span class="pill" style="--c:#60a5fa">很可能</span>（按名称匹配）、<span class="pill" style="--c:#fbbf24">可能</span>（与同开发者其他应用共享）。默认勾选“很可能”及以上。</li>
+        <li>选择操作：
+          <ul>
+            <li><strong>卸载</strong>：应用本体和勾选的残留都移到废纸篓。应用正在运行时会先请它退出。</li>
+            <li><strong>仅清除数据</strong>：保留应用，删除它的缓存、设置和数据，相当于重置（登录状态和设置都会丢失）。</li>
+          </ul>
+        </li>
+      </ol>
+      <p>所有文件都移到废纸篓，可以恢复；系统目录里的残留会合并成一次管理员密码框。安全、管控、VPN、输入法、网盘类软件不能在这里卸载，请使用它自带的卸载程序或联系 IT。</p>
+      <h3>已删除应用的残留</h3>
+      <p>切到这个标签会扫描主目录资源库里、已经找不到对应应用的残留。<strong>默认一项都不勾</strong>，请逐项确认后点 <strong>删除所选</strong>（移到废纸篓）。</p>
+    </div>
+    <div lang="en">
+      <h3>Installed apps (已安装的应用)</h3>
+      <ol>
+        <li>Search or sort the list (by size / name / last used) and select an app. System apps and Pomelo itself aren't listed.</li>
+        <li>The right side lists <strong>related files</strong> (相关文件) with a confidence tag: <span class="pill" style="--c:#4ade80">Certain · 确定</span> (exact bundle ID match), <span class="pill" style="--c:#60a5fa">Likely · 很可能</span> (name match) and <span class="pill" style="--c:#fbbf24">Possible · 可能</span> (shared with other apps from the same developer). "Likely" and above are selected by default.</li>
+        <li>Choose an action:
+          <ul>
+            <li><strong>Uninstall</strong> (卸载): the app and the selected leftovers go to the Trash. A running app is asked to quit first.</li>
+            <li><strong>Clear data only</strong> (仅清除数据): keeps the app and deletes its caches, settings and data — effectively a reset (you'll be signed out and lose its settings).</li>
+          </ul>
+        </li>
+      </ol>
+      <p>Everything goes to the Trash and can be restored; leftovers in system folders share a single admin password prompt. Security, device-management, VPN, input-method and cloud-drive software can't be uninstalled here — use its own uninstaller or ask IT.</p>
+      <h3>Leftovers of deleted apps (已删除应用的残留)</h3>
+      <p>This tab scans your Library for files whose app no longer exists. <strong>Nothing is selected by default</strong>; review each one, then click <strong>Delete selected</strong> (删除所选, moves to Trash).</p>
+    </div>
+
+    <!-- 9 项目清理 -->
+    <h2 id="projects"><span class="num">09</span><span lang="zh-CN">项目清理</span><span lang="en">Project Cleanup (项目清理)</span></h2>
+    <div lang="zh-CN">
+      <ol>
+        <li>点文件夹按钮选择存放代码的位置（默认整个主目录），开始扫描。</li>
+        <li>Pomelo 只识别<strong>旁边有对应项目文件</strong>的依赖和构建目录，例如：</li>
+      </ol>
+      <table>
+        <tr><th>目录</th><th>需要的项目文件</th></tr>
+        <tr><td><code>node_modules</code></td><td><code>package.json</code></td></tr>
+        <tr><td><code>target</code></td><td><code>Cargo.toml</code> / <code>pom.xml</code></td></tr>
+        <tr><td><code>build</code>、<code>.gradle</code></td><td>Gradle / CMake / Flutter 项目文件</td></tr>
+        <tr><td><code>.build</code></td><td><code>Package.swift</code></td></tr>
+        <tr><td><code>Pods</code>、<code>DerivedData</code></td><td>CocoaPods / Xcode 项目</td></tr>
+        <tr><td><code>.venv</code> / <code>venv</code></td><td><code>pyvenv.cfg</code></td></tr>
+        <tr><td><code>.next</code>、<code>.nuxt</code>、<code>.terraform</code>、<code>vendor</code>、<code>obj</code> / <code>bin</code></td><td>对应框架的项目文件</td></tr>
+      </table>
+      <ul>
+        <li>默认只勾选 <strong>30 天以上没有改动</strong> 的项目（按目录内最新修改时间和 git 活动判断）；最近活跃的项目标着“近期活跃”。顶部可以“只显示 30 天未活动的项目”。</li>
+        <li><strong>删除所选</strong> 会直接删除这些目录，<strong>不进废纸篓</strong>。源代码不会被碰；需要时用 <code>npm install</code>、<code>cargo build</code> 等重新生成。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <ol>
+        <li>Choose where your code lives with the folder button (your whole home folder by default) and start the scan.</li>
+        <li>Pomelo only recognizes dependency and build folders <strong>that sit next to the matching project file</strong>, for example:</li>
+      </ol>
+      <table>
+        <tr><th>Folder</th><th>Required project file</th></tr>
+        <tr><td><code>node_modules</code></td><td><code>package.json</code></td></tr>
+        <tr><td><code>target</code></td><td><code>Cargo.toml</code> / <code>pom.xml</code></td></tr>
+        <tr><td><code>build</code>, <code>.gradle</code></td><td>Gradle / CMake / Flutter project files</td></tr>
+        <tr><td><code>.build</code></td><td><code>Package.swift</code></td></tr>
+        <tr><td><code>Pods</code>, <code>DerivedData</code></td><td>CocoaPods / Xcode projects</td></tr>
+        <tr><td><code>.venv</code> / <code>venv</code></td><td><code>pyvenv.cfg</code></td></tr>
+        <tr><td><code>.next</code>, <code>.nuxt</code>, <code>.terraform</code>, <code>vendor</code>, <code>obj</code> / <code>bin</code></td><td>The framework's project file</td></tr>
+      </table>
+      <ul>
+        <li>Only projects <strong>untouched for 30+ days</strong> are selected by default (based on the newest modification in the project and git activity); recently active ones are tagged "recently active" (近期活跃). A toggle at the top shows only inactive projects.</li>
+        <li><strong>Delete selected</strong> (删除所选) deletes those folders directly — <strong>they don't go to the Trash</strong>. Source code is never touched; regenerate with <code>npm install</code>, <code>cargo build</code> and so on.</li>
+      </ul>
+    </div>
+
+    <!-- 10 系统监控 -->
+    <h2 id="monitor"><span class="num">10</span><span lang="zh-CN">系统监控与菜单栏</span><span lang="en">Monitor &amp; menu bar</span></h2>
+    <figure class="glass"><img src="assets/monitor-dark.png" width="1800" height="1132" alt="系统监控 / System Monitor" loading="lazy"></figure>
+    <div lang="zh-CN">
+      <h3>菜单栏</h3>
+      <ul>
+        <li>默认开启，显示网速和内存。在 设置 › 菜单栏监控 里可勾选要显示的指标：网速、CPU、GPU、内存、温度、磁盘可用空间；刷新间隔 1 / 2 / 5 秒（默认 2 秒）。一个都不勾时显示一个仪表图标。</li>
+        <li>点菜单栏图标打开监控面板：磁盘可用空间与读写速度、<strong>智能清理</strong> 按钮（直接打开主窗口开始扫描）、CPU（每个核心）、GPU、内存压力、温度与风扇、网络、占用最高的 5 个进程、电池。</li>
+        <li>面板顶部有 <strong>设置</strong>（齿轮）和 <strong>打开主窗口</strong>，底部的 <strong>退出</strong> 会彻底退出 Pomelo。</li>
+      </ul>
+      <h3>系统监控页</h3>
+      <ul>
+        <li>顶部可开关菜单栏显示、切换刷新间隔。</li>
+        <li>六张图表：CPU（含每个核心和负载）、GPU（渲染器 / Tiler、显存）、内存（构成和交换）、温度与风扇、网络、磁盘读写。</li>
+        <li>进程表可搜索进程名或 PID，按进程 / CPU / 内存 / PID 排序；右键可“在访达中显示所属应用”。只能看到当前用户的进程，不提供结束进程。</li>
+        <li>进程列表只在面板或监控页打开时采样，窗口隐藏后暂停，平时开销很小。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <h3>Menu bar</h3>
+      <ul>
+        <li>On by default, showing network speed and memory. Choose metrics under Settings › Menu bar monitor (菜单栏监控): network, CPU, GPU, memory, temperature and free disk space; refresh every 1 / 2 / 5 seconds (default 2). With nothing selected, a gauge icon is shown.</li>
+        <li>Click it for the monitor panel: free space and disk read/write, a <strong>Smart Clean</strong> button (opens the main window and starts a scan), CPU per core, GPU, memory pressure, temperatures and fans, network, the top 5 processes and battery.</li>
+        <li>The panel has <strong>Settings</strong> (gear) and <strong>Open main window</strong> (打开主窗口) at the top; <strong>Quit</strong> (退出) at the bottom quits Pomelo completely.</li>
+      </ul>
+      <h3>System Monitor page</h3>
+      <ul>
+        <li>The header toggles the menu bar item and sets the refresh interval.</li>
+        <li>Six charts: CPU (per core and load average), GPU (renderer / tiler, VRAM), memory (breakdown and swap), temperatures and fans, network, and disk I/O.</li>
+        <li>The process table can be searched by name or PID and sorted by process / CPU / memory / PID; right-click to reveal the owning app in Finder. Only the current user's processes are shown, and there is no "kill process".</li>
+        <li>Processes are only sampled while the panel or page is open, and sampling pauses while the window is hidden, so the overhead stays tiny.</li>
+      </ul>
+    </div>
+
+    <!-- 11 后台 -->
+    <h2 id="background"><span class="num">11</span><span lang="zh-CN">后台运行、退出与开机自启</span><span lang="en">Background, quitting &amp; launch at login</span></h2>
+    <div lang="zh-CN">
+      <table>
+        <tr><th>操作</th><th>结果</th></tr>
+        <tr><td>点红色关闭按钮 / <kbd>⌘W</kbd></td><td>只隐藏窗口，Pomelo 继续在后台运行；开着菜单栏监控时程序坞图标也会隐藏</td></tr>
+        <tr><td>程序坞右键“退出” / <kbd>⌘Q</kbd></td><td>开着菜单栏监控时：只关掉主界面和程序坞图标，<strong>菜单栏继续运行</strong>；菜单栏监控关闭时：正常退出</td></tr>
+        <tr><td>菜单栏面板底部的 <strong>退出</strong> / <kbd>⌥⌘Q</kbd></td><td>彻底退出 Pomelo（包括菜单栏监控）</td></tr>
+        <tr><td>点程序坞图标 / 面板里的“打开主窗口” / 再次打开 Pomelo</td><td>恢复主窗口，之前的扫描结果都还在</td></tr>
+      </table>
+      <ul>
+        <li>以上“只隐藏”的行为来自 设置 › 启动与后台 › <strong>关闭窗口后常驻后台</strong>（默认开启）。关掉后：关闭窗口会真正关闭它（菜单栏监控开着时 Pomelo 仍留在菜单栏），从程序坞退出或按 <kbd>⌘Q</kbd> 会彻底退出。</li>
+        <li><strong>开机自启</strong>：首次运行时自动开启一次，开机后在后台启动、不弹窗口。如果系统要求批准，到 系统设置 › 通用 › 登录项 里允许 Pomelo。</li>
+        <li>登录项绑定 App 所在的位置：把 Pomelo.app 移到“应用程序”后，在设置里把“开机自启”关掉再打开一次。</li>
+        <li>关机、重启、注销时 Pomelo 会正常退出，不会阻止。“强制退出”会直接结束整个进程（包括菜单栏）。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <table>
+        <tr><th>Action</th><th>Result</th></tr>
+        <tr><td>Red close button / <kbd>⌘W</kbd></td><td>Hides the window; Pomelo keeps running. With the menu bar monitor on, the Dock icon is hidden too</td></tr>
+        <tr><td>Dock › Quit / <kbd>⌘Q</kbd></td><td>With the menu bar monitor on: closes the main window and Dock icon, <strong>the menu bar keeps running</strong>. With it off: quits normally</td></tr>
+        <tr><td><strong>Quit</strong> (退出) at the bottom of the menu bar panel / <kbd>⌥⌘Q</kbd></td><td>Quits Pomelo completely, menu bar included</td></tr>
+        <tr><td>Click the Dock icon / "Open main window" in the panel / open Pomelo again</td><td>Brings the window back with your previous results intact</td></tr>
+      </table>
+      <ul>
+        <li>The "hide instead of quit" behavior comes from Settings › Launch &amp; Background › <strong>Keep running after closing the window</strong> (关闭窗口后常驻后台, on by default). With it off, closing the window really closes it (Pomelo stays in the menu bar if the monitor is on), and Dock › Quit or <kbd>⌘Q</kbd> quits completely.</li>
+        <li><strong>Launch at login</strong> (开机自启) is enabled once on first run; Pomelo then starts in the background after login without a window. If macOS asks for approval, allow Pomelo under System Settings › General › Login Items.</li>
+        <li>The login item is tied to the app's location: after moving Pomelo.app to Applications, turn "Launch at login" off and on again.</li>
+        <li>Pomelo never blocks shutdown, restart or logout. Force Quit ends the whole process, menu bar included.</li>
+      </ul>
+    </div>
+
+    <!-- 12 设置 -->
+    <h2 id="settings"><span class="num">12</span><span lang="zh-CN">设置一览</span><span lang="en">Settings reference</span></h2>
+    <div lang="zh-CN">
+      <table>
+        <tr><th>分区</th><th>选项</th><th>默认</th></tr>
+        <tr><td>外观</td><td>外观（跟随系统 / 深色 / 浅色）、主题色（靛蓝、柚子粉、橙、青绿、紫、蓝）</td><td>深色、靛蓝</td></tr>
+        <tr><td>启动与后台</td><td>开机自启、关闭窗口后常驻后台</td><td>都开启</td></tr>
+        <tr><td>权限</td><td>完全磁盘访问权限状态、打开系统设置、重新检测</td><td>—</td></tr>
+        <tr><td>菜单栏监控</td><td>是否显示、显示哪些指标、刷新间隔</td><td>开启；网速 + 内存；2 秒</td></tr>
+        <tr><td>清理方式</td><td>个人数据移到废纸篓（推荐）、清理前自动退出相关应用（仅对智能清理生效）</td><td>都开启</td></tr>
+        <tr><td>忽略列表</td><td>智能清理永远不扫描、不删除的文件夹；也可在结果里右键“以后忽略此位置”添加</td><td>空</td></tr>
+        <tr><td>清理记录</td><td>累计释放、最近 15 条记录、清空记录</td><td>—</td></tr>
+      </table>
+      <p>大文件、重复文件、相似照片、项目清理的扫描位置和阈值在各自页面里设置。</p>
+    </div>
+    <div lang="en">
+      <table>
+        <tr><th>Section</th><th>Options</th><th>Default</th></tr>
+        <tr><td>Appearance (外观)</td><td>Appearance (system / dark / light), accent (indigo, pomelo pink, orange, teal, purple, blue)</td><td>Dark, indigo</td></tr>
+        <tr><td>Launch &amp; Background (启动与后台)</td><td>Launch at login, keep running after closing the window</td><td>Both on</td></tr>
+        <tr><td>Permissions (权限)</td><td>Full Disk Access status, open System Settings, check again</td><td>—</td></tr>
+        <tr><td>Menu bar monitor (菜单栏监控)</td><td>Show or hide, which metrics, refresh interval</td><td>On; network + memory; 2 s</td></tr>
+        <tr><td>Cleaning (清理方式)</td><td>Move personal data to Trash (recommended), quit related apps before cleaning (Smart Clean only)</td><td>Both on</td></tr>
+        <tr><td>Ignore list (忽略列表)</td><td>Folders Smart Clean never scans or deletes; also added via "Ignore this location" in results</td><td>Empty</td></tr>
+        <tr><td>History (清理记录)</td><td>Total freed, the latest 15 entries, clear history</td><td>—</td></tr>
+      </table>
+      <p>Locations and thresholds for Large Files, Duplicates, Similar Photos and Project Cleanup are set on their own pages.</p>
+    </div>
+
+    <!-- 13 CLI -->
+    <h2 id="cli"><span class="num">13</span><span lang="zh-CN">命令行预览（只读）</span><span lang="en">Command-line preview (read-only)</span></h2>
+    <div lang="zh-CN"><p><code>pomelo-cli</code> 使用同一套扫描引擎，<strong>只输出结果，从不删除</strong>，适合先看看能清出多少。</p></div>
+    <div lang="en"><p><code>pomelo-cli</code> uses the same engine but <strong>only prints results and never deletes anything</strong> — handy for a quick look at what could be freed.</p></div>
+    <pre><span class="p">$ </span>swift build -c release --product pomelo-cli
+<span class="p">$ </span>.build/release/pomelo-cli junk -v</pre>
+    <table>
+      <tr><th><span lang="zh-CN">命令</span><span lang="en">Command</span></th><th><span lang="zh-CN">作用</span><span lang="en">What it does</span></th></tr>
+      <tr><td><code>junk [-v]</code></td><td><span lang="zh-CN">智能清理预览，<code>-v</code> 列出每个位置</span><span lang="en">Smart Clean preview; <code>-v</code> lists every location</span></td></tr>
+      <tr><td><code>tree [path]</code></td><td><span lang="zh-CN">最大的 25 个子项（默认主目录）</span><span lang="en">The 25 largest items (home by default)</span></td></tr>
+      <tr><td><code>large [path] [MB]</code></td><td><span lang="zh-CN">大文件（默认 ≥ 500 MB）</span><span lang="en">Large files (default ≥ 500 MB)</span></td></tr>
+      <tr><td><code>dup [path]</code></td><td><span lang="zh-CN">重复文件（默认“下载”）</span><span lang="en">Duplicates (Downloads by default)</span></td></tr>
+      <tr><td><code>similar [path]</code></td><td><span lang="zh-CN">相似照片（默认“图片”）</span><span lang="en">Similar photos (Pictures by default)</span></td></tr>
+      <tr><td><code>apps</code> · <code>leftovers &lt;bundle id&gt;</code> · <code>orphans</code></td><td><span lang="zh-CN">已安装应用、某个应用的相关文件、已删除应用的残留</span><span lang="en">Installed apps, an app's related files, leftovers of deleted apps</span></td></tr>
+      <tr><td><code>projects [path]</code></td><td><span lang="zh-CN">项目构建产物</span><span lang="en">Project build artifacts</span></td></tr>
+      <tr><td><code>size &lt;path&gt;</code> · <code>monitor</code></td><td><span lang="zh-CN">某个路径的占用；采样 3 次系统监控数据</span><span lang="en">Disk usage of a path; three monitor samples</span></td></tr>
+    </table>
+
+    <!-- 14 FAQ -->
+    <h2 id="faq"><span class="num">14</span><span lang="zh-CN">常见问题</span><span lang="en">FAQ</span></h2>
+    <div lang="zh-CN">
+      <h3>清理完可用空间没怎么变？</h3>
+      <ul>
+        <li>移到废纸篓的文件要清空废纸篓后才会释放空间。</li>
+        <li>如果存在 Time Machine 本地快照，被删文件的空间要等快照删除后才真正释放（可以在智能清理的“Time Machine 本地快照”里删除）。</li>
+        <li>APFS 克隆的文件本来就共享空间；Docker Desktop 的虚拟磁盘也不会在清理后立刻变小。</li>
+      </ul>
+      <h3>删错了怎么办？</h3>
+      <p>个人数据、卸载的应用、重复文件、相似照片默认都在废纸篓里，在访达里选中后“放回原处”即可。直接删除的是缓存、日志、构建产物等，应用和工具需要时会自动重新生成。</p>
+      <h3>Pomelo 会联网或上传数据吗？</h3>
+      <p>不会。代码里没有任何网络请求、统计或自动更新组件，字体也打包在 App 里；所有扫描和分析（包括相似照片）都在本机完成。</p>
+      <h3>某个位置不想再被扫描？</h3>
+      <p>在智能清理结果里右键它选“以后忽略此位置”，或在 设置 › 忽略列表 里添加文件夹。</p>
+      <h3>为什么有些项目显示“大小未知”？</h3>
+      <p>通常是没有读取权限（授予完全磁盘访问权限后再扫描），或者是 Time Machine 本地快照这类无法精确统计的项目。</p>
+      <h3>怎么卸载 Pomelo 本身？</h3>
+      <ol>
+        <li>在 设置 › 启动与后台 里关掉“开机自启”。</li>
+        <li>用菜单栏面板的“退出”（或 <kbd>⌥⌘Q</kbd>）彻底退出。</li>
+        <li>把 Pomelo.app 移到废纸篓。如需清除记录和设置，再删除 <code>~/Library/Application Support/Pomelo</code> 和 <code>~/Library/Preferences/app.pomelo.cleaner.plist</code>。</li>
+      </ol>
+    </div>
+    <div lang="en">
+      <h3>Why didn't free space go up much after cleaning?</h3>
+      <ul>
+        <li>Files moved to the Trash only free space once the Trash is emptied.</li>
+        <li>If Time Machine local snapshots exist, deleted files keep using space until the snapshots are removed (you can delete them via "Time Machine local snapshots" in Smart Clean).</li>
+        <li>APFS clones already share space, and Docker Desktop's virtual disk doesn't shrink right away.</li>
+      </ul>
+      <h3>I deleted something by mistake</h3>
+      <p>Personal data, uninstalled apps, duplicates and similar photos go to the Trash by default — select them in Finder and choose "Put Back". What gets deleted directly is caches, logs and build artifacts, which apps and tools regenerate when needed.</p>
+      <h3>Does Pomelo connect to the internet or upload anything?</h3>
+      <p>No. There are no network requests, analytics or auto-update components in the code, and the fonts are bundled. All scanning and analysis — including similar photos — happens on your Mac.</p>
+      <h3>How do I stop a location from being scanned?</h3>
+      <p>Right-click it in Smart Clean results and choose "Ignore this location", or add the folder under Settings › Ignore list (忽略列表).</p>
+      <h3>Why do some items say "size unknown"?</h3>
+      <p>Usually Pomelo can't read them (grant Full Disk Access and scan again), or they're things like Time Machine local snapshots that can't be measured precisely.</p>
+      <h3>How do I uninstall Pomelo itself?</h3>
+      <ol>
+        <li>Turn off "Launch at login" under Settings › Launch &amp; Background.</li>
+        <li>Quit completely with "Quit" in the menu bar panel (or <kbd>⌥⌘Q</kbd>).</li>
+        <li>Move Pomelo.app to the Trash. To remove history and settings too, delete <code>~/Library/Application Support/Pomelo</code> and <code>~/Library/Preferences/app.pomelo.cleaner.plist</code>.</li>
+      </ol>
+    </div>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span><span lang="zh-CN">Pomelo 柚子清理 · MIT 许可</span><span lang="en">Pomelo · MIT License</span></span>
+    <span>
+      <a href="https://github.com/AnranS/pomelo">GitHub</a> ·
+      <a href="./" data-keep-lang><span lang="zh-CN">首页</span><span lang="en">Home</span></a> ·
+      <a href="https://github.com/AnranS/pomelo/issues"><span lang="zh-CN">反馈问题</span><span lang="en">Report an issue</span></a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>

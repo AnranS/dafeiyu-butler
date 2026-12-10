@@ -319,6 +319,6 @@ struct ResultSheet: View {
         } : nil)
         .frame(width: 540, height: 440)
         .background(GlassBackdrop(dim: 0.55, glows: false))
-        .momentsAppearance()
+        .momentsAppearance(model.prefs.appearanceMode.colorScheme)
     }
 }

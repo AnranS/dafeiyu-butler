@@ -28,6 +28,17 @@ struct PomeloApp: App {
         .defaultSize(width: 1240, height: 780)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .appTermination) {
+                if model.prefs.showMenuBarMonitor && model.prefs.keepRunningInBackground {
+                    Button("退出主界面（菜单栏继续运行）") { NSApp.terminate(nil) }
+                        .keyboardShortcut("q")
+                    Button("彻底退出 Pomelo") { AppDelegate.quitCompletely() }
+                        .keyboardShortcut("q", modifiers: [.command, .option])
+                } else {
+                    Button("退出 Pomelo") { AppDelegate.quitCompletely() }
+                        .keyboardShortcut("q")
+                }
+            }
             CommandMenu("清理") {
                 ForEach(AppSection.allCases.filter { $0 != .settings }) { s in
                     Button(s.title) { model.section = s }
@@ -69,6 +80,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.activate(ignoringOtherApps: true)
         }
         LoginItem.applyDefaultOnce()
+        // 关机 / 重启 / 注销时一定放行退出
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.willPowerOffNotification, object: nil, queue: .main) { _ in
+            AppDelegate.allowTermination = true
+        }
+    }
+
+    /// 为 true 时不再拦截退出（菜单栏面板 / 菜单里的“彻底退出”、关机注销）
+    nonisolated(unsafe) static var allowTermination = false
+    /// 程序坞“退出”、⌘Q：返回 true 表示已转为只在菜单栏运行，取消这次退出
+    nonisolated(unsafe) static var quitToMenuBarHandler: (() -> Bool)?
+
+    /// 彻底退出（包括菜单栏监控）
+    static func quitCompletely() {
+        allowTermination = true
+        NSApp.terminate(nil)
+    }
+
+    /// 这次退出是否来自系统的关机 / 重启 / 注销（退出事件里带有 quit reason）
+    static var isSystemQuit: Bool {
+        guard let e = NSAppleEventManager.shared().currentAppleEvent,
+              e.eventClass == AEEventClass(kCoreEventClass),
+              e.eventID == AEEventID(kAEQuitApplication) else { return false }
+        let key = AEKeyword(kAEQuitReason)
+        return e.attributeDescriptor(forKeyword: key) != nil || e.paramDescriptor(forKeyword: key) != nil
+    }
+
+    /// 开着菜单栏监控且允许常驻后台时，从程序坞退出 / ⌘Q 只关掉主界面，菜单栏继续运行
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if AppDelegate.allowTermination || AppDelegate.isSystemQuit { return .terminateNow }
+        if let handler = AppDelegate.quitToMenuBarHandler, handler() { return .terminateCancel }
+        return .terminateNow
     }
 
     /// 开启“常驻后台”或菜单栏监控时，关掉窗口也不退出

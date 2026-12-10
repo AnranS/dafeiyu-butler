@@ -1,0 +1,174 @@
+<p align="center">
+  <img src="docs/assets/icon.png" width="128" alt="Pomelo icon">
+</p>
+
+<h1 align="center">Pomelo</h1>
+
+<p align="center">
+  A native macOS disk cleaner — cleaning only, conservative by default, explainable and recoverable.<br>
+  <a href="https://anrans.github.io/pomelo/?lang=en"><b>Website</b></a> ·
+  <a href="https://anrans.github.io/pomelo/guide.html?lang=en"><b>User guide</b></a> ·
+  <a href="README.md">简体中文</a>
+</p>
+
+<p align="center">
+  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-111?logo=apple">
+  <img alt="Swift" src="https://img.shields.io/badge/Swift-SwiftUI%20%2B%20AppKit-F05138?logo=swift&logoColor=white">
+  <img alt="Apple Silicon / Intel" src="https://img.shields.io/badge/arch-Apple%20Silicon%20%7C%20Intel-555">
+  <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-6366F1">
+</p>
+
+<p align="center">
+  <img src="docs/assets/clean-dark.png" width="860" alt="Smart Clean (dark)">
+</p>
+
+Pomelo is written in SwiftUI + AppKit with no third-party dependencies, and runs on Apple Silicon and Intel Macs (macOS 14+).
+**It only cleans disks** — no antivirus, RAM "boosting", privacy wiping or login-item management. Every scan is read-only, and nothing is deleted until you confirm.
+
+> **Note:** the app interface is currently in Simplified Chinese. Labels in this README are given in English with the Chinese UI text in parentheses where it helps.
+
+## Screenshots
+
+| System monitor (dark) | Light mode |
+|---|---|
+| <img src="docs/assets/monitor-dark.png" alt="System monitor, dark"> | <img src="docs/assets/monitor-light.png" alt="System monitor, light"> |
+| <img src="docs/assets/clean-light.png" alt="Smart Clean, light"> | Live menu bar monitor:<br><br><img src="docs/assets/menubar.png" width="320" alt="Menu bar monitor"> |
+
+> The screenshots use the default indigo accent and the purple accent; switch accents with the palette button in the sidebar.
+
+## Features
+
+See the **[user guide](https://anrans.github.io/pomelo/guide.html?lang=en)** for step-by-step usage, default selection rules and the FAQ.
+
+
+| Module | What it does |
+|---|---|
+| **Smart Clean** (智能清理) | One scan finds everything cleanable, grouped by category: app caches, browser caches, chat & office apps (Feishu/Lark, WeChat, QQ, WeCom, DingTalk, Telegram), developer tools (Xcode, simulator runtimes, device support, npm / pnpm / pip / uv / Gradle / Go / Cargo / CocoaPods / Homebrew / Docker / Android emulators…), logs & crash reports, temporary files, installers & firmware, Trash, mail attachments, iOS backups and Time Machine local snapshots. Detects Chromium/Electron apps (Chrome, Feishu, Notion, Cursor, VS Code…) and their offline web caches, plus auto-updater leftovers (ShipIt / Sparkle / old CLI versions). |
+| **Space Lens** (空间透镜) | Scans your home folder or a whole disk in parallel and shows a two-level treemap plus a sorted list. Drill down level by level to find what really takes up space; Quick Look, Reveal in Finder and delete from there. |
+| **Large Files** (大文件) | Finds files from ≥ 50 MB up to 5 GB, filtered by kind, location (my files / app data) and last-used date; press Space for Quick Look. Photo libraries cannot be deleted here. |
+| **Duplicates** (重复文件) | Three-stage comparison: size → head/tail hash → full SHA-256. Recognizes APFS clones (deleting them frees nothing), skips git repos, dependency/build folders and libraries, auto-selects only photos/videos/documents/installers, and always keeps at least one copy per group. |
+| **Similar Photos** (相似照片) | On-device analysis with Vision feature prints finds bursts, re-saves and slight crops, keeping the highest-resolution photo in each group. |
+| **Uninstaller** (应用卸载) | Lists apps with size and last-used date, finds every related file by bundle ID, name and Team ID (containers, caches, preferences, launch agents, crash reports…) with a confidence label, supports "clear data only (reset app)", and has a scan for leftovers of already-deleted apps. |
+| **System Monitor** (系统监控) | A menu bar monitor showing network speed / CPU / GPU / memory / temperature / disk (your choice). Clicking it opens a panel with disk & one-click clean, CPU & GPU usage, performance/efficiency cores, memory composition & pressure, temperatures & fan speed, network, top processes and battery. The main window has a full monitor page: history charts, per-core load, GPU renderer/tiler, VRAM and a sortable, searchable process table. |
+| **Project Cleanup** (项目清理) | Finds `node_modules`, `target`, `build`, `.gradle`, `.venv`, `Pods`, `.next`, `DerivedData` and friends in your code folders (only next to a matching marker such as `package.json` or `Cargo.toml`), grouped by git repo; only projects untouched for 30 days are pre-selected. |
+
+## Safety design
+
+The worst thing a cleaner can do is delete the wrong file. Pomelo is conservative, explainable and recoverable by default:
+
+- **Tiered selection**: only caches and logs that regenerate automatically are selected by default (*Safe*, 可安全清理). Things that are expensive to download again (simulator runtimes, Gradle dependencies, AI models, JetBrains indexes…) are marked *Caution* (谨慎) and left unselected. Chat media, installers, device backups and Xcode archives are *Personal data* (个人数据): unselected, and **moved to the Trash** by default.
+- **Never touched**: iCloud Drive, CloudKit, Keychain, the Photos library, mail and chat history databases (e.g. Feishu `messages.db`, WeChat `db_storage`), site data such as cookies / Local Storage / IndexedDB, the Yarn Berry global cache, `npx` / `pnpm dlx` caches; anything that belongs to security, device management, VPN, input method, password manager or cloud sync software (e.g. FeiLian, CorpLink, WeType, Defender, OneDrive); Office shared containers.
+- **Path claiming**: specific rules (e.g. "Chrome cache") claim their paths first and generic rules (e.g. `~/Library/Caches/*`) automatically exclude claimed subfolders — the same data never shows up twice, and unchecking one item can't get it deleted by another.
+- **Removal engine** (`Remover`): every path is re-checked by `PathSafety` right before deletion (protected, system and cloud folders, `..` and paths through symlinks are refused; "empty contents" and "delete folder" are judged separately). Traversal **never follows symlinks or crosses mount points**, skips sockets and other special files, and keeps recently modified files when an age filter applies.
+- **Administrator rights**: system-level folders are only touched after you confirm, via a one-time system password prompt; only paths that actually failed are retried, and excluded subpaths are never crossed. It uses `find -xdev -delete` (no device crossing, no clearing of "locked" flags) rather than `rm -rf` as root, and moves to Trash with `mv -n` so nothing is ever overwritten.
+- **Trash**: only items that were already in the Trash at scan time are emptied, and that happens first — personal data moved to the Trash in the same run is never emptied along with it.
+- **Uninstalling**: the app and all its leftovers (including in system folders) go to the Trash and can be restored. When two copies share a bundle ID (e.g. Xcode and Xcode-beta), shared data is not pre-selected. Security and device-management software cannot be uninstalled here.
+- **Running apps**: Pomelo asks you to quit browsers, Feishu and the like before cleaning their caches (and can quit them for you).
+- **App bundles are never modified**: no language-file stripping or binary thinning (they break code signatures).
+- **Duplicates / Similar Photos**: git repos and dependency folders are skipped, only photos, videos, documents and installers are auto-selected, and at least one item per group is always kept; every similar photo must be directly similar to the one being kept.
+- **Independent review**: the deletion code went through an independent read-only safety review; all findings were fixed and covered by regression tests (`swift test`, 26 tests, deleting only inside temporary folders).
+
+## Monitor data sources and overhead
+
+Public, read-only system interfaces only: CPU from mach `host_processor_info`, memory from `host_statistics64` (same accounting as Activity Monitor), network from `sysctl NET_RT_IFLIST2` (physical interfaces only, so VPN tunnels aren't double-counted), disk I/O from IOKit `IOBlockStorageDriver`, GPU from IOKit `IOAccelerator` performance statistics, temperatures and fans from AppleSMC (read-only), processes from libproc (current user's processes only).
+
+Each sample takes about 1–2 ms. The process list is only sampled while the panel or monitor page is open; purgeable space is slow to compute and refreshes every 30 seconds; temperatures are read every 4 seconds.
+
+## Design
+
+The layout follows [UI Moments](https://github.com/guanmo-ai/ui-moments) (MIT): a near-black page with "stage + caption strip" cards. On top of the original monochrome look, Pomelo raises the contrast and adds color — an indigo accent for buttons, switches and progress, fixed colors for CPU, GPU, memory, disk, network, temperature and battery, and safe / caution / danger status colors. Text uses Geist, numbers use Geist Mono, and the easing curve is `cubic-bezier(.16,1,.3,1)`. Several of the original controls were rewritten natively in SwiftUI — no web views, no dependencies:
+
+- Breathing orb: the "Scan" button on the home page and indeterminate waiting states
+- Tide progress: scans and cleanups with known progress
+- Hold to confirm: the clean confirmation requires holding for about a second
+- Ink switch: every toggle
+- Leaf tabs: refresh interval, process sorting, uninstaller tabs
+- Download ring: progress rings and the completion checkmark
+
+**Liquid Glass**: the window shows a blurred desktop with soft colored glows behind it; the sidebar, cards, bottom action bar and menu bar panel are glass panels, and the primary buttons and scan orb are tinted glass. macOS 26 and later use the system Liquid Glass (`glassEffect`); older systems fall back to frosted materials.
+
+**Themes**: the moon/sun button at the top of the sidebar switches dark and light; the palette button chooses the appearance (system / dark / light) and accent (indigo, pomelo pink, orange, teal, purple, blue). The same options live under Settings › Appearance.
+
+Continuous animations stop when "Reduce motion" is turned on in System Settings. See [CREDITS.md](CREDITS.md) for sources and licenses.
+
+## Running in the background and at login
+
+- The close button and ⌘W only hide the window; Pomelo keeps running (the menu bar monitor keeps working). Click the Dock icon or "Open main window" (打开主窗口) in the menu bar panel to bring it back.
+- With the menu bar monitor on, Dock › Quit and ⌘Q also just close the main window and Dock icon while the menu bar keeps running. To quit completely, use "Quit" (退出) at the bottom of the menu bar panel or ⌥⌘Q. Shutdown, restart and logout are never blocked.
+- On first launch Pomelo registers itself as a login item (`SMAppService`) and starts silently after login, without opening a window. Turn off "Launch at login" (开机自启) or "Keep running after closing the window" under Settings › Launch & Background (启动与后台).
+- The login item is tied to the app's location: after moving `Pomelo.app` to Applications, toggle "Launch at login" off and on again in Settings.
+
+## Build and install
+
+Building requires Xcode 26 or later (Pomelo uses the Liquid Glass APIs from the macOS 26 SDK). The resulting app runs on macOS 14 and later, falling back to frosted glass on older systems.
+
+```bash
+git clone https://github.com/AnranS/pomelo.git && cd pomelo
+./scripts/build_app.sh                 # builds build/Pomelo.app (native architecture)
+UNIVERSAL=1 ./scripts/build_app.sh     # Apple Silicon + Intel universal binary
+open build/Pomelo.app                  # run
+cp -R build/Pomelo.app /Applications/  # install
+swift test                             # unit tests (only create/delete files in temporary folders)
+```
+
+**Grant Full Disk Access on first run**: System Settings › Privacy & Security › Full Disk Access → add Pomelo, then reopen it. Otherwise protected locations such as WeChat, Mail, Safari and the Trash cannot be scanned (since macOS 27, other apps' containers are denied by default).
+
+> Builds use an ad-hoc signature by default, which changes on every rebuild, so you need to re-tick Pomelo under Full Disk Access after rebuilding.
+> With a developer certificate you can sign with a stable identity: `SIGN_IDENTITY="Apple Development: Your Name" ./scripts/build_app.sh`.
+>
+> The icon is generated with `swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets/icon.png`.
+
+## Command-line preview (read-only)
+
+`pomelo-cli` scans with the same engine but **only prints results and never deletes anything** — handy for seeing how much could be freed:
+
+```bash
+swift build -c release --product pomelo-cli
+.build/release/pomelo-cli junk -v      # Smart Clean preview (-v lists every location)
+.build/release/pomelo-cli tree ~       # largest items in your home folder
+.build/release/pomelo-cli large ~ 500  # files ≥ 500 MB
+.build/release/pomelo-cli projects ~   # project build artifacts
+.build/release/pomelo-cli leftovers com.tencent.xinWeChat
+```
+
+## Project layout
+
+```
+Sources/PomeloCore/          UI-independent engine (unit-testable)
+  FS/                        getattrlistbulk directory reading, parallel sizing, removal engine, path safety
+  Junk/                      cleaning rules (system / apps & chat / developer tools), scan and clean pipeline
+  Analyzer/                  Space Lens: parallel tree scan + squarified treemap layout
+  Files/                     large files, duplicates, similar photos (Vision)
+  Apps/                      installed-app index, leftover matching, orphans, uninstall
+  Projects/                  project build-artifact detection
+  System/                    disk info, permission checks, admin commands, Finder bridge
+Sources/Pomelo/              SwiftUI app (one ViewModel + View per module)
+Sources/PomeloCLI/           read-only command-line tool
+Tests/PomeloCoreTests/       unit tests
+docs/                        website (GitHub Pages), screenshots, competitor research (Chinese)
+scripts/                     packaging and icon generation
+```
+
+## Research summary
+
+The full report (in Chinese) is in [`docs/research.md`](docs/research.md): feature matrix, rules and paths of three open-source tools, and known pitfalls. Highlights:
+
+- **Tencent Lemon**: the open-source build ships only 18 rules / 47 paths; the "100+ app-specific rules" come from a server and were never open-sourced. It has WeChat/QQ/WeCom cleaning and similar photos, and pre-selects "remove language files" (which breaks signatures).
+- **CleanMyMac**: the most complete feature set (smart scan, Space Lens, large files, duplicates & similar photos, uninstaller, Xcode junk, snapshots).
+- **Pearcleaner**: the strongest uninstall and orphan matching, everything goes to the Trash; but matching is broad and everything is pre-selected, with reported cases of deleting user data.
+- **Mole**: the safety chain worth copying (open-file checks, database -wal/-shm, protection lists, preview identical to execution); deletes permanently with no selection UI.
+- **DaisyDisk / GrandPerspective**: space visualization. **npkill / kondo**: project build artifacts.
+- Big space consumers none of the three open-source tools cover: Feishu's embedded-browser CacheStorage (~30 GB), auto-updater leftovers (ShipIt / Sparkle, GB-scale), old CLI versions. Pomelo has rules for all of them.
+
+## Known limitations
+
+- The size of Time Machine local snapshots can't be measured precisely; if snapshots exist, deleted space is only freed once they are removed.
+- Docker Desktop's virtual disk doesn't shrink immediately after a prune.
+- Administrator operations use the system password prompt (`osascript`); there is no resident privileged helper.
+- When Space Lens scans a whole disk, folders it can't read (system data, other users) are counted as "not measured".
+
+## License
+
+Pomelo is released under the [MIT License](LICENSE). The visual style and several controls are adapted from [UI Moments](https://github.com/guanmo-ai/ui-moments) (MIT); fonts are Geist / Geist Mono (SIL OFL 1.1). See [CREDITS.md](CREDITS.md).
+
+A cleaner deletes files: review every item before confirming, and keep backups of anything important.
