@@ -1,0 +1,179 @@
+import Foundation
+import PomeloCore
+
+// pomelo-cli：只读的预览 / 调试工具。它只扫描和统计，**不会删除任何文件**。
+
+let args = CommandLine.arguments
+let cmd = args.count > 1 ? args[1] : "help"
+let arg2 = args.count > 2 ? Paths.expand(args[2]) : nil
+
+func pad(_ s: String, _ n: Int) -> String { s.count >= n ? s : s + String(repeating: " ", count: n - s.count) }
+
+func timed<T>(_ label: String, _ body: () -> T) -> T {
+    let t0 = Date()
+    let r = body()
+    FileHandle.standardError.write("[\(label)] \(String(format: "%.1f", Date().timeIntervalSince(t0)))s\n".data(using: .utf8)!)
+    return r
+}
+
+let usage = """
+用法：pomelo-cli <命令> [参数]      （只读，不会删除任何文件）
+
+  junk [-v]              智能清理预览：列出所有可清理项目（-v 显示每个位置）
+  tree [路径]            空间分析：列出目录下最大的子项（默认主目录）
+  large [路径] [MB]      大文件（默认主目录，≥500 MB）
+  dup [路径]             重复文件（默认 ~/Downloads）
+  similar [路径]         相似照片（默认 ~/Pictures）
+  apps                   已安装应用及大小
+  leftovers <bundle id>  某个应用的相关文件
+  orphans                已删除应用留下的残留
+  projects [路径]        项目依赖与构建产物（默认主目录）
+  size <路径>            计算占用空间
+  monitor                采样 CPU / 内存 / 网络 / 磁盘读写（菜单栏监控的数据）
+"""
+
+switch cmd {
+case "size":
+    guard let p = arg2 else { print(usage); exit(1) }
+    let r = timed("size") { SizeCalculator().size(of: p) }
+    print("\(ByteFormat.string(r.bytes))  \(r.files) 个文件  \(r.unreadableDirectories) 个目录无法读取")
+
+case "junk":
+    let catalog = AppCatalog.load()
+    let ctx = JunkContext(catalog: catalog, hasFullDiskAccess: Permissions.hasFullDiskAccess())
+    print("已安装应用 \(catalog.apps.count) 个，完全磁盘访问权限：\(ctx.hasFullDiskAccess ? "有" : "无")")
+    let items = timed("junk") { JunkScanner(context: ctx).scan(progress: { _ in }, cancel: CancelToken()) }
+    let verbose = args.contains("-v")
+    var lastCat: JunkCategory? = nil
+    var selected: Int64 = 0, total: Int64 = 0
+    for it in items {
+        if it.category != lastCat {
+            let catTotal = items.filter { $0.category == it.category }.reduce(Int64(0)) { $0 + $1.size }
+            print("\n== \(it.category.title)  \(ByteFormat.string(catTotal))")
+            lastCat = it.category
+        }
+        total += it.size
+        if it.selectedByDefault { selected += it.size }
+        let mark = it.selectedByDefault ? "[x]" : "[ ]"
+        let size = it.sizeKnown ? ByteFormat.string(it.size) : "未知"
+        print("  \(mark) \(pad(size, 10)) \(it.title)  ·\(it.safety.label)  \(it.detail)")
+        if verbose {
+            for t in it.targets.prefix(10) {
+                let flags = [t.target.mode == .contents ? "清空内容" : nil,
+                             t.target.olderThanDays.map { "\($0)天前" },
+                             t.target.excluded.isEmpty ? nil : "排除\(t.target.excluded.count)处"].compactMap { $0 }
+                print("        \(pad(ByteFormat.string(t.size), 10)) \(Paths.display(t.target.path)) \(flags.joined(separator: ","))")
+            }
+            if it.targets.count > 10 { print("        … 还有 \(it.targets.count - 10) 个位置") }
+            for c in it.commands { print("        $ \(c.commandLine.joined(separator: " "))\(c.needsAdmin ? "  (需管理员)" : "")") }
+        }
+    }
+    print("\n共发现 \(ByteFormat.string(total))，默认勾选 \(ByteFormat.string(selected))")
+
+case "tree":
+    let root = arg2 ?? Paths.home
+    let node = timed("tree") { TreeScanner.scan(root: root, cancel: CancelToken(), progress: { _ in }) }
+    print("\(Paths.display(root))  \(ByteFormat.string(node.size))  \(node.fileCount) 个文件")
+    for c in node.children.prefix(25) {
+        print("  \(pad(ByteFormat.string(c.size), 10)) \(c.displayName)\(c.isUnreadable ? "  (无法读取)" : "")")
+    }
+
+case "large":
+    let root = arg2 ?? Paths.home
+    let mb = args.count > 3 ? Int64(args[3]) ?? 500 : 500
+    let files = timed("large") { LargeFileFinder.find(roots: [root], minSize: mb * 1_000_000, cancel: CancelToken()) }
+    for f in files.prefix(40) {
+        print("  \(pad(ByteFormat.string(f.size), 10)) \(pad(f.kind.title, 6)) \(f.location == .appData ? "[应用数据] " : "")\(Paths.display(f.path))")
+    }
+    print("共 \(files.count) 个，\(ByteFormat.string(files.reduce(0) { $0 + $1.size }))")
+
+case "dup":
+    let root = arg2 ?? Paths.join(Paths.home, "Downloads")
+    let groups = timed("dup") { DuplicateFinder.find(roots: [root], minSize: 1_000_000, cancel: CancelToken(), progress: { _ in }) }
+    for g in groups.prefix(20) {
+        let files = g.files.map { Paths.display($0.path) + ($0.isClone ? "（APFS 克隆）" : "") }
+        print("  \(pad(ByteFormat.string(g.wasted), 10)) ×\(g.files.count)\(g.isUserContent ? "" : " [不自动勾选]")  \(files.joined(separator: "  |  "))")
+    }
+    print("\(groups.count) 组，最多可释放 \(ByteFormat.string(groups.reduce(0) { $0 + $1.wasted }))")
+
+case "similar":
+    let root = arg2 ?? Paths.join(Paths.home, "Pictures")
+    let groups = timed("similar") { SimilarImageFinder.find(roots: [root], sensitivity: .normal, cancel: CancelToken(), progress: { _ in }) }
+    for g in groups.prefix(20) {
+        print("  \(pad(ByteFormat.string(g.reclaimable), 10)) \(g.images.map(\.name).joined(separator: ", "))")
+    }
+    print("\(groups.count) 组")
+
+case "apps":
+    let catalog = AppCatalog.load()
+    let apps = AppInventory.uninstallableApps(catalog: catalog, ownBundleID: "app.pomelo.cleaner")
+    let sizes = timed("apps") { AppInventory.sizes(of: apps) }
+    for a in apps.sorted(by: { (sizes[$0.path] ?? 0) > (sizes[$1.path] ?? 0) }) {
+        print("  \(pad(ByteFormat.string(sizes[a.path] ?? 0), 10)) \(a.name)  (\(a.bundleID))\(a.isAppStore ? "  [App Store]" : "")")
+    }
+
+case "leftovers":
+    guard args.count > 2 else { print(usage); exit(1) }
+    let catalog = AppCatalog.load()
+    guard let app = catalog.apps.first(where: { $0.bundleID.lowercased() == args[2].lowercased() || $0.name == args[2] }) else {
+        print("没有找到应用：\(args[2])"); exit(1)
+    }
+    let list = timed("leftovers") { LeftoverFinder.find(for: app, catalog: catalog, teamID: AppInventory.teamID(of: app.path)) }
+    print("\(app.name)  \(app.bundleID)")
+    for l in list {
+        print("  \(l.selectedByDefault ? "[x]" : "[ ]") \(pad(ByteFormat.string(l.size), 10)) \(pad(l.kind.title, 8)) \(l.confidence.label)\(l.needsAdmin ? " [需管理员]" : "")  \(Paths.display(l.path))")
+    }
+
+case "orphans":
+    let catalog = AppCatalog.load()
+    let groups = timed("orphans") { OrphanFinder.find(catalog: catalog, ownBundleID: "app.pomelo.cleaner") }
+    for g in groups {
+        print("  \(pad(ByteFormat.string(g.size), 10)) \(g.displayName) [\(g.identifier)] \(g.confidence.label)")
+        for l in g.items { print("        \(pad(ByteFormat.string(l.size), 10)) \(Paths.display(l.path))") }
+    }
+
+case "projects":
+    let root = arg2 ?? Paths.home
+    let projects = timed("projects") { ProjectArtifactFinder.find(roots: [root], cancel: CancelToken(), progress: { _ in }) }
+    for p in projects.prefix(40) {
+        let names = p.artifacts.prefix(4).map { "\($0.name)(\(ByteFormat.string($0.size)))" }.joined(separator: ", ")
+        print("  \(pad(ByteFormat.string(p.size), 10)) \(Paths.display(p.path))  \(p.daysInactive) 天未活动  \(names)")
+    }
+    print("\(projects.count) 个项目，共 \(ByteFormat.string(projects.reduce(0) { $0 + $1.size }))")
+
+case "monitor":
+    // 采样 3 次（间隔 1 秒），验证菜单栏监控的数据
+    let sampler = SystemSampler()
+    var snap = sampler.sample(includeProcesses: true)
+    for _ in 0..<3 {
+        Thread.sleep(forTimeInterval: 1)
+        snap = sampler.sample(includeProcesses: true)
+        let m = snap.memory
+        print(String(format: "CPU %.0f%% (用户 %.0f%% 系统 %.0f%%, %d 核)", snap.cpu.total * 100, snap.cpu.user * 100, snap.cpu.system * 100, snap.cpu.perCore.count),
+              "| 内存 \(ByteFormat.string(m.used))/\(ByteFormat.string(m.total)) 压力\(m.pressure.title) 交换 \(ByteFormat.string(m.swapUsed))",
+              "| ↑\(SpeedFormat.full(snap.network.upload)) ↓\(SpeedFormat.full(snap.network.download))",
+              "| 读 \(SpeedFormat.full(snap.diskIO.read)) 写 \(SpeedFormat.full(snap.diskIO.write))",
+              "| 电池 \(snap.battery.map { "\($0.level)%\($0.isCharging ? " 充电中" : "")" } ?? "无")")
+    }
+    print("CPU：\(snap.cpuInfo.model) · \(snap.cpuInfo.summary) · 散热\(snap.thermalTitle)")
+    if let g = snap.gpu {
+        print("GPU：\(g.name)\(g.cores.map { " · \($0) 核" } ?? "") · 使用率 \(Int(g.utilization * 100))%（渲染 \(Int(g.renderer * 100))% / Tiler \(Int(g.tiler * 100))%）· 显存 \(ByteFormat.string(g.memoryInUse)) / 已分配 \(ByteFormat.string(g.memoryAllocated))")
+    }
+    let t = snap.sensors
+    print("温度：CPU \(t.cpu.map { String(format: "%.1f°C", $0) } ?? "-")（最高 \(t.cpuMax.map { String(format: "%.1f", $0) } ?? "-")）能效核 \(t.efficiencyCores.map { String(format: "%.1f°C", $0) } ?? "-") GPU \(t.gpu.map { String(format: "%.1f°C", $0) } ?? "-") 电池 \(t.battery.map { String(format: "%.1f°C", $0) } ?? "-")")
+    print("风扇：", t.fans.map { "#\($0.index + 1) \(Int($0.rpm)) RPM（\(Int($0.minRPM))–\(Int($0.maxRPM))）" }.joined(separator: "，"))
+    print("CPU 占用最高：", snap.topCPU.prefix(4).map { "\($0.name) \(String(format: "%.0f", $0.cpu))%" }.joined(separator: "，"))
+    print("内存占用最高：", snap.topMemory.prefix(4).map { "\($0.name) \(ByteFormat.string($0.memory))" }.joined(separator: "，"))
+
+case "monitor-bench":
+    let sampler = SystemSampler()
+    for procs in [false, true] {
+        _ = sampler.sample(includeProcesses: procs)
+        let t0 = Date()
+        for _ in 0..<20 { _ = sampler.sample(includeProcesses: procs) }
+        print(procs ? "含进程" : "不含进程", String(format: "%.1f ms/次", Date().timeIntervalSince(t0) * 1000 / 20))
+    }
+
+default:
+    print(usage)
+}

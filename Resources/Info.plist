@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>zh_CN</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>zh-Hans</string>
+	</array>
+	<key>CFBundleDisplayName</key>
+	<string>Pomelo 柚子清理</string>
+	<key>CFBundleName</key>
+	<string>Pomelo</string>
+	<key>CFBundleExecutable</key>
+	<string>Pomelo</string>
+	<key>CFBundleIdentifier</key>
+	<string>app.pomelo.cleaner</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSSupportsAutomaticGraphicsSwitching</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Pomelo 需要通过“访达”把无法直接删除的应用移到废纸篓，或清空废纸篓。</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Pomelo 需要扫描桌面中的大文件、重复文件和项目构建产物。</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Pomelo 需要扫描文稿中的大文件、重复文件和项目构建产物。</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Pomelo 需要扫描下载文件夹中的安装包、大文件和重复文件。</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Pomelo 需要访问外接磁盘以分析空间占用和清理其废纸篓。</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>本地自用的磁盘清理工具</string>
+</dict>
+</plist>

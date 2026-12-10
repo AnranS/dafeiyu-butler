@@ -1,0 +1,328 @@
+import AppKit
+import CoreText
+import SwiftUI
+
+// 版式和控件取自 UI Moments（https://github.com/guanmo-ai/ui-moments，MIT）：
+// 卡片“舞台 + 标题条”、Geist / Geist Mono 字体、cubic-bezier(.16,1,.3,1) 缓动。
+// 深色 / 浅色两套令牌（浅色取自原作的 light 主题），并加入一套彩色：
+//   · 主题色（默认靛蓝，可切换）：主按钮、开关、勾选、进度、选中态
+//   · 指标色：CPU / GPU / 内存 / 磁盘 / 网络 / 温度 / 电池各有固定颜色，所有页面一致
+//   · 语义色：安全绿、注意黄、危险红
+
+// MARK: - 外观与主题色
+
+/// 外观：跟随系统 / 深色 / 浅色
+enum AppearanceMode: String, CaseIterable, Identifiable {
+    case system, dark, light
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .system: return "跟随系统"
+        case .dark: return "深色"
+        case .light: return "浅色"
+        }
+    }
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .dark: return .dark
+        case .light: return .light
+        }
+    }
+}
+
+/// 主题色（强调色）。每种都有深色 / 浅色两档，保证对比度
+enum ThemeAccent: String, CaseIterable, Identifiable {
+    case indigo, pomelo, orange, teal, purple, blue
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .indigo: return "靛蓝"
+        case .pomelo: return "柚子粉"
+        case .orange: return "橙"
+        case .teal: return "青绿"
+        case .purple: return "紫"
+        case .blue: return "蓝"
+        }
+    }
+    var color: Color {
+        switch self {
+        case .indigo: return Theme.dyn(0x8B93FF, 0x5458E8)
+        case .pomelo: return Theme.dyn(0xFF8A9B, 0xE0456A)
+        case .orange: return Theme.dyn(0xFB923C, 0xEA580C)
+        case .teal: return Theme.dyn(0x2DD4BF, 0x0D9488)
+        case .purple: return Theme.dyn(0xC084FC, 0x9333EA)
+        case .blue: return Theme.dyn(0x60A5FA, 0x2563EB)
+        }
+    }
+    /// 当前主题色（启动时从偏好读取，切换后整棵视图会刷新）
+    nonisolated(unsafe) static var current: ThemeAccent = .indigo
+}
+
+// MARK: - 颜色令牌（深色 / 浅色各一套，随外观自动切换）
+
+enum Theme {
+    /// 随外观变化的颜色：深色用 dark，浅色用 light
+    static func dyn(_ dark: UInt32, _ light: UInt32, darkAlpha: CGFloat = 1, lightAlpha: CGFloat = 1) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return NSColor(hex: isDark ? dark : light, alpha: isDark ? darkAlpha : lightAlpha)
+        })
+    }
+
+    /// 前景叠加色：深色下是白色、浅色下是黑色（用于半透明填充、描边）
+    static func overlay(_ alpha: CGFloat) -> Color {
+        dyn(0xFFFFFF, 0x000000, darkAlpha: alpha, lightAlpha: alpha * 0.8)
+    }
+
+    /// 投影色：浅色下自动变淡
+    static func shade(_ alpha: CGFloat) -> Color {
+        dyn(0x000000, 0x1E1E3C, darkAlpha: alpha, lightAlpha: alpha * 0.32)
+    }
+
+    // 页面与表面
+    static let page = dyn(0x0B0B0D, 0xF1F1F4)
+    static let page2 = dyn(0x141418, 0xFFFFFF)        // 卡片底色
+    static let surface = dyn(0x1A1A1F, 0xF6F6F8)      // 卡片“舞台”区
+    static let surface2 = dyn(0x26262C, 0xE8E8EC)     // 按钮悬停
+    static let raised = dyn(0x24242A, 0xFFFFFF)       // 按钮 / 旋钮
+    static let hover = dyn(0x1D1D22, 0xEFEFF2)
+
+    // 文字
+    static let ink = dyn(0xFAFAFA, 0x18181B)
+    static let ink2 = dyn(0xD4D4D8, 0x3F3F46)
+    static let ink3 = dyn(0xA6A6AE, 0x6B6B74)
+    static let ink4 = dyn(0xFAFAFA, 0x18181B, darkAlpha: 0.42, lightAlpha: 0.45)
+    static let onInk = dyn(0x0B0B0D, 0xFAFAFA)
+
+    // 线与轨道
+    static let line = overlay(0.11)
+    static let line2 = overlay(0.24)
+    static let rail = overlay(0.14)
+    static let soft = overlay(0.10)
+    static let glow = overlay(0.06)
+
+    // 强调色（用户可在主题里切换）
+    static var accent: Color { ThemeAccent.current.color }
+    static var accentSoft: Color { accent.opacity(0.22) }
+    static let onAccent = dyn(0x0B0B0D, 0xFFFFFF)
+
+    // 语义色
+    static let ok = dyn(0x4ADE80, 0x16A34A)
+    static let warn = dyn(0xFBBF24, 0xD97706)
+    static let danger = dyn(0xF87171, 0xDC2626)
+
+    // 调色板（深色用 400 档、浅色用 600 档）
+    static let blue = dyn(0x60A5FA, 0x2563EB)
+    static let sky = dyn(0x38BDF8, 0x0284C7)
+    static let cyan = dyn(0x22D3EE, 0x0891B2)
+    static let teal = dyn(0x2DD4BF, 0x0D9488)
+    static let green = dyn(0x4ADE80, 0x16A34A)
+    static let lime = dyn(0xA3E635, 0x65A30D)
+    static let amber = dyn(0xFBBF24, 0xD97706)
+    static let orange = dyn(0xFB923C, 0xEA580C)
+    static let pink = dyn(0xF472B6, 0xDB2777)
+    static let purple = dyn(0xC084FC, 0x9333EA)
+
+    // 指标色：同一指标在概览、曲线、菜单栏面板里用同一种颜色
+    static let cpu = blue
+    static let cpuEfficiency = cyan
+    static let gpu = purple
+    static let gpuTiler = pink
+    static let memory = green
+    static let disk = teal
+    static let diskWrite = pink
+    static let download = sky
+    static let upload = orange
+    static let temperature = orange
+    static let battery = lime
+    static let fan = sky
+
+    // 旧名字（保持现有页面代码可用）
+    static let raisedHover = surface2
+    static let hairline = line
+    static let textPrimary = ink
+    static let textSecondary = ink3
+    static let textTertiary = ink4
+
+    /// 多系列图表 / 占比条的颜色
+    static let series: [Color] = [green, amber, pink, blue]
+    /// 树图等分类着色（避开红色，红色只表示危险）
+    static var categorical: [Color] { [blue, purple, teal, amber, pink, green, orange, sky, lime, accent] }
+}
+
+extension NSColor {
+    convenience init(hex: UInt32, alpha: CGFloat = 1) {
+        self.init(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                  blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
+    }
+}
+
+extension Color {
+    init(hex: UInt32, alpha: Double = 1) {
+        self.init(.sRGB,
+                  red: Double((hex >> 16) & 0xFF) / 255,
+                  green: Double((hex >> 8) & 0xFF) / 255,
+                  blue: Double(hex & 0xFF) / 255,
+                  opacity: alpha)
+    }
+}
+
+// MARK: - 动效（ui-moments 的缓动曲线）
+
+enum Motion {
+    /// --ease: cubic-bezier(.16,1,.3,1)，0.2s
+    static let ease = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.2)
+    /// 较慢的同款缓动（0.7s），用于数值、进度
+    static let easeSlow = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.7)
+    /// --spring: cubic-bezier(.3,1.45,.5,1)，带一点回弹
+    static func spring(_ duration: Double = 0.45) -> Animation { .timingCurve(0.3, 1.45, 0.5, 1, duration: duration) }
+    /// 按下：45ms，cubic-bezier(.2,.8,.2,1)
+    static let press = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.045)
+    /// 松开回弹：cubic-bezier(.2,.9,.34,1.16)
+    static let release = Animation.timingCurve(0.2, 0.9, 0.34, 1.16, duration: 0.3)
+}
+
+// MARK: - 字体：Geist / Geist Mono（OFL 1.1，随 App 打包在 Resources/Fonts）
+
+enum PomeloFonts {
+    private(set) static var available = false
+
+    /// 启动时调用一次：从 App 包（或开发时的仓库目录）注册字体，仅对本进程生效
+    static func register() {
+        guard !available else { return }
+        var dirs: [URL] = []
+        if let res = Bundle.main.resourceURL { dirs.append(res.appendingPathComponent("Fonts")) }
+        // swift run 时没有 App 包，回退到仓库里的 Resources/Fonts
+        let repo = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        dirs.append(repo.appendingPathComponent("Resources/Fonts"))
+        for dir in dirs {
+            let files = ["Geist-latin-wght.woff2", "GeistMono-latin-wght.woff2"].map { dir.appendingPathComponent($0) }
+            guard files.allSatisfy({ FileManager.default.fileExists(atPath: $0.path) }) else { continue }
+            for f in files { _ = CTFontManagerRegisterFontsForURL(f as CFURL, .process, nil) }
+            // 注册失败（或已注册）时以“能否按名字取到字体”为准
+            available = NSFont(name: "Geist-Regular", size: 12) != nil && NSFont(name: "GeistMono-Regular", size: 12) != nil
+            if available { return }
+        }
+    }
+}
+
+extension Font {
+    /// 正文字体：Geist（中文自动回退到苹方）
+    static func geist(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        PomeloFonts.available ? .custom("Geist", fixedSize: size).weight(weight) : .system(size: size, weight: weight)
+    }
+
+    /// 等宽字体：Geist Mono（数字、编号、速率）
+    static func geistMono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        PomeloFonts.available ? .custom("Geist Mono", fixedSize: size).weight(weight) : .system(size: size, weight: weight, design: .monospaced)
+    }
+
+    // 统一字号阶梯（替代系统的 caption / callout / headline…，避免字体混杂）
+    static var uiCaption2: Font { geist(10.5) }
+    static var uiCaption: Font { geist(11.5) }
+    static var uiCallout: Font { geist(12.5) }
+    static var uiBody: Font { geist(13) }
+    static var uiHeadline: Font { geist(14, .semibold) }
+    static var uiTitle3: Font { geist(16, .semibold) }
+    static var uiTitle2: Font { geist(19, .semibold) }
+}
+
+// MARK: - 按钮：ui-moments 的 .pill
+
+/// 胶囊按钮。secondary = 深色胶囊 + 1px 描边；primary = 靛蓝胶囊 + 黑字。
+/// 按下：缩到 0.95、透明度 0.78（45ms），松开带回弹。
+struct StudioButtonStyle: ButtonStyle {
+    enum Kind { case primary, secondary, quiet }
+    var kind: Kind = .secondary
+    var large = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        PillBody(configuration: configuration, kind: kind, large: large)
+    }
+
+    private struct PillBody: View {
+        let configuration: ButtonStyleConfiguration
+        let kind: Kind
+        let large: Bool
+        @Environment(\.isEnabled) private var enabled
+        @State private var hover = false
+
+        var body: some View {
+            let pressed = configuration.isPressed
+            configuration.label
+                .font(.geist(large ? 14 : 12.5, kind == .primary ? .semibold : .medium))
+                .lineLimit(1)
+                .padding(.horizontal, large ? 20 : (kind == .quiet ? 10 : 14))
+                .frame(height: large ? 40 : 28)
+                .foregroundStyle(foreground)
+                .background { Capsule().fill(background) }
+                .modifier(PrimaryGlass(on: glassy))
+                .overlay {
+                    if kind == .secondary {
+                        Capsule().strokeBorder(hover && enabled ? AnyShapeStyle(Theme.line2) : AnyShapeStyle(GlassEdge.gradient), lineWidth: 1)
+                    }
+                }
+                .shadow(color: kind == .primary && enabled ? Theme.accent.opacity(hover ? 0.45 : 0.3) : Theme.shade(kind == .quiet ? 0 : 0.25),
+                        radius: kind == .primary ? 10 : 1, y: kind == .primary ? 3 : 1)
+                .opacity(pressed ? 0.78 : (hover && enabled ? 0.96 : 1))
+                .scaleEffect(pressed ? 0.95 : 1)
+                .animation(pressed ? Motion.press : Motion.release, value: pressed)
+                .animation(Motion.ease, value: hover)
+                .contentShape(Capsule())
+                .onHover { hover = $0 }
+        }
+
+        /// 主按钮在 macOS 26+ 用彩色液态玻璃
+        private var glassy: Bool {
+            guard kind == .primary, enabled else { return false }
+            if #available(macOS 26.0, *) { return true }
+            return false
+        }
+
+        private var foreground: Color {
+            switch kind {
+            case .primary: return glassy ? .white : Theme.onAccent.opacity(enabled ? 1 : 0.5)
+            case .secondary, .quiet: return (hover ? Theme.ink : Theme.ink2).opacity(enabled ? 1 : 0.4)
+            }
+        }
+
+        private var background: Color {
+            switch kind {
+            case .primary: return glassy ? Theme.accent.opacity(hover ? 0.5 : 0.38) : (enabled ? Theme.accent : Theme.ink4)
+            case .secondary: return Theme.overlay(hover && enabled ? 0.13 : 0.075)
+            case .quiet: return hover && enabled ? Theme.glow : .clear
+            }
+        }
+    }
+}
+
+/// 主按钮的彩色玻璃（macOS 26+）
+private struct PrimaryGlass: ViewModifier {
+    var on: Bool
+    func body(content: Content) -> some View {
+        if on, #available(macOS 26.0, *) {
+            content.glassEffect(.regular.tint(Theme.accent.opacity(0.75)).interactive(), in: Capsule())
+        } else {
+            content
+        }
+    }
+}
+
+/// 空状态 / 引导页的大图标：ui-moments 卡片舞台里的圆形底座
+struct HeroIcon: View {
+    let symbol: String
+    var body: some View {
+        ZStack {
+            Circle().fill(Theme.accent.opacity(0.12))
+            Circle().strokeBorder(Theme.accent.opacity(0.3), lineWidth: 1)
+            Image(systemName: symbol.replacingOccurrences(of: ".fill", with: ""))
+                .font(.system(size: 34, weight: .regular))
+                .foregroundStyle(Theme.accent)
+        }
+        .frame(width: 96, height: 96)
+        .shadow(color: Theme.shade(0.5), radius: 1, y: 1)
+        .shadow(color: Theme.shade(0.35), radius: 12, y: 8)
+    }
+}

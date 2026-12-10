@@ -1,0 +1,166 @@
+<p align="center">
+  <img src="docs/assets/icon.png" width="128" alt="Pomelo 图标">
+</p>
+
+<h1 align="center">Pomelo 柚子清理</h1>
+
+<p align="center">
+  一个原生 macOS 磁盘清理工具 —— 只做清理，默认保守，可解释、可恢复。<br>
+  <sub>A native SwiftUI disk cleaner for macOS.</sub>
+</p>
+
+<p align="center">
+  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-111?logo=apple">
+  <img alt="Swift" src="https://img.shields.io/badge/Swift-SwiftUI%20%2B%20AppKit-F05138?logo=swift&logoColor=white">
+  <img alt="Apple Silicon / Intel" src="https://img.shields.io/badge/arch-Apple%20Silicon%20%7C%20Intel-555">
+  <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-6366F1">
+</p>
+
+<p align="center">
+  <img src="docs/assets/clean-dark.png" width="860" alt="智能清理（深色）">
+</p>
+
+Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片和 Intel（macOS 14+）。
+**只做磁盘清理**：不做杀毒、内存加速、隐私清理、启动项管理。扫描全部是只读的，删除前一定会让你确认。
+
+## 截图
+
+| 系统监控（深色） | 浅色模式 |
+|---|---|
+| <img src="docs/assets/monitor-dark.png" alt="系统监控 深色"> | <img src="docs/assets/monitor-light.png" alt="系统监控 浅色"> |
+| <img src="docs/assets/clean-light.png" alt="智能清理 浅色"> | 菜单栏实时监控：<br><br><img src="docs/assets/menubar.png" width="320" alt="菜单栏监控"> |
+
+> 截图中的主题色分别为默认的靛蓝和紫色，可在侧边栏的调色盘按钮里切换。
+
+## 功能
+
+| 模块 | 做什么 |
+|---|---|
+| **智能清理** | 一键扫描可清理文件，按类别展示：应用缓存、浏览器缓存、聊天与办公软件（飞书 / 微信 / QQ / 企业微信 / 钉钉 / Telegram）、开发工具（Xcode、模拟器运行时、真机安装缓存、npm / pnpm / pip / uv / Gradle / Go / Cargo / CocoaPods / Homebrew / Docker / Android 模拟器……）、日志与崩溃报告、临时文件、安装包与固件、废纸篓、邮件附件、iOS 备份、Time Machine 本地快照。自动识别 Chromium / Electron 应用（Chrome、飞书、Notion、Cursor、VS Code 等）的缓存与离线网页缓存，以及自动更新器残留（ShipIt / Sparkle / 旧版 CLI）。 |
+| **空间透镜** | 并行扫描整个主目录或整块磁盘，用两层方块图 + 排序列表展示，逐层点进去，找到真正占空间的东西；支持快速查看、在访达中显示、删除。 |
+| **大文件** | 找出 ≥ 50 MB～5 GB 的文件，按类型 / 位置（我的文件 / 应用数据）/ 上次使用时间筛选；空格键快速查看。照片图库不可在此删除。 |
+| **重复文件** | 大小 → 头尾哈希 → 完整 SHA-256 三级比对；识别 APFS 克隆（删了也不释放空间）；跳过 git 仓库、依赖与构建目录、程序库；只对照片 / 视频 / 文档 / 安装包等自动勾选，每组至少保留一份。 |
+| **相似照片** | 用系统 Vision 特征向量在本机分析，找出连拍、重复保存、轻微裁剪的照片，每组保留分辨率最高的一张。 |
+| **应用卸载** | 列出应用大小与上次使用时间；按 bundle id / 名称 / Team ID 找出全部相关文件（容器、缓存、偏好设置、启动项、崩溃报告……），并标注匹配可信度；支持“仅清除数据（重置应用）”；另有“已删除应用的残留”扫描。 |
+| **系统监控** | 类似柠檬的菜单栏监控：菜单栏实时显示网速 / CPU / GPU / 内存 / 温度 / 磁盘（可选），点开是监控面板（磁盘与一键清理、CPU 与 GPU 使用率、性能核 / 能效核、内存构成与压力、温度与风扇转速、网络、占用最高的进程、电池）。主窗口还有完整的“系统监控”页：历史曲线、每个核心的负载、GPU 渲染器 / Tiler、显存、进程表（可排序搜索）。关闭主窗口后 Pomelo 留在菜单栏，可设置登录时启动。 |
+| **项目清理** | 找出代码目录里的 `node_modules`、`target`、`build`、`.gradle`、`.venv`、`Pods`、`.next`、`DerivedData` 等（必须有对应的 `package.json` / `Cargo.toml` 等标志文件），按 git 仓库归组，默认只勾选 30 天没动过的项目。 |
+
+## 安全设计
+
+清理软件最怕删错。Pomelo 的原则是“默认保守、可解释、可恢复”：
+
+- **分级勾选**：只有能自动重新生成的缓存和日志默认勾选（`可安全清理`）；重新下载代价大的（模拟器运行时、Gradle 依赖、AI 模型、JetBrains 索引……）标为 `谨慎`，默认不勾选；聊天图片视频文件、安装包、设备备份、Xcode 归档等标为 `个人数据`，默认不勾选，并且**默认移到废纸篓**。
+- **永不触碰**：iCloud 云盘、CloudKit、钥匙串、照片图库、邮件和聊天记录数据库（如飞书 `messages.db`、微信 `db_storage`）、Cookies / Local Storage / IndexedDB 等站点数据、Yarn Berry 全局缓存、`npx` / `pnpm dlx` 缓存；安全 / 终端管控 / VPN / 输入法 / 密码管理 / 网盘同步类软件（如飞连、CorpLink、WeType、Defender、OneDrive）的任何数据；Office 共享容器。
+- **路径认领**：具体规则（如“Chrome 缓存”）先认领路径，通用规则（如 `~/Library/Caches/*`）自动排除已认领的子目录 —— 同一份数据只会出现一次，取消勾选一项不会被另一项“顺带”删掉。
+- **删除引擎**（`Remover`）：删除前再过一遍 `PathSafety`（受保护目录、系统目录、云盘目录、`..`、经过符号链接的路径一律拒绝；“清空内容”和“删除目录本身”分开判断）；遍历时**不跟随符号链接、不跨越挂载点**、不删除套接字等特殊文件；按时间过滤时保留最近修改的文件和目录。
+- **管理员权限**：系统级目录只在你确认后，通过系统密码框一次性授权；只重试真正失败的路径，绝不越过被排除的子路径；用 `find -xdev -delete`（不跨设备、不清除“已锁定”标记）而不是 root 身份的 `rm -rf`；移到废纸篓用 `mv -n`，重名也绝不覆盖。
+- **废纸篓**：只删除扫描时已经在废纸篓里的项目，并且最先执行 —— 同一次清理中“移到废纸篓”的个人数据不会被顺手清空。
+- **卸载**：应用本体和所有残留（包括系统目录中的）都移到废纸篓，可以恢复；同一 bundle id 装了两份（如 Xcode 与 Xcode-beta）时，共用的数据不会默认勾选；安全 / 管控类软件不允许在这里卸载。
+- **运行中的应用**：清理浏览器、飞书等的缓存前提示退出（可自动退出）。
+- **不修改 App 本体**：不删除语言文件、不瘦身二进制（会破坏代码签名）。
+- **重复文件 / 相似照片**：跳过 git 仓库与依赖目录，只对照片、视频、文档、安装包等自动勾选，每组强制至少保留一份；相似照片的每一张都必须与保留的那张直接相似。
+- **独立审查**：删除相关代码经过一轮独立的只读安全审查，发现的问题均已修复并补了回归测试（`swift test`，26 个用例，删除只发生在临时目录）。
+
+## 监控的数据来源与开销
+
+全部是系统公开接口，只读：CPU 来自 mach `host_processor_info`，内存来自 `host_statistics64`（口径与“活动监视器”一致），网络来自 `sysctl NET_RT_IFLIST2`（只统计物理网卡，不重复计算 VPN 隧道），磁盘读写来自 IOKit `IOBlockStorageDriver`，GPU 来自 IOKit `IOAccelerator` 的性能统计，温度与风扇来自 AppleSMC（只读），进程来自 libproc（只能看到当前用户的进程）。
+
+每次采样约 1–2 ms；进程列表只在面板或监控页打开时才采样；“可清除空间”计算较慢，30 秒刷新一次；温度 4 秒读一次。
+
+## 视觉效果
+
+界面版式取自 [UI Moments · 界面图鉴](https://github.com/guanmo-ai/ui-moments)（MIT）：近黑页面，卡片采用“舞台 + 标题条”结构；在原作单色的基础上提高了对比度，并加了一套颜色——靛蓝强调色用于按钮、开关和进度，CPU、GPU、内存、磁盘、网络、温度、电池各有固定颜色，另有安全、注意、危险三种状态色。正文用 Geist、数字用 Geist Mono，缓动曲线为 `cubic-bezier(.16,1,.3,1)`。原作的几个控件已用 SwiftUI 重写，不嵌网页、不加依赖：
+
+- 呼吸球：首页“扫描”按钮，以及没有进度时的等待状态
+- 潮汐进度：有进度的扫描 / 清理
+- 长按确认：清理确认框里要按住约 1 秒才会开始清理
+- 墨滴开关：所有开关
+- 叶片分段：刷新间隔、进程排序、卸载页切换
+- 下载环：进度环和完成时的对勾
+
+**液态玻璃**：窗口底透出模糊后的桌面，并铺几团柔和的彩色光晕；侧边栏、卡片、底部操作栏、菜单栏面板都是玻璃面板，主按钮和扫描球是彩色玻璃。macOS 26 及以上使用系统的 Liquid Glass（`glassEffect`），更早的系统退回到毛玻璃材质。
+
+**主题切换**：侧边栏顶部的月亮 / 太阳按钮一键切换深色和浅色，调色盘按钮可选外观（跟随系统 / 深色 / 浅色）和主题色（靛蓝、柚子粉、橙、青绿、紫、蓝）。设置页的“外观”分区里也能改。
+
+开启系统“减弱动态效果”后，持续动画会自动关闭。来源与许可见 [CREDITS.md](CREDITS.md)。
+
+## 常驻后台与开机自启
+
+- 点窗口的关闭按钮或按 ⌘W 只是隐藏窗口，Pomelo 继续在后台运行（菜单栏监控照常工作）；点程序坞图标或菜单栏面板里的“打开主窗口”即可恢复。⌘Q 才是真正退出。
+- 首次运行会把 Pomelo 注册为登录项（`SMAppService`），开机后静默启动、不弹窗口。可在 设置 › 启动与后台 里关闭“开机自启”或“关闭窗口后继续在后台运行”。
+- 登录项绑定的是 App 所在路径：把 `Pomelo.app` 移到“应用程序”文件夹后，请在设置里重新打开一次“开机自启”。
+
+## 构建与安装
+
+构建需要 Xcode 26 及以上（用到了 macOS 26 SDK 的 Liquid Glass 接口）；生成的 App 可在 macOS 14 及以上运行，旧系统自动退回毛玻璃效果。
+
+```bash
+git clone https://github.com/AnranS/pomelo.git && cd pomelo
+./scripts/build_app.sh                 # 生成 build/Pomelo.app（本机架构）
+UNIVERSAL=1 ./scripts/build_app.sh     # Apple 芯片 + Intel 通用二进制
+open build/Pomelo.app                  # 运行
+cp -R build/Pomelo.app /Applications/  # 安装
+swift test                             # 单元测试（只在临时目录里创建 / 删除文件）
+```
+
+**首次运行请授予“完全磁盘访问权限”**：系统设置 › 隐私与安全性 › 完全磁盘访问权限 → 添加 Pomelo，然后重新打开 Pomelo。否则微信、邮件、Safari、废纸篓等受保护目录无法扫描（macOS 27 起其他 App 的容器默认拒绝访问）。
+
+> 默认使用临时签名（ad-hoc），每次重新构建签名都会变化，需要在“完全磁盘访问权限”里重新勾选一次。
+> 有开发者证书的话可以用固定签名：`SIGN_IDENTITY="Apple Development: 你的名字" ./scripts/build_app.sh`。
+>
+> 图标由 `swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets/icon.png` 生成。
+
+## 命令行预览（只读）
+
+`pomelo-cli` 用同一套引擎扫描，**只输出结果，不删除任何东西**，适合先看看能清出多少：
+
+```bash
+swift build -c release --product pomelo-cli
+.build/release/pomelo-cli junk -v      # 智能清理预览（-v 列出每个位置）
+.build/release/pomelo-cli tree ~       # 主目录里最大的子项
+.build/release/pomelo-cli large ~ 500  # ≥500 MB 的文件
+.build/release/pomelo-cli projects ~   # 项目构建产物
+.build/release/pomelo-cli leftovers com.tencent.xinWeChat
+```
+
+## 项目结构
+
+```
+Sources/PomeloCore/          与 UI 无关的引擎（可单测）
+  FS/                        getattrlistbulk 批量读目录、并行大小计算、删除引擎、路径安全检查
+  Junk/                      清理规则（系统 / 应用与聊天软件 / 开发工具）与扫描、清理流程
+  Analyzer/                  空间透镜：并行目录树扫描 + squarified treemap 布局
+  Files/                     大文件、重复文件、相似照片（Vision）
+  Apps/                      已安装应用索引、残留匹配、孤儿文件、卸载
+  Projects/                  项目构建产物识别
+  System/                    磁盘信息、权限检测、管理员命令、访达桥接
+Sources/Pomelo/              SwiftUI App（每个模块一个 ViewModel + View）
+Sources/PomeloCLI/           只读命令行工具
+Tests/PomeloCoreTests/       单元测试
+docs/research.md             竞品调研（Lemon / CleanMyMac / Pearcleaner / Mole / DaisyDisk …）
+scripts/                     打包脚本、图标生成
+```
+
+## 调研摘要
+
+完整报告见 [`docs/research.md`](docs/research.md)（功能矩阵、三款开源工具的规则与路径、各类坑）。要点：
+
+- **腾讯柠檬**：开源版内置规则只有 18 项 / 47 条路径，“100+ 应用专清”规则来自服务器、未开源；有微信 / QQ / 企业微信专清和相似照片；默认勾选“删除语言文件”（会破坏签名）。
+- **CleanMyMac**：功能最全（智能扫描、空间透镜、大文件、重复与相似照片、卸载器、Xcode 垃圾、快照）。
+- **Pearcleaner**：卸载与孤儿文件匹配最强，所有删除进废纸篓；但匹配过宽、默认全选，出现过误删用户数据的 issue。
+- **Mole**：安全检查链最值得借鉴（进程占用、数据库 -wal/-shm、保护名单、预览与执行一致）；永久删除、无选择界面。
+- **DaisyDisk / GrandPerspective**：空间可视化。**npkill / kondo**：项目构建产物。
+- 三家开源工具都没有覆盖、但实际很占空间的：飞书内置浏览器的 CacheStorage（~30 GB）、自动更新器残留（ShipIt / Sparkle，GB 级）、旧版 CLI。Pomelo 都做了规则。
+
+## 已知限制
+
+- Time Machine 本地快照的大小无法精确统计；删除文件后若存在快照，空间要等快照删除后才真正释放。
+- Docker Desktop 的虚拟磁盘不会在 prune 之后立刻变小。
+- 管理员操作使用系统密码框（`osascript`），没有常驻的特权 Helper。
+- 空间透镜扫描整块磁盘时，无权限目录（系统数据、其他用户）会计入“未能统计”。
+
+## 许可
+
+Pomelo 以 [MIT License](LICENSE) 开源。界面风格与部分控件改写自 [UI Moments](https://github.com/guanmo-ai/ui-moments)（MIT），字体为 Geist / Geist Mono（SIL OFL 1.1），详见 [CREDITS.md](CREDITS.md)。
+
+清理工具会删除文件：请先看清每一项再确认，重要数据请保留备份。

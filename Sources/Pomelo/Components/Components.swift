@@ -1,0 +1,595 @@
+import AppKit
+import PomeloCore
+import QuickLookThumbnailing
+import SwiftUI
+
+// MARK: - 访达操作
+
+enum FinderActions {
+    static func reveal(_ path: String) {
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+    }
+
+    static func open(_ path: String) {
+        NSWorkspace.shared.open(URL(fileURLWithPath: path))
+    }
+
+    static func copyPath(_ path: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(path, forType: .string)
+    }
+
+    /// 选择文件夹
+    @MainActor
+    static func chooseFolders(message: String, multiple: Bool = true) -> [String] {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = multiple
+        panel.message = message
+        panel.prompt = "选择"
+        panel.directoryURL = URL(fileURLWithPath: Paths.home)
+        guard panel.runModal() == .OK else { return [] }
+        return panel.urls.map(\.path)
+    }
+}
+
+// MARK: - 图标
+
+@MainActor
+final class IconCache {
+    static let shared = IconCache()
+    private var byKey: [String: NSImage] = [:]
+
+    func icon(forPath path: String) -> NSImage {
+        if let i = byKey["p:" + path] { return i }
+        let i = NSWorkspace.shared.icon(forFile: path)
+        byKey["p:" + path] = i
+        return i
+    }
+
+    func icon(forBundleID bid: String) -> NSImage? {
+        if let i = byKey["b:" + bid] { return i }
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid) else { return nil }
+        let i = NSWorkspace.shared.icon(forFile: url.path)
+        byKey["b:" + bid] = i
+        return i
+    }
+}
+
+struct HintIcon: View {
+    let hint: IconHint
+    var size: CGFloat = 28
+
+    var body: some View {
+        switch hint {
+        case .app(let bid):
+            if let img = IconCache.shared.icon(forBundleID: bid) {
+                Image(nsImage: img).resizable().interpolation(.high).frame(width: size, height: size)
+            } else {
+                SymbolTile(symbol: "app.dashed", size: size)
+            }
+        case .file(let path):
+            Image(nsImage: IconCache.shared.icon(forPath: path)).resizable().frame(width: size, height: size)
+        case .symbol(let s):
+            SymbolTile(symbol: s, size: size)
+        }
+    }
+}
+
+/// 图标底座：深色圆角；传入颜色时图标着色并带一层同色淡底
+struct SymbolTile: View {
+    let symbol: String
+    var size: CGFloat = 28
+    var color: Color = .secondary
+
+    var body: some View {
+        let tinted = color != .secondary
+        RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+            .fill(tinted ? color.opacity(0.16) : Theme.raised)
+            .overlay(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+                .strokeBorder(tinted ? color.opacity(0.28) : Theme.line, lineWidth: 1))
+            .frame(width: size, height: size)
+            .overlay(Image(systemName: symbol).font(.system(size: size * 0.46, weight: .medium))
+                .foregroundStyle(tinted ? color : Theme.ink))
+    }
+}
+
+struct FileIcon: View {
+    let path: String
+    var size: CGFloat = 20
+    var body: some View {
+        Image(nsImage: IconCache.shared.icon(forPath: path)).resizable().frame(width: size, height: size)
+    }
+}
+
+/// 异步生成的 Quick Look 缩略图。
+struct ThumbnailView: View {
+    let path: String
+    var size: CGFloat = 64
+    @State private var image: NSImage?
+
+    var body: some View {
+        ZStack {
+            if let image {
+                Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
+            } else {
+                Image(nsImage: IconCache.shared.icon(forPath: path)).resizable().aspectRatio(contentMode: .fit).padding(size * 0.15)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .task(id: path) { image = await ThumbnailCache.shared.thumbnail(path: path, size: size) }
+    }
+}
+
+actor ThumbnailCache {
+    static let shared = ThumbnailCache()
+    private let cache = NSCache<NSString, NSImage>()
+
+    func thumbnail(path: String, size: CGFloat) async -> NSImage? {
+        let key = "\(path)#\(Int(size))" as NSString
+        if let i = cache.object(forKey: key) { return i }
+        let scale = await MainActor.run { NSScreen.main?.backingScaleFactor ?? 2 }
+        let req = QLThumbnailGenerator.Request(fileAt: URL(fileURLWithPath: path), size: CGSize(width: size, height: size),
+                                               scale: scale, representationTypes: .thumbnail)
+        guard let rep = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: req) else { return nil }
+        let img = rep.nsImage
+        cache.setObject(img, forKey: key)
+        return img
+    }
+}
+
+// MARK: - 勾选框
+
+enum CheckState { case on, off, mixed }
+
+/// 勾选框：未选是 1.2px 描边方块，选中是白色墨水方块 + 黑色对勾（对勾用描线动画画出）
+struct Checkbox: View {
+    let state: CheckState
+    var disabled = false
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                    .fill(state == .off ? (hover ? Theme.glow : Color.clear) : Theme.accent)
+                RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                    .strokeBorder(state == .off ? (hover ? Theme.ink3 : Theme.ink4) : Color.clear, lineWidth: 1.2)
+                if state == .mixed {
+                    Capsule().fill(Theme.onAccent).frame(width: 8, height: 2)
+                }
+                CheckStroke()
+                    .trim(from: 0, to: state == .on ? 1 : 0)
+                    .stroke(Theme.onAccent, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    .frame(width: 13, height: 13)
+            }
+            .frame(width: 16, height: 16)
+            .contentShape(Rectangle())
+            .animation(Motion.spring(0.35), value: state)
+            .animation(Motion.ease, value: hover)
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .disabled(disabled)
+        .opacity(disabled ? 0.35 : 1)
+    }
+}
+
+extension CheckState {
+    init(selected: Int, total: Int) {
+        if selected == 0 { self = .off } else if selected >= total { self = .on } else { self = .mixed }
+    }
+}
+
+// MARK: - 标签
+
+struct SafetyBadge: View {
+    let safety: Safety
+    var body: some View {
+        Pill(text: safety.label, color: color)
+    }
+    private var color: Color {
+        switch safety {
+        case .safe: return Theme.ok
+        case .caution: return Theme.warn
+        case .risky: return Theme.danger
+        }
+    }
+}
+
+/// 小标签：ui-moments 的 chip（深色胶囊 + 1px 描边 + 可选色点）
+struct Pill: View {
+    let text: String
+    var color: Color = .secondary
+    var body: some View {
+        HStack(spacing: 5) {
+            if color != .secondary {
+                Circle().fill(color).frame(width: 5, height: 5)
+            }
+            Text(text)
+        }
+        .font(.geist(10.5, .medium))
+        .padding(.horizontal, 8)
+        .frame(height: 19)
+        .background(Theme.raised, in: Capsule())
+        .overlay(Capsule().strokeBorder(Theme.line, lineWidth: 1))
+        .foregroundStyle(Theme.ink2)
+    }
+}
+
+// MARK: - 磁盘
+
+/// 磁盘占用条：--rail 轨道 + 墨水填充；可清除部分用淡墨
+struct DiskUsageBar: View {
+    let disk: DiskInfo
+    var height: CGFloat = 8
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let total = max(Double(disk.total), 1)
+            let usedW = w * CGFloat(Double(disk.used) / total)
+            let purgeW = w * CGFloat(Double(disk.purgeable) / total)
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.rail)
+                HStack(spacing: 0) {
+                    Rectangle().fill(usageColor).frame(width: max(0, usedW - purgeW))
+                    Rectangle().fill(usageColor.opacity(0.35)).frame(width: purgeW)
+                }
+                .clipShape(Capsule())
+                .animation(Motion.easeSlow, value: disk.used)
+            }
+        }
+        .frame(height: height)
+    }
+
+    var usageColor: Color {
+        disk.usedFraction > 0.92 ? Theme.danger : Theme.disk
+    }
+}
+
+struct DiskSummaryCard: View {
+    let disk: DiskInfo
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Eyebrow(text: disk.volumeName)
+                Spacer()
+                Text("\(Int((disk.usedFraction * 100).rounded()))%").font(.geistMono(11)).foregroundStyle(Theme.ink3)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(ByteFormat.string(disk.free)).font(.geist(28, .semibold)).tracking(-0.8)
+                Text("可用").font(.geist(13)).foregroundStyle(Theme.ink3)
+            }
+            DiskUsageBar(disk: disk, height: 6)
+            HStack(spacing: 16) {
+                legend(color: DiskUsageBar(disk: disk).usageColor, text: "已用 \(ByteFormat.string(disk.used - disk.purgeable))")
+                if disk.purgeable > 0 {
+                    legend(color: DiskUsageBar(disk: disk).usageColor.opacity(0.35), text: "可清除 \(ByteFormat.string(disk.purgeable))")
+                }
+                legend(color: Theme.rail, text: "总容量 \(ByteFormat.string(disk.total))")
+            }
+            .font(.uiCaption)
+            .foregroundStyle(Theme.ink3)
+        }
+        .padding(16)
+        .studioCard()
+    }
+
+    func legend(color: Color, text: String) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 6, height: 6)
+            Text(text)
+        }
+    }
+}
+
+// MARK: - 按钮与进度
+
+struct PrimaryButton: View {
+    let title: String
+    var symbol: String? = nil
+    var disabled = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let symbol { Image(systemName: symbol) }
+                Text(title)
+            }
+        }
+        .buttonStyle(StudioButtonStyle(kind: .primary))
+        .disabled(disabled)
+    }
+}
+
+/// 大号“开始扫描”：ui-moments 的呼吸球，文字放在中心墨点上
+struct HeroScanButton: View {
+    let title: String
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                BreathOrb(size: 210, coreRange: 0.9...1, glassCore: true)
+                Text(title)
+                    .font(.geist(20, .semibold))
+                    .foregroundStyle(.white)
+                    .shadow(color: Theme.shade(0.25), radius: 2, y: 1)
+            }
+            .scaleEffect(hover ? 1.03 : 1)
+            .animation(Motion.spring(0.45), value: hover)
+            .contentShape(Circle().scale(0.6))
+        }
+        .buttonStyle(PressScaleStyle())
+        .onHover { hover = $0 }
+        .frame(width: 240, height: 240)
+    }
+}
+
+/// 只缩放不加底色的按压效果（45ms 按下，回弹松开）
+struct PressScaleStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(configuration.isPressed ? Motion.press : Motion.release, value: configuration.isPressed)
+    }
+}
+
+/// ui-moments Download Ring 的圆环：轨道 + 彩色进度（圆头），无发光
+struct ProgressRing: View {
+    var fraction: Double?
+    var lineWidth: CGFloat = 10
+    var color: Color = Theme.accent
+    @State private var spin = false
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Theme.rail, lineWidth: lineWidth)
+            if let fraction {
+                Circle()
+                    .trim(from: 0, to: max(0.01, min(1, fraction)))
+                    .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(Motion.easeSlow, value: fraction)
+            } else {
+                Circle()
+                    .trim(from: 0, to: 0.24)
+                    .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(spin ? 360 : 0))
+                    .animation(.linear(duration: 1).repeatForever(autoreverses: false), value: spin)
+                    .onAppear { spin = true }
+            }
+        }
+    }
+}
+
+/// 扫描 / 清理中：有进度时是潮汐进度，没有进度时是呼吸球
+struct ScanningView: View {
+    let title: String
+    let detail: String
+    var fraction: Double? = nil
+    var bigNumber: String? = nil
+    var onCancel: (() -> Void)? = nil
+
+    var body: some View {
+        VStack(spacing: 26) {
+            ZStack {
+                if let fraction {
+                    TideProgress(fraction: fraction, size: 168)
+                } else {
+                    BreathOrb(size: 150)
+                }
+            }
+            .frame(width: 190, height: 190)
+            VStack(spacing: 8) {
+                if let bigNumber {
+                    Text(bigNumber).font(.geist(30, .semibold)).tracking(-0.9).monospacedDigit()
+                        .contentTransition(.numericText())
+                        .animation(Motion.ease, value: bigNumber)
+                }
+                Text(title).font(.geist(15, .semibold))
+                Text(detail).font(.geistMono(11)).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle)
+                    .frame(maxWidth: 520)
+            }
+            if let onCancel {
+                Button("停止", action: onCancel)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - 模块标题
+
+/// 页面标题：ui-moments 的 hero（大字 620 + 负字距，下方一行 --c-fg-2 说明）
+struct ModuleHeader<Trailing: View>: View {
+    let section: AppSection
+    var subtitle: String? = nil
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(section.title).font(.geist(26, .semibold)).tracking(-0.6)
+                Text(subtitle ?? section.subtitle).font(.geist(13)).foregroundStyle(Theme.ink3)
+                    .lineLimit(1)
+            }
+            Spacer()
+            trailing()
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 26)
+        .padding(.bottom, 16)
+    }
+}
+
+extension ModuleHeader where Trailing == EmptyView {
+    init(section: AppSection, subtitle: String? = nil) {
+        self.init(section: section, subtitle: subtitle) { EmptyView() }
+    }
+}
+
+/// 底部操作栏：悬浮的玻璃条
+struct ActionBar<Leading: View, Trailing: View>: View {
+    @ViewBuilder var leading: () -> Leading
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: 12) {
+            leading()
+            Spacer()
+            trailing()
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .glassPanel(cornerRadius: 24)
+        .shadow(color: Theme.shade(0.3), radius: 14, y: 6)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
+        .padding(.top, 4)
+    }
+}
+
+/// 完全磁盘访问权限提示
+struct FullDiskAccessBanner: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if !model.hasFullDiskAccess {
+            HStack(spacing: 12) {
+                SymbolTile(symbol: "lock.shield", size: 34)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("建议开启“完全磁盘访问权限”").font(.geist(13, .semibold))
+                    Text("否则邮件、Safari、微信等受保护目录无法扫描，结果会偏少。点“打开系统设置”后，把访达中选中的 Pomelo 拖进列表并打开开关，再重新打开 Pomelo。")
+                        .font(.uiCaption).foregroundStyle(Theme.ink3)
+                }
+                Spacer()
+                Button("打开系统设置") { Permissions.openFullDiskAccessSettingsAndRevealApp() }
+                Button("重新检测") { model.hasFullDiskAccess = Permissions.hasFullDiskAccess() }
+            }
+            .padding(14)
+            .studioCard(cornerRadius: 14)
+        }
+    }
+}
+
+/// 可编辑的文件夹列表
+struct FolderListEditor: View {
+    @Binding var paths: [String]
+    var message = "选择要扫描的文件夹"
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(paths, id: \.self) { p in
+                HStack(spacing: 8) {
+                    FileIcon(path: p, size: 18)
+                    Text(Paths.display(p)).lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    Button {
+                        paths.removeAll { $0 == p }
+                    } label: { Image(systemName: "minus.circle.fill").foregroundStyle(Theme.ink3) }
+                        .buttonStyle(.plain)
+                }
+                .font(.uiCallout)
+            }
+            Button {
+                for p in FinderActions.chooseFolders(message: message) where !paths.contains(p) { paths.append(p) }
+            } label: { Label("添加文件夹…", systemImage: "plus") }
+                .buttonStyle(StudioButtonStyle(kind: .quiet))
+        }
+    }
+}
+
+/// 结果页：清理完成（白色墨水圆 + 描线画出的对勾，对应 Download Ring 的完成态）
+struct CleanResultView: View {
+    let report: RemovalReport
+    var onDone: () -> Void
+    var onEmptyTrash: (() -> Void)? = nil
+
+    @State private var showFailures = false
+    @State private var drawn = false
+
+    var body: some View {
+        VStack(spacing: 18) {
+            ZStack {
+                Circle().fill(report.failures.isEmpty ? Theme.ok : Theme.warn).frame(width: 76, height: 76)
+                if report.failures.isEmpty {
+                    CheckStroke()
+                        .trim(from: 0, to: drawn ? 1 : 0)
+                        .stroke(Theme.onAccent, style: StrokeStyle(lineWidth: 3.4, lineCap: .round, lineJoin: .round))
+                        .frame(width: 38, height: 38)
+                } else {
+                    Image(systemName: "exclamationmark").font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.onAccent)
+                }
+            }
+            .scaleEffect(drawn ? 1 : 0.6)
+            .onAppear { withAnimation(Motion.spring(0.55)) { drawn = true } }
+            if report.freedBytes > 0 {
+                Text("已释放 \(ByteFormat.string(report.freedBytes))")
+                    .font(.geist(30, .semibold)).tracking(-0.9)
+            } else if report.trashedBytes == 0 {
+                Text("清理完成").font(.geist(30, .semibold)).tracking(-0.9)
+            }
+            if report.trashedBytes > 0 {
+                VStack(spacing: 6) {
+                    Text("\(ByteFormat.string(report.trashedBytes)) 已移到废纸篓")
+                        .font(report.freedBytes > 0 ? .uiTitle3 : .geist(26, .semibold))
+                    Text("清空废纸篓后才会真正释放这部分空间").font(.uiCallout).foregroundStyle(Theme.ink3)
+                    if let onEmptyTrash {
+                        Button("立即清空废纸篓", action: onEmptyTrash).padding(.top, 4)
+                    }
+                }
+            }
+            if !report.failures.isEmpty {
+                VStack(spacing: 8) {
+                    Button(showFailures ? "隐藏未能清理的项目" : "有 \(report.failures.count) 个项目未能清理（查看）") {
+                        showFailures.toggle()
+                    }
+                    .buttonStyle(StudioButtonStyle(kind: .quiet))
+                    if showFailures {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(Array(report.failures.prefix(300).enumerated()), id: \.offset) { _, f in
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(Paths.display(f.path)).font(.uiCaption).lineLimit(1).truncationMode(.middle)
+                                        Text(f.reason).font(.uiCaption2).foregroundStyle(Theme.ink3)
+                                    }
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(10)
+                        }
+                        .frame(maxWidth: 620, maxHeight: 220)
+                        .momentCard(cornerRadius: 10)
+                    }
+                }
+            }
+            PrimaryButton(title: "完成", action: onDone).padding(.top, 6)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(30)
+    }
+}
+
+/// 简单的空状态（同一套圆形图标 + 标题 + 灰色说明）
+struct EmptyResultView: View {
+    let title: String
+    let message: String
+    var symbol = "checkmark.seal"
+    var body: some View {
+        VStack(spacing: 14) {
+            HeroIcon(symbol: symbol)
+            Text(title).font(.geist(17, .semibold))
+            Text(message).font(.uiCallout).foregroundStyle(Theme.ink3).multilineTextAlignment(.center)
+                .frame(maxWidth: 420)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}

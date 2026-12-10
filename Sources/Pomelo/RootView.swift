@@ -1,0 +1,160 @@
+import PomeloCore
+import SwiftUI
+
+struct RootView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        HStack(spacing: 0) {
+            // 悬浮的玻璃侧边栏（红绿灯落在面板内）
+            SidebarView(selection: $model.section)
+                .frame(width: 224)
+                .glassPanel(cornerRadius: 22)
+                .shadow(color: Theme.shade(0.3), radius: 14, y: 6)
+                .padding([.leading, .vertical], 10)
+            detail
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background(GlassBackdrop())
+        // 统一风格（UI Moments）：固定深色、Geist 字体、胶囊按钮、墨滴开关
+        .momentsAppearance(model.prefs.appearanceMode.colorScheme)
+        .navigationTitle(model.section.title)
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        switch model.section {
+        case .junk: JunkView(vm: model.junk)
+        case .spaceLens: SpaceLensView(vm: model.spaceLens)
+        case .largeFiles: LargeFilesView(vm: model.largeFiles)
+        case .duplicates: DuplicatesView(vm: model.duplicates)
+        case .similarPhotos: SimilarView(vm: model.similar)
+        case .uninstaller: UninstallerView(vm: model.uninstaller)
+        case .projects: ProjectsView(vm: model.projects)
+        case .monitor: MonitorPage()
+        case .settings: SettingsView()
+        }
+    }
+}
+
+/// 自绘侧边栏：与画布同色，分组标题用字距拉开的等宽小字
+struct SidebarView: View {
+    @Environment(AppModel.self) private var model
+    @Binding var selection: AppSection
+
+    private let groups: [(String, [AppSection])] = [
+        ("Clean", [.junk]),
+        ("Analyze", [.spaceLens, .largeFiles, .duplicates, .similarPhotos]),
+        ("Apps / Dev", [.uninstaller, .projects]),
+        ("Monitor", [.monitor]),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 26, height: 26)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Pomelo").font(.geist(15, .semibold)).tracking(-0.4).foregroundStyle(Theme.ink)
+                    Text("柚子清理").font(.geist(11)).foregroundStyle(Theme.ink3)
+                }
+                Spacer(minLength: 4)
+                // 主题切换：月亮 / 太阳一键切深浅色，调色盘选主题色
+                ThemeToggleButton()
+                ThemePaletteButton()
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 32)   // 给窗口左上角的红绿灯留位置
+            .padding(.bottom, 22)
+
+            // 只有 9 项，直接排开（不需要滚动）
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 20) {
+                    ForEach(groups, id: \.0) { group in
+                        VStack(alignment: .leading, spacing: 2) {
+                            TrackedLabel(text: group.0)
+                                .padding(.horizontal, 12)
+                                .padding(.bottom, 6)
+                            ForEach(group.1) { s in
+                                SidebarRow(section: s, selected: selection == s, badge: badge(for: s)) { selection = s }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 10)
+                Spacer(minLength: 0)
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(model.disk.volumeName).font(.geist(11, .semibold)).foregroundStyle(Theme.textPrimary)
+                        Spacer()
+                        Text("\(Int((model.disk.usedFraction * 100).rounded()))%")
+                            .font(.geistMono(11)).foregroundStyle(Theme.textSecondary)
+                    }
+                    DiskUsageBar(disk: model.disk, height: 5)
+                    Text("可用 \(ByteFormat.string(model.disk.free)) / \(ByteFormat.string(model.disk.total))")
+                        .font(.geist(10.5)).foregroundStyle(Theme.textSecondary)
+                }
+                .padding(12)
+                .background(Theme.overlay(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
+                SidebarRow(section: .settings, selected: selection == .settings, badge: nil) { selection = .settings }
+            }
+            .padding(10)
+        }
+    }
+
+    private func badge(for s: AppSection) -> String? {
+        switch s {
+        case .junk:
+            let size = model.junk.selectedSize
+            return model.junk.phase == .results && size > 0 ? ByteFormat.string(size) : nil
+        default:
+            return nil
+        }
+    }
+}
+
+struct SidebarRow: View {
+    let section: AppSection
+    let selected: Bool
+    let badge: String?
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            // ui-moments 导航：灰字，悬停变白 + 极淡底；选中 = 白字加粗 + 卡片色胶囊 + 1px 描边
+            HStack(spacing: 10) {
+                Image(systemName: section.symbol)
+                    .font(.system(size: 13, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? Theme.accent : (hover ? Theme.ink : Theme.ink3))
+                    .frame(width: 18)
+                Text(section.title).font(.geist(13, selected ? .semibold : .regular))
+                Spacer()
+                if let badge {
+                    Text(badge).font(.geistMono(10.5)).foregroundStyle(Theme.ink3)
+                }
+            }
+            .foregroundStyle(selected || hover ? Theme.ink : Theme.ink2)
+            .padding(.horizontal, 12)
+            .frame(height: 32)
+            .background {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(selected ? Theme.overlay(0.10) : (hover ? Theme.glow : .clear))
+            }
+            .overlay {
+                if selected {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.line, lineWidth: 1)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .animation(Motion.ease, value: hover)
+        .animation(Motion.ease, value: selected)
+    }
+}

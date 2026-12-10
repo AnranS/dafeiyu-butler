@@ -1,0 +1,205 @@
+import PomeloCore
+import ServiceManagement
+import SwiftUI
+
+struct SettingsView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var prefs = model.prefs
+        VStack(spacing: 0) {
+            ModuleHeader(section: .settings)
+            Form {
+                Section("外观") {
+                    LabeledContent("外观") {
+                        LeafTabs(options: AppearanceMode.allCases.map { ($0, $0.title) },
+                                 selection: Binding(get: { prefs.appearanceMode }, set: { prefs.appearanceMode = $0 }))
+                    }
+                    LabeledContent("主题色") {
+                        AccentSwatches(selection: Binding(get: { prefs.themeAccent }, set: { prefs.themeAccent = $0 }))
+                    }
+                }
+
+                Section("启动与后台") {
+                    LaunchAtLoginToggle()
+                    Toggle(isOn: $prefs.keepRunningInBackground) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("关闭窗口后常驻后台")
+                            Text("点红色关闭按钮或 ⌘W 只隐藏窗口；从菜单栏或程序坞图标可以再打开，⌘Q 才会退出")
+                                .font(.uiCaption).foregroundStyle(Theme.ink3)
+                        }
+                    }
+                }
+
+                Section("权限") {
+                    HStack {
+                        Image(systemName: model.hasFullDiskAccess ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
+                            .foregroundStyle(model.hasFullDiskAccess ? Theme.ok : Theme.warn)
+                            .font(.uiTitle2)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(model.hasFullDiskAccess ? "已获得完全磁盘访问权限" : "未获得完全磁盘访问权限")
+                            Text("用于扫描邮件、Safari、微信等受保护目录。在“系统设置 › 隐私与安全性 › 完全磁盘访问权限”中打开 Pomelo。")
+                                .font(.uiCaption).foregroundStyle(Theme.ink3)
+                        }
+                        Spacer()
+                        Button("打开系统设置") { Permissions.openFullDiskAccessSettingsAndRevealApp() }
+                        Button("重新检测") { model.hasFullDiskAccess = Permissions.hasFullDiskAccess() }
+                    }
+                }
+
+                Section {
+                    Toggle(isOn: Binding(get: { prefs.showMenuBarMonitor }, set: { model.setMenuBarMonitor(enabled: $0) })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("在菜单栏显示系统监控")
+                            Text("实时显示网速、CPU、内存、磁盘；点开可查看详情、占用最高的进程，并一键清理。关闭主窗口后 Pomelo 会留在菜单栏。")
+                                .font(.uiCaption).foregroundStyle(Theme.ink3)
+                        }
+                    }
+                    if prefs.showMenuBarMonitor {
+                        Text("菜单栏显示")
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), alignment: .leading)], alignment: .leading, spacing: 8) {
+                            ForEach(MenuBarItem.allCases) { item in
+                                Toggle(item.title, isOn: Binding(
+                                    get: { prefs.menuBarItems.contains(item.rawValue) },
+                                    set: { on in
+                                        var list = prefs.menuBarItems.filter { $0 != item.rawValue }
+                                        if on {
+                                            list.append(item.rawValue)
+                                            // 保持固定顺序
+                                            list = MenuBarItem.allCases.map(\.rawValue).filter(list.contains)
+                                        }
+                                        prefs.menuBarItems = list
+                                        model.monitor.renderMenuBar()
+                                    }))
+                                .toggleStyle(.checkbox)
+                            }
+                        }
+                        LabeledContent("刷新间隔") {
+                            LeafTabs(options: [(1.0, "1 秒"), (2.0, "2 秒"), (5.0, "5 秒")],
+                                     selection: Binding(get: { prefs.monitorInterval }, set: {
+                                         prefs.monitorInterval = $0
+                                         model.monitor.start()
+                                     }), itemWidth: 52)
+                        }
+
+                    }
+                } header: {
+                    Text("菜单栏监控")
+                }
+
+                Section("清理方式") {
+                    Toggle(isOn: $prefs.trashUserData) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("个人数据移到废纸篓（推荐）")
+                            Text("聊天文件、安装包、设备备份等标记为“个人数据”的项目先移到废纸篓，可以恢复。缓存和日志始终直接删除。")
+                                .font(.uiCaption).foregroundStyle(Theme.ink3)
+                        }
+                    }
+                    Toggle(isOn: $prefs.quitAppsBeforeCleaning) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("清理前自动退出相关应用")
+                            Text("例如清理浏览器、飞书缓存前先退出它们，避免正在使用的缓存被删除导致异常。")
+                                .font(.uiCaption).foregroundStyle(Theme.ink3)
+                        }
+                    }
+                }
+
+                Section {
+                    if prefs.ignoredPaths.isEmpty {
+                        Text("没有忽略的位置。在扫描结果中右键某一项，选择“以后忽略此位置”即可添加。")
+                            .font(.uiCallout).foregroundStyle(Theme.ink3)
+                    }
+                    FolderListEditor(paths: $prefs.ignoredPaths, message: "选择清理时要跳过的文件夹")
+                } header: {
+                    Text("忽略列表")
+                } footer: {
+                    Text("这些位置（及其子目录）在智能清理中永远不会被扫描或删除。").font(.uiCaption)
+                }
+
+                Section("清理记录") {
+                    HStack {
+                        Text("累计释放")
+                        Spacer()
+                        Text(ByteFormat.string(model.history.totalFreed)).monospacedDigit()
+                    }
+                    ForEach(model.history.entries.prefix(15)) { e in
+                        HStack {
+                            Text(DateText.full(e.date)).monospacedDigit().foregroundStyle(Theme.ink3)
+                            Text(e.module)
+                            Spacer()
+                            if e.trashedBytes > 0 {
+                                Text("移到废纸篓 \(ByteFormat.string(e.trashedBytes))").foregroundStyle(Theme.ink3)
+                            }
+                            Text(ByteFormat.string(e.freedBytes)).monospacedDigit()
+                        }
+                        .font(.uiCallout)
+                    }
+                    if !model.history.entries.isEmpty {
+                        Button("清空记录", role: .destructive) { model.history.clear() }
+                    }
+                }
+
+                Section("关于") {
+                    LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "开发版")
+                    Text("Pomelo 只做磁盘清理。它不会修改应用本体（不删除语言文件、不瘦身二进制，避免破坏签名），不会触碰 iCloud 云盘、钥匙串、照片图库、邮件和聊天记录数据库，也不会处理安全软件、VPN、输入法与网盘客户端的数据。")
+                        .font(.uiCallout).foregroundStyle(Theme.ink3)
+                }
+            }
+            .formStyle(.grouped)
+            .toggleStyle(InkToggleStyle(fill: true))
+        }
+    }
+}
+
+/// 登录时启动（使用系统的 SMAppService）
+/// 开机自启（SMAppService 登录项）
+enum LoginItem {
+    static var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
+
+    /// 打开 / 关闭；失败时返回给用户看的说明
+    @discardableResult
+    static func set(_ on: Bool) -> String? {
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            return "设置失败：\(error.localizedDescription)。建议先把 Pomelo 拷贝到“应用程序”文件夹再开启。"
+        }
+        if on && SMAppService.mainApp.status == .requiresApproval {
+            SMAppService.openSystemSettingsLoginItems()
+            return "需要在“系统设置 › 通用 › 登录项”中允许 Pomelo。"
+        }
+        return nil
+    }
+
+    /// 首次运行新版本时默认开启一次开机自启（之后完全按用户的选择来）
+    static func applyDefaultOnce() {
+        let d = UserDefaults.standard
+        guard !d.bool(forKey: "launchAtLoginDefaultApplied") else { return }
+        d.set(true, forKey: "launchAtLoginDefaultApplied")
+        if !isEnabled { set(true) }
+    }
+}
+
+struct LaunchAtLoginToggle: View {
+    @State private var enabled = LoginItem.isEnabled
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle(isOn: Binding(get: { enabled }, set: { on in
+                error = LoginItem.set(on)
+                enabled = LoginItem.isEnabled
+            })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("开机自启")
+                    Text("登录系统后自动在后台运行，不弹出窗口")
+                        .font(.uiCaption).foregroundStyle(Theme.ink3)
+                }
+            }
+            if let error {
+                Text(error).font(.uiCaption).foregroundStyle(Theme.warn)
+            }
+        }
+        .onAppear { enabled = LoginItem.isEnabled }
+    }
+}

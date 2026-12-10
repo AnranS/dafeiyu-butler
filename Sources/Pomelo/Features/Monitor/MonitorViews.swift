@@ -1,0 +1,423 @@
+import AppKit
+import PomeloCore
+import SwiftUI
+
+/// 菜单栏图标：显示选中的指标；一个都没选时显示一个小图标
+struct MenuBarIcon: View {
+    let monitor: MonitorModel
+
+    var body: some View {
+        if let img = monitor.menuBarImage {
+            Image(nsImage: img)
+        } else {
+            Image(systemName: "gauge.with.dots.needle.33percent")
+        }
+    }
+}
+
+/// 点开菜单栏后的监控面板
+struct MonitorPopover: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
+    @State private var processTab = 0
+
+    var monitor: MonitorModel { model.monitor }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            header
+            if let s = monitor.snapshot {
+                diskCard(s)
+                HStack(alignment: .top, spacing: 10) {
+                    cpuCard(s)
+                    gpuCard(s)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .top, spacing: 10) {
+                    memoryCard(s)
+                    sensorsCard(s)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                networkCard(s)
+                processCard(s)
+                footer(s)
+            } else {
+                BreathOrb(size: 70).frame(maxWidth: .infinity).frame(height: 200)
+            }
+        }
+        .padding(14)
+        .frame(width: 380)
+        .onAppear { monitor.beginDetail() }
+        .onDisappear { monitor.endDetail() }
+    }
+
+    // MARK: 顶部
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 26, height: 26)
+            Text("Pomelo 柚子清理").font(.uiHeadline)
+            Spacer()
+            Button { openMain(.settings) } label: { Image(systemName: "gearshape") }
+                .buttonStyle(StudioButtonStyle(kind: .quiet)).help("设置")
+            Button("打开主窗口") { openMain(nil) }
+                .controlSize(.small)
+        }
+    }
+
+    // MARK: 磁盘
+
+    private func diskCard(_ s: MonitorSnapshot) -> some View {
+        let lowSpace = s.disk.free < 20_000_000_000 || Double(s.disk.free) < Double(s.disk.total) * 0.1
+        return card {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Label(s.disk.volumeName, systemImage: "internaldrive").font(.uiCallout.weight(.semibold))
+                    Spacer()
+                    Text("可用 \(ByteFormat.string(s.disk.free))")
+                        .font(.uiCallout.weight(.semibold))
+                        .foregroundStyle(lowSpace ? Theme.danger : DiskUsageBar(disk: s.disk).usageColor)
+                }
+                DiskUsageBar(disk: s.disk, height: 8)
+                HStack(spacing: 12) {
+                    Label(SpeedFormat.full(s.diskIO.read), systemImage: "arrow.down.doc").help("读取")
+                    Label(SpeedFormat.full(s.diskIO.write), systemImage: "arrow.up.doc").help("写入")
+                    Spacer()
+                    Text("共 \(ByteFormat.string(s.disk.total))")
+                }
+                .font(.uiCaption).foregroundStyle(Theme.ink3)
+                HStack {
+                    if model.junk.phase == .results && model.junk.totalSize > 0 {
+                        Text("上次扫描可清理 \(ByteFormat.string(model.junk.totalSize))")
+                            .font(.uiCaption).foregroundStyle(Theme.ink3)
+                    } else if lowSpace {
+                        Label("磁盘空间不足", systemImage: "exclamationmark.triangle.fill")
+                            .font(.uiCaption.weight(.semibold)).foregroundStyle(Theme.danger)
+                    }
+                    Spacer()
+                    PrimaryButton(title: "智能清理", symbol: "sparkles") { startCleaning() }
+                }
+            }
+        }
+    }
+
+    // MARK: CPU / 内存
+
+    private func cpuCard(_ s: MonitorSnapshot) -> some View {
+        card {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    gauge(s.cpu.total, label: "CPU", color: Theme.cpu)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(s.cpuInfo.model.replacingOccurrences(of: "Apple ", with: "")).foregroundStyle(.primary)
+                        Text("用户 \(pct(s.cpu.user)) · 系统 \(pct(s.cpu.system))")
+                        if let t = s.sensors.cpu { Text("温度 \(Int(t.rounded()))°C").foregroundStyle(tempColor(t)) }
+                    }
+                    .font(.uiCaption2).foregroundStyle(Theme.ink3)
+                }
+                Sparkline(values: monitor.cpuHistory, maxValue: 1, color: Theme.cpu).frame(height: 26)
+                coreBars(s.cpu.perCore, efficiency: s.cpuInfo.efficiencyCores)
+            }
+        }
+    }
+
+    private func gpuCard(_ s: MonitorSnapshot) -> some View {
+        card {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    gauge(s.gpu?.utilization ?? 0, label: "GPU", color: Theme.gpu)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(s.gpu.map { g in g.cores.map { "\($0) 核 GPU" } ?? g.name } ?? "GPU").foregroundStyle(.primary)
+                        Text("显存 \(ByteFormat.string(s.gpu?.memoryInUse ?? 0))")
+                        if let t = s.sensors.gpu { Text("温度 \(Int(t.rounded()))°C").foregroundStyle(tempColor(t)) }
+                    }
+                    .font(.uiCaption2).foregroundStyle(Theme.ink3)
+                }
+                Sparkline(values: monitor.gpuHistory, maxValue: 1, color: Theme.gpu).frame(height: 26)
+                if let g = s.gpu {
+                    VStack(spacing: 3) {
+                        meterRow("渲染", g.renderer, Theme.gpu)
+                        meterRow("Tiler", g.tiler, Theme.gpuTiler)
+                    }
+                    .font(.uiCaption2)
+                }
+            }
+        }
+    }
+
+    private func sensorsCard(_ s: MonitorSnapshot) -> some View {
+        let t = s.sensors
+        return card {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    Label("温度与风扇", systemImage: "thermometer.medium").font(.uiCallout.weight(.semibold))
+                    Spacer()
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    tempRow("性能核", t.cpu)
+                    tempRow("能效核", t.efficiencyCores)
+                    tempRow("GPU", t.gpu)
+                    tempRow("电池", t.battery)
+                }
+                .font(.uiCaption2)
+                if t.fans.isEmpty {
+                    Text("无风扇（被动散热）").font(.uiCaption2).foregroundStyle(Theme.ink3)
+                } else {
+                    ForEach(t.fans) { f in
+                        HStack(spacing: 6) {
+                            SpinningFan(spinning: f.rpm > 0)
+                            Text("风扇 \(f.index + 1)").foregroundStyle(Theme.ink3)
+                            Spacer()
+                            Text("\(Int(f.rpm)) RPM").monospacedDigit()
+                        }
+                        .font(.uiCaption2)
+                    }
+                }
+                Text("散热状态：\(s.thermalTitle)").font(.uiCaption2)
+                    .foregroundStyle(s.thermalState == .nominal ? AnyShapeStyle(Theme.ink3) : AnyShapeStyle(Theme.warn))
+            }
+        }
+    }
+
+    private func memoryCard(_ s: MonitorSnapshot) -> some View {
+        let m = s.memory
+        return card {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    gauge(m.usedFraction, label: "内存", color: Theme.memory)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("\(ByteFormat.string(m.used)) / \(ByteFormat.string(m.total))")
+                        HStack(spacing: 3) {
+                            Text("压力")
+                            Text(m.pressure.title).foregroundStyle(m.pressure == .normal ? Theme.ink2 : m.pressure == .warning ? Theme.warn : Theme.danger)
+                        }
+                        Text("交换 \(ByteFormat.string(m.swapUsed))")
+                    }
+                    .font(.uiCaption2).foregroundStyle(Theme.ink3)
+                }
+                Sparkline(values: monitor.memoryHistory, maxValue: 1, color: Theme.memory).frame(height: 26)
+                VStack(alignment: .leading, spacing: 2) {
+                    memRow("App 内存", m.app)
+                    memRow("联动内存", m.wired)
+                    memRow("被压缩", m.compressed)
+                    memRow("缓存文件", m.cached)
+                }
+                .font(.uiCaption2)
+            }
+        }
+    }
+
+    // MARK: 网络
+
+    private func networkCard(_ s: MonitorSnapshot) -> some View {
+        let peak = max(monitor.downHistory.max() ?? 0, monitor.upHistory.max() ?? 0, 1)
+        return card {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Label("网络", systemImage: "network").font(.uiCallout.weight(.semibold))
+                    Spacer()
+                    Label(SpeedFormat.full(s.network.upload), systemImage: "arrow.up").foregroundStyle(Theme.upload)
+                    Label(SpeedFormat.full(s.network.download), systemImage: "arrow.down").foregroundStyle(Theme.download)
+                }
+                .font(.uiCaption.monospacedDigit())
+                ZStack {
+                    Sparkline(values: monitor.downHistory, maxValue: peak, color: Theme.download)
+                    Sparkline(values: monitor.upHistory, maxValue: peak, color: Theme.upload)
+                }
+                .frame(height: 34)
+                Text("开机以来  上传 \(ByteFormat.string(Int64(s.network.totalUp)))  下载 \(ByteFormat.string(Int64(s.network.totalDown)))")
+                    .font(.uiCaption2).foregroundStyle(Theme.ink3)
+            }
+        }
+    }
+
+    // MARK: 进程
+
+    private func processCard(_ s: MonitorSnapshot) -> some View {
+        card {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("占用最高的进程").font(.uiCallout.weight(.semibold))
+                    Spacer()
+                    LeafTabs(options: [(0, "CPU"), (1, "内存")], selection: $processTab, itemWidth: 44)
+                }
+                let list = processTab == 0 ? s.topCPU : s.topMemory
+                if list.isEmpty {
+                    Text("正在统计…").font(.uiCaption).foregroundStyle(Theme.ink3)
+                }
+                ForEach(list.prefix(5)) { p in
+                    HStack(spacing: 8) {
+                        Group {
+                            if let app = p.appPath {
+                                Image(nsImage: IconCache.shared.icon(forPath: app)).resizable()
+                            } else {
+                                Image(systemName: "terminal").resizable().scaledToFit().padding(2).foregroundStyle(Theme.ink3)
+                            }
+                        }
+                        .frame(width: 16, height: 16)
+                        Text(p.name).lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Text(processTab == 0 ? String(format: "%.1f%%", p.cpu) : ByteFormat.string(p.memory))
+                            .monospacedDigit().foregroundStyle(Theme.ink3)
+                    }
+                    .font(.uiCaption)
+                }
+            }
+        }
+    }
+
+    // MARK: 底部
+
+    private func footer(_ s: MonitorSnapshot) -> some View {
+        HStack(spacing: 10) {
+            if let b = s.battery {
+                Label("\(b.level)%" + (b.isCharging ? " 充电中" : b.onAC ? " 已接电源" : b.minutesRemaining.map { " 约 \($0 / 60) 小时 \($0 % 60) 分" } ?? ""),
+                      systemImage: batterySymbol(b))
+            }
+            Text("已运行 \(uptimeText(s.uptime))")
+            Spacer()
+            Button("退出") { NSApp.terminate(nil) }.controlSize(.small)
+        }
+        .font(.uiCaption).foregroundStyle(Theme.ink3)
+    }
+
+    // MARK: 组件
+
+    private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .padding(10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .studioCard(cornerRadius: 12)
+    }
+
+    private func gauge(_ v: Double, label: String, color: Color) -> some View {
+        ZStack {
+            ProgressRing(fraction: v, lineWidth: 5, color: color)
+            VStack(spacing: 0) {
+                Text(pct(v)).font(.geist(12, .bold)).monospacedDigit()
+                Text(label).font(.geist(8)).foregroundStyle(Theme.ink3)
+            }
+        }
+        .frame(width: 52, height: 52)
+    }
+
+    /// 每个核心的使用率；Apple 芯片上编号靠前的是能效核（青色），其余为性能核
+    private func coreBars(_ cores: [Double], efficiency: Int) -> some View {
+        HStack(alignment: .bottom, spacing: 2) {
+            ForEach(Array(cores.enumerated()), id: \.offset) { i, v in
+                ZStack(alignment: .bottom) {
+                    RoundedRectangle(cornerRadius: 1).fill(Theme.rail)
+                    RoundedRectangle(cornerRadius: 1).fill(i < efficiency ? Theme.cpuEfficiency : Theme.cpu)
+                        .frame(height: max(1, 18 * v))
+                }
+                .frame(height: 18)
+            }
+        }
+        .help("每个核心的使用率（青色：能效核，蓝色：性能核）")
+    }
+
+    private func meterRow(_ title: String, _ v: Double, _ color: Color) -> some View {
+        HStack(spacing: 6) {
+            Text(title).foregroundStyle(Theme.ink3).frame(width: 30, alignment: .leading)
+            MeterBar(fraction: v, color: color, height: 4)
+            Text(pct(v)).monospacedDigit().frame(width: 32, alignment: .trailing)
+        }
+    }
+
+    private func tempRow(_ title: String, _ v: Double?) -> some View {
+        HStack {
+            Text(title).foregroundStyle(Theme.ink3)
+            Spacer()
+            Text(v.map { "\(Int($0.rounded()))°C" } ?? "—").monospacedDigit().foregroundStyle(v.map(tempColor) ?? Theme.ink3)
+        }
+    }
+
+    private func tempColor(_ t: Double) -> Color {
+        t >= 90 ? Theme.danger : t >= 75 ? Theme.warn : Theme.ink
+    }
+
+    private func memRow(_ title: String, _ v: Int64) -> some View {
+        HStack {
+            Text(title).foregroundStyle(Theme.ink3)
+            Spacer()
+            Text(ByteFormat.string(v)).monospacedDigit()
+        }
+    }
+
+    private func pct(_ v: Double) -> String { "\(Int((v * 100).rounded()))%" }
+
+    private func uptimeText(_ t: TimeInterval) -> String {
+        let d = Int(t) / 86400, h = (Int(t) % 86400) / 3600, m = (Int(t) % 3600) / 60
+        return d > 0 ? "\(d) 天 \(h) 小时" : h > 0 ? "\(h) 小时 \(m) 分" : "\(m) 分钟"
+    }
+
+    private func batterySymbol(_ b: BatteryStat) -> String {
+        if b.isCharging { return "battery.100percent.bolt" }
+        switch b.level {
+        case 76...: return "battery.100percent"
+        case 51...: return "battery.75percent"
+        case 26...: return "battery.50percent"
+        case 11...: return "battery.25percent"
+        default: return "battery.0percent"
+        }
+    }
+
+    // MARK: 动作
+
+    private func openMain(_ section: AppSection?) {
+        if let section { model.section = section }
+        model.showMainWindow(open: { openWindow(id: "main") })
+    }
+
+    private func startCleaning() {
+        openMain(.junk)
+        if model.junk.phase == .idle { model.junk.startScan() }
+    }
+}
+
+/// 简单的折线图
+struct Sparkline: View {
+    let values: [Double]
+    let maxValue: Double
+    let color: Color
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            let n = max(values.count, 2)
+            let step = w / CGFloat(MonitorModel.historyLength - 1)
+            let points = values.enumerated().map { i, v in
+                CGPoint(x: w - CGFloat(values.count - 1 - i) * step,
+                        y: h - CGFloat(min(1, v / max(maxValue, 0.000_001))) * (h - 1))
+            }
+            if n > 1, let first = points.first, let last = points.last {
+                ZStack {
+                    Path { p in
+                        p.move(to: CGPoint(x: first.x, y: h))
+                        for pt in points { p.addLine(to: pt) }
+                        p.addLine(to: CGPoint(x: last.x, y: h))
+                        p.closeSubpath()
+                    }
+                    .fill(color.opacity(0.25))
+                    Path { p in
+                        p.move(to: first)
+                        for pt in points.dropFirst() { p.addLine(to: pt) }
+                    }
+                    .stroke(color, lineWidth: 1.6)
+                }
+            }
+        }
+    }
+}
+
+/// 转动的风扇图标（macOS 15+ 用系统的旋转符号动画）
+struct SpinningFan: View {
+    let spinning: Bool
+    var body: some View {
+        if #available(macOS 15.0, *) {
+            Image(systemName: "fanblades").symbolEffect(.rotate, isActive: spinning).foregroundStyle(Theme.fan)
+        } else {
+            Image(systemName: "fanblades").foregroundStyle(Theme.fan)
+        }
+    }
+}
