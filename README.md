@@ -96,6 +96,20 @@ Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片
 - 首次运行会把 Pomelo 注册为登录项（`SMAppService`），开机后静默启动、不弹窗口。可在 设置 › 启动与后台 里关闭“开机自启”或“关闭窗口后继续在后台运行”。
 - 登录项绑定的是 App 所在路径：把 `Pomelo.app` 移到“应用程序”文件夹后，请在设置里重新打开一次“开机自启”。
 
+## 下载安装
+
+**一行命令（推荐）**：在“终端”里运行，会下载最新版、校验 SHA-256、安装到“应用程序”并打开：
+
+```bash
+curl -fsSL https://anrans.github.io/pomelo/install.sh | bash
+```
+
+**或者下载 DMG**：从 [Releases](https://github.com/AnranS/pomelo/releases/latest) 下载 `Pomelo.dmg`，把 Pomelo 拖进“应用程序”。Pomelo 没有付费的 Apple 开发者签名，第一次打开会被系统拦下：到 系统设置 › 隐私与安全性，在页面下方点“仍要打开”即可（只需一次），或在终端执行 `xattr -dr com.apple.quarantine /Applications/Pomelo.app`。
+
+> 每个新版本的临时签名都不同，更新后需要在“完全磁盘访问权限”里重新勾选一次 Pomelo。更新方法：彻底退出 Pomelo（菜单栏面板“退出”或 ⌥⌘Q），再运行一次上面的命令。
+
+发布新版本：`./scripts/make_release.sh` 生成 `build/release/` 下的 `Pomelo.dmg`、`Pomelo.zip` 和 `SHA256SUMS.txt`，上传到 GitHub Release 即可（文件名固定，`releases/latest/download/…` 始终指向最新版）。
+
 ## 构建与安装
 
 构建需要 Xcode 26 及以上（用到了 macOS 26 SDK 的 Liquid Glass 接口）；生成的 App 可在 macOS 14 及以上运行，旧系统自动退回毛玻璃效果。

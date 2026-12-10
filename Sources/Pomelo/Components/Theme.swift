@@ -193,10 +193,12 @@ enum PomeloFonts {
         guard !available else { return }
         var dirs: [URL] = []
         if let res = Bundle.main.resourceURL { dirs.append(res.appendingPathComponent("Fonts")) }
-        // swift run 时没有 App 包，回退到仓库里的 Resources/Fonts
+        #if DEBUG
+        // swift run 时没有 App 包，回退到仓库里的 Resources/Fonts（仅调试构建，避免把本机路径编进发布包）
         let repo = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         dirs.append(repo.appendingPathComponent("Resources/Fonts"))
+        #endif
         for dir in dirs {
             let files = ["Geist-latin-wght.woff2", "GeistMono-latin-wght.woff2"].map { dir.appendingPathComponent($0) }
             guard files.allSatisfy({ FileManager.default.fileExists(atPath: $0.path) }) else { continue }

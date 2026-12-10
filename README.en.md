@@ -98,7 +98,21 @@ Continuous animations stop when "Reduce motion" is turned on in System Settings.
 - On first launch Pomelo registers itself as a login item (`SMAppService`) and starts silently after login, without opening a window. Turn off "Launch at login" (开机自启) or "Keep running after closing the window" under Settings › Launch & Background (启动与后台).
 - The login item is tied to the app's location: after moving `Pomelo.app` to Applications, toggle "Launch at login" off and on again in Settings.
 
-## Build and install
+## Download and install
+
+**One command (recommended)** — run this in Terminal. It downloads the latest release, verifies its SHA-256, installs it to Applications and opens it:
+
+```bash
+curl -fsSL https://anrans.github.io/pomelo/install.sh | bash
+```
+
+**Or download the DMG** from [Releases](https://github.com/AnranS/pomelo/releases/latest) and drag Pomelo into Applications. Pomelo isn't signed with a paid Apple Developer ID, so macOS blocks the first launch: open System Settings › Privacy & Security and click "Open Anyway" near the bottom (only once), or run `xattr -dr com.apple.quarantine /Applications/Pomelo.app`.
+
+> Each release has a different ad-hoc signature, so tick Pomelo under Full Disk Access again after updating. To update, quit Pomelo completely ("Quit" in the menu bar panel or ⌥⌘Q) and run the command above again.
+
+Cutting a release: `./scripts/make_release.sh` produces `Pomelo.dmg`, `Pomelo.zip` and `SHA256SUMS.txt` in `build/release/`; upload them to a GitHub Release (fixed file names keep `releases/latest/download/…` pointing at the newest version).
+
+## Build from source
 
 Building requires Xcode 26 or later (Pomelo uses the Liquid Glass APIs from the macOS 26 SDK). The resulting app runs on macOS 14 and later, falling back to frosted glass on older systems.
 
