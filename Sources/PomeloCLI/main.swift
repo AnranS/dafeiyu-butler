@@ -1,11 +1,15 @@
 import Foundation
 import PomeloCore
 
-// pomelo-cli：只读的预览 / 调试工具。它只扫描和统计，**不会删除任何文件**。
+// pomelo-cli：预览 / 调试工具。除了 `trash` 命令外只扫描和统计，**不会删除任何文件**。
+// `trash` 只把用户明确指定的路径移到废纸篓（可恢复），并经过和 app 相同的 PathSafety 检查。
 
-let args = CommandLine.arguments
+// --json 可以放在任意位置；其余参数按位置解析
+let jsonMode = CommandLine.arguments.dropFirst().contains("--json")
+let args = CommandLine.arguments.filter { $0 != "--json" }
 let cmd = args.count > 1 ? args[1] : "help"
 let arg2 = args.count > 2 ? Paths.expand(args[2]) : nil
+let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
 
 func pad(_ s: String, _ n: Int) -> String { s.count >= n ? s : s + String(repeating: " ", count: n - s.count) }
 
@@ -17,7 +21,7 @@ func timed<T>(_ label: String, _ body: () -> T) -> T {
 }
 
 let usage = """
-用法：pomelo-cli <命令> [参数]      （只读，不会删除任何文件）
+用法：pomelo-cli <命令> [参数]      （除 trash 外只读，不会删除任何文件）
 
   junk [-v]              智能清理预览：列出所有可清理项目（-v 显示每个位置）
   tree [路径]            空间分析：列出目录下最大的子项（默认主目录）
@@ -30,9 +34,47 @@ let usage = """
   projects [路径]        项目依赖与构建产物（默认主目录）
   size <路径>            计算占用空间
   monitor                采样 CPU / 内存 / 网络 / 磁盘读写（菜单栏监控的数据）
+  disk                   磁盘容量与可用空间
+  version                版本号
+  trash <路径>...        把指定的文件 / 文件夹移到废纸篓（可恢复；系统和受保护目录会被拒绝）
+
+  加 --json 输出机器可读的 JSON（junk / tree / large / apps / leftovers / projects / disk / monitor / version / trash），
+  供脚本和其他工具使用。
 """
 
+if jsonMode {
+    switch cmd {
+    case "junk": JunkJSON.run()
+    case "tree": TreeJSON.run(root: arg2 ?? Paths.home, limit: 300)
+    case "large": LargeJSON.run(roots: [arg2 ?? Paths.home], minMB: args.count > 3 ? Int64(args[3]) ?? 100 : 100)
+    case "apps": AppsJSON.run()
+    case "leftovers":
+        guard args.count > 2 else { JSONOut.fail("缺少 bundle id") }
+        LeftoversJSON.run(query: args[2])
+    case "projects": ProjectsJSON.run(roots: [arg2 ?? Paths.home])
+    case "disk": DiskJSON.run()
+    case "monitor": MonitorJSON.run(interval: 0.7)
+    case "version":
+        struct V: Encodable { let schema: Int; let version: String }
+        JSONOut.emit(V(schema: JSONOut.schema, version: version))
+    case "trash":
+        let paths = args.dropFirst(2).map(Paths.expand)
+        guard !paths.isEmpty else { JSONOut.fail("缺少要移到废纸篓的路径") }
+        TrashJSON.run(paths: Array(paths))
+    default: JSONOut.fail("这个命令不支持 --json：\(cmd)")
+    }
+    exit(0)
+}
+
 switch cmd {
+case "trash":
+    let paths = args.dropFirst(2).map(Paths.expand)
+    guard !paths.isEmpty else { print(usage); exit(1) }
+    let r = TrashJSON.trash(Array(paths))
+    for p in r.trashed { print("已移到废纸篓  \(Paths.display(p))") }
+    for f in r.report.failures { print("失败  \(Paths.display(f.path))：\(f.reason)") }
+    exit(r.report.failures.isEmpty ? 0 : 1)
+
 case "size":
     guard let p = arg2 else { print(usage); exit(1) }
     let r = timed("size") { SizeCalculator().size(of: p) }
@@ -164,6 +206,13 @@ case "monitor":
     print("风扇：", t.fans.map { "#\($0.index + 1) \(Int($0.rpm)) RPM（\(Int($0.minRPM))–\(Int($0.maxRPM))）" }.joined(separator: "，"))
     print("CPU 占用最高：", snap.topCPU.prefix(4).map { "\($0.name) \(String(format: "%.0f", $0.cpu))%" }.joined(separator: "，"))
     print("内存占用最高：", snap.topMemory.prefix(4).map { "\($0.name) \(ByteFormat.string($0.memory))" }.joined(separator: "，"))
+
+case "disk":
+    let d = DiskInfo.current()
+    print("\(d.volumeName)  可用 \(ByteFormat.string(d.free)) / 共 \(ByteFormat.string(d.total))（可清除 \(ByteFormat.string(d.purgeable))）")
+
+case "version":
+    print("pomelo-cli \(version)")
 
 case "monitor-bench":
     let sampler = SystemSampler()

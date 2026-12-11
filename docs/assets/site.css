@@ -281,3 +281,15 @@ footer a { color: var(--ink3); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* 启动器示意 */
+.palette { padding: 10px; border-radius: 20px; }
+.palette-search { display: flex; align-items: center; gap: 10px; padding: 12px 14px 14px; border-bottom: 1px solid var(--line); color: var(--ink4); }
+.palette-search kbd { margin-left: auto; font-size: 11px; color: var(--ink3); }
+.palette ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.palette li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; color: var(--ink2); }
+.palette li::before { content: ""; width: 22px; height: 22px; flex: none; border-radius: 6px; background: url(icon-256.png) center / cover; }
+.palette li:first-child { background: rgba(139, 147, 255, .14); color: var(--ink); }
+.palette b { font-weight: 500; }
+.palette em { margin-left: auto; font-style: normal; font: 12px var(--mono); color: var(--ink4); }
+.palette li.cmd::before { content: var(--sym); display: grid; place-items: center; background: rgba(139, 147, 255, .16); color: var(--accent, #8b93ff); font-size: 13px; }

@@ -13,11 +13,13 @@ APP="build/Pomelo.app"
 UNIVERSAL=1 ./scripts/build_app.sh
 
 # 发布包里不能带本机路径（用户名）
-if strings "$APP/Contents/MacOS/Pomelo" | grep -E "/Users/" | grep -vqE "^/Users/Shared"; then
-  echo "❌ 二进制里包含本机路径：" >&2
-  strings "$APP/Contents/MacOS/Pomelo" | grep -E "/Users/" | grep -vE "^/Users/Shared" >&2
-  exit 1
-fi
+for bin in "$APP"/Contents/MacOS/*; do
+  if strings -a "$bin" | grep -E "/Users/" | grep -vqE "^/Users/Shared"; then
+    echo "❌ $bin 里包含本机路径：" >&2
+    strings -a "$bin" | grep -E "/Users/" | grep -vE "^/Users/Shared" >&2
+    exit 1
+  fi
+done
 codesign --verify --strict "$APP"
 
 rm -rf "$OUT"

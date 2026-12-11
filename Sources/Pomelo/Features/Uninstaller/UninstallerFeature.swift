@@ -69,6 +69,10 @@ final class UninstallerViewModel {
             let own = app.ownBundleID
             let list = AppInventory.uninstallableApps(catalog: catalog, ownBundleID: own)
             self.apps = list.map { AppEntry(app: $0, size: 0, lastUsed: nil) }
+            if let bid = self.pendingBundleID {
+                self.pendingBundleID = nil
+                if let e = self.entry(bundleID: bid) { self.select(e.id) }
+            }
             let sizes = await Task.detached(priority: .userInitiated) { AppInventory.sizes(of: list) }.value
             let used = await Task.detached(priority: .utility) { () -> [String: Date] in
                 var out: [String: Date] = [:]
@@ -84,6 +88,24 @@ final class UninstallerViewModel {
     func select(_ id: String?) {
         selectedAppID = id
         loadLeftovers()
+    }
+
+    /// 外部（如 pomelo://uninstaller?app=…）指定要查看的应用；列表还没加载时先记下来
+    private var pendingBundleID: String?
+
+    private func entry(bundleID: String) -> AppEntry? {
+        apps.first { $0.app.bundleID.caseInsensitiveCompare(bundleID) == .orderedSame }
+    }
+
+    func select(bundleID: String) {
+        tab = .apps
+        search = ""
+        if let e = entry(bundleID: bundleID) {
+            select(e.id)
+        } else {
+            pendingBundleID = bundleID
+            loadApps()
+        }
     }
 
     func loadLeftovers() {

@@ -51,6 +51,7 @@ See the **[user guide](https://anrans.github.io/pomelo/guide.html?lang=en)** for
 | **Uninstaller** (应用卸载) | Lists apps with size and last-used date, finds every related file by bundle ID, name and Team ID (containers, caches, preferences, launch agents, crash reports…) with a confidence label, supports "clear data only (reset app)", and has a scan for leftovers of already-deleted apps. |
 | **System Monitor** (系统监控) | A menu bar monitor showing network speed / CPU / GPU / memory / temperature / disk (your choice). Clicking it opens a panel with disk & one-click clean, CPU & GPU usage, performance/efficiency cores, memory composition & pressure, temperatures & fan speed, network, top processes and battery. The main window has a full monitor page: history charts, per-core load, GPU renderer/tiler, VRAM and a sortable, searchable process table. |
 | **Project Cleanup** (项目清理) | Finds `node_modules`, `target`, `build`, `.gradle`, `.venv`, `Pods`, `.next`, `DerivedData` and friends in your code folders (only next to a matching marker such as `package.json` or `Cargo.toml`), grouped by git repo; only projects untouched for 30 days are pre-selected. |
+| **Launcher** (启动器) | Global hotkey ⌥Space: search apps (pinyin and initials work), files, system commands and Pomelo's modules, plus clipboard history. See [Launcher](#launcher) below. |
 
 ## Safety design
 
@@ -132,18 +133,58 @@ swift test                             # unit tests (only create/delete files in
 >
 > The icon is generated with `swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets/icon.png`.
 
-## Command-line preview (read-only)
+## Launcher
 
-`pomelo-cli` scans with the same engine but **only prints results and never deletes anything** — handy for seeing how much could be freed:
+Press **⌥Space** anywhere (change it under Settings › Launcher (启动器)) to open a Spotlight / Raycast-style search panel:
+
+- **Apps** — matches pinyin and initials (`wx` or `weixin` finds 微信 WeChat) as well as abbreviations (`vsc`); frequently used items rank first. Open, reveal in Finder, copy path, quit, or uninstall with Pomelo.
+- **Files** — searches your home folder through the Spotlight index (can be turned off in Settings). Open, reveal in Finder, copy path, analyze with Space Lens, or move to Trash.
+- **Pomelo** — free disk space, and every module, either opened directly or opened with a scan started.
+- **System commands** — lock screen, sleep, turn off display, toggle dark mode, show / hide hidden files, empty Trash, eject all disks, quit apps, restart, shut down, log out. Anything that deletes files or closes apps asks first.
+- **Clipboard history** — text, images and files you copy, searchable; ↩ pastes back into the app you came from. Stored only on this Mac (`~/Library/Application Support/Pomelo/Clipboard`, readable only by your user), kept 7 days by default. Password managers and content marked concealed / transient are never recorded. It can have its own hotkey, and can be turned off and cleared in Settings.
+
+| Key | Action |
+|---|---|
+| ↑ ↓ (or ⌃P ⌃N) | Move |
+| ↩ / ⌘↩ | Default action / second action |
+| ⌘K | All actions |
+| ⌘⇧C | Copy path |
+| ⌃X | Move to Trash / delete this clipboard entry |
+| Esc | Clear input → go back → close |
+
+- Pasting directly needs Pomelo to be enabled under System Settings › Privacy & Security › Accessibility. Without it, the entry is copied and you press ⌘V yourself.
+- Dark mode, restart, shut down and log out go through System Events; macOS asks for permission the first time.
+- If the hotkey is already taken by another app (Raycast, Alfred, an input method…), Settings tells you so — pick a different one.
+
+## `pomelo://` links
+
+Other tools (Shortcuts, Alfred, Raycast, scripts) can open a Pomelo page or the launcher with a link. Links only open a page or start a scan — **they never delete anything**:
 
 ```bash
-swift build -c release --product pomelo-cli
-.build/release/pomelo-cli junk -v      # Smart Clean preview (-v lists every location)
-.build/release/pomelo-cli tree ~       # largest items in your home folder
-.build/release/pomelo-cli large ~ 500  # files ≥ 500 MB
-.build/release/pomelo-cli projects ~   # project build artifacts
-.build/release/pomelo-cli leftovers com.tencent.xinWeChat
+open "pomelo://junk?scan=1"                                # open Smart Clean and start scanning
+open "pomelo://uninstaller?app=com.example.SomeApp"       # select an app in the Uninstaller
+open "pomelo://monitor"                                    # system monitor
+open "pomelo://clipboard"                                  # clipboard history
 ```
+
+Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup.
+
+## Command line
+
+`pomelo-cli` scans with the same engine and ships inside the app at `Pomelo.app/Contents/MacOS/pomelo-cli`. Apart from `trash`, it **only prints results and never deletes anything**:
+
+```bash
+alias pomelo-cli=/Applications/Pomelo.app/Contents/MacOS/pomelo-cli
+pomelo-cli junk -v        # Smart Clean preview (-v lists every location)
+pomelo-cli tree ~         # largest items in your home folder
+pomelo-cli large ~ 500    # files ≥ 500 MB
+pomelo-cli projects ~     # project build artifacts
+pomelo-cli leftovers com.example.SomeApp
+pomelo-cli disk           # disk capacity
+pomelo-cli trash <path>…  # move to Trash (recoverable; system and protected folders are refused)
+```
+
+Add `--json` for machine-readable output (`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash`). Output carries a `schema` version and fields are only ever added, so scripts and other tools can rely on it. Build from source with `swift build -c release --product pomelo-cli`.
 
 ## Project layout
 
@@ -156,8 +197,9 @@ Sources/PomeloCore/          UI-independent engine (unit-testable)
   Apps/                      installed-app index, leftover matching, orphans, uninstall
   Projects/                  project build-artifact detection
   System/                    disk info, permission checks, admin commands, Finder bridge
-Sources/Pomelo/              SwiftUI app (one ViewModel + View per module)
-Sources/PomeloCLI/           read-only command-line tool
+  Launcher/                  launcher search matching (pinyin, initials, abbreviations)
+Sources/Pomelo/              SwiftUI app (one ViewModel + View per module; Features/Launcher is the launcher)
+Sources/PomeloCLI/           Command-line tool (bundled with the app; --json for scripts)
 Tests/PomeloCoreTests/       unit tests
 docs/                        website (GitHub Pages), screenshots, competitor research (Chinese)
 scripts/                     packaging and icon generation

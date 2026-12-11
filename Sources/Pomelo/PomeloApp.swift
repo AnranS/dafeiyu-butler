@@ -10,7 +10,7 @@ struct PomeloApp: App {
     init() {
         PomeloFonts.register()
         // 作为登录项启动时，只在菜单栏运行
-        _model.wrappedValue.startHidden = AppDelegate.launchedAsLoginItem
+        _model.wrappedValue.startHidden = AppDelegate.launchedAsLoginItem || AppDelegate.isBackgroundTest
     }
 
     var body: some Scene {
@@ -70,9 +70,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             && event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
     }
 
+    /// 调试自检：像登录项一样在后台启动，不弹主窗口、不抢焦点
+    static var isBackgroundTest: Bool { CommandLine.arguments.contains("-PomeloBackgroundTest") }
+
+    /// pomelo:// 链接。自己注册 Apple Event 处理，避免 SwiftUI 为外部链接另开一个窗口
+    nonisolated(unsafe) static var urlHandler: ((URL) -> Void)?
+    nonisolated(unsafe) static var pendingURLs: [URL] = []
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSAppleEventManager.shared().setEventHandler(
+            self, andSelector: #selector(handleGetURL(_:withReply:)),
+            forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL))
+    }
+
+    @objc func handleGetURL(_ event: NSAppleEventDescriptor, withReply reply: NSAppleEventDescriptor) {
+        guard let s = event.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))?.stringValue,
+              let url = URL(string: s) else { return }
+        if let handler = AppDelegate.urlHandler { handler(url) } else { AppDelegate.pendingURLs.append(url) }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let d = UserDefaults.standard
-        if AppDelegate.launchedAsLoginItem {
+        if AppDelegate.launchedAsLoginItem || AppDelegate.isBackgroundTest {
             // 开机自启：不弹窗口、不抢焦点；菜单栏开着就连程序坞图标也不显示
             NSApp.setActivationPolicy(d.bool(forKey: "showMenuBarMonitor") ? .accessory : .regular)
         } else {

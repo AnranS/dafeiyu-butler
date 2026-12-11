@@ -101,6 +101,8 @@ final class AppModel {
     @ObservationIgnored lazy var similar = SimilarViewModel(app: self)
     @ObservationIgnored lazy var uninstaller = UninstallerViewModel(app: self)
     @ObservationIgnored lazy var projects = ProjectsViewModel(app: self)
+    /// 类 Raycast 的启动器（全局快捷键唤出）
+    @ObservationIgnored lazy var launcher = LauncherController(app: self)
 
     @ObservationIgnored private var timer: Timer?
 
@@ -117,6 +119,7 @@ final class AppModel {
                 self?.hasFullDiskAccess = Permissions.hasFullDiskAccess()
             }
         }
+        launcher.start()
         handleLaunchArguments()
         _ = await loadCatalog()
     }
@@ -157,6 +160,13 @@ final class AppModel {
             }
             return
         }
+        #if DEBUG
+        // 调试：启动器自检（搜索、按键、屏幕外截图；不执行任何操作）
+        if let i = args.firstIndex(of: "-PomeloLauncherSelfTest"), i + 1 < args.count {
+            launcher.runSelfTest(outDir: args[i + 1])
+            return
+        }
+        #endif
         // 调试：模拟点击红色关闭按钮 → 检查 App 仍在运行、窗口已隐藏 → 模拟点程序坞图标重新打开
         if args.contains("-PomeloTestClose") {
             Task { @MainActor in
@@ -239,6 +249,12 @@ final class AppModel {
         AppDelegate.reopenHandler = { [weak self] in
             MainActor.assumeIsolated { self?.revealMainWindow() ?? false }
         }
+        // pomelo:// 链接：窗口就绪前收到的先排队
+        AppDelegate.urlHandler = { [weak self] url in
+            MainActor.assumeIsolated { self?.handleURL(url) }
+        }
+        for url in AppDelegate.pendingURLs { handleURL(url) }
+        AppDelegate.pendingURLs.removeAll()
         // 程序坞“退出” / ⌘Q：开着菜单栏监控时只关掉主界面
         AppDelegate.quitToMenuBarHandler = { [weak self] in
             MainActor.assumeIsolated { self?.quitToMenuBar() ?? false }
@@ -286,6 +302,69 @@ final class AppModel {
         if prefs.showMenuBarMonitor {
             DispatchQueue.main.async { NSApp.setActivationPolicy(.accessory) }
         }
+    }
+
+    /// 处理 pomelo:// 链接（快捷指令、Alfred、脚本等外部工具使用）。只做打开页面、开始只读扫描、选中应用这类无害操作，
+    /// 不会通过链接触发任何清理或删除：
+    ///   pomelo://junk?scan=1          打开智能清理并开始扫描
+    ///   pomelo://largeFiles?scan=1    pomelo://projects?scan=1    pomelo://spaceLens?scan=1
+    ///   pomelo://uninstaller?app=<bundle id>
+    ///   pomelo://monitor              pomelo://settings
+    ///   pomelo://launcher             pomelo://clipboard       打开启动器 / 剪贴板历史
+    func handleURL(_ url: URL) {
+        guard url.scheme?.lowercased() == "pomelo" else { return }
+        let key = (url.host ?? url.pathComponents.dropFirst().first ?? "").lowercased()
+        if key == "launcher" || key == "clipboard" {
+            launcher.show(key == "clipboard" ? .clipboard : .root)
+            return
+        }
+        let aliases: [String: AppSection] = [
+            "clean": .junk, "junk": .junk, "spacelens": .spaceLens, "space-lens": .spaceLens, "lens": .spaceLens,
+            "largefiles": .largeFiles, "large-files": .largeFiles, "large": .largeFiles,
+            "duplicates": .duplicates, "similarphotos": .similarPhotos, "similar": .similarPhotos,
+            "uninstaller": .uninstaller, "uninstall": .uninstaller, "apps": .uninstaller,
+            "projects": .projects, "monitor": .monitor, "settings": .settings,
+        ]
+        let query = Dictionary(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+            .map { ($0.name, $0.value ?? "") } ?? [], uniquingKeysWith: { a, _ in a })
+        if let target = aliases[key] { section = target }
+        revealMainWindow()
+        NSApp.activate(ignoringOtherApps: true)
+
+        if section == .uninstaller, let bid = query["app"], !bid.isEmpty {
+            uninstaller.select(bundleID: bid)
+        }
+        defer {
+            if ProcessInfo.processInfo.arguments.contains("-PomeloDebugURL") {
+                print("URL \(url.absoluteString) → section=\(section.rawValue) junk=\(junk.phase) uninstallerPending=\(uninstaller.tab.rawValue) windowVisible=\(mainWindow?.isVisible ?? false) windows=\(NSApp.windows.filter { $0.isVisible && $0.frame.height > 500 }.count)")
+                fflush(stdout)
+            }
+        }
+        guard ["1", "true", "yes"].contains(query["scan"]?.lowercased() ?? "") else { return }
+        startScan(section)
+    }
+
+    /// 开始某个模块的扫描（只读；正在扫描或删除时不打断）
+    func startScan(_ s: AppSection) {
+        switch s {
+        case .junk where junk.phase == .idle || junk.phase == .results || junk.phase == .done:
+            junk.startScan()
+        case .largeFiles where largeFiles.phase != .scanning && largeFiles.phase != .deleting:
+            largeFiles.scan()
+        case .projects where projects.phase != .scanning && projects.phase != .deleting:
+            projects.scan()
+        case .spaceLens where spaceLens.phase != .scanning:
+            spaceLens.scan(path: Paths.home)
+        default: break
+        }
+    }
+
+    /// 从后台（菜单栏、启动器）打开主窗口；窗口已被真正关闭时让系统重新打开一个
+    func openMainWindow() {
+        if revealMainWindow() { return }
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+        NSWorkspace.shared.open(Bundle.main.bundleURL)
     }
 
     /// 从程序坞退出或按 ⌘Q 时调用：开着菜单栏监控且允许常驻后台，就隐藏主窗口和程序坞图标、
@@ -356,6 +435,14 @@ final class Preferences {
     var keepRunningInBackground: Bool { didSet { d.set(keepRunningInBackground, forKey: "keepRunningInBackground") } }
     /// 外观：system / dark / light
     var appearance: String { didSet { d.set(appearance, forKey: "appearance") } }
+    /// 启动器（全局快捷键唤出的搜索框）
+    var launcherEnabled: Bool { didSet { d.set(launcherEnabled, forKey: "launcherEnabled") } }
+    var launcherHotKey: KeyCombo? { didSet { KeyCombo.save(launcherHotKey, "launcherHotKey") } }
+    var launcherSearchFiles: Bool { didSet { d.set(launcherSearchFiles, forKey: "launcherSearchFiles") } }
+    /// 剪贴板历史
+    var clipboardEnabled: Bool { didSet { d.set(clipboardEnabled, forKey: "clipboardEnabled") } }
+    var clipboardRetentionDays: Int { didSet { d.set(clipboardRetentionDays, forKey: "clipboardRetentionDays") } }
+    var clipboardHotKey: KeyCombo? { didSet { KeyCombo.save(clipboardHotKey, "clipboardHotKey") } }
     /// 主题色
     var accent: String {
         didSet {
@@ -385,10 +472,20 @@ final class Preferences {
             "appearance": "dark",
             "keepRunningInBackground": true,
             "accent": "indigo",
+            "launcherEnabled": true,
+            "launcherSearchFiles": true,
+            "clipboardEnabled": true,
+            "clipboardRetentionDays": 7,
         ])
         let savedAccent = d.string(forKey: "accent") ?? "indigo"
         appearance = d.string(forKey: "appearance") ?? "dark"
         keepRunningInBackground = d.bool(forKey: "keepRunningInBackground")
+        launcherEnabled = d.bool(forKey: "launcherEnabled")
+        launcherHotKey = KeyCombo.load("launcherHotKey", default: .optionSpace)
+        launcherSearchFiles = d.bool(forKey: "launcherSearchFiles")
+        clipboardEnabled = d.bool(forKey: "clipboardEnabled")
+        clipboardRetentionDays = d.integer(forKey: "clipboardRetentionDays")
+        clipboardHotKey = KeyCombo.load("clipboardHotKey", default: nil)
         accent = savedAccent
         ThemeAccent.current = ThemeAccent(rawValue: savedAccent) ?? .indigo
         showMenuBarMonitor = d.bool(forKey: "showMenuBarMonitor")

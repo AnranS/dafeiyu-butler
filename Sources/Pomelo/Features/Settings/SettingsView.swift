@@ -31,6 +31,8 @@ struct SettingsView: View {
                     }
                 }
 
+                LauncherSettingsSections()
+
                 Section("权限") {
                     HStack {
                         Image(systemName: model.hasFullDiskAccess ? "checkmark.shield.fill" : "exclamationmark.shield.fill")

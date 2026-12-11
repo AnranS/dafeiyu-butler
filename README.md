@@ -49,6 +49,7 @@ Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片
 | **应用卸载** | 列出应用大小与上次使用时间；按 bundle id / 名称 / Team ID 找出全部相关文件（容器、缓存、偏好设置、启动项、崩溃报告……），并标注匹配可信度；支持“仅清除数据（重置应用）”；另有“已删除应用的残留”扫描。 |
 | **系统监控** | 类似柠檬的菜单栏监控：菜单栏实时显示网速 / CPU / GPU / 内存 / 温度 / 磁盘（可选），点开是监控面板（磁盘与一键清理、CPU 与 GPU 使用率、性能核 / 能效核、内存构成与压力、温度与风扇转速、网络、占用最高的进程、电池）。主窗口还有完整的“系统监控”页：历史曲线、每个核心的负载、GPU 渲染器 / Tiler、显存、进程表（可排序搜索）。关闭主窗口后 Pomelo 留在菜单栏，可设置登录时启动。 |
 | **项目清理** | 找出代码目录里的 `node_modules`、`target`、`build`、`.gradle`、`.venv`、`Pods`、`.next`、`DerivedData` 等（必须有对应的 `package.json` / `Cargo.toml` 等标志文件），按 git 仓库归组，默认只勾选 30 天没动过的项目。 |
+| **启动器** | 全局快捷键 ⌥空格 呼出：搜索应用（支持拼音和首字母）、文件、系统命令和 Pomelo 的各个模块，另有剪贴板历史。详见下方 [启动器](#启动器)。 |
 
 ## 安全设计
 
@@ -130,18 +131,58 @@ swift test                             # 单元测试（只在临时目录里创
 >
 > 图标由 `swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets/icon.png` 生成。
 
-## 命令行预览（只读）
+## 启动器
 
-`pomelo-cli` 用同一套引擎扫描，**只输出结果，不删除任何东西**，适合先看看能清出多少：
+在任何地方按 **⌥空格**（可在 设置 › 启动器 里改）呼出搜索框，类似 Spotlight / Raycast：
+
+- **应用**：支持拼音和首字母（`wx`、`weixin` 都能找到微信）、英文缩写（`vsc`），常用的排在前面；可打开、在访达中显示、复制路径、退出、用 Pomelo 卸载。
+- **文件**：用 Spotlight 索引搜索主目录（可在设置里关闭）；可打开、在访达中显示、复制路径、用空间透镜分析、移到废纸篓。
+- **Pomelo**：磁盘余量，直接打开某个模块或打开并开始扫描。
+- **系统命令**：锁定屏幕、睡眠、关闭显示器、切换深浅色、显示 / 隐藏隐藏文件、清空废纸篓、推出所有磁盘、退出应用、重新启动、关机、注销。会删除文件或关闭应用的命令都会先确认。
+- **剪贴板历史**：记录复制过的文字、图片和文件，可搜索，↩ 粘贴回之前的应用。只保存在本机（`~/Library/Application Support/Pomelo/Clipboard`，仅当前用户可读），默认保留 7 天；密码管理器和标记为“机密 / 临时”的内容不会记录。可以单独设一个快捷键，也可以在设置里关闭并清空。
+
+| 按键 | 作用 |
+|---|---|
+| ↑ ↓（或 ⌃P ⌃N） | 移动 |
+| ↩ / ⌘↩ | 默认操作 / 第二个操作 |
+| ⌘K | 查看全部操作 |
+| ⌘⇧C | 复制路径 |
+| ⌃X | 移到废纸篓 / 删除这条剪贴板记录 |
+| Esc | 清空输入 → 返回上一级 → 关闭 |
+
+- 直接粘贴需要在 系统设置 › 隐私与安全性 › 辅助功能 里勾选 Pomelo；没勾选时内容会复制到剪贴板，自己按 ⌘V 即可。
+- 切换深浅色、重新启动、关机、注销通过“系统事件”执行，第一次使用时系统会询问是否允许。
+- 快捷键被其他应用（例如 Raycast、Alfred、输入法）占用时，设置页会提示，换一个即可。
+
+## `pomelo://` 链接
+
+其他工具（快捷指令、Alfred、Raycast、脚本）可以用链接打开 Pomelo 的某个页面或启动器。链接只会打开页面或开始扫描，**从不删除任何东西**：
 
 ```bash
-swift build -c release --product pomelo-cli
-.build/release/pomelo-cli junk -v      # 智能清理预览（-v 列出每个位置）
-.build/release/pomelo-cli tree ~       # 主目录里最大的子项
-.build/release/pomelo-cli large ~ 500  # ≥500 MB 的文件
-.build/release/pomelo-cli projects ~   # 项目构建产物
-.build/release/pomelo-cli leftovers com.tencent.xinWeChat
+open "pomelo://junk?scan=1"                                # 打开智能清理并开始扫描
+open "pomelo://uninstaller?app=com.example.SomeApp"       # 在卸载页选中某个应用
+open "pomelo://monitor"                                    # 系统监控
+open "pomelo://clipboard"                                  # 剪贴板历史
 ```
+
+页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效。
+
+## 命令行
+
+`pomelo-cli` 用同一套引擎扫描，随 App 一起安装在 `Pomelo.app/Contents/MacOS/pomelo-cli`。除了 `trash` 以外只输出结果，**不删除任何东西**：
+
+```bash
+alias pomelo-cli=/Applications/Pomelo.app/Contents/MacOS/pomelo-cli
+pomelo-cli junk -v        # 智能清理预览（-v 列出每个位置）
+pomelo-cli tree ~         # 主目录里最大的子项
+pomelo-cli large ~ 500    # ≥500 MB 的文件
+pomelo-cli projects ~     # 项目构建产物
+pomelo-cli leftovers com.example.SomeApp
+pomelo-cli disk           # 磁盘容量
+pomelo-cli trash <路径>…  # 移到废纸篓（可恢复；系统和受保护目录会被拒绝）
+```
+
+加 `--json` 输出机器可读的 JSON（`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash`），带 `schema` 版本号，字段只增不改，方便脚本和其他工具调用。从源码构建：`swift build -c release --product pomelo-cli`。
 
 ## 项目结构
 
@@ -154,8 +195,9 @@ Sources/PomeloCore/          与 UI 无关的引擎（可单测）
   Apps/                      已安装应用索引、残留匹配、孤儿文件、卸载
   Projects/                  项目构建产物识别
   System/                    磁盘信息、权限检测、管理员命令、访达桥接
-Sources/Pomelo/              SwiftUI App（每个模块一个 ViewModel + View）
-Sources/PomeloCLI/           只读命令行工具
+  Launcher/                  启动器的搜索匹配（拼音、首字母、缩写）
+Sources/Pomelo/              SwiftUI App（每个模块一个 ViewModel + View；Features/Launcher 是启动器）
+Sources/PomeloCLI/           命令行工具（随 App 打包，--json 供脚本使用）
 Tests/PomeloCoreTests/       单元测试
 docs/                        官网（GitHub Pages）、截图、竞品调研 research.md
 scripts/                     打包脚本、图标生成
