@@ -58,6 +58,7 @@ See the **[user guide](https://anrans.github.io/pomelo/guide.html?lang=en)** for
 | **Projects** (项目) | Finds every git repo in your code folders with branch, changes, unpushed commits, tech stack, and whether the versions declared in `.nvmrc`, `.python-version`, `go.mod` etc. are installed; open in VS Code / Cursor / Xcode and friends, open a terminal, run Claude Code, `git fetch` / `pull`. Type a project name in the launcher to open it. See [Projects, quick tools and script commands](#projects-quick-tools-and-script-commands) below. |
 | **Extensions & packages** (扩展与包) | Editor extensions for VS Code, Cursor and friends (compare across editors, install into another one, clean up old versions left after updates); Homebrew (outdated, installed on request vs. dependency, who depends on what, upgrade, uninstall, cleanup); global npm / pnpm / bun / uv / pipx / cargo / go / dotnet packages; MCP servers configured in Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini and Codex, copyable between tools. |
 | **Services & ports** (服务与端口) | Listening ports with the owning process, full command line, project folder and Docker container, with open / stop actions; Docker and colima with containers grouped by compose project; Homebrew services; your LaunchAgents. |
+| **AI tools (MCP)** | `pomelo-cli mcp` is an MCP server: Claude Code, Cursor, Codex, Gemini CLI and other AI tools can query this Mac's dev environment and health check, projects, ports, services and containers, extensions and packages, disk and system status (9 tools, all read-only, secrets masked). One-click setup in Settings › Develop. See [AI tools (MCP)](#ai-tools-mcp) below. |
 | **Displays** (显示器) | Read and adjust brightness and contrast per display: external monitors via DDC/CI (real hardware brightness), built-in and Apple displays via the system, software dimming as a fallback. The keyboard brightness keys work on external monitors; also the menu bar panel, launcher ("亮度 60"), hotkeys and mouse buttons. See [Display brightness](#display-brightness) below. |
 
 ## Safety design
@@ -221,6 +222,41 @@ Under the hood: a `CGEventTap` on its own thread plus a `CADisplayLink` animatio
   `mode`: `silent` shows only the first output line as a notice, `output` streams everything to the task console (default), `terminal` runs it in a terminal window. `argument`: type "title argument" in the launcher. `confirm`: ask before running. `cwd`: working directory (home by default). There's also `keywords` (extra search terms). Scripts run in your login environment (same PATH as your terminal); files with `#!` are executed directly (made executable if needed), others run with `/bin/sh`.
 - **CLI**: `pomelo-cli repos [folders…]` lists repos with their status (with `--json`).
 
+## AI tools (MCP)
+
+`pomelo-cli mcp` serves an [MCP](https://modelcontextprotocol.io) server over stdio, so AI coding tools can learn about this Mac without guessing or running a pile of commands. **Everything is read-only**: it inspects, it never installs, deletes, stops processes or edits configs. Secret-looking parts of command lines, LaunchAgents and MCP configs are masked, and env / header values from other tools' configs are never returned.
+
+| Tool | Returns |
+|---|---|
+| `dev_environment` | For Node, Python, Rust, Go, Java, .NET, Ruby, Deno, Bun, Swift and the Android SDK: the version and path your terminal actually uses, every installed version and where it came from; shell, PATH, DEVTOOLS_HOME |
+| `dev_doctor` | Health check: PATH, Homebrew shadowed by system commands, duplicate installs, pip/python mismatch, JDK, Android, git identity… with exact fix commands |
+| `list_projects` | Git repos in your project folders: branch, stack, declared versions, last activity; filter by name, optionally with git status |
+| `project_details` | One project: branch and changes, recent commits, whether declared versions are installed, ports started from that folder, build artifact sizes |
+| `listening_ports` | Listening ports with process, command line, working directory and container |
+| `dev_services` | Homebrew services, Docker / colima / OrbStack containers, LaunchAgents |
+| `installed_packages` | Editor extensions, Homebrew, global packages, MCP servers configured in other AI tools |
+| `disk_overview` | Free space and what Smart Clean can reclaim (by category), optionally project build artifacts |
+| `system_status` | CPU, GPU, memory pressure, temperatures, network and disk throughput, battery, top processes |
+
+**Setup**: Settings › Develop › AI tools (MCP) lists the tools it detects with a "Connect" button — Claude Code via its own `claude mcp add-json --scope user`; Cursor, VS Code, Windsurf, Claude Desktop and Gemini CLI by writing their MCP config file, Codex by appending to `~/.codex/config.toml`, always with a backup first. "Test" actually launches the server, handshakes and lists the tools. Manual setup:
+
+```json
+{
+  "mcpServers": {
+    "pomelo": {
+      "command": "/Applications/Pomelo.app/Contents/MacOS/pomelo-cli",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+```bash
+claude mcp add-json --scope user pomelo '{"command":"/Applications/Pomelo.app/Contents/MacOS/pomelo-cli","args":["mcp"]}'
+```
+
+Protocol versions: 2026-07-28 (stateless, `server/discover`) plus 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05 (`initialize` handshake). Logs go to stderr only; tool calls run in parallel in the background.
+
 ## Display brightness
 
 The **Displays** (显示器) page (⌘0) lists every display with its resolution, refresh rate and control method, with brightness and contrast sliders:
@@ -259,6 +295,8 @@ pomelo-cli disk           # disk capacity
 pomelo-cli trash <path>…  # move to Trash (recoverable; system and protected folders are refused)
 ```
 
+`pomelo-cli mcp` is the MCP server for AI tools, see [AI tools (MCP)](#ai-tools-mcp) above.
+
 Add `--json` for machine-readable output (`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash`). Output carries a `schema` version and fields are only ever added, so scripts and other tools can rely on it. Build from source with `swift build -c release --product pomelo-cli`.
 
 ## Project layout
@@ -277,6 +315,7 @@ Sources/PomeloCore/          UI-independent engine (unit-testable)
   Display/                   display brightness: DDC/CI, system brightness, software dimming, brightness keys
   Dev/                       dev environment: login-shell environment, toolchain detection, health check, managed env.sh, installers, project version files;
                              extensions & packages, MCP configs, ports & services; git repos, quick tools, script commands
+  MCP/                       MCP server (JSON-RPC over stdio, both protocol eras) and Pomelo's read-only tools
 Sources/Pomelo/              SwiftUI app (one ViewModel + View per module; Features/Launcher is the launcher, Features/Mouse the mouse page)
 Sources/PomeloCLI/           Command-line tool (bundled with the app; --json for scripts)
 Tests/PomeloCoreTests/       unit tests

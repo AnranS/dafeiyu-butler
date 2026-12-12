@@ -44,6 +44,9 @@ let usage = """
   供脚本和其他工具使用。
 """
 
+// MCP 服务器：stdout 只能有协议消息，所以最先处理
+if cmd == "mcp" { MCPCommand.run(version: version) }
+
 // 新命令（显示器、开发环境……）在 ExtraCommands 里
 if ExtraCommands.handle(cmd, args, json: jsonMode) { exit(0) }
 

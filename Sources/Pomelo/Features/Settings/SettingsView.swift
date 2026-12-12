@@ -205,7 +205,7 @@ private struct AboutSettingsForm: View {
             Section("关于") {
                 LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "开发版")
                 LabeledContent("命令行") {
-                    Text(Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/pomelo-cli").path)
+                    Text(MCPIntegrationModel.cliPath)
                         .font(.geistMono(11.5)).foregroundStyle(Theme.ink3).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
                 }
                 HStack {

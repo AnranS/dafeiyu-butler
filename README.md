@@ -56,6 +56,7 @@ Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片
 | **项目** | 在项目目录里找出所有 git 仓库：分支、改动、未推送的提交、技术栈，以及 `.nvmrc`、`.python-version`、`go.mod` 等声明的版本本机有没有；用 VS Code / Cursor / Xcode 等打开、在终端打开、运行 Claude Code、`git fetch` / `pull`。启动器里输入项目名直接打开。详见下方 [项目、开发小工具与脚本命令](#项目开发小工具与脚本命令)。 |
 | **扩展与包** | VS Code、Cursor 等编辑器的扩展（两边对比、一键装到另一个编辑器、清理升级后留下的旧版本）；Homebrew（可升级的、自己装的 / 依赖、被谁依赖、升级、卸载、cleanup）；npm / pnpm / bun / uv / pipx / cargo / go / dotnet 全局包；各 AI 工具（Claude Code、Claude Desktop、Cursor、VS Code、Windsurf、Gemini、Codex）配置的 MCP 服务器，可复制到其他工具。 |
 | **服务与端口** | 正在监听的端口：哪个进程、完整命令行、在哪个项目目录里跑的、对应哪个容器，一键打开 / 结束；Docker 与 colima、按 compose 项目分组的容器；Homebrew 服务；用户的后台任务（LaunchAgents）。 |
+| **AI 工具接入（MCP）** | `pomelo-cli mcp` 是一个 MCP 服务器：Claude Code、Cursor、Codex、Gemini CLI 等 AI 工具可以直接查询这台 Mac 的开发环境与体检、项目、端口、服务与容器、扩展与包、磁盘和系统状态（9 个工具，全部只读，密钥打码）。设置 › 开发 里一键接入。详见下方 [AI 工具接入（MCP）](#ai-工具接入mcp)。 |
 | **显示器** | 读取和调节每台显示器的亮度、对比度：外接显示器走 DDC/CI 直接调硬件亮度，内建屏和苹果显示器用系统亮度，都不支持时软件调暗；键盘亮度键可以调外接显示器，菜单栏面板、启动器（“亮度 60”）、快捷键、鼠标按键都能调。详见下方 [显示器亮度](#显示器亮度)。 |
 
 ## 安全设计
@@ -219,6 +220,41 @@ swift test                             # 单元测试（只在临时目录里创
   `mode`：`silent` 只在右上角提示第一行输出，`output` 在任务控制台里显示全部输出（默认），`terminal` 在终端里运行。`argument`：需要参数时在启动器里输入“标题 参数”。`confirm`：运行前先确认。`cwd`：工作目录（默认主目录）。另有 `keywords`（额外的搜索词）。脚本在你的登录环境里运行（PATH 和终端里一样）；有 `#!` 的直接执行（自动补上可执行权限），没有的用 `/bin/sh`。
 - **命令行**：`pomelo-cli repos [目录…]` 列出仓库和状态（支持 `--json`）。
 
+## AI 工具接入（MCP）
+
+`pomelo-cli mcp` 在标准输入输出上提供一个 [MCP](https://modelcontextprotocol.io) 服务器，让 AI 编程工具不用猜、也不用跑一堆命令，就能知道这台 Mac 的情况。**全部只读**：只查询，不安装、不删除、不结束进程、不改配置；命令行、LaunchAgents 和 MCP 配置里像密钥的部分会打码，其他工具配置里的环境变量和请求头的值从不返回。
+
+| 工具 | 返回什么 |
+|---|---|
+| `dev_environment` | 各语言（Node、Python、Rust、Go、Java、.NET、Ruby、Deno、Bun、Swift、Android SDK）终端里实际用的版本和路径、装了哪些、从哪来；shell、PATH、DEVTOOLS_HOME |
+| `dev_doctor` | 开发环境体检：PATH、Homebrew 被挡住、重复安装、pip 和 python 不配套、JDK、Android、git 身份……带具体的修复命令 |
+| `list_projects` | 项目目录里的 git 仓库：分支、技术栈、声明的版本、最近活动，可按名字筛选、带上 git 状态 |
+| `project_details` | 某个项目：分支和改动、最近的提交、声明的版本本机有没有、从这个目录启动的端口、node_modules 等构建产物的大小 |
+| `listening_ports` | 正在监听的端口：进程、命令行、工作目录、对应的容器 |
+| `dev_services` | Homebrew 服务、Docker / colima / OrbStack 容器、LaunchAgents |
+| `installed_packages` | 编辑器扩展、Homebrew、全局包、各 AI 工具配置的 MCP 服务器 |
+| `disk_overview` | 磁盘余量，智能清理能清出多少（按类别），可选项目构建产物 |
+| `system_status` | CPU、GPU、内存压力、温度、网络和磁盘读写、电池、占用最高的进程 |
+
+**接入**：设置 › 开发 › AI 工具接入，检测到的工具旁边点“接入”——Claude Code 用它自己的 `claude mcp add-json --scope user` 命令；Cursor、VS Code、Windsurf、Claude Desktop、Gemini CLI 写它们的 MCP 配置文件，Codex 写 `~/.codex/config.toml`，写之前都先备份。“测试”会真的启动一次服务器握手并列出工具。手动配置：
+
+```json
+{
+  "mcpServers": {
+    "pomelo": {
+      "command": "/Applications/Pomelo.app/Contents/MacOS/pomelo-cli",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+```bash
+claude mcp add-json --scope user pomelo '{"command":"/Applications/Pomelo.app/Contents/MacOS/pomelo-cli","args":["mcp"]}'
+```
+
+协议版本：支持 2026-07-28（无状态，`server/discover`）以及 2025-11-25、2025-06-18、2025-03-26、2024-11-05（`initialize` 握手）。日志只写 stderr，工具调用在后台并行执行。
+
 ## 显示器亮度
 
 侧边栏 **显示器** 页（⌘0）列出每台显示器的分辨率、刷新率和调节方式，可以拖动亮度和对比度：
@@ -257,6 +293,8 @@ pomelo-cli disk           # 磁盘容量
 pomelo-cli trash <路径>…  # 移到废纸篓（可恢复；系统和受保护目录会被拒绝）
 ```
 
+`pomelo-cli mcp` 是给 AI 工具用的 MCP 服务器，见上方 [AI 工具接入（MCP）](#ai-工具接入mcp)。
+
 加 `--json` 输出机器可读的 JSON（`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash`），带 `schema` 版本号，字段只增不改，方便脚本和其他工具调用。从源码构建：`swift build -c release --product pomelo-cli`。
 
 ## 项目结构
@@ -275,6 +313,7 @@ Sources/PomeloCore/          与 UI 无关的引擎（可单测）
   Display/                   显示器亮度：DDC/CI、系统亮度、软件调暗，键盘亮度键
   Dev/                       开发环境：登录环境解析、工具链检测、体检、托管 env.sh、版本安装、项目版本声明；
                              扩展与包、MCP 配置、端口与服务；git 仓库、开发小工具、脚本命令
+  MCP/                       MCP 服务器（JSON-RPC over stdio，新旧两代协议）和 Pomelo 提供的只读工具
 Sources/Pomelo/              SwiftUI App（每个模块一个 ViewModel + View；Features/Launcher 是启动器，Features/Mouse 是鼠标增强）
 Sources/PomeloCLI/           命令行工具（随 App 打包，--json 供脚本使用）
 Tests/PomeloCoreTests/       单元测试

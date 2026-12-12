@@ -225,7 +225,10 @@ public enum Repos {
 
     public static func loadCache() -> [RepoInfo] {
         guard let data = FileManager.default.contents(atPath: cacheFile) else { return [] }
-        return (try? JSONDecoder().decode([RepoInfo].self, from: data)) ?? []
+        var list = (try? JSONDecoder().decode([RepoInfo].self, from: data)) ?? []
+        // 旧版本写的缓存里远程地址可能还带着令牌
+        for i in list.indices { list[i].remote = list[i].remote.map(withoutCredentials) }
+        return list
     }
 
     public static func saveCache(_ repos: [RepoInfo]) {

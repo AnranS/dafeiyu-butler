@@ -147,6 +147,7 @@ final class AppModel {
     @ObservationIgnored lazy var devEnv = EnvironmentModel(app: self)
     /// 项目（git 仓库）
     @ObservationIgnored lazy var repos = ReposModel(app: self)
+    @ObservationIgnored lazy var mcpIntegration = MCPIntegrationModel(app: self)
     /// 扩展与包
     @ObservationIgnored lazy var extensions = ExtensionsModel(app: self)
     /// 服务与端口

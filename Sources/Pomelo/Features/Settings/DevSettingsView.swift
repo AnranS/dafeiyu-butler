@@ -69,6 +69,8 @@ struct DevSettingsForm: View {
                 FooterNote("这个文件夹里的脚本会出现在启动器里（⌥空格 后输入脚本名）。在脚本开头的注释里写 @pomelo.title、@pomelo.mode（silent 只提示结果 / output 显示输出 / terminal 在终端里运行）、@pomelo.argument（需要参数）、@pomelo.confirm（运行前确认）等，示例脚本里有完整说明。")
             }
 
+            MCPIntegrationSection()
+
             Section {
                 LabeledContent("开发环境目录") {
                     Text(env.env == nil ? "检测中…" : env.hasDevRoot ? Paths.display(env.devRoot) : "没有设置 DEVTOOLS_HOME")
