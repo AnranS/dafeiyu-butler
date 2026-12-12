@@ -34,6 +34,7 @@ struct RootView: View {
         case .projects: ProjectsView(vm: model.projects)
         case .monitor: MonitorPage()
         case .mouse: MouseView()
+        case .display: DisplayView()
         case .settings: SettingsView()
         }
     }
@@ -49,7 +50,7 @@ struct SidebarView: View {
         ("Analyze", [.spaceLens, .largeFiles, .duplicates, .similarPhotos]),
         ("Apps / Dev", [.uninstaller, .projects]),
         ("Monitor", [.monitor]),
-        ("Input", [.mouse]),
+        ("Tools", [.mouse, .display]),
     ]
 
     var body: some View {

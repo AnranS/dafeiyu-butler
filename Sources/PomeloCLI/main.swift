@@ -38,9 +38,14 @@ let usage = """
   version                版本号
   trash <路径>...        把指定的文件 / 文件夹移到废纸篓（可恢复；系统和受保护目录会被拒绝）
 
+\(ExtraCommands.usage)
+
   加 --json 输出机器可读的 JSON（junk / tree / large / apps / leftovers / projects / disk / monitor / version / trash），
   供脚本和其他工具使用。
 """
+
+// 新命令（显示器、开发环境……）在 ExtraCommands 里
+if ExtraCommands.handle(cmd, args, json: jsonMode) { exit(0) }
 
 if jsonMode {
     switch cmd {

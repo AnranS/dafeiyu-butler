@@ -28,6 +28,7 @@ struct MonitorPopover: View {
             header
             if let s = monitor.snapshot {
                 diskCard(s)
+                if !model.display.items.isEmpty { brightnessCard }
                 HStack(alignment: .top, spacing: 10) {
                     cpuCard(s)
                     gpuCard(s)
@@ -47,7 +48,10 @@ struct MonitorPopover: View {
         }
         .padding(14)
         .frame(width: 380)
-        .onAppear { monitor.beginDetail() }
+        .onAppear {
+            monitor.beginDetail()
+            model.display.refresh()   // 用户可能按过显示器上的按钮，打开时重新读一次
+        }
         .onDisappear { monitor.endDetail() }
     }
 
@@ -267,6 +271,32 @@ struct MonitorPopover: View {
                             .monospacedDigit().foregroundStyle(Theme.ink3)
                     }
                     .font(.uiCaption)
+                }
+            }
+        }
+    }
+
+    // MARK: 亮度
+
+    private var brightnessCard: some View {
+        let d = model.display
+        return card {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    Label("亮度", systemImage: "sun.max").font(.uiCallout.weight(.semibold))
+                    Spacer()
+                    Button { openMain(.display) } label: { Image(systemName: "slider.horizontal.3") }
+                        .buttonStyle(.plain).foregroundStyle(Theme.ink3).help("显示器设置")
+                }
+                ForEach(d.items) { item in
+                    HStack(spacing: 8) {
+                        Text(item.device.name).font(.uiCaption).foregroundStyle(Theme.ink2)
+                            .lineLimit(1).frame(width: 84, alignment: .leading)
+                        Slider(value: Binding(get: { item.brightness ?? 0 }, set: { d.setBrightness($0, for: item.id) }), in: 0...100)
+                            .controlSize(.mini).tint(Theme.amber).disabled(item.brightness == nil)
+                        Text(item.brightness.map { "\(Int($0.rounded()))%" } ?? "—")
+                            .font(.geistMono(10.5)).foregroundStyle(Theme.ink3).frame(width: 32, alignment: .trailing)
+                    }
                 }
             }
         }

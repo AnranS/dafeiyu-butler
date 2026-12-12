@@ -4,7 +4,7 @@ import PomeloCore
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, settings
+    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, display, settings
 
     var id: String { rawValue }
 
@@ -19,6 +19,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .projects: return "项目清理"
         case .monitor: return "系统监控"
         case .mouse: return "鼠标增强"
+        case .display: return "显示器"
         case .settings: return "设置"
         }
     }
@@ -34,6 +35,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .projects: return "node_modules、target、build 等"
         case .monitor: return "CPU、内存、网络、磁盘读写与进程"
         case .mouse: return "平滑滚动、侧键前进后退、按住拖动切换桌面"
+        case .display: return "外接显示器的硬件亮度、对比度，键盘亮度键"
         case .settings: return "权限、清理方式、忽略列表"
         }
     }
@@ -49,6 +51,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .projects: return "hammer"
         case .monitor: return "gauge.with.dots.needle.67percent"
         case .mouse: return "computermouse"
+        case .display: return "sun.max"
         case .settings: return "gearshape"
         }
     }
@@ -64,6 +67,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .projects: return "7"
         case .monitor: return "8"
         case .mouse: return "9"
+        case .display: return "0"
         case .settings: return ","
         }
     }
@@ -109,6 +113,8 @@ final class AppModel {
     @ObservationIgnored lazy var launcher = LauncherController(app: self)
     /// 鼠标增强（平滑滚动、按键自定义）
     @ObservationIgnored lazy var mouse = MouseController(app: self)
+    /// 显示器亮度
+    @ObservationIgnored lazy var display = DisplayController()
 
     @ObservationIgnored private var timer: Timer?
 
@@ -121,7 +127,8 @@ final class AppModel {
         //   .build/debug/Pomelo -PomeloBackgroundTest -PomeloRenderPages <输出目录>
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "-PomeloRenderPages"), i + 1 < args.count {
-            renderPagesForDebug(outDir: args[i + 1])
+            let pages = args[(i + 2)...].prefix { !$0.hasPrefix("-") }
+            renderPagesForDebug(outDir: args[i + 1], pages: Array(pages))
             return
         }
         #endif
@@ -135,6 +142,7 @@ final class AppModel {
             }
         }
         launcher.start()
+        display.start()
         mouse.start()
         handleLaunchArguments()
         _ = await loadCatalog()
@@ -225,7 +233,7 @@ final class AppModel {
         case .similarPhotos: similar.scan()
         case .uninstaller: uninstaller.loadApps()
         case .projects: projects.scan()
-        case .monitor, .mouse, .settings: break
+        case .monitor, .mouse, .display, .settings: break
         }
     }
 
@@ -334,12 +342,17 @@ final class AppModel {
             launcher.show(key == "clipboard" ? .clipboard : .root)
             return
         }
+        if key == "brightness" {
+            handleBrightnessURL(url)
+            return
+        }
         let aliases: [String: AppSection] = [
             "clean": .junk, "junk": .junk, "spacelens": .spaceLens, "space-lens": .spaceLens, "lens": .spaceLens,
             "largefiles": .largeFiles, "large-files": .largeFiles, "large": .largeFiles,
             "duplicates": .duplicates, "similarphotos": .similarPhotos, "similar": .similarPhotos,
             "uninstaller": .uninstaller, "uninstall": .uninstaller, "apps": .uninstaller,
             "projects": .projects, "monitor": .monitor, "settings": .settings, "mouse": .mouse,
+            "display": .display, "displays": .display,
         ]
         let query = Dictionary(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
             .map { ($0.name, $0.value ?? "") } ?? [], uniquingKeysWith: { a, _ in a })
@@ -358,6 +371,29 @@ final class AppModel {
         }
         guard ["1", "true", "yes"].contains(query["scan"]?.lowercased() ?? "") else { return }
         startScan(section)
+    }
+
+    /// pomelo://brightness?set=60 / ?step=10 / ?step=-10，可加 &display=all|cursor|<名字的一部分>（默认按设置：鼠标所在的显示器）
+    private func handleBrightnessURL(_ url: URL) {
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
+        let target = value("display")?.lowercased()
+        let ids: [CGDirectDisplayID]
+        switch target {
+        case nil, "", "cursor": ids = []
+        case "all": ids = display.items.map(\.id)
+        case let name?: ids = display.items.filter { $0.device.name.lowercased().contains(name) }.map(\.id)
+        }
+        if let s = value("set"), let v = Double(s) {
+            let list = ids.isEmpty ? (DisplayBrightnessService.displayUnderCursor().map { [$0] } ?? display.items.map(\.id)) : ids
+            for id in list { display.setBrightness(v, for: id) }
+        } else if let s = value("step"), let v = Double(s) {
+            if ids.isEmpty {
+                display.step(v, target: target == "all" ? .all : nil)
+            } else {
+                for id in ids { display.setBrightness((display.items.first { $0.id == id }?.brightness ?? 50) + v, for: id) }
+            }
+        }
     }
 
     /// 开始某个模块的扫描（只读；正在扫描或删除时不打断）

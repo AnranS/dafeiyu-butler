@@ -24,7 +24,7 @@
 
 Pomelo is written in SwiftUI + AppKit with no third-party dependencies, and runs on Apple Silicon and Intel Macs (macOS 14+).
 **On the cleaning side it only cleans disks** — no antivirus, RAM "boosting", privacy wiping or login-item management. Every scan is read-only, and nothing is deleted until you confirm.
-It also ships everyday productivity tools: a launcher, clipboard history and mouse enhancements (smooth scrolling, side buttons and drag gestures).
+It also ships everyday productivity tools: a launcher, clipboard history, mouse enhancements (smooth scrolling, side buttons and drag gestures) and display brightness control.
 
 > **Note:** the app interface is currently in Simplified Chinese. Labels in this README are given in English with the Chinese UI text in parentheses where it helps.
 
@@ -54,6 +54,7 @@ See the **[user guide](https://anrans.github.io/pomelo/guide.html?lang=en)** for
 | **Project Cleanup** (项目清理) | Finds `node_modules`, `target`, `build`, `.gradle`, `.venv`, `Pods`, `.next`, `DerivedData` and friends in your code folders (only next to a matching marker such as `package.json` or `Cargo.toml`), grouped by git repo; only projects untouched for 30 days are pre-selected. |
 | **Launcher** (启动器) | Global hotkey ⌥Space: search apps (pinyin and initials work), files, system commands and Pomelo's modules, plus clipboard history. See [Launcher](#launcher) below. |
 | **Mouse** (鼠标增强) | Makes a regular mouse feel like a trackpad: smooth scrolling (with momentum and trackpad simulation), hold ⇧ / ⌥ / ⌃ / ⌘ for horizontal / precise / fast scrolling and zoom, side buttons for back / forward, drag with a side button to switch Spaces, and custom click / double-click / hold / drag / scroll actions for the middle and side buttons. Imports Mac Mouse Fix settings in one click. See [Mouse](#mouse) below. |
+| **Displays** (显示器) | Read and adjust brightness and contrast per display: external monitors via DDC/CI (real hardware brightness), built-in and Apple displays via the system, software dimming as a fallback. The keyboard brightness keys work on external monitors; also the menu bar panel, launcher ("亮度 60"), hotkeys and mouse buttons. See [Display brightness](#display-brightness) below. |
 
 ## Safety design
 
@@ -172,6 +173,16 @@ The **Mouse** (鼠标增强) page in the sidebar — off by default, switch it o
 
 Under the hood: a `CGEventTap` on its own thread plus a `CADisplayLink` animation synced to the display (one frame every 4.16 ms measured on a 240 Hz display). Scroll distances come from closed-form "constant speed + friction" curves; unit tests cover the scroll physics, trackpad phases, the button state machine and settings import. Feature design inspired by [Mac Mouse Fix](https://github.com/noah-nuebling/mac-mouse-fix); the code is an independent implementation — see [CREDITS.md](CREDITS.md).
 
+## Display brightness
+
+The **Displays** (显示器) page (⌘0) lists every display with its resolution, refresh rate and control method, with brightness and contrast sliders:
+
+- **External monitors**: DDC/CI sets the monitor's own hardware brightness (just like its buttons, no loss of quality). On Apple Silicon it talks I2C through IOAVService and pairs each display with its channel by IORegistry path, so two identical monitors never get mixed up. If nothing can be read, enable DDC/CI in the monitor's menu; some monitors lock brightness in HDR mode.
+- **Built-in and Apple displays**: system brightness (same path as the brightness keys).
+- **Neither available** (docks, DisplayLink, external displays on Intel Macs): software dimming — dims only, restored when Pomelo quits.
+- **Keyboard brightness keys**: F1 / F2 adjust the external monitor under the pointer (or all displays), ⌥⇧ for fine steps; built-in and Apple displays stay with macOS. Needs Accessibility. Optional hotkeys, and an on-screen level indicator at the top right.
+- **Elsewhere**: the brightness card in the menu bar panel; type "亮度 60" / "亮度 +10" in the launcher; mouse button actions; `pomelo://brightness?set=60` or `?step=-10` (optionally `&display=all` or part of a display name); `pomelo-cli display`, `pomelo-cli brightness 60 [display]`.
+
 ## `pomelo://` links
 
 Other tools (Shortcuts, Alfred, Raycast, scripts) can open a Pomelo page or the launcher with a link. Links only open a page or start a scan — **they never delete anything**:
@@ -183,7 +194,7 @@ open "pomelo://monitor"                                    # system monitor
 open "pomelo://clipboard"                                  # clipboard history
 ```
 
-Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup.
+Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup.
 
 ## Command line
 
@@ -215,6 +226,7 @@ Sources/PomeloCore/          UI-independent engine (unit-testable)
   System/                    disk info, permission checks, admin commands, Finder bridge
   Launcher/                  launcher search matching (pinyin, initials, abbreviations)
   Mouse/                     mouse enhancements: event tap and button state machine, scroll physics, synthesized gestures, Mac Mouse Fix import
+  Display/                   display brightness: DDC/CI, system brightness, software dimming, brightness keys
 Sources/Pomelo/              SwiftUI app (one ViewModel + View per module; Features/Launcher is the launcher, Features/Mouse the mouse page)
 Sources/PomeloCLI/           Command-line tool (bundled with the app; --json for scripts)
 Tests/PomeloCoreTests/       unit tests

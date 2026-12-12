@@ -311,6 +311,8 @@ public final class SystemActionPerformer: MouseActionPerforming {
     public var frontmostBundleID: () -> String? = { nil }
     /// Pomelo 自己的动作（启动器、剪贴板历史），在主线程调用
     public var pomeloAction: (MouseAction.Kind) -> Void = { _ in }
+    /// 调亮度：返回 true 表示已处理（外接显示器走 DDC），否则发送系统亮度键
+    public var brightnessHook: (@Sendable (_ up: Bool) -> Bool)?
 
     public init(sink: MouseEventSink) { self.sink = sink }
 
@@ -336,8 +338,8 @@ public final class SystemActionPerformer: MouseActionPerforming {
         case .volumeUp: media(0)
         case .volumeDown: media(1)
         case .mute: media(7)
-        case .brightnessUp: media(2)
-        case .brightnessDown: media(3)
+        case .brightnessUp: if brightnessHook?(true) != true { media(2) }
+        case .brightnessDown: if brightnessHook?(false) != true { media(3) }
         case .launcher, .clipboard:
             let kind = action.kind
             DispatchQueue.main.async { [pomeloAction] in pomeloAction(kind) }

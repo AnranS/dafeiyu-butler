@@ -74,3 +74,12 @@ Pomelo 的“鼠标增强”参考了 Mac Mouse Fix 的功能设计：平滑滚�
 - 平滑滚动的调校参考值（每格像素数、动画时长、摩擦系数的大致范围）。
 
 设置导入只读取 `~/Library/Application Support/com.nuebling.mac-mouse-fix/config.plist`，不修改 Mac Mouse Fix 的任何文件。
+
+## MonitorControl
+
+- 仓库：https://github.com/MonitorControl/MonitorControl
+- 许可：MIT License
+
+“显示器”模块通过 DDC/CI 调外接显示器亮度。DDC 报文格式（长度 / 操作码 / 校验的取值）、Apple 芯片上 IOAVService 的 I2C 收发时序，
+以及“在 IORegistry 里把显示管线和它后面的外接 AV 服务配对、再用 IODisplayLocation 对应到显示器”的思路参考了 MonitorControl 的 Arm64DDC 实现；
+Pomelo 的代码为独立编写（`Sources/PomeloCore/Display/`），并在本机两台显示器上实测验证。

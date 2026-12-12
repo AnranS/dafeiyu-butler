@@ -378,12 +378,13 @@ final class LauncherController {
             out.append(LauncherSection(id: "system", title: "系统", items: system))
             return out
         }
+        var out: [LauncherSection] = []
+        if let quick = brightnessQuickItem(q) { out.append(LauncherSection(id: "quick", title: "亮度", items: [quick])) }
         var scored: [(LauncherItem, Int)] = []
         for item in apps + commands {
             if let s = SearchMatcher.score(q, keys: item.keys) { scored.append((item, s + usage.bonus(item.id))) }
         }
         scored.sort { $0.1 > $1.1 }
-        var out: [LauncherSection] = []
         if !scored.isEmpty { out.append(LauncherSection(id: "results", title: "结果", items: scored.prefix(30).map(\.0))) }
         if app.prefs.launcherSearchFiles {
             fileSearch.search(q, limit: 8)
@@ -396,6 +397,27 @@ final class LauncherController {
             }
         }
         return out
+    }
+
+    /// “亮度 60”“亮度 +10”“brightness 30”“ld 80”：直接调所有显示器
+    private func brightnessQuickItem(_ q: String) -> LauncherItem? {
+        let lower = q.lowercased()
+        guard let prefix = ["亮度", "brightness", "liangdu", "ld"].first(where: { lower.hasPrefix($0) }) else { return nil }
+        var rest = String(lower.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
+        if rest.hasSuffix("%") { rest.removeLast() }
+        guard !rest.isEmpty, let number = Double(rest), !app.display.items.isEmpty else { return nil }
+        let relative = rest.hasPrefix("+") || rest.hasPrefix("-")
+        let display = app.display
+        let title = relative ? "所有显示器亮度 \(rest)%" : "所有显示器亮度设为 \(Int(min(100, max(0, number))))%"
+        return LauncherItem(
+            id: "quick:brightness", title: title, subtitle: display.items.map { "\($0.device.name) \($0.brightness.map { "\(Int($0.rounded()))%" } ?? "—")" }.joined(separator: " · "),
+            icon: .symbol("sun.max.fill", Theme.amber), accessory: "显示器",
+            actions: [LauncherAction(title: "调节", symbol: "sun.max") {
+                for item in display.items {
+                    display.setBrightness(relative ? (item.brightness ?? 50) + number : number, for: item.id)
+                }
+                return .closeWithHUD(relative ? "亮度 \(rest)%" : "亮度 \(Int(min(100, max(0, number))))%")
+            }])
     }
 
     private func fileSections() -> [LauncherSection] {
@@ -544,6 +566,7 @@ final class LauncherController {
             .duplicates: "Duplicates", .similarPhotos: "Similar Photos", .uninstaller: "Uninstall Apps uninstaller",
             .projects: "Project Cleanup node_modules", .monitor: "System Monitor activity cpu memory",
             .mouse: "Mouse smooth scrolling buttons Mac Mouse Fix 鼠标 平滑滚动 侧键",
+            .display: "Display brightness monitor DDC 显示器 亮度 对比度",
         ]
         let scannable: Set<AppSection> = [.junk, .spaceLens, .largeFiles, .projects]
         for s in AppSection.allCases where s != .settings {
@@ -558,6 +581,30 @@ final class LauncherController {
             items.append(LauncherItem(id: "cmd:section." + s.rawValue, title: s.title, subtitle: s.subtitle,
                                       icon: .symbol(s.symbol, Theme.accent), accessory: "Pomelo", actions: actions,
                                       keys: SearchMatcher.keys(for: [s.title, english[s] ?? "", s.subtitle])))
+        }
+
+        for item in app.display.items {
+            let id = item.id
+            let display = app.display
+            let current = item.brightness.map { "当前 \(Int($0.rounded()))%" } ?? "读不到亮度"
+            items.append(LauncherItem(
+                id: "cmd:brightness.\(item.device.name)", title: "亮度：\(item.device.name)",
+                subtitle: "\(current) · \(item.device.method.title) · ↩ 调亮 · ⌘↩ 调暗",
+                icon: .symbol("sun.max", Theme.amber), accessory: "显示器",
+                actions: [
+                    LauncherAction(title: "调亮一档", symbol: "sun.max") {
+                        display.setBrightness((display.items.first { $0.id == id }?.brightness ?? 50) + DisplayController.step, for: id)
+                        return .reload
+                    },
+                    LauncherAction(title: "调暗一档", symbol: "sun.min") {
+                        display.setBrightness((display.items.first { $0.id == id }?.brightness ?? 50) - DisplayController.step, for: id)
+                        return .reload
+                    },
+                    LauncherAction(title: "最亮", symbol: "sun.max.fill") { display.setBrightness(100, for: id); return .reload },
+                    LauncherAction(title: "50%", symbol: "circle.lefthalf.filled") { display.setBrightness(50, for: id); return .reload },
+                    LauncherAction(title: "打开显示器设置", symbol: "gearshape") { [weak self] in self?.openPomelo(.display) ?? .none },
+                ],
+                keys: SearchMatcher.keys(for: ["亮度 \(item.device.name)", "brightness display 显示器 屏幕亮度", "调亮 调暗"])))
         }
 
         let mouse = app.mouse

@@ -59,6 +59,8 @@ final class MouseController {
         performer.pomeloAction = { [weak self] kind in
             MainActor.assumeIsolated { self?.runPomeloAction(kind) }
         }
+        let display = app.display
+        performer.brightnessHook = { up in display.handleExternalBrightness(up: up, fine: false, isDown: true) }
         engine.frontmostBundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         let nc = NSWorkspace.shared.notificationCenter
         nc.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { note in

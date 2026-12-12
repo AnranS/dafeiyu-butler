@@ -1,0 +1,81 @@
+#if DEBUG
+import AppKit
+import PomeloCore
+import SwiftUI
+
+extension AppModel {
+    /// 调试：在屏幕外的窗口里渲染页面，保存成 PNG 后退出（只读，不改任何设置）
+    ///   .build/debug/Pomelo -PomeloBackgroundTest -PomeloRenderPages <目录> [页面…]
+    /// 页面名同 AppSection（mouse、display…），另有 popover（菜单栏面板）、mouse-enabled（开着鼠标增强的样子）
+    func renderPagesForDebug(outDir: String, pages: [String]) {
+        Task { @MainActor in
+            func wait(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1_000_000_000)) }
+            func log(_ s: String) { print("RENDER " + s); fflush(stdout) }
+            let window = NSWindow(contentRect: NSRect(x: -8000, y: -8000, width: 1240, height: 900),
+                                  styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            @MainActor func shot(_ name: String, view: some View, size: NSSize, dark: Bool = true, scrollTo fraction: CGFloat = 0) async {
+                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                prefs.appearance = dark ? "dark" : "light"
+                window.setContentSize(size)
+                let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
+                window.contentView = host
+                window.orderFrontRegardless()
+                await wait(1.2)
+                if fraction > 0, let scroll = host.findScrollViews().max(by: { $0.documentView?.frame.height ?? 0 < $1.documentView?.frame.height ?? 0 }),
+                   let doc = scroll.documentView {
+                    scroll.contentView.scroll(to: NSPoint(x: 0, y: (doc.frame.height - scroll.contentView.bounds.height) * fraction))
+                    scroll.reflectScrolledClipView(scroll.contentView)
+                    await wait(0.4)
+                }
+                guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { log("\(name) failed"); return }
+                host.cacheDisplay(in: host.bounds, to: rep)
+                if let png = rep.representation(using: .png, properties: [:]) {
+                    try? png.write(to: URL(fileURLWithPath: Paths.join(outDir, name + ".png")))
+                    log("saved \(name).png")
+                }
+            }
+            display.start()
+            for _ in 0..<40 where !display.loadedOnce { await wait(0.1) }
+            log("displays: \(display.items.map { "\($0.device.name) \($0.device.method.rawValue) \($0.brightness.map { Int($0) } ?? -1)%" })")
+            mouse.update()
+            for page in pages.isEmpty ? ["mouse"] : pages {
+                switch page {
+                case "popover":
+                    monitor.beginDetail()
+                    for _ in 0..<3 { monitor.tick(); await wait(0.8) }
+                    await shot("popover", view: MonitorPopover().environment(self).background(Theme.page), size: NSSize(width: 380, height: 1000))
+                case "mouse-enabled":
+                    section = .mouse
+                    mouse.debugPreview(enabled: true)
+                    await shot("mouse-enabled", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    mouse.debugPreview(enabled: false)
+                default:
+                    guard let s = AppSection(rawValue: page) else { log("unknown page \(page)"); continue }
+                    section = s
+                    await shot(page, view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot(page + "-bottom", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), scrollTo: 1)
+                    await shot(page + "-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                }
+            }
+            exit(0)
+        }
+    }
+}
+
+extension NSView {
+    func findScrollViews() -> [NSScrollView] {
+        var result: [NSScrollView] = []
+        if let s = self as? NSScrollView { result.append(s) }
+        for v in subviews { result += v.findScrollViews() }
+        return result
+    }
+}
+
+extension MouseController {
+    /// 只改内存里的开关（不保存、不请求权限、不启动引擎），用来截图
+    func debugPreview(enabled: Bool) {
+        settingsForDebug { $0.enabled = enabled }
+    }
+}
+#endif

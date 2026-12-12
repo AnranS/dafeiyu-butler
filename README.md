@@ -24,7 +24,7 @@
 
 Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片和 Intel（macOS 14+）。
 清理方面**只做磁盘清理**：不做杀毒、内存加速、隐私清理、启动项管理。扫描全部是只读的，删除前一定会让你确认。
-另有启动器、剪贴板历史和鼠标增强（平滑滚动、侧键与拖动手势）等日常效率工具。
+另有启动器、剪贴板历史、鼠标增强（平滑滚动、侧键与拖动手势）和显示器亮度调节等日常效率工具。
 
 ## 截图
 
@@ -52,6 +52,7 @@ Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片
 | **项目清理** | 找出代码目录里的 `node_modules`、`target`、`build`、`.gradle`、`.venv`、`Pods`、`.next`、`DerivedData` 等（必须有对应的 `package.json` / `Cargo.toml` 等标志文件），按 git 仓库归组，默认只勾选 30 天没动过的项目。 |
 | **启动器** | 全局快捷键 ⌥空格 呼出：搜索应用（支持拼音和首字母）、文件、系统命令和 Pomelo 的各个模块，另有剪贴板历史。详见下方 [启动器](#启动器)。 |
 | **鼠标增强** | 让普通鼠标像触控板一样好用：平滑滚动（可带惯性、模拟触控板）、按住 ⇧ / ⌥ / ⌃ / ⌘ 横向 / 精确 / 快速滚动和缩放、侧键前进后退、按住侧键拖动切换桌面，自定义中键和侧键的单击 / 双击 / 长按 / 拖动 / 滚动。可一键导入 Mac Mouse Fix 的设置。详见下方 [鼠标增强](#鼠标增强)。 |
+| **显示器** | 读取和调节每台显示器的亮度、对比度：外接显示器走 DDC/CI 直接调硬件亮度，内建屏和苹果显示器用系统亮度，都不支持时软件调暗；键盘亮度键可以调外接显示器，菜单栏面板、启动器（“亮度 60”）、快捷键、鼠标按键都能调。详见下方 [显示器亮度](#显示器亮度)。 |
 
 ## 安全设计
 
@@ -170,6 +171,16 @@ swift test                             # 单元测试（只在临时目录里创
 
 实现：独立线程上的 `CGEventTap` + 跟显示器刷新同步的 `CADisplayLink` 动画（实测 240 Hz 显示器上每 4.16 ms 一帧）；滚动距离用“匀速 + 摩擦减速”的解析解计算，单元测试覆盖滚动物理、触控板阶段、按键状态机和设置导入。功能设计参考 [Mac Mouse Fix](https://github.com/noah-nuebling/mac-mouse-fix)，代码为独立实现，详见 [CREDITS.md](CREDITS.md)。
 
+## 显示器亮度
+
+侧边栏 **显示器** 页（⌘0）列出每台显示器的分辨率、刷新率和调节方式，可以拖动亮度和对比度：
+
+- **外接显示器**：通过 DDC/CI 直接调显示器的硬件亮度（和按显示器上的按钮一样，不损失画质）。Apple 芯片上经 IOAVService 收发 I2C，按 IORegistry 路径把每台显示器和它的控制通道一一对应，两台同型号的显示器也不会调错。读不到时请在显示器菜单里打开 DDC/CI；HDR 模式下有些显示器会锁定亮度。
+- **内建屏、苹果显示器**：系统亮度（和亮度键同一条路）。
+- **都不支持时**（扩展坞、DisplayLink、Intel Mac 的外接屏）：软件调暗，只能调暗，退出 Pomelo 后自动恢复。
+- **键盘亮度键**：按 F1 / F2 时调鼠标所在的外接显示器（也可以设成所有显示器），按住 ⌥⇧ 微调；内建屏和苹果显示器仍交给系统。需要“辅助功能”权限。另可设置调亮 / 调暗快捷键，调节时右上角显示亮度。
+- **其他入口**：菜单栏面板的“亮度”卡片；启动器输入“亮度 60”“亮度 +10”；鼠标按键的“调高 / 调低亮度”；`pomelo://brightness?set=60`、`?step=-10`（可加 `&display=all` 或显示器名字）；命令行 `pomelo-cli display`、`pomelo-cli brightness 60 [显示器]`。
+
 ## `pomelo://` 链接
 
 其他工具（快捷指令、Alfred、Raycast、脚本）可以用链接打开 Pomelo 的某个页面或启动器。链接只会打开页面或开始扫描，**从不删除任何东西**：
@@ -181,7 +192,7 @@ open "pomelo://monitor"                                    # 系统监控
 open "pomelo://clipboard"                                  # 剪贴板历史
 ```
 
-页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效。
+页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效。
 
 ## 命令行
 
@@ -213,6 +224,7 @@ Sources/PomeloCore/          与 UI 无关的引擎（可单测）
   System/                    磁盘信息、权限检测、管理员命令、访达桥接
   Launcher/                  启动器的搜索匹配（拼音、首字母、缩写）
   Mouse/                     鼠标增强：事件拦截与按键状态机、平滑滚动物理模型、合成手势、Mac Mouse Fix 设置导入
+  Display/                   显示器亮度：DDC/CI、系统亮度、软件调暗，键盘亮度键
 Sources/Pomelo/              SwiftUI App（每个模块一个 ViewModel + View；Features/Launcher 是启动器，Features/Mouse 是鼠标增强）
 Sources/PomeloCLI/           命令行工具（随 App 打包，--json 供脚本使用）
 Tests/PomeloCoreTests/       单元测试
