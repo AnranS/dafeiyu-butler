@@ -113,7 +113,18 @@ final class ServicesModel {
 
     func engine(start: Bool, _ e: ContainerEngine) {
         if e.name.hasPrefix("colima") {
-            tasks.run(start ? "启动 colima" : "停止 colima", argv: ["colima", start ? "start" : "stop"], env: env) { [weak self] _ in self?.refresh() }
+            // 非默认实例要带上 --profile，否则会启停默认实例
+            let argv = ["colima", start ? "start" : "stop"] + (e.profile.map { ["--profile", $0] } ?? [])
+            let run = { [weak self] in
+                guard let self else { return }
+                self.tasks.run(start ? "启动 \(e.name)" : "停止 \(e.name)", argv: argv, env: self.env) { [weak self] _ in self?.refresh() }
+            }
+            if start {
+                run()
+            } else {
+                tasks.ask("停止 \(e.name)？", message: "里面正在运行的容器都会停止。", detail: argv.joined(separator: " "),
+                          button: "停止", destructive: true) { run() }
+            }
         } else if start {
             let app = e.name == "OrbStack" ? "/Applications/OrbStack.app" : "/Applications/Docker.app"
             NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: app), configuration: .init())

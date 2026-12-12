@@ -172,6 +172,8 @@ public struct ContainerEngine: Codable, Sendable {
     public var name: String
     public var running: Bool
     public var detail: String?
+    /// colima 的实例名（默认实例为 nil）
+    public var profile: String? = nil
 }
 
 public struct ContainersScan: Codable, Sendable {
@@ -199,10 +201,12 @@ public enum Containers {
             for line in r.stdout.split(separator: "\n") {
                 guard let d = line.data(using: .utf8), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { continue }
                 let status = j["status"] as? String ?? ""
-                result.engines.append(ContainerEngine(name: "colima" + ((j["name"] as? String).map { $0 == "default" ? "" : "（\($0)）" } ?? ""),
+                let profile = (j["name"] as? String).flatMap { $0.isEmpty || $0 == "default" ? nil : $0 }
+                result.engines.append(ContainerEngine(name: "colima" + (profile.map { "（\($0)）" } ?? ""),
                                                       running: status.lowercased() == "running",
                                                       detail: [j["runtime"] as? String, (j["cpus"] as? Int).map { "\($0) 核" },
-                                                               (j["memory"] as? Int64).map { ByteFormat.string($0) }].compactMap { $0 }.joined(separator: " · ")))
+                                                               (j["memory"] as? Int64).map { ByteFormat.string($0) }].compactMap { $0 }.joined(separator: " · "),
+                                                      profile: profile))
             }
         }
         if Paths.exists("/Applications/Docker.app") {

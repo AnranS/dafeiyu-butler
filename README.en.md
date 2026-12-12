@@ -25,6 +25,7 @@
 Pomelo is written in SwiftUI + AppKit with no third-party dependencies, and runs on Apple Silicon and Intel Macs (macOS 14+).
 **On the cleaning side it only cleans disks** — no antivirus, RAM "boosting", privacy wiping or login-item management. Every scan is read-only, and nothing is deleted until you confirm.
 It also ships everyday productivity tools: a launcher, clipboard history, mouse enhancements (smooth scrolling, side buttons and drag gestures) and display brightness control.
+For developers it manages the local dev environment (toolchain overview, PATH health check, installing and switching versions), projects, editor extensions and packages, ports and background services — and exposes them to Claude Code and other AI tools over MCP.
 
 > **Note:** the app interface is currently in Simplified Chinese. Labels in this README are given in English with the Chinese UI text in parentheses where it helps.
 
@@ -96,7 +97,7 @@ The layout follows [UI Moments](https://github.com/guanmo-ai/ui-moments) (MIT): 
 
 **Liquid Glass**: the window shows a blurred desktop with soft colored glows behind it; the sidebar, cards, bottom action bar and menu bar panel are glass panels, and the primary buttons and scan orb are tinted glass. macOS 26 and later use the system Liquid Glass (`glassEffect`); older systems fall back to frosted materials.
 
-**Themes**: the moon/sun button at the top of the sidebar switches dark and light; the palette button chooses the appearance (system / dark / light) and accent (indigo, pomelo pink, orange, teal, purple, blue). The same options live under Settings › Appearance.
+**Themes**: the moon/sun button at the top of the sidebar switches dark and light; the palette button chooses the appearance (system / dark / light) and accent (indigo, pomelo pink, orange, teal, purple, blue). The same options live under Settings › General › Appearance.
 
 Continuous animations stop when "Reduce motion" is turned on in System Settings. See [CREDITS.md](CREDITS.md) for sources and licenses.
 
@@ -104,7 +105,7 @@ Continuous animations stop when "Reduce motion" is turned on in System Settings.
 
 - The close button and ⌘W only hide the window; Pomelo keeps running (the menu bar monitor keeps working). Click the Dock icon or "Open main window" (打开主窗口) in the menu bar panel to bring it back.
 - With the menu bar monitor on, Dock › Quit and ⌘Q also just close the main window and Dock icon while the menu bar keeps running. To quit completely, use "Quit" (退出) at the bottom of the menu bar panel or ⌥⌘Q. Shutdown, restart and logout are never blocked.
-- On first launch Pomelo registers itself as a login item (`SMAppService`) and starts silently after login, without opening a window. Turn off "Launch at login" (开机自启) or "Keep running after closing the window" under Settings › Launch & Background (启动与后台).
+- On first launch Pomelo registers itself as a login item (`SMAppService`) and starts silently after login, without opening a window. Turn off "Launch at login" (开机自启) or "Keep running after closing the window" under Settings › General › Launch & Background (启动与后台).
 - The login item is tied to the app's location: after moving `Pomelo.app` to Applications, toggle "Launch at login" off and on again in Settings.
 
 ## Download and install

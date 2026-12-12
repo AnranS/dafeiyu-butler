@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pomelo 柚子清理 · 原生 macOS 磁盘清理工具</title>
-<meta name="description" content="Pomelo 柚子清理：原生 SwiftUI 的 macOS 磁盘清理工具。智能清理、空间透镜、大文件、重复文件、相似照片、应用卸载、项目清理与菜单栏系统监控。A native SwiftUI disk cleaner for macOS.">
+<meta name="description" content="Pomelo 柚子清理：原生 SwiftUI 的 macOS 磁盘清理工具。智能清理、空间透镜、大文件、重复文件、相似照片、应用卸载、项目清理与菜单栏系统监控，以及开发环境、项目、端口与扩展管理。A native SwiftUI disk cleaner and developer toolbox for macOS.">
 <meta name="theme-color" content="#0b0b0d">
 <meta property="og:title" content="Pomelo 柚子清理 · Native macOS disk cleaner">
 <meta property="og:description" content="默认保守、可解释、可恢复的 macOS 磁盘清理工具 · Conservative, explainable, recoverable disk cleaning for macOS.">
@@ -41,6 +41,7 @@
       <a href="#monitor"><span lang="zh-CN">监控</span><span lang="en">Monitor</span></a>
       <a href="#launcher"><span lang="zh-CN">启动器</span><span lang="en">Launcher</span></a>
       <a href="#mouse"><span lang="zh-CN">鼠标</span><span lang="en">Mouse</span></a>
+      <a href="#dev"><span lang="zh-CN">开发</span><span lang="en">Dev</span></a>
       <a href="#install"><span lang="zh-CN">安装</span><span lang="en">Install</span></a>
       <a href="guide.html" data-keep-lang><span lang="zh-CN">使用指南</span><span lang="en">Guide</span></a>
     </div>
@@ -62,8 +63,8 @@
     <img class="app-icon" src="assets/icon-256.png" alt="Pomelo">
     <h1 lang="zh-CN">把磁盘空间，<span class="grad">安心地</span>要回来</h1>
     <h1 lang="en">Get your disk space back, <span class="grad">safely</span></h1>
-    <p class="lede" lang="zh-CN">Pomelo 柚子清理是一个原生 macOS 磁盘清理工具。只做清理这一件事：默认保守、每一项都说得清来源，个人数据先进废纸篓。</p>
-    <p class="lede" lang="en">Pomelo is a native macOS disk cleaner that does one thing well: conservative by default, every item explained, and personal data always goes to the Trash first.</p>
+    <p class="lede" lang="zh-CN">Pomelo 柚子清理是一个原生 macOS 磁盘清理工具：默认保守、每一项都说得清来源，个人数据先进废纸篓。也是开发者的效率工具，管好本机的语言版本、项目、端口和扩展。</p>
+    <p class="lede" lang="en">Pomelo is a native macOS disk cleaner: conservative by default, every item explained, and personal data always goes to the Trash first. It is also a developer toolbox for your language versions, projects, ports and extensions.</p>
     <div class="cta">
       <a class="btn primary" href="#install">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16"/></svg>
@@ -302,6 +303,44 @@
         <li><b lang="zh-CN">缩放（双指捏合手势）</b><b lang="en">Zoom (pinch gesture)</b><em>⌘</em></li>
         <li class="cmd" style="--sym:'◀'"><b lang="zh-CN">后退 / 前进</b><b lang="en">Back / forward</b><em lang="zh-CN">侧键 4 / 5</em><em lang="en">Buttons 4 / 5</em></li>
         <li class="cmd" style="--sym:'⇆'"><b lang="zh-CN">切换桌面与调度中心</b><b lang="en">Spaces &amp; Mission Control</b><em lang="zh-CN">按住拖动</em><em lang="en">Hold &amp; drag</em></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="dev">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow"><span lang="zh-CN">开发者</span><span lang="en">For developers</span></span>
+      <h2 style="font-size:clamp(28px,3.4vw,38px);margin-top:14px" lang="zh-CN">本机的开发环境，一页看清</h2>
+      <h2 style="font-size:clamp(28px,3.4vw,38px);margin-top:14px" lang="en">Your whole dev setup on one page</h2>
+      <p style="margin-top:14px;color:var(--ink3)" lang="zh-CN">Node、Python、Go、Rust、Java 等装了哪些版本、谁在生效、PATH 有没有问题；项目在哪个分支、有没有没推送的改动；哪个进程占着端口。改动之前都先问你，配置文件先备份。</p>
+      <p style="margin-top:14px;color:var(--ink3)" lang="en">Which Node, Python, Go, Rust and Java versions are installed, which one is active, and what's wrong with PATH; which branch each project is on and what hasn't been pushed; which process holds a port. Pomelo asks before changing anything and backs up config files first.</p>
+      <ul class="checks" lang="zh-CN">
+        <li>开发环境体检：PATH 顺序、重复和失效目录、版本管理器冲突，每条都附修复方法</li>
+        <li>安装和切换默认版本，只改 env.sh 里属于 Pomelo 的那一段</li>
+        <li>项目一键用编辑器、终端或 Claude Code 打开；启动器里的开发小工具和脚本命令</li>
+        <li>编辑器扩展、Homebrew、全局包、MCP 配置；端口、容器、Homebrew 服务</li>
+        <li><span><code>pomelo-cli mcp</code>：让 AI 工具只读地查询这些信息，密钥自动打码</span></li>
+      </ul>
+      <ul class="checks" lang="en">
+        <li>Health check: PATH order, duplicate and missing entries, conflicting version managers — each with a fix</li>
+        <li>Install and switch default versions, touching only Pomelo's own block in env.sh</li>
+        <li>Open a project in your editor, terminal or Claude Code; dev tools and script commands in the launcher</li>
+        <li>Editor extensions, Homebrew, global packages, MCP configs; ports, containers, Homebrew services</li>
+        <li><span><code>pomelo-cli mcp</code>: lets AI tools query all of this read-only, with secrets masked</span></li>
+      </ul>
+      <p style="margin-top:18px"><a href="guide.html#devenv" data-keep-lang><span lang="zh-CN">开发环境使用说明 →</span><span lang="en">How to use the dev tools →</span></a></p>
+    </div>
+    <div class="glass palette" aria-hidden="true">
+      <div class="palette-search"><span lang="zh-CN">开发环境</span><span lang="en">Dev environment</span><kbd>⌥⌘1</kbd></div>
+      <ul>
+        <li><b>Node.js</b><em lang="zh-CN">3 个版本 · fnm</em><em lang="en">3 versions · fnm</em></li>
+        <li><b>Python</b><em lang="zh-CN">uv · 3.13</em><em lang="en">uv · 3.13</em></li>
+        <li><b>Go · Rust · Java</b><em lang="zh-CN">已托管</em><em lang="en">Managed</em></li>
+        <li><b lang="zh-CN">PATH 体检</b><b lang="en">PATH check</b><em lang="zh-CN">2 条建议</em><em lang="en">2 suggestions</em></li>
+        <li class="cmd" style="--sym:'⇄'"><b lang="zh-CN">端口 3000 · node</b><b lang="en">Port 3000 · node</b><em lang="zh-CN">服务与端口</em><em lang="en">Services</em></li>
+        <li class="cmd" style="--sym:'✦'"><b lang="zh-CN">AI 工具接入（MCP）</b><b lang="en">AI tools (MCP)</b><em lang="zh-CN">9 个只读工具</em><em lang="en">9 read-only tools</em></li>
       </ul>
     </div>
   </div>
