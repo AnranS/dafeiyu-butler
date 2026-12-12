@@ -98,7 +98,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.setActivationPolicy(.regular)
             NSApp.activate(ignoringOtherApps: true)
         }
-        LoginItem.applyDefaultOnce()
+        // 只有从 App 包运行时才注册登录项（调试时直接运行可执行文件不注册）
+        if Bundle.main.bundleIdentifier != nil { LoginItem.applyDefaultOnce() }
         // 关机 / 重启 / 注销时一定放行退出
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.willPowerOffNotification, object: nil, queue: .main) { _ in

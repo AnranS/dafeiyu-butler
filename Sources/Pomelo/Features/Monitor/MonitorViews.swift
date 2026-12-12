@@ -58,6 +58,12 @@ struct MonitorPopover: View {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 26, height: 26)
             Text("Pomelo 柚子清理").font(.uiHeadline)
             Spacer()
+            Button { model.mouse.toggleEnabled() } label: {
+                Image(systemName: model.mouse.settings.enabled ? "computermouse.fill" : "computermouse")
+                    .foregroundStyle(model.mouse.running ? Theme.accent : Theme.ink3)
+            }
+            .buttonStyle(StudioButtonStyle(kind: .quiet))
+            .help("鼠标增强（平滑滚动、侧键）：\(model.mouse.statusText)，点击\(model.mouse.settings.enabled ? "关闭" : "打开")")
             Button { openMain(.settings) } label: { Image(systemName: "gearshape") }
                 .buttonStyle(StudioButtonStyle(kind: .quiet)).help("设置")
             Button("打开主窗口") { openMain(nil) }

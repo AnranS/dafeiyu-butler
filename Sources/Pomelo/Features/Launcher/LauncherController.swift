@@ -543,6 +543,7 @@ final class LauncherController {
             .junk: "Smart Clean junk cache", .spaceLens: "Space Lens disk usage", .largeFiles: "Large Files",
             .duplicates: "Duplicates", .similarPhotos: "Similar Photos", .uninstaller: "Uninstall Apps uninstaller",
             .projects: "Project Cleanup node_modules", .monitor: "System Monitor activity cpu memory",
+            .mouse: "Mouse smooth scrolling buttons Mac Mouse Fix 鼠标 平滑滚动 侧键",
         ]
         let scannable: Set<AppSection> = [.junk, .spaceLens, .largeFiles, .projects]
         for s in AppSection.allCases where s != .settings {
@@ -558,6 +559,22 @@ final class LauncherController {
                                       icon: .symbol(s.symbol, Theme.accent), accessory: "Pomelo", actions: actions,
                                       keys: SearchMatcher.keys(for: [s.title, english[s] ?? "", s.subtitle])))
         }
+
+        let mouse = app.mouse
+        items.append(LauncherItem(
+            id: "cmd:mouse-toggle", title: mouse.settings.enabled ? "关闭鼠标增强" : "打开鼠标增强",
+            subtitle: "平滑滚动、侧键和拖动手势 · 当前：\(mouse.statusText)",
+            icon: .symbol("computermouse", Theme.accent), accessory: "Pomelo",
+            actions: [
+                LauncherAction(title: mouse.settings.enabled ? "关闭" : "打开", symbol: "power") {
+                    mouse.toggleEnabled()
+                    return .closeWithHUD(mouse.settings.enabled ? "鼠标增强已打开" : "鼠标增强已关闭")
+                },
+                LauncherAction(title: "打开鼠标增强设置", symbol: "gearshape") { [weak self] in
+                    self?.openPomelo(.mouse) ?? .none
+                },
+            ],
+            keys: SearchMatcher.keys(for: ["鼠标增强 开关", "toggle mouse smooth scrolling", "平滑滚动", "Mac Mouse Fix"])))
 
         if app.prefs.clipboardEnabled {
             let hotkey = app.prefs.clipboardHotKey.map { " · \($0.display)" } ?? ""

@@ -23,7 +23,8 @@
 </p>
 
 Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片和 Intel（macOS 14+）。
-**只做磁盘清理**：不做杀毒、内存加速、隐私清理、启动项管理。扫描全部是只读的，删除前一定会让你确认。
+清理方面**只做磁盘清理**：不做杀毒、内存加速、隐私清理、启动项管理。扫描全部是只读的，删除前一定会让你确认。
+另有启动器、剪贴板历史和鼠标增强（平滑滚动、侧键与拖动手势）等日常效率工具。
 
 ## 截图
 
@@ -50,6 +51,7 @@ Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片
 | **系统监控** | 类似柠檬的菜单栏监控：菜单栏实时显示网速 / CPU / GPU / 内存 / 温度 / 磁盘（可选），点开是监控面板（磁盘与一键清理、CPU 与 GPU 使用率、性能核 / 能效核、内存构成与压力、温度与风扇转速、网络、占用最高的进程、电池）。主窗口还有完整的“系统监控”页：历史曲线、每个核心的负载、GPU 渲染器 / Tiler、显存、进程表（可排序搜索）。关闭主窗口后 Pomelo 留在菜单栏，可设置登录时启动。 |
 | **项目清理** | 找出代码目录里的 `node_modules`、`target`、`build`、`.gradle`、`.venv`、`Pods`、`.next`、`DerivedData` 等（必须有对应的 `package.json` / `Cargo.toml` 等标志文件），按 git 仓库归组，默认只勾选 30 天没动过的项目。 |
 | **启动器** | 全局快捷键 ⌥空格 呼出：搜索应用（支持拼音和首字母）、文件、系统命令和 Pomelo 的各个模块，另有剪贴板历史。详见下方 [启动器](#启动器)。 |
+| **鼠标增强** | 让普通鼠标像触控板一样好用：平滑滚动（可带惯性、模拟触控板）、按住 ⇧ / ⌥ / ⌃ / ⌘ 横向 / 精确 / 快速滚动和缩放、侧键前进后退、按住侧键拖动切换桌面，自定义中键和侧键的单击 / 双击 / 长按 / 拖动 / 滚动。可一键导入 Mac Mouse Fix 的设置。详见下方 [鼠标增强](#鼠标增强)。 |
 
 ## 安全设计
 
@@ -121,6 +123,7 @@ git clone https://github.com/AnranS/pomelo.git && cd pomelo
 UNIVERSAL=1 ./scripts/build_app.sh     # Apple 芯片 + Intel 通用二进制
 open build/Pomelo.app                  # 运行
 cp -R build/Pomelo.app /Applications/  # 安装
+./scripts/install_local.sh             # 构建并替换“应用程序”里的 Pomelo（有开发证书时自动用固定签名，重建后不用重新授权）
 swift test                             # 单元测试（只在临时目录里创建 / 删除文件）
 ```
 
@@ -154,6 +157,19 @@ swift test                             # 单元测试（只在临时目录里创
 - 切换深浅色、重新启动、关机、注销通过“系统事件”执行，第一次使用时系统会询问是否允许。
 - 快捷键被其他应用（例如 Raycast、Alfred、输入法）占用时，设置页会提示，换一个即可。
 
+## 鼠标增强
+
+侧边栏 **鼠标增强** 页（默认关闭，右上角打开）。只接管普通鼠标的滚轮和中键 / 侧键，**触控板、妙控鼠标和左右键不受影响**；需要在 系统设置 › 隐私与安全性 › 辅助功能 里勾选 Pomelo。
+
+- **平滑滚动**：关 / 低 / 标准 / 高（带惯性）；速度 跟随系统 / 慢 / 中 / 快，滚得越快一格走得越远，连续快速拨动会逐步加速。滚动的总距离始终等于滚了几格，惯性只决定怎么停下；点一下鼠标就停。
+- **模拟触控板**：发送和触控板一样带“开始 / 抬起 / 惯性”阶段的事件，页面边缘有回弹。
+- **按住修饰键滚动**（可改）：⇧ 横向、⌥ 精确、⌃ 快速（一格接近一屏）、⌘ 缩放（发送双指捏合手势，Safari、预览、地图、Figma 里可平滑缩放）。
+- **鼠标按键**：按键 + 单击 / 双击 / 长按 / 按住拖动 / 按住滚动 + 可选修饰键 → 动作。动作包括后退 / 前进（按应用自动选择三指轻扫、侧键或 ⌘[）、调度中心、应用程序窗口、显示桌面、左右切换桌面、启动台、通知中心、聚焦搜索、查询、截屏、智能缩放、中键、媒体键、任意快捷键、Pomelo 启动器和剪贴板历史；拖动手势有“切换桌面与调度中心”和“拖动滚动”。点“按一下鼠标按键来添加”可自动识别按键。
+- **从 Mac Mouse Fix 迁移**：第一次打开时自动读取 Mac Mouse Fix 的设置（只读），不支持的项会列出。两者同时运行会冲突，Mac Mouse Fix 运行时 Pomelo 自动暂停，页面上可一键停用它。
+- 菜单栏面板顶部和启动器（搜“鼠标增强”）可以快速开关；某些应用（游戏、远程桌面）可以排除。
+
+实现：独立线程上的 `CGEventTap` + 跟显示器刷新同步的 `CADisplayLink` 动画（实测 240 Hz 显示器上每 4.16 ms 一帧）；滚动距离用“匀速 + 摩擦减速”的解析解计算，单元测试覆盖滚动物理、触控板阶段、按键状态机和设置导入。功能设计参考 [Mac Mouse Fix](https://github.com/noah-nuebling/mac-mouse-fix)，代码为独立实现，详见 [CREDITS.md](CREDITS.md)。
+
 ## `pomelo://` 链接
 
 其他工具（快捷指令、Alfred、Raycast、脚本）可以用链接打开 Pomelo 的某个页面或启动器。链接只会打开页面或开始扫描，**从不删除任何东西**：
@@ -165,7 +181,7 @@ open "pomelo://monitor"                                    # 系统监控
 open "pomelo://clipboard"                                  # 剪贴板历史
 ```
 
-页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效。
+页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效。
 
 ## 命令行
 
@@ -196,7 +212,8 @@ Sources/PomeloCore/          与 UI 无关的引擎（可单测）
   Projects/                  项目构建产物识别
   System/                    磁盘信息、权限检测、管理员命令、访达桥接
   Launcher/                  启动器的搜索匹配（拼音、首字母、缩写）
-Sources/Pomelo/              SwiftUI App（每个模块一个 ViewModel + View；Features/Launcher 是启动器）
+  Mouse/                     鼠标增强：事件拦截与按键状态机、平滑滚动物理模型、合成手势、Mac Mouse Fix 设置导入
+Sources/Pomelo/              SwiftUI App（每个模块一个 ViewModel + View；Features/Launcher 是启动器，Features/Mouse 是鼠标增强）
 Sources/PomeloCLI/           命令行工具（随 App 打包，--json 供脚本使用）
 Tests/PomeloCoreTests/       单元测试
 docs/                        官网（GitHub Pages）、截图、竞品调研 research.md
@@ -223,6 +240,6 @@ scripts/                     打包脚本、图标生成
 
 ## 许可
 
-Pomelo 以 [MIT License](LICENSE) 开源。界面风格与部分控件改写自 [UI Moments](https://github.com/guanmo-ai/ui-moments)（MIT），字体为 Geist / Geist Mono（SIL OFL 1.1），详见 [CREDITS.md](CREDITS.md)。
+Pomelo 以 [MIT License](LICENSE) 开源。界面风格与部分控件改写自 [UI Moments](https://github.com/guanmo-ai/ui-moments)（MIT），字体为 Geist / Geist Mono（SIL OFL 1.1），鼠标增强的功能设计参考 [Mac Mouse Fix](https://github.com/noah-nuebling/mac-mouse-fix)（代码为独立实现），详见 [CREDITS.md](CREDITS.md)。
 
 清理工具会删除文件：请先看清每一项再确认，重要数据请保留备份。

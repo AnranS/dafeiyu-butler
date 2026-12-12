@@ -143,7 +143,7 @@ struct SettingsView: View {
 
                 Section("关于") {
                     LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "开发版")
-                    Text("Pomelo 只做磁盘清理。它不会修改应用本体（不删除语言文件、不瘦身二进制，避免破坏签名），不会触碰 iCloud 云盘、钥匙串、照片图库、邮件和聊天记录数据库，也不会处理安全软件、VPN、输入法与网盘客户端的数据。")
+                    Text("清理方面，Pomelo 不会修改应用本体（不删除语言文件、不瘦身二进制，避免破坏签名），不会触碰 iCloud 云盘、钥匙串、照片图库、邮件和聊天记录数据库，也不会处理安全软件、VPN、输入法与网盘客户端的数据。")
                         .font(.uiCallout).foregroundStyle(Theme.ink3)
                 }
             }

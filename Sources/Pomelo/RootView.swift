@@ -33,6 +33,7 @@ struct RootView: View {
         case .uninstaller: UninstallerView(vm: model.uninstaller)
         case .projects: ProjectsView(vm: model.projects)
         case .monitor: MonitorPage()
+        case .mouse: MouseView()
         case .settings: SettingsView()
         }
     }
@@ -48,6 +49,7 @@ struct SidebarView: View {
         ("Analyze", [.spaceLens, .largeFiles, .duplicates, .similarPhotos]),
         ("Apps / Dev", [.uninstaller, .projects]),
         ("Monitor", [.monitor]),
+        ("Input", [.mouse]),
     ]
 
     var body: some View {
@@ -67,7 +69,7 @@ struct SidebarView: View {
             .padding(.top, 32)   // 给窗口左上角的红绿灯留位置
             .padding(.bottom, 22)
 
-            // 只有 9 项，直接排开（不需要滚动）
+            // 只有 10 项，直接排开（不需要滚动）
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 20) {
                     ForEach(groups, id: \.0) { group in

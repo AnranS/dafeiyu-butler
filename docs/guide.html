@@ -63,6 +63,7 @@
     <a href="#background"><span lang="zh-CN">后台、退出与开机自启</span><span lang="en">Background, quit &amp; login</span></a>
     <a href="#settings"><span lang="zh-CN">设置一览</span><span lang="en">Settings reference</span></a>
     <a href="#launcher"><span lang="zh-CN">启动器与剪贴板历史</span><span lang="en">Launcher &amp; clipboard</span></a>
+    <a href="#mouse"><span lang="zh-CN">鼠标增强</span><span lang="en">Mouse</span></a>
     <a href="#cli"><span lang="zh-CN">命令行与链接</span><span lang="en">Command line &amp; links</span></a>
     <a href="#faq"><span lang="zh-CN">常见问题</span><span lang="en">FAQ</span></a>
   </aside>
@@ -594,8 +595,79 @@
       <p><strong>Permissions:</strong> dark mode, restart, shut down and log out go through System Events; macOS asks whether Pomelo may control System Events the first time. If <kbd>⌥Space</kbd> is already taken by another app (Raycast, Alfred, an input method…), Settings tells you — choose another under Settings › Launcher (启动器).</p>
     </div>
 
-    <!-- 14 CLI -->
-    <h2 id="cli"><span class="num">14</span><span lang="zh-CN">命令行与链接</span><span lang="en">Command line &amp; links</span></h2>
+    <!-- 14 鼠标增强 -->
+    <h2 id="mouse"><span class="num">14</span><span lang="zh-CN">鼠标增强</span><span lang="en">Mouse (鼠标增强)</span></h2>
+    <div lang="zh-CN">
+      <p>让普通鼠标用起来像触控板：平滑滚动、按住修饰键横向滚动或缩放、侧键前进后退、按住侧键拖动切换桌面。只接管普通鼠标的滚轮和中键 / 侧键，<strong>触控板、妙控鼠标和左右键不受影响</strong>。默认关闭，在侧边栏“鼠标增强”页右上角打开。</p>
+      <h3>滚动</h3>
+      <ul>
+        <li><strong>平滑滚动</strong>：关 / 低 / 标准 / 高。“高”带惯性：松开滚轮后页面会滑一段再停下，滚动的总距离仍然等于滚了几格。</li>
+        <li><strong>滚动速度</strong>：跟随系统 / 慢 / 中 / 快。滚得越快一格走得越远；连续快速拨动几次会逐步加速，方便翻长文档。</li>
+        <li><strong>模拟触控板</strong>：发送和触控板一样带阶段的滚动事件，页面边缘有回弹，浏览器、Xcode 等按触控板滚动处理。</li>
+        <li><strong>精确滚动</strong>：慢慢滚时一格走得更少；<strong>反转滚动方向</strong>：只影响鼠标，触控板保持系统设置。</li>
+        <li>滚动时点一下鼠标左键或右键，惯性立即停下（和手指碰一下触控板一样）。</li>
+      </ul>
+      <h3>按住修饰键滚动</h3>
+      <table>
+        <tr><th>默认按键</th><th>效果</th></tr>
+        <tr><td><kbd>⇧</kbd></td><td>横向滚动</td></tr>
+        <tr><td><kbd>⌥</kbd></td><td>精确滚动（一格只走几个像素）</td></tr>
+        <tr><td><kbd>⌃</kbd></td><td>快速滚动（一格接近一屏）</td></tr>
+        <tr><td><kbd>⌘</kbd></td><td>缩放：发送和双指捏合一样的手势，Safari、预览、地图、Figma 等可以平滑缩放</td></tr>
+      </table>
+      <h3>鼠标按键</h3>
+      <ul>
+        <li>每条规则 = 按键（中键、侧键 4、侧键 5……）+ 触发方式（单击 / 双击 / 长按 / 按住拖动 / 按住滚动）+ 可选的键盘修饰键 → 动作。点“按一下鼠标按键来添加”，再按一下鼠标上的键，Pomelo 会自动识别是哪个键。</li>
+        <li>动作：后退 / 前进（按应用选择三指轻扫、侧键或 <kbd>⌘[</kbd>，浏览器、访达、VS Code、系统设置都能用）、调度中心、应用程序窗口、显示桌面、左 / 右边的桌面、启动台、通知中心、聚焦搜索、查询、截屏、智能缩放、中键点按、媒体键、任意键盘快捷键、Pomelo 启动器和剪贴板历史。</li>
+        <li>按住拖动：<strong>切换桌面与调度中心</strong>（左右拖切换桌面，往上拖调度中心，往下拖应用程序窗口）或<strong>拖动滚动</strong>（像两指一样拖动页面，松手带惯性）。按住滚动：缩放、横向、精确、快速、切换桌面、调节音量、启动台与显示桌面。</li>
+        <li>默认规则：侧键 4 / 5 单击后退 / 前进，按住侧键 4 拖动切换桌面，按住侧键 5 拖动滚动；中键保持原样。没有设置的按键原样传给应用；只设置了单击时，按住拖动仍按原样传给应用（例如在设计软件里用中键平移画布）。</li>
+      </ul>
+      <h3>从 Mac Mouse Fix 迁移</h3>
+      <ul>
+        <li>第一次打开时，如果本机有 Mac Mouse Fix 的设置，Pomelo 会自动读取它的滚动和按键设置（只读，不修改它）；之后也可以点“从 Mac Mouse Fix 导入设置”重新导入。不支持的项目会列出来。</li>
+        <li>两个工具同时接管鼠标会互相干扰：Mac Mouse Fix 运行时，Pomelo 的鼠标增强会暂停。点“停用 Mac Mouse Fix”（到下次登录前有效），要彻底不用它就在 Mac Mouse Fix 里关闭“启用 Mac Mouse Fix”，或在“应用卸载”里卸载它。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <p>Makes an ordinary mouse feel like a trackpad: smooth scrolling, hold a modifier to scroll sideways or zoom, side buttons for back / forward, hold a side button and drag to switch Spaces. Only the scroll wheel and the middle / side buttons of regular mice are handled — <strong>trackpads, Magic Mouse and the left / right buttons are untouched</strong>. It is off by default; turn it on at the top right of the Mouse (鼠标增强) page.</p>
+      <h3>Scrolling</h3>
+      <ul>
+        <li><strong>Smoothness</strong> (平滑滚动): off / low / regular / high. "High" adds momentum: the page glides a little after you stop, while the total distance still matches the number of wheel ticks.</li>
+        <li><strong>Speed</strong> (滚动速度): system / slow / medium / fast. Faster flicks travel further per tick, and several quick flicks in a row speed up progressively for long documents.</li>
+        <li><strong>Trackpad simulation</strong> (模拟触控板): sends scroll events with trackpad phases, so pages rubber-band at the edges and browsers, Xcode and others treat it like a trackpad.</li>
+        <li><strong>Precise</strong> (精确滚动) makes slow ticks smaller; <strong>Reverse direction</strong> (反转滚动方向) only affects the mouse.</li>
+        <li>Clicking the left or right button stops the glide immediately, just like touching a trackpad.</li>
+      </ul>
+      <h3>Hold a modifier while scrolling</h3>
+      <table>
+        <tr><th>Default key</th><th>Effect</th></tr>
+        <tr><td><kbd>⇧</kbd></td><td>Horizontal scroll</td></tr>
+        <tr><td><kbd>⌥</kbd></td><td>Precise scroll (a few pixels per tick)</td></tr>
+        <tr><td><kbd>⌃</kbd></td><td>Fast scroll (about a screen per tick)</td></tr>
+        <tr><td><kbd>⌘</kbd></td><td>Zoom — sends a real pinch gesture, so Safari, Preview, Maps, Figma and others zoom smoothly</td></tr>
+      </table>
+      <h3>Mouse buttons</h3>
+      <ul>
+        <li>Each rule is a button (middle, side button 4, 5…) + a trigger (click / double click / hold / drag / scroll while held) + optional keyboard modifiers → an action. Click "按一下鼠标按键来添加" and press a mouse button: Pomelo recognises which one it is.</li>
+        <li>Actions: back / forward (picks a three-finger swipe, side button or <kbd>⌘[</kbd> per app, so browsers, Finder, VS Code and System Settings all work), Mission Control, App Exposé, Show Desktop, Space left / right, Launchpad, Notification Center, Spotlight, Look Up, Screenshot, Smart Zoom, middle click, media keys, any keyboard shortcut, and Pomelo's launcher and clipboard history.</li>
+        <li>Drag: <strong>Spaces &amp; Mission Control</strong> (drag sideways to switch Spaces, up for Mission Control, down for App Exposé) or <strong>Drag to scroll</strong> (like two fingers on a trackpad, with momentum on release). Scroll while held: zoom, horizontal, precise, fast, switch Spaces, volume, Launchpad &amp; desktop.</li>
+        <li>Defaults: side buttons 4 / 5 go back / forward, drag with button 4 switches Spaces, drag with button 5 scrolls; the middle button is left alone. Buttons without rules reach apps unchanged; if a button only has a click rule, dragging with it still reaches the app (e.g. panning a canvas with the middle button).</li>
+      </ul>
+      <h3>Coming from Mac Mouse Fix</h3>
+      <ul>
+        <li>On first launch Pomelo reads Mac Mouse Fix's scrolling and button settings if they exist (read-only, nothing is changed). Use "Import from Mac Mouse Fix" (从 Mac Mouse Fix 导入设置) to import again; unsupported items are listed.</li>
+        <li>Two tools grabbing the mouse at once interfere with each other, so Pomelo pauses while Mac Mouse Fix is running. "Disable Mac Mouse Fix" (停用 Mac Mouse Fix) stops it until your next login; to stop it for good, turn off "Enable Mac Mouse Fix" in its settings or uninstall it with the Uninstaller.</li>
+      </ul>
+    </div>
+    <div class="note info" lang="zh-CN">
+      <p><strong>权限：</strong>鼠标增强需要 系统设置 › 隐私与安全性 › <strong>辅助功能</strong> 里勾选 Pomelo（和启动器直接粘贴用的是同一个权限）。如果列表里已有 Pomelo 但不生效，先关掉再打开一次。也可以在菜单栏面板顶部、启动器里搜“鼠标增强”快速开关。设计参考了 <a href="https://github.com/noah-nuebling/mac-mouse-fix">Mac Mouse Fix</a>，代码为独立实现。</p>
+    </div>
+    <div class="note info" lang="en">
+      <p><strong>Permissions:</strong> the mouse features need Pomelo enabled under System Settings › Privacy &amp; Security › <strong>Accessibility</strong> (the same permission the launcher uses for pasting). If Pomelo is already listed but nothing happens, switch it off and on again. You can also toggle it from the top of the menu bar panel or by searching "mouse" in the launcher. Inspired by <a href="https://github.com/noah-nuebling/mac-mouse-fix">Mac Mouse Fix</a>; the code is an independent implementation.</p>
+    </div>
+
+    <!-- 15 CLI -->
+    <h2 id="cli"><span class="num">15</span><span lang="zh-CN">命令行与链接</span><span lang="en">Command line &amp; links</span></h2>
     <div lang="zh-CN"><p><code>pomelo-cli</code> 使用同一套扫描引擎，随 App 安装在 <code>Pomelo.app/Contents/MacOS/pomelo-cli</code>。除了 <code>trash</code> 之外<strong>只输出结果，从不删除</strong>，适合先看看能清出多少。</p></div>
     <div lang="en"><p><code>pomelo-cli</code> uses the same engine and ships inside the app at <code>Pomelo.app/Contents/MacOS/pomelo-cli</code>. Apart from <code>trash</code>, it <strong>only prints results and never deletes anything</strong> — handy for a quick look at what could be freed.</p></div>
     <pre><span class="p">$ </span>alias pomelo-cli=/Applications/Pomelo.app/Contents/MacOS/pomelo-cli
@@ -622,11 +694,11 @@
 <span class="p">$ </span>open "pomelo://uninstaller?app=com.example.SomeApp"
 <span class="p">$ </span>open "pomelo://monitor"
 <span class="p">$ </span>open "pomelo://clipboard"</pre>
-    <div lang="zh-CN"><p>页面名：<code>junk</code> <code>spacelens</code> <code>large-files</code> <code>duplicates</code> <code>similar</code> <code>uninstaller</code> <code>projects</code> <code>monitor</code> <code>settings</code>，以及 <code>launcher</code>（启动器）和 <code>clipboard</code>（剪贴板历史）。<code>scan=1</code> 对智能清理、空间透镜、大文件、项目清理有效；<code>app=</code> 在卸载页选中指定应用。</p></div>
-    <div lang="en"><p>Pages: <code>junk</code> <code>spacelens</code> <code>large-files</code> <code>duplicates</code> <code>similar</code> <code>uninstaller</code> <code>projects</code> <code>monitor</code> <code>settings</code>, plus <code>launcher</code> and <code>clipboard</code>. <code>scan=1</code> works for Smart Clean, Space Lens, Large Files and Project Cleanup; <code>app=</code> selects an app in the Uninstaller.</p></div>
+    <div lang="zh-CN"><p>页面名：<code>junk</code> <code>spacelens</code> <code>large-files</code> <code>duplicates</code> <code>similar</code> <code>uninstaller</code> <code>projects</code> <code>monitor</code> <code>settings</code> <code>mouse</code>（鼠标增强），以及 <code>launcher</code>（启动器）和 <code>clipboard</code>（剪贴板历史）。<code>scan=1</code> 对智能清理、空间透镜、大文件、项目清理有效；<code>app=</code> 在卸载页选中指定应用。</p></div>
+    <div lang="en"><p>Pages: <code>junk</code> <code>spacelens</code> <code>large-files</code> <code>duplicates</code> <code>similar</code> <code>uninstaller</code> <code>projects</code> <code>monitor</code> <code>settings</code> <code>mouse</code>, plus <code>launcher</code> and <code>clipboard</code>. <code>scan=1</code> works for Smart Clean, Space Lens, Large Files and Project Cleanup; <code>app=</code> selects an app in the Uninstaller.</p></div>
 
-    <!-- 15 FAQ -->
-    <h2 id="faq"><span class="num">15</span><span lang="zh-CN">常见问题</span><span lang="en">FAQ</span></h2>
+    <!-- 16 FAQ -->
+    <h2 id="faq"><span class="num">16</span><span lang="zh-CN">常见问题</span><span lang="en">FAQ</span></h2>
     <div lang="zh-CN">
       <h3>清理完可用空间没怎么变？</h3>
       <ul>

@@ -4,7 +4,7 @@ import PomeloCore
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, settings
+    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, settings
 
     var id: String { rawValue }
 
@@ -18,6 +18,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: return "应用卸载"
         case .projects: return "项目清理"
         case .monitor: return "系统监控"
+        case .mouse: return "鼠标增强"
         case .settings: return "设置"
         }
     }
@@ -32,6 +33,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: return "彻底卸载应用及其残留"
         case .projects: return "node_modules、target、build 等"
         case .monitor: return "CPU、内存、网络、磁盘读写与进程"
+        case .mouse: return "平滑滚动、侧键前进后退、按住拖动切换桌面"
         case .settings: return "权限、清理方式、忽略列表"
         }
     }
@@ -46,6 +48,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: return "xmark.app"
         case .projects: return "hammer"
         case .monitor: return "gauge.with.dots.needle.67percent"
+        case .mouse: return "computermouse"
         case .settings: return "gearshape"
         }
     }
@@ -60,6 +63,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: return "6"
         case .projects: return "7"
         case .monitor: return "8"
+        case .mouse: return "9"
         case .settings: return ","
         }
     }
@@ -103,6 +107,8 @@ final class AppModel {
     @ObservationIgnored lazy var projects = ProjectsViewModel(app: self)
     /// 类 Raycast 的启动器（全局快捷键唤出）
     @ObservationIgnored lazy var launcher = LauncherController(app: self)
+    /// 鼠标增强（平滑滚动、按键自定义）
+    @ObservationIgnored lazy var mouse = MouseController(app: self)
 
     @ObservationIgnored private var timer: Timer?
 
@@ -110,6 +116,15 @@ final class AppModel {
 
     func bootstrap() async {
         refreshDisk()
+        #if DEBUG
+        // 调试：把页面渲染成图片后退出（不启动启动器、剪贴板、鼠标增强，不影响正在运行的 Pomelo）
+        //   .build/debug/Pomelo -PomeloBackgroundTest -PomeloRenderPages <输出目录>
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-PomeloRenderPages"), i + 1 < args.count {
+            renderPagesForDebug(outDir: args[i + 1])
+            return
+        }
+        #endif
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refreshDisk() }
         }
@@ -120,6 +135,7 @@ final class AppModel {
             }
         }
         launcher.start()
+        mouse.start()
         handleLaunchArguments()
         _ = await loadCatalog()
     }
@@ -151,7 +167,7 @@ final class AppModel {
                 save(MonitorPopover().environment(self).background(Theme.page).momentsAppearance(), "popover-dark.png")
                 save(MonitorPage(previewMode: true).environment(self).background(Theme.page).momentsAppearance(), "page-dark.png")
                 save(ControlsGallery().momentsAppearance(), "hero.png")
-                for s in [AppSection.junk, .settings, .largeFiles] {
+                for s in [AppSection.junk, .settings, .largeFiles, .mouse] {
                     section = s
                     try? await Task.sleep(nanoseconds: 300_000_000)
                     save(RootView().environment(self).frame(width: 1240, height: 780), "root-\(s.rawValue).png")
@@ -209,7 +225,7 @@ final class AppModel {
         case .similarPhotos: similar.scan()
         case .uninstaller: uninstaller.loadApps()
         case .projects: projects.scan()
-        case .monitor, .settings: break
+        case .monitor, .mouse, .settings: break
         }
     }
 
@@ -309,7 +325,7 @@ final class AppModel {
     ///   pomelo://junk?scan=1          打开智能清理并开始扫描
     ///   pomelo://largeFiles?scan=1    pomelo://projects?scan=1    pomelo://spaceLens?scan=1
     ///   pomelo://uninstaller?app=<bundle id>
-    ///   pomelo://monitor              pomelo://settings
+    ///   pomelo://monitor              pomelo://settings           pomelo://mouse
     ///   pomelo://launcher             pomelo://clipboard       打开启动器 / 剪贴板历史
     func handleURL(_ url: URL) {
         guard url.scheme?.lowercased() == "pomelo" else { return }
@@ -323,7 +339,7 @@ final class AppModel {
             "largefiles": .largeFiles, "large-files": .largeFiles, "large": .largeFiles,
             "duplicates": .duplicates, "similarphotos": .similarPhotos, "similar": .similarPhotos,
             "uninstaller": .uninstaller, "uninstall": .uninstaller, "apps": .uninstaller,
-            "projects": .projects, "monitor": .monitor, "settings": .settings,
+            "projects": .projects, "monitor": .monitor, "settings": .settings, "mouse": .mouse,
         ]
         let query = Dictionary(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
             .map { ($0.name, $0.value ?? "") } ?? [], uniquingKeysWith: { a, _ in a })

@@ -56,3 +56,21 @@ SOFTWARE.
 - 许可：SIL Open Font License 1.1，Copyright 2024 The Geist Project Authors
 - 文件：`Resources/Fonts/*.woff2`，许可证全文见 `Resources/Fonts/OFL-Geist.txt`、`OFL-GeistMono.txt`
   （构建脚本会把许可证和字体一起复制进 App 包）
+
+## Mac Mouse Fix
+
+- 仓库：https://github.com/noah-nuebling/mac-mouse-fix
+- 作者：Noah Nuebling
+- 许可：MMF License（Mac Mouse Fix 3 起的自定义许可）
+
+Pomelo 的“鼠标增强”参考了 Mac Mouse Fix 的功能设计：平滑滚动与“模拟触控板”、按住修饰键横向 / 精确 / 快速滚动与缩放、
+按键的单击 / 双击 / 长按 / 拖动 / 滚动触发、“切换桌面与调度中心”和“拖动滚动”两种拖动手势，以及导入它的设置文件。
+
+**代码为独立实现，没有复制 Mac Mouse Fix 的源代码**（Pomelo 保持 MIT 许可）。参考的是公开的事实性信息：
+
+- 各应用“后退 / 前进”的兼容方式（三指轻扫、鼠标侧键还是 ⌘[），来自 Mac Mouse Fix 的兼容性调查笔记 *Universal Back and Forward*；
+- 合成缩放、轻扫、智能缩放手势用到的未公开 `CGEvent` 字段编号（最早由 Calftrail TouchSynthesis 等社区项目分析得出）；
+- 系统快捷功能（Symbolic Hot Keys）的编号，以及“没有绑定按键时临时绑定到键盘上按不到的键再触发”的思路；
+- 平滑滚动的调校参考值（每格像素数、动画时长、摩擦系数的大致范围）。
+
+设置导入只读取 `~/Library/Application Support/com.nuebling.mac-mouse-fix/config.plist`，不修改 Mac Mouse Fix 的任何文件。

@@ -23,7 +23,8 @@
 </p>
 
 Pomelo is written in SwiftUI + AppKit with no third-party dependencies, and runs on Apple Silicon and Intel Macs (macOS 14+).
-**It only cleans disks** — no antivirus, RAM "boosting", privacy wiping or login-item management. Every scan is read-only, and nothing is deleted until you confirm.
+**On the cleaning side it only cleans disks** — no antivirus, RAM "boosting", privacy wiping or login-item management. Every scan is read-only, and nothing is deleted until you confirm.
+It also ships everyday productivity tools: a launcher, clipboard history and mouse enhancements (smooth scrolling, side buttons and drag gestures).
 
 > **Note:** the app interface is currently in Simplified Chinese. Labels in this README are given in English with the Chinese UI text in parentheses where it helps.
 
@@ -52,6 +53,7 @@ See the **[user guide](https://anrans.github.io/pomelo/guide.html?lang=en)** for
 | **System Monitor** (系统监控) | A menu bar monitor showing network speed / CPU / GPU / memory / temperature / disk (your choice). Clicking it opens a panel with disk & one-click clean, CPU & GPU usage, performance/efficiency cores, memory composition & pressure, temperatures & fan speed, network, top processes and battery. The main window has a full monitor page: history charts, per-core load, GPU renderer/tiler, VRAM and a sortable, searchable process table. |
 | **Project Cleanup** (项目清理) | Finds `node_modules`, `target`, `build`, `.gradle`, `.venv`, `Pods`, `.next`, `DerivedData` and friends in your code folders (only next to a matching marker such as `package.json` or `Cargo.toml`), grouped by git repo; only projects untouched for 30 days are pre-selected. |
 | **Launcher** (启动器) | Global hotkey ⌥Space: search apps (pinyin and initials work), files, system commands and Pomelo's modules, plus clipboard history. See [Launcher](#launcher) below. |
+| **Mouse** (鼠标增强) | Makes a regular mouse feel like a trackpad: smooth scrolling (with momentum and trackpad simulation), hold ⇧ / ⌥ / ⌃ / ⌘ for horizontal / precise / fast scrolling and zoom, side buttons for back / forward, drag with a side button to switch Spaces, and custom click / double-click / hold / drag / scroll actions for the middle and side buttons. Imports Mac Mouse Fix settings in one click. See [Mouse](#mouse) below. |
 
 ## Safety design
 
@@ -123,6 +125,7 @@ git clone https://github.com/AnranS/pomelo.git && cd pomelo
 UNIVERSAL=1 ./scripts/build_app.sh     # Apple Silicon + Intel universal binary
 open build/Pomelo.app                  # run
 cp -R build/Pomelo.app /Applications/  # install
+./scripts/install_local.sh             # build and replace Pomelo in /Applications (uses a fixed Apple Development signature when available, so permissions survive rebuilds)
 swift test                             # unit tests (only create/delete files in temporary folders)
 ```
 
@@ -156,6 +159,19 @@ Press **⌥Space** anywhere (change it under Settings › Launcher (启动器)) 
 - Dark mode, restart, shut down and log out go through System Events; macOS asks for permission the first time.
 - If the hotkey is already taken by another app (Raycast, Alfred, an input method…), Settings tells you so — pick a different one.
 
+## Mouse
+
+The **Mouse** (鼠标增强) page in the sidebar — off by default, switch it on at the top right. Only the scroll wheel and middle / side buttons of regular mice are handled; **trackpads, Magic Mouse and the left / right buttons are untouched**. Pomelo needs to be enabled under System Settings › Privacy & Security › Accessibility.
+
+- **Smooth scrolling**: off / low / regular / high (with momentum); speed system / slow / medium / fast — faster flicks travel further, repeated quick flicks speed up progressively. The total distance always equals the number of wheel ticks; momentum only shapes how it stops. A click stops the glide.
+- **Trackpad simulation**: scroll events carry trackpad phases (began / ended / momentum), so pages rubber-band at the edges.
+- **Hold a modifier while scrolling** (configurable): ⇧ horizontal, ⌥ precise, ⌃ fast (about a screen per tick), ⌘ zoom (a real pinch gesture — smooth zoom in Safari, Preview, Maps, Figma).
+- **Mouse buttons**: button + click / double click / hold / drag / scroll + optional modifiers → action. Actions include back / forward (automatically uses a three-finger swipe, side button or ⌘[ depending on the app), Mission Control, App Exposé, Show Desktop, Space left / right, Launchpad, Notification Center, Spotlight, Look Up, Screenshot, Smart Zoom, middle click, media keys, any keyboard shortcut, and Pomelo's launcher and clipboard history; drag gestures are "Spaces & Mission Control" and "Drag to scroll". "Press a mouse button to add" recognises the button for you.
+- **Coming from Mac Mouse Fix**: on first launch Pomelo reads its settings (read-only) and lists anything unsupported. Running both at once conflicts, so Pomelo pauses while Mac Mouse Fix is running, and the page can disable it in one click.
+- Toggle quickly from the top of the menu bar panel or the launcher (search "mouse"); exclude apps such as games or remote desktops.
+
+Under the hood: a `CGEventTap` on its own thread plus a `CADisplayLink` animation synced to the display (one frame every 4.16 ms measured on a 240 Hz display). Scroll distances come from closed-form "constant speed + friction" curves; unit tests cover the scroll physics, trackpad phases, the button state machine and settings import. Feature design inspired by [Mac Mouse Fix](https://github.com/noah-nuebling/mac-mouse-fix); the code is an independent implementation — see [CREDITS.md](CREDITS.md).
+
 ## `pomelo://` links
 
 Other tools (Shortcuts, Alfred, Raycast, scripts) can open a Pomelo page or the launcher with a link. Links only open a page or start a scan — **they never delete anything**:
@@ -167,7 +183,7 @@ open "pomelo://monitor"                                    # system monitor
 open "pomelo://clipboard"                                  # clipboard history
 ```
 
-Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup.
+Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup.
 
 ## Command line
 
@@ -198,7 +214,8 @@ Sources/PomeloCore/          UI-independent engine (unit-testable)
   Projects/                  project build-artifact detection
   System/                    disk info, permission checks, admin commands, Finder bridge
   Launcher/                  launcher search matching (pinyin, initials, abbreviations)
-Sources/Pomelo/              SwiftUI app (one ViewModel + View per module; Features/Launcher is the launcher)
+  Mouse/                     mouse enhancements: event tap and button state machine, scroll physics, synthesized gestures, Mac Mouse Fix import
+Sources/Pomelo/              SwiftUI app (one ViewModel + View per module; Features/Launcher is the launcher, Features/Mouse the mouse page)
 Sources/PomeloCLI/           Command-line tool (bundled with the app; --json for scripts)
 Tests/PomeloCoreTests/       unit tests
 docs/                        website (GitHub Pages), screenshots, competitor research (Chinese)
@@ -225,6 +242,6 @@ The full report (in Chinese) is in [`docs/research.md`](docs/research.md): featu
 
 ## License
 
-Pomelo is released under the [MIT License](LICENSE). The visual style and several controls are adapted from [UI Moments](https://github.com/guanmo-ai/ui-moments) (MIT); fonts are Geist / Geist Mono (SIL OFL 1.1). See [CREDITS.md](CREDITS.md).
+Pomelo is released under the [MIT License](LICENSE). The visual style and several controls are adapted from [UI Moments](https://github.com/guanmo-ai/ui-moments) (MIT); fonts are Geist / Geist Mono (SIL OFL 1.1); the mouse features are inspired by [Mac Mouse Fix](https://github.com/noah-nuebling/mac-mouse-fix) (independent implementation). See [CREDITS.md](CREDITS.md).
 
 A cleaner deletes files: review every item before confirming, and keep backups of anything important.
