@@ -54,6 +54,7 @@ See the **[user guide](https://anrans.github.io/pomelo/guide.html?lang=en)** for
 | **Project Cleanup** (项目清理) | Finds `node_modules`, `target`, `build`, `.gradle`, `.venv`, `Pods`, `.next`, `DerivedData` and friends in your code folders (only next to a matching marker such as `package.json` or `Cargo.toml`), grouped by git repo; only projects untouched for 30 days are pre-selected. |
 | **Launcher** (启动器) | Global hotkey ⌥Space: search apps (pinyin and initials work), files, system commands and Pomelo's modules, plus clipboard history. See [Launcher](#launcher) below. |
 | **Mouse** (鼠标增强) | Makes a regular mouse feel like a trackpad: smooth scrolling (with momentum and trackpad simulation), hold ⇧ / ⌥ / ⌃ / ⌘ for horizontal / precise / fast scrolling and zoom, side buttons for back / forward, drag with a side button to switch Spaces, and custom click / double-click / hold / drag / scroll actions for the middle and side buttons. Imports Mac Mouse Fix settings in one click. See [Mouse](#mouse) below. |
+| **Dev environment** (开发环境) | For Node, Python, Rust, Go, Java, .NET, Ruby, Deno, Bun, Swift / Xcode and the Android SDK: the version your terminal actually uses, every installed version, where it came from and how big it is; a PATH health check (duplicates, missing dirs, Homebrew shadowed by system commands, pip/python mismatch, unregistered JDK…) with one-click fixes; install / switch / remove versions (official Node and Go builds, uv for Python, rustup for Rust) with defaults written to a managed env.sh. See [Dev environment](#dev-environment) below. |
 | **Displays** (显示器) | Read and adjust brightness and contrast per display: external monitors via DDC/CI (real hardware brightness), built-in and Apple displays via the system, software dimming as a fallback. The keyboard brightness keys work on external monitors; also the menu bar panel, launcher ("亮度 60"), hotkeys and mouse buttons. See [Display brightness](#display-brightness) below. |
 
 ## Safety design
@@ -173,6 +174,16 @@ The **Mouse** (鼠标增强) page in the sidebar — off by default, switch it o
 
 Under the hood: a `CGEventTap` on its own thread plus a `CADisplayLink` animation synced to the display (one frame every 4.16 ms measured on a 240 Hz display). Scroll distances come from closed-form "constant speed + friction" curves; unit tests cover the scroll physics, trackpad phases, the button state machine and settings import. Feature design inspired by [Mac Mouse Fix](https://github.com/noah-nuebling/mac-mouse-fix); the code is an independent implementation — see [CREDITS.md](CREDITS.md).
 
+## Dev environment
+
+**Develop › Dev environment** (开发环境, ⌥⌘1). Pomelo first runs your login shell to get the same PATH as your terminal, then inspects each language:
+
+- **Overview**: the version and path your terminal uses, every installed version (Pomelo / uv / rustup / Homebrew / system / nvm / pyenv / SDKMAN…) and its disk usage.
+- **Health check**: shell startup time, duplicate or missing PATH entries, Homebrew sitting behind /usr/bin (so python3, pip3 resolve to the old system versions), commands installed more than once, pip3 not matching python3, JAVA_HOME vs java, a Homebrew JDK that /usr/libexec/java_home can't find, missing ANDROID_HOME or Command Line Tools, broken command links, git identity. Fixable items have a button that shows exactly what will change before running.
+- **Managed env.sh**: Pomelo only edits a marked block of env.sh in your dev-environment folder (`DEVTOOLS_HOME`, default `~/Library/Developer/dev-environment`), backing it up first to `~/Library/Application Support/Pomelo/Backups`. PATH dedupe, Homebrew before system dirs, default Node / Go, JAVA_HOME and ANDROID_HOME live there; the block is safe to source repeatedly and is tested under both zsh and bash. After writing, Pomelo re-resolves the login environment to confirm it took effect.
+- **Versions**: Node.js and Go from official builds (SHA-256 verified) into the dev-environment folder; Python via uv, Rust via rustup, JDKs via Homebrew. Set as default or remove. Download source: official or China mirrors (npmmirror, golang.google.cn, rsproxy, uv's Python mirror).
+- **CLI**: `pomelo-cli env`, `pomelo-cli doctor` (both with `--json`).
+
 ## Display brightness
 
 The **Displays** (显示器) page (⌘0) lists every display with its resolution, refresh rate and control method, with brightness and contrast sliders:
@@ -194,7 +205,7 @@ open "pomelo://monitor"                                    # system monitor
 open "pomelo://clipboard"                                  # clipboard history
 ```
 
-Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup.
+Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup.
 
 ## Command line
 
@@ -227,6 +238,7 @@ Sources/PomeloCore/          UI-independent engine (unit-testable)
   Launcher/                  launcher search matching (pinyin, initials, abbreviations)
   Mouse/                     mouse enhancements: event tap and button state machine, scroll physics, synthesized gestures, Mac Mouse Fix import
   Display/                   display brightness: DDC/CI, system brightness, software dimming, brightness keys
+  Dev/                       dev environment: login-shell environment, toolchain detection, health check, managed env.sh, installers, project version files
 Sources/Pomelo/              SwiftUI app (one ViewModel + View per module; Features/Launcher is the launcher, Features/Mouse the mouse page)
 Sources/PomeloCLI/           Command-line tool (bundled with the app; --json for scripts)
 Tests/PomeloCoreTests/       unit tests

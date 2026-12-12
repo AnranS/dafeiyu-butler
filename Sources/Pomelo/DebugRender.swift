@@ -37,6 +37,11 @@ extension AppModel {
             }
             display.start()
             for _ in 0..<40 where !display.loadedOnce { await wait(0.1) }
+            if pages.contains("environment") {
+                devEnv.scan(refreshEnv: true)
+                for _ in 0..<150 where devEnv.phase != .ready { await wait(0.1) }
+                log("environment: \(devEnv.toolchains.filter(\.isInstalled).count) toolchains, \(devEnv.findings.count) findings")
+            }
             log("displays: \(display.items.map { "\($0.device.name) \($0.device.method.rawValue) \($0.brightness.map { Int($0) } ?? -1)%" })")
             mouse.update()
             for page in pages.isEmpty ? ["mouse"] : pages {
@@ -54,6 +59,7 @@ extension AppModel {
                     guard let s = AppSection(rawValue: page) else { log("unknown page \(page)"); continue }
                     section = s
                     await shot(page, view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot(page + "-middle", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), scrollTo: 0.45)
                     await shot(page + "-bottom", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), scrollTo: 1)
                     await shot(page + "-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
                 }

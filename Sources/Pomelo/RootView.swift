@@ -19,6 +19,7 @@ struct RootView: View {
         .background(GlassBackdrop())
         // 统一风格（UI Moments）：固定深色、Geist 字体、胶囊按钮、墨滴开关
         .momentsAppearance(model.prefs.appearanceMode.colorScheme)
+        .modifier(DevTaskOverlays())
         .navigationTitle(model.section.title)
     }
 
@@ -35,6 +36,7 @@ struct RootView: View {
         case .monitor: MonitorPage()
         case .mouse: MouseView()
         case .display: DisplayView()
+        case .environment: EnvironmentView()
         case .settings: SettingsView()
         }
     }
@@ -45,13 +47,25 @@ struct SidebarView: View {
     @Environment(AppModel.self) private var model
     @Binding var selection: AppSection
 
-    private let groups: [(String, [AppSection])] = [
+    static let groups: [(String, [AppSection])] = [
         ("Clean", [.junk]),
         ("Analyze", [.spaceLens, .largeFiles, .duplicates, .similarPhotos]),
-        ("Apps / Dev", [.uninstaller, .projects]),
-        ("Monitor", [.monitor]),
+        ("Apps", [.uninstaller]),
+        ("Develop", [.environment, .projects]),
         ("Tools", [.mouse, .display]),
+        ("Monitor", [.monitor]),
     ]
+
+    /// 收起的分组（记在偏好设置里）
+    @AppStorage("sidebarCollapsedGroups") private var collapsedRaw = ""
+
+    private var collapsed: Set<String> { Set(collapsedRaw.split(separator: ",").map(String.init)) }
+
+    private func toggle(_ group: String) {
+        var set = collapsed
+        if set.contains(group) { set.remove(group) } else { set.insert(group) }
+        collapsedRaw = set.sorted().joined(separator: ",")
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -68,24 +82,40 @@ struct SidebarView: View {
             }
             .padding(.horizontal, 18)
             .padding(.top, 32)   // 给窗口左上角的红绿灯留位置
-            .padding(.bottom, 22)
+            .padding(.bottom, 18)
 
-            // 只有 10 项，直接排开（不需要滚动）
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 20) {
-                    ForEach(groups, id: \.0) { group in
+            // 模块越来越多：分组可以收起，放不下时滚动
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(Self.groups, id: \.0) { group in
+                        let isCollapsed = collapsed.contains(group.0)
                         VStack(alignment: .leading, spacing: 2) {
-                            TrackedLabel(text: group.0)
+                            Button {
+                                withAnimation(Motion.ease) { toggle(group.0) }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    TrackedLabel(text: group.0)
+                                    Spacer()
+                                    Image(systemName: "chevron.down")
+                                        .font(.system(size: 8.5, weight: .semibold))
+                                        .foregroundStyle(Theme.ink4)
+                                        .rotationEffect(.degrees(isCollapsed ? -90 : 0))
+                                }
                                 .padding(.horizontal, 12)
-                                .padding(.bottom, 6)
-                            ForEach(group.1) { s in
+                                .padding(.bottom, 4)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .help(isCollapsed ? "展开" : "收起")
+                            // 收起时仍显示当前所在的页面
+                            ForEach(group.1.filter { !isCollapsed || $0 == selection }) { s in
                                 SidebarRow(section: s, selected: selection == s, badge: badge(for: s)) { selection = s }
                             }
                         }
                     }
                 }
                 .padding(.horizontal, 10)
-                Spacer(minLength: 0)
+                .padding(.bottom, 8)
             }
 
             VStack(alignment: .leading, spacing: 10) {

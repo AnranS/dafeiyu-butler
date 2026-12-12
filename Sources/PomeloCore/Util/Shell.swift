@@ -41,12 +41,16 @@ public enum Shell {
     }
 
     /// 运行进程并收集输出；超时会被终止。
+    /// - environment: 子进程的环境变量（默认用补全过 PATH 的 `Shell.environment`）
+    /// - cwd: 工作目录
     @discardableResult
-    public static func run(_ launchPath: String, _ args: [String], timeout: TimeInterval = 60) -> ShellResult {
+    public static func run(_ launchPath: String, _ args: [String], timeout: TimeInterval = 60,
+                           environment env: [String: String]? = nil, cwd: String? = nil) -> ShellResult {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: launchPath)
         process.arguments = args
-        process.environment = environment
+        process.environment = env ?? environment
+        if let cwd { process.currentDirectoryURL = URL(fileURLWithPath: cwd) }
         let outPipe = Pipe(), errPipe = Pipe()
         process.standardOutput = outPipe
         process.standardError = errPipe

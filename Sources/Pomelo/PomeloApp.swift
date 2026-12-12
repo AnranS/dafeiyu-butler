@@ -39,10 +39,10 @@ struct PomeloApp: App {
                         .keyboardShortcut("q")
                 }
             }
-            CommandMenu("清理") {
+            CommandMenu("前往") {
                 ForEach(AppSection.allCases.filter { $0 != .settings }) { s in
                     Button(s.title) { model.section = s }
-                        .keyboardShortcut(s.shortcut, modifiers: .command)
+                        .keyboardShortcut(s.shortcut, modifiers: s.shortcutModifiers)
                 }
             }
         }

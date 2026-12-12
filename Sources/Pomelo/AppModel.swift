@@ -4,7 +4,7 @@ import PomeloCore
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, display, settings
+    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, display, environment, settings
 
     var id: String { rawValue }
 
@@ -20,6 +20,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .monitor: return "系统监控"
         case .mouse: return "鼠标增强"
         case .display: return "显示器"
+        case .environment: return "开发环境"
         case .settings: return "设置"
         }
     }
@@ -36,6 +37,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .monitor: return "CPU、内存、网络、磁盘读写与进程"
         case .mouse: return "平滑滚动、侧键前进后退、按住拖动切换桌面"
         case .display: return "外接显示器的硬件亮度、对比度，键盘亮度键"
+        case .environment: return "各语言的版本、PATH 体检，安装和切换默认版本"
         case .settings: return "权限、清理方式、忽略列表"
         }
     }
@@ -52,7 +54,16 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .monitor: return "gauge.with.dots.needle.67percent"
         case .mouse: return "computermouse"
         case .display: return "sun.max"
+        case .environment: return "terminal"
         case .settings: return "gearshape"
+        }
+    }
+
+    /// ⌘1…⌘0 给原来的模块，开发工具用 ⌥⌘1…
+    var shortcutModifiers: EventModifiers {
+        switch self {
+        case .environment: return [.command, .option]
+        default: return .command
         }
     }
 
@@ -68,6 +79,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .monitor: return "8"
         case .mouse: return "9"
         case .display: return "0"
+        case .environment: return "1"
         case .settings: return ","
         }
     }
@@ -115,6 +127,10 @@ final class AppModel {
     @ObservationIgnored lazy var mouse = MouseController(app: self)
     /// 显示器亮度
     @ObservationIgnored lazy var display = DisplayController()
+    /// 开发工具：命令执行与确认
+    @ObservationIgnored let tasks = DevTaskCenter()
+    /// 开发环境
+    @ObservationIgnored lazy var devEnv = EnvironmentModel(app: self)
 
     @ObservationIgnored private var timer: Timer?
 
@@ -234,6 +250,7 @@ final class AppModel {
         case .uninstaller: uninstaller.loadApps()
         case .projects: projects.scan()
         case .monitor, .mouse, .display, .settings: break
+        case .environment: devEnv.scan()
         }
     }
 
@@ -353,6 +370,7 @@ final class AppModel {
             "uninstaller": .uninstaller, "uninstall": .uninstaller, "apps": .uninstaller,
             "projects": .projects, "monitor": .monitor, "settings": .settings, "mouse": .mouse,
             "display": .display, "displays": .display,
+            "env": .environment, "environment": .environment, "doctor": .environment,
         ]
         let query = Dictionary(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
             .map { ($0.name, $0.value ?? "") } ?? [], uniquingKeysWith: { a, _ in a })

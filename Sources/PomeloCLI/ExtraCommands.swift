@@ -7,6 +7,8 @@ import PomeloCore
 enum ExtraCommands {
     static let usage = """
 
+      env                    开发环境：各语言当前版本、已装版本、来源、占用
+      doctor                 开发环境体检：PATH、Homebrew 顺序、被挡住的命令、JDK、Android……
       display                显示器列表：调节方式、亮度、对比度
       brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）
     """
@@ -14,6 +16,10 @@ enum ExtraCommands {
     /// 处理了返回 true
     static func handle(_ cmd: String, _ args: [String], json: Bool) -> Bool {
         switch cmd {
+        case "env":
+            devEnv(json: json)
+        case "doctor":
+            doctor(json: json)
         case "display", "displays":
             display(json: json)
         case "brightness":
@@ -22,6 +28,66 @@ enum ExtraCommands {
             return false
         }
         return true
+    }
+
+    // MARK: 开发环境
+
+    struct EnvJSON: Encodable {
+        let schema = JSONOut.schema
+        let shell: String
+        let shellStartup: Double
+        let devtoolsHome: String?
+        let path: [String]
+        let toolchains: [Toolchain]
+    }
+
+    static func devEnv(json: Bool) {
+        let env = LoginEnvironment.current()
+        let list = ToolchainScanner(env: env).scan()
+        if json {
+            JSONOut.emit(EnvJSON(shell: env.shell, shellStartup: env.startupTime, devtoolsHome: env.devtoolsHome,
+                                 path: env.path, toolchains: list))
+            return
+        }
+        print("shell \(env.shell)（启动 \(Int(env.startupTime * 1000)) ms）  开发环境目录 \(env.devtoolsHome.map(Paths.display) ?? "未设置")")
+        if let e = env.error { print("⚠️ \(e)") }
+        for t in list where t.isInstalled {
+            print("\n== \(t.kind.title)  当前 \(t.activeVersion ?? "—")  \(t.activePath.map(Paths.display) ?? "")")
+            for d in t.details { print("   \(d.title)：\(d.value)") }
+            for i in t.installs {
+                let flags = [i.isActive ? "当前" : nil, i.isDefault ? "默认" : nil, i.removable ? "可管理" : nil, i.note].compactMap { $0 }
+                print("   \(i.isActive ? "●" : "○") \(pad(i.version, 18)) \(pad(i.source.title, 10)) \(pad(i.size.map(ByteFormat.string) ?? "", 9)) \(Paths.display(i.path))  \(flags.joined(separator: " · "))")
+            }
+        }
+    }
+
+    struct DoctorJSON: Encodable {
+        let schema = JSONOut.schema
+        let findings: [DoctorFinding]
+    }
+
+    static func doctor(json: Bool) {
+        let env = LoginEnvironment.current()
+        let list = Doctor.run(env: env, toolchains: ToolchainScanner(env: env).scan(sizes: false))
+        if json {
+            JSONOut.emit(DoctorJSON(findings: list))
+            return
+        }
+        let marks: [DoctorFinding.Severity: String] = [.ok: "✓", .info: "·", .warning: "!", .problem: "✗"]
+        for f in list {
+            print("\(marks[f.severity] ?? "") [\(f.severity.title)] \(f.title)")
+            print("    \(f.detail)")
+            for i in f.items.prefix(12) { print("      - \(i)") }
+            if f.items.count > 12 { print("      … 还有 \(f.items.count - 12) 项") }
+            switch f.fix {
+            case .managed(let o)?: print("    修复：在托管的 env.sh 里打开 \(o.rawValue)")
+            case .command(let title, let cmds, let admin)?:
+                print("    修复：\(title)\(admin ? "（需要管理员密码）" : "")")
+                for c in cmds { print("      $ \(c.map(Shell.quote).joined(separator: " "))") }
+            case .trash(let title, let paths)?: print("    修复：\(title)（\(paths.count) 个）")
+            case nil: break
+            }
+        }
     }
 
     // MARK: 显示器

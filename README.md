@@ -52,6 +52,7 @@ Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片
 | **项目清理** | 找出代码目录里的 `node_modules`、`target`、`build`、`.gradle`、`.venv`、`Pods`、`.next`、`DerivedData` 等（必须有对应的 `package.json` / `Cargo.toml` 等标志文件），按 git 仓库归组，默认只勾选 30 天没动过的项目。 |
 | **启动器** | 全局快捷键 ⌥空格 呼出：搜索应用（支持拼音和首字母）、文件、系统命令和 Pomelo 的各个模块，另有剪贴板历史。详见下方 [启动器](#启动器)。 |
 | **鼠标增强** | 让普通鼠标像触控板一样好用：平滑滚动（可带惯性、模拟触控板）、按住 ⇧ / ⌥ / ⌃ / ⌘ 横向 / 精确 / 快速滚动和缩放、侧键前进后退、按住侧键拖动切换桌面，自定义中键和侧键的单击 / 双击 / 长按 / 拖动 / 滚动。可一键导入 Mac Mouse Fix 的设置。详见下方 [鼠标增强](#鼠标增强)。 |
+| **开发环境** | 各语言（Node、Python、Rust、Go、Java、.NET、Ruby、Deno、Bun、Swift / Xcode、Android SDK）当前用的版本、装了哪些、从哪来、占多大；PATH 体检（重复、失效、Homebrew 被系统命令挡住、pip 和 python 不配套、JDK 没注册……）并一键修复；安装 / 切换 / 卸载版本（Node、Go 官方包，Python 用 uv，Rust 用 rustup），默认版本写进托管的 env.sh。详见下方 [开发环境](#开发环境)。 |
 | **显示器** | 读取和调节每台显示器的亮度、对比度：外接显示器走 DDC/CI 直接调硬件亮度，内建屏和苹果显示器用系统亮度，都不支持时软件调暗；键盘亮度键可以调外接显示器，菜单栏面板、启动器（“亮度 60”）、快捷键、鼠标按键都能调。详见下方 [显示器亮度](#显示器亮度)。 |
 
 ## 安全设计
@@ -171,6 +172,16 @@ swift test                             # 单元测试（只在临时目录里创
 
 实现：独立线程上的 `CGEventTap` + 跟显示器刷新同步的 `CADisplayLink` 动画（实测 240 Hz 显示器上每 4.16 ms 一帧）；滚动距离用“匀速 + 摩擦减速”的解析解计算，单元测试覆盖滚动物理、触控板阶段、按键状态机和设置导入。功能设计参考 [Mac Mouse Fix](https://github.com/noah-nuebling/mac-mouse-fix)，代码为独立实现，详见 [CREDITS.md](CREDITS.md)。
 
+## 开发环境
+
+侧边栏 **Develop › 开发环境**（⌥⌘1）。先跑一次你的登录 shell 拿到和终端里一样的 PATH，再检测各语言：
+
+- **总览**：每种语言终端里实际用的版本和路径，所有已装版本（Pomelo / uv / rustup / Homebrew / 系统 / nvm / pyenv / SDKMAN……）、占用空间，可在访达中显示。
+- **体检**：终端启动耗时、PATH 重复和失效的目录、Homebrew 被 /usr/bin 挡住（例如 python3、pip3 用到系统自带的旧版本）、同名命令装了好几份、pip3 和 python3 不配套、JAVA_HOME 与 java 不一致、系统 java_home 找不到 Homebrew 的 JDK、ANDROID_HOME 缺失、命令行工具没装、失效的命令链接、git 身份。能修的有“修复”按钮，执行前会列出要改的内容或要跑的命令。
+- **托管的 env.sh**：Pomelo 只改开发环境目录（`DEVTOOLS_HOME`，默认 `~/Library/Developer/dev-environment`）里 env.sh 中用标记包起来的那一段，写入前自动备份到 `~/Library/Application Support/Pomelo/Backups`；PATH 去重、Homebrew 挪到系统目录前面、默认 Node / Go、JAVA_HOME、ANDROID_HOME 都在这一段里，可以重复 source，zsh 和 bash 都有测试。写入后会重新解析登录环境核对是否真的生效。
+- **版本**：Node.js、Go 下载官方发行包（校验 SHA-256）装到开发环境目录；Python 用 uv，Rust 用 rustup，JDK 用 Homebrew。可设为默认、卸载（移到废纸篓或用对应工具卸载）。下载源可选官方或国内镜像（npmmirror、golang.google.cn、rsproxy、uv 的 Python 镜像）。
+- **命令行**：`pomelo-cli env`、`pomelo-cli doctor`（都支持 `--json`）。
+
 ## 显示器亮度
 
 侧边栏 **显示器** 页（⌘0）列出每台显示器的分辨率、刷新率和调节方式，可以拖动亮度和对比度：
@@ -192,7 +203,7 @@ open "pomelo://monitor"                                    # 系统监控
 open "pomelo://clipboard"                                  # 剪贴板历史
 ```
 
-页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效。
+页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效。
 
 ## 命令行
 
@@ -225,6 +236,7 @@ Sources/PomeloCore/          与 UI 无关的引擎（可单测）
   Launcher/                  启动器的搜索匹配（拼音、首字母、缩写）
   Mouse/                     鼠标增强：事件拦截与按键状态机、平滑滚动物理模型、合成手势、Mac Mouse Fix 设置导入
   Display/                   显示器亮度：DDC/CI、系统亮度、软件调暗，键盘亮度键
+  Dev/                       开发环境：登录环境解析、工具链检测、体检、托管 env.sh、版本安装、项目版本声明
 Sources/Pomelo/              SwiftUI App（每个模块一个 ViewModel + View；Features/Launcher 是启动器，Features/Mouse 是鼠标增强）
 Sources/PomeloCLI/           命令行工具（随 App 打包，--json 供脚本使用）
 Tests/PomeloCoreTests/       单元测试

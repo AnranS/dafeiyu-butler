@@ -1,0 +1,346 @@
+import AppKit
+import Observation
+import PomeloCore
+
+/// “开发环境”页：检测工具链、体检、托管的 env.sh、安装 / 切换 / 卸载版本
+@MainActor
+@Observable
+final class EnvironmentModel {
+    enum Phase { case idle, scanning, ready }
+
+    private(set) var phase: Phase = .idle
+    private(set) var env: LoginEnvironment?
+    private(set) var toolchains: [Toolchain] = []
+    private(set) var findings: [DoctorFinding] = []
+    private(set) var managed = ManagedEnvConfig()
+    private(set) var lastScan: Date?
+    /// 操作后的一句说明（例如“已写入 env.sh，新开的终端生效”）
+    var notice: String?
+
+    var mirror: DevMirror {
+        didSet { UserDefaults.standard.set(mirror.rawValue, forKey: "devMirror") }
+    }
+
+    // 可安装的版本（打开菜单时才去取）
+    private(set) var nodeReleases: [NodeDist.Release]?
+    private(set) var goReleases: [GoDist.Release]?
+    private(set) var pythonVersions: [String]?
+    private(set) var loadingReleases: Set<ToolKind> = []
+    private(set) var releaseError: String?
+
+    @ObservationIgnored unowned let app: AppModel
+    var tasks: DevTaskCenter { app.tasks }
+
+    init(app: AppModel) {
+        self.app = app
+        mirror = DevMirror(rawValue: UserDefaults.standard.string(forKey: "devMirror") ?? "") ?? DevMirror.suggested
+    }
+
+    // MARK: 检测
+
+    var devRoot: String { env.map(DevPaths.root) ?? DevPaths.defaultRoot }
+    var hasDevRoot: Bool { env?.devtoolsHome != nil }
+    var envFile: String { env.map(DevPaths.envFile) ?? Paths.join(DevPaths.defaultRoot, "env.sh") }
+    var envFileExists: Bool { Paths.exists(envFile) }
+
+    func toolchain(_ kind: ToolKind) -> Toolchain? { toolchains.first { $0.kind == kind } }
+
+    var problems: [DoctorFinding] { findings.filter { $0.severity >= .warning } }
+
+    /// 重新检测（refreshEnv：重新跑一次登录 shell）
+    func scan(refreshEnv: Bool = true) {
+        guard phase != .scanning else { return }
+        phase = .scanning
+        Task.detached(priority: .userInitiated) {
+            let env = LoginEnvironment.current(refresh: refreshEnv)
+            let list = ToolchainScanner(env: env).scan()
+            let findings = Doctor.run(env: env, toolchains: list)
+            let managed = ManagedEnv.read(DevPaths.envFile(env))
+            await MainActor.run {
+                self.env = env
+                self.toolchains = list
+                self.findings = findings
+                self.managed = managed
+                self.lastScan = Date()
+                self.phase = .ready
+            }
+        }
+    }
+
+    func scanIfNeeded() {
+        if lastScan == nil || Date().timeIntervalSince(lastScan!) > 300 { scan(refreshEnv: lastScan != nil) }
+    }
+
+    // MARK: 托管的 env.sh
+
+    /// 修改托管配置：先确认（列出要写的内容），备份后写入，重新检测并核对是否生效
+    func changeManaged(_ title: String, _ body: (inout ManagedEnvConfig) -> Void, verify: (@MainActor (LoginEnvironment) -> String?)? = nil) {
+        var next = managed
+        body(&next)
+        guard next != managed else { return }
+        guard envFileExists else {
+            notice = "还没有开发环境目录：先在上面点“建立开发环境目录”"
+            return
+        }
+        let file = envFile
+        let root = devRoot
+        let preview = ManagedEnv.render(next, root: root).split(separator: "\n")
+            .filter { !$0.hasPrefix("  ") && !$0.hasPrefix("pomelo_path_ensure()") && $0 != "}" && !$0.hasPrefix("#") }
+            .joined(separator: "\n")
+        tasks.ask(title, message: "会修改 \(Paths.display(file)) 里 Pomelo 托管的那一段（先自动备份），新打开的终端生效。",
+                  detail: next.isEmpty ? "（删除托管段）" : preview, button: "写入") { [weak self] in
+            guard let self else { return }
+            do {
+                let backup = try ManagedEnv.apply(next, file: file, root: root)
+                self.managed = next
+                self.notice = "已写入 \(Paths.display(file))，备份在 \(Paths.display(backup))。新打开的终端窗口生效。"
+                self.rescanAndVerify(verify)
+            } catch {
+                self.notice = "写入失败：\(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func rescanAndVerify(_ verify: (@MainActor (LoginEnvironment) -> String?)?) {
+        scan(refreshEnv: true)
+        guard let verify else { return }
+        Task { @MainActor in
+            while phase == .scanning { try? await Task.sleep(nanoseconds: 200_000_000) }
+            if let env, let problem = verify(env) { notice = problem }
+        }
+    }
+
+    /// 体检的“修复”
+    func fix(_ f: DoctorFinding) {
+        switch f.fix {
+        case .managed(.dedupePath)?:
+            changeManaged("PATH 自动去重", { $0.dedupePath = true })
+        case .managed(.homebrewBeforeSystem)?:
+            changeManaged("把 Homebrew 挪到系统目录前面", { $0.homebrewBeforeSystem = true }) { env in
+                let brew = "/opt/homebrew/bin"
+                guard let bi = env.path.firstIndex(of: brew), let si = env.path.firstIndex(of: "/usr/bin") else { return nil }
+                return bi < si ? nil : "已写入，但新的终端里 Homebrew 仍排在 /usr/bin 后面：可能被 shell 配置文件后面的设置覆盖了。"
+            }
+        case .managed(.androidHome)?:
+            guard let sdk = env.flatMap({ ToolchainScanner(env: $0).androidSDKRoot }) else { return }
+            changeManaged("设置 ANDROID_HOME", { $0.androidHome = sdk })
+        case .command(let title, let commands, let admin)?:
+            let detail = commands.map { $0.map(Shell.quote).joined(separator: " ") }.joined(separator: "\n")
+            tasks.ask(title, message: admin ? "需要管理员密码，会执行：" : "会执行：", detail: detail, button: "执行") { [weak self] in
+                guard let self else { return }
+                if admin {
+                    self.tasks.runAdmin(title, commands: commands, prompt: "Pomelo 要\(title)") { _ in self.scan(refreshEnv: false) }
+                } else if let env = self.env {
+                    for c in commands { self.tasks.run(title, argv: c, env: env) { _ in self.scan(refreshEnv: false) } }
+                }
+            }
+        case .trash(let title, let paths)?:
+            tasks.ask(title, message: "这些失效的链接会移到废纸篓（可以恢复）：", detail: paths.map(Paths.display).joined(separator: "\n"),
+                      button: "移到废纸篓", destructive: true) { [weak self] in
+                for p in paths { try? FileManager.default.trashItem(at: URL(fileURLWithPath: p), resultingItemURL: nil) }
+                self?.scan(refreshEnv: false)
+            }
+        case nil:
+            break
+        }
+    }
+
+    /// 没有开发环境目录时：新建并在 shell 配置文件里 source 它
+    func initializeDevRoot() {
+        guard let env else { return }
+        let root = DevPaths.defaultRoot
+        let rcFiles = ManagedEnv.shellRCFiles(shell: env.shell)
+        tasks.ask("建立开发环境目录", message: "会新建 \(Paths.display(root))（放 Pomelo 安装的 Node、Go 等），并在下面的文件末尾加一行 source（先备份）：",
+                  detail: rcFiles.map(Paths.display).joined(separator: "\n"), button: "建立") { [weak self] in
+            do {
+                let changed = try ManagedEnv.initialize(root: root, shell: env.shell)
+                self?.notice = "已建立。改动的文件：\(changed.map(Paths.display).joined(separator: "、"))。新打开的终端生效。"
+                self?.scan(refreshEnv: true)
+            } catch {
+                self?.notice = "建立失败：\(error.localizedDescription)"
+            }
+        }
+    }
+
+    // MARK: 可安装的版本
+
+    func loadReleases(_ kind: ToolKind) {
+        guard !loadingReleases.contains(kind) else { return }
+        loadingReleases.insert(kind)
+        releaseError = nil
+        let mirror = mirror
+        let env = env
+        Task.detached {
+            do {
+                switch kind {
+                case .node:
+                    let r = NodeDist.featured(try await NodeDist.releases(mirror: mirror))
+                    await MainActor.run { self.nodeReleases = r }
+                case .go:
+                    let r = GoDist.featured(try await GoDist.releases(mirror: mirror))
+                    await MainActor.run { self.goReleases = r }
+                case .python:
+                    let r = env.map(VersionCommands.uvAvailable) ?? []
+                    await MainActor.run { self.pythonVersions = r }
+                default:
+                    break
+                }
+            } catch {
+                await MainActor.run { self.releaseError = "取不到版本列表：\(error.localizedDescription)" }
+            }
+            await MainActor.run { _ = self.loadingReleases.remove(kind) }
+        }
+    }
+
+    // MARK: 安装 / 切换 / 卸载
+
+    func installNode(_ release: NodeDist.Release, makeDefault: Bool) {
+        let root = devRoot, mirror = mirror
+        tasks.run("安装 Node.js \(release.version)", detail: "下载官方发行包 → 校验 SHA-256 → 解压到 \(Paths.display(Paths.join(root, "node", release.version)))") { log, cancel in
+            _ = try await NodeDist.install(release.version, root: root, mirror: mirror, cancel: cancel, log: log)
+        } then: { [weak self] ok in
+            guard let self, ok else { return }
+            if makeDefault { self.setDefaultNode(release.version) } else { self.scan(refreshEnv: false) }
+        }
+    }
+
+    func installGo(_ release: GoDist.Release, makeDefault: Bool) {
+        let root = devRoot, mirror = mirror
+        tasks.run("安装 Go \(release.number)", detail: "下载官方发行包 → 校验 SHA-256 → 解压到 \(Paths.display(Paths.join(root, "go", release.number)))") { log, cancel in
+            _ = try await GoDist.install(release, root: root, mirror: mirror, cancel: cancel, log: log)
+        } then: { [weak self] ok in
+            guard let self, ok else { return }
+            if makeDefault { self.setDefaultGo(release.number) } else { self.scan(refreshEnv: false) }
+        }
+    }
+
+    func installPython(_ version: String, makeDefault: Bool) {
+        guard let env else { return }
+        let argv = makeDefault ? VersionCommands.uvInstallDefault(version) : VersionCommands.uvInstall(version)
+        tasks.run("安装 Python \(version)", argv: argv, env: env, extraEnv: mirror.toolEnvironment) { [weak self] _ in self?.scan(refreshEnv: false) }
+    }
+
+    func installRust(_ toolchain: String) {
+        guard let env else { return }
+        tasks.run("安装 Rust \(toolchain)", argv: VersionCommands.rustupInstall(toolchain), env: env, extraEnv: mirror.toolEnvironment) { [weak self] _ in
+            self?.scan(refreshEnv: false)
+        }
+    }
+
+    func updateRust() {
+        guard let env else { return }
+        tasks.run("更新 Rust 工具链", argv: VersionCommands.rustupUpdate, env: env, extraEnv: mirror.toolEnvironment) { [weak self] _ in
+            self?.scan(refreshEnv: false)
+        }
+    }
+
+    func installBrew(_ formula: String) {
+        guard let env else { return }
+        tasks.run("用 Homebrew 安装 \(formula)", argv: VersionCommands.brewInstall(formula), env: env) { [weak self] _ in self?.scan(refreshEnv: false) }
+    }
+
+    func setDefaultNode(_ key: String?) {
+        changeManaged(key.map { "默认使用 Node.js \($0)" } ?? "不再指定默认 Node.js", { $0.node = key }) { [devRoot] env in
+            guard let key else { return nil }
+            let expected = Paths.join(devRoot, "node", key, "bin/node")
+            return env.which("node") == expected ? nil
+                : "已写入，但新的终端里 node 仍是 \(env.which("node").map(Paths.display) ?? "（找不到）")：可能被 shell 配置文件后面的设置（nvm 等）覆盖了。"
+        }
+    }
+
+    func setDefaultGo(_ key: String?) {
+        changeManaged(key.map { "默认使用 Go \($0)" } ?? "不再指定默认 Go", { $0.go = key }) { [devRoot] env in
+            guard let key else { return nil }
+            let expected = Paths.join(devRoot, "go", key, "bin/go")
+            return env.which("go") == expected ? nil : "已写入，但新的终端里 go 仍是 \(env.which("go").map(Paths.display) ?? "（找不到）")。"
+        }
+    }
+
+    func setJavaHome(_ path: String?) {
+        changeManaged(path.map { "JAVA_HOME 设为 \(Paths.display($0))" } ?? "不再托管 JAVA_HOME", { $0.javaHome = path }) { env in
+            guard let path else { return nil }
+            return env["JAVA_HOME"] == path ? nil
+                : "已写入，但新的终端里 JAVA_HOME 仍是 \(env["JAVA_HOME"].map(Paths.display) ?? "空")：shell 配置文件里后面还有一行 export JAVA_HOME，把它删掉或改成同一个即可。"
+        }
+    }
+
+    /// 设为默认：Node / Go 写托管配置，Python 用 uv --default，Rust 用 rustup default，Java 设 JAVA_HOME
+    func setDefault(_ kind: ToolKind, _ install: ToolInstall) {
+        guard let env else { return }
+        switch (kind, install.source) {
+        case (.node, .pomelo): setDefaultNode(install.key)
+        case (.go, .pomelo): setDefaultGo(install.key)
+        case (.java, _): setJavaHome(install.path)
+        case (.python, .uv):
+            tasks.run("默认使用 Python \(install.version)", argv: VersionCommands.uvInstallDefault(install.version), env: env,
+                      extraEnv: mirror.toolEnvironment) { [weak self] _ in self?.scan(refreshEnv: false) }
+        case (.rust, .rustup):
+            if let name = install.key {
+                tasks.run("默认使用 Rust \(name)", argv: VersionCommands.rustupDefault(name), env: env) { [weak self] _ in self?.scan(refreshEnv: false) }
+            }
+        default:
+            break
+        }
+    }
+
+    func canSetDefault(_ kind: ToolKind, _ install: ToolInstall) -> Bool {
+        switch (kind, install.source) {
+        case (.node, .pomelo), (.go, .pomelo), (.python, .uv), (.rust, .rustup): return true
+        case (.java, _): return true
+        default: return false
+        }
+    }
+
+    func isDefault(_ kind: ToolKind, _ install: ToolInstall) -> Bool {
+        switch kind {
+        case .node: return install.source == .pomelo && install.key == managed.node
+        case .go: return install.source == .pomelo && install.key == managed.go
+        case .java: return managed.javaHome == install.path
+        default: return install.isDefault
+        }
+    }
+
+    /// 卸载：Pomelo 装的 / Android 组件移到废纸篓，uv / rustup / Homebrew 用各自的命令
+    func uninstall(_ kind: ToolKind, _ install: ToolInstall) {
+        guard let env else { return }
+        let size = install.size.map { "（\(ByteFormat.string($0))）" } ?? ""
+        switch install.source {
+        case .pomelo, .androidSDK:
+            tasks.ask("删除 \(kind.title) \(install.version)", message: "会把这个目录移到废纸篓\(size)，可以恢复：",
+                      detail: Paths.display(install.path), button: "移到废纸篓", destructive: true) { [weak self] in
+                guard let self else { return }
+                do {
+                    try FileManager.default.trashItem(at: URL(fileURLWithPath: install.path), resultingItemURL: nil)
+                    if kind == .node, self.managed.node == install.key { self.setDefaultNode(nil) }
+                    if kind == .go, self.managed.go == install.key { self.setDefaultGo(nil) }
+                    self.notice = "已移到废纸篓：\(Paths.display(install.path))"
+                } catch {
+                    self.notice = "删除失败：\(error.localizedDescription)"
+                }
+                self.scan(refreshEnv: false)
+            }
+        case .uv, .rustup, .homebrew:
+            guard let key = install.key else { return }
+            let argv: [String] = switch install.source {
+            case .uv: VersionCommands.uvUninstall(key)
+            case .rustup: VersionCommands.rustupUninstall(key)
+            default: VersionCommands.brewUninstall(key)
+            }
+            tasks.ask("卸载 \(kind.title) \(install.version)", message: "会执行下面的命令\(size)：", detail: argv.map(Shell.quote).joined(separator: " "),
+                      button: "卸载", destructive: true) { [weak self] in
+                self?.tasks.run("卸载 \(kind.title) \(install.version)", argv: argv, env: env) { _ in self?.scan(refreshEnv: false) }
+            }
+        default:
+            break
+        }
+    }
+
+    func reveal(_ path: String) {
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+    }
+
+    /// 用默认编辑器打开 env.sh
+    func openEnvFile() {
+        NSWorkspace.shared.open(URL(fileURLWithPath: envFile))
+    }
+}
