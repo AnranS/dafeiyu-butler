@@ -53,6 +53,8 @@ Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片
 | **启动器** | 全局快捷键 ⌥空格 呼出：搜索应用（支持拼音和首字母）、文件、系统命令和 Pomelo 的各个模块，另有剪贴板历史。详见下方 [启动器](#启动器)。 |
 | **鼠标增强** | 让普通鼠标像触控板一样好用：平滑滚动（可带惯性、模拟触控板）、按住 ⇧ / ⌥ / ⌃ / ⌘ 横向 / 精确 / 快速滚动和缩放、侧键前进后退、按住侧键拖动切换桌面，自定义中键和侧键的单击 / 双击 / 长按 / 拖动 / 滚动。可一键导入 Mac Mouse Fix 的设置。详见下方 [鼠标增强](#鼠标增强)。 |
 | **开发环境** | 各语言（Node、Python、Rust、Go、Java、.NET、Ruby、Deno、Bun、Swift / Xcode、Android SDK）当前用的版本、装了哪些、从哪来、占多大；PATH 体检（重复、失效、Homebrew 被系统命令挡住、pip 和 python 不配套、JDK 没注册……）并一键修复；安装 / 切换 / 卸载版本（Node、Go 官方包，Python 用 uv，Rust 用 rustup），默认版本写进托管的 env.sh。详见下方 [开发环境](#开发环境)。 |
+| **扩展与包** | VS Code、Cursor 等编辑器的扩展（两边对比、一键装到另一个编辑器、清理升级后留下的旧版本）；Homebrew（可升级的、自己装的 / 依赖、被谁依赖、升级、卸载、cleanup）；npm / pnpm / bun / uv / pipx / cargo / go / dotnet 全局包；各 AI 工具（Claude Code、Claude Desktop、Cursor、VS Code、Windsurf、Gemini、Codex）配置的 MCP 服务器，可复制到其他工具。 |
+| **服务与端口** | 正在监听的端口：哪个进程、完整命令行、在哪个项目目录里跑的、对应哪个容器，一键打开 / 结束；Docker 与 colima、按 compose 项目分组的容器；Homebrew 服务；用户的后台任务（LaunchAgents）。 |
 | **显示器** | 读取和调节每台显示器的亮度、对比度：外接显示器走 DDC/CI 直接调硬件亮度，内建屏和苹果显示器用系统亮度，都不支持时软件调暗；键盘亮度键可以调外接显示器，菜单栏面板、启动器（“亮度 60”）、快捷键、鼠标按键都能调。详见下方 [显示器亮度](#显示器亮度)。 |
 
 ## 安全设计
@@ -182,6 +184,13 @@ swift test                             # 单元测试（只在临时目录里创
 - **版本**：Node.js、Go 下载官方发行包（校验 SHA-256）装到开发环境目录；Python 用 uv，Rust 用 rustup，JDK 用 Homebrew。可设为默认、卸载（移到废纸篓或用对应工具卸载）。下载源可选官方或国内镜像（npmmirror、golang.google.cn、rsproxy、uv 的 Python 镜像）。
 - **命令行**：`pomelo-cli env`、`pomelo-cli doctor`（都支持 `--json`）。
 
+## 扩展与包、服务与端口
+
+- **扩展与包**（⌥⌘3）：编辑器扩展按扩展汇总，看每个编辑器装的版本，缺的一键用该编辑器的命令行装上；升级扩展后残留的旧版本目录可移到废纸篓。Homebrew 列出可升级的包、“自己装的 / 作为依赖”、被谁依赖，单个或全部升级、卸载、`brew cleanup`、`brew autoremove`。全局包支持升级和卸载。MCP 服务器按名字汇总各工具里的配置（环境变量和请求头的值不显示），可以复制到其他工具：Claude Code 用它自己的 `claude mcp add-json`，其他工具直接写配置文件并先备份。
+- **服务与端口**（⌥⌘4）：每 5 秒刷新监听端口（`lsof`），同一进程的多个端口合在一行，显示完整命令行和工作目录，colima / Docker 转发的端口标出容器名；可打开 `http://localhost:端口`、结束进程。系统进程和安全 / VPN 类软件不提供结束。容器可启停、重启、看日志、删除；colima 可启停；Homebrew 服务和 LaunchAgents 可停用 / 启用 / 重启。
+- 所有会改动东西的操作都先确认并显示要执行的命令，执行时在任务控制台里实时输出。
+- **命令行**：`pomelo-cli extensions`、`pomelo-cli ports`、`pomelo-cli services`（都支持 `--json`；JSON 里不包含 MCP 的原始配置）。
+
 ## 显示器亮度
 
 侧边栏 **显示器** 页（⌘0）列出每台显示器的分辨率、刷新率和调节方式，可以拖动亮度和对比度：
@@ -203,7 +212,7 @@ open "pomelo://monitor"                                    # 系统监控
 open "pomelo://clipboard"                                  # 剪贴板历史
 ```
 
-页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效。
+页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `extensions` `services`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效。
 
 ## 命令行
 

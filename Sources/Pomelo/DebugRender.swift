@@ -37,10 +37,18 @@ extension AppModel {
             }
             display.start()
             for _ in 0..<40 where !display.loadedOnce { await wait(0.1) }
-            if pages.contains("environment") {
+            if pages.contains("environment") || pages.contains("extensions") || pages.contains("services") {
                 devEnv.scan(refreshEnv: true)
                 for _ in 0..<150 where devEnv.phase != .ready { await wait(0.1) }
                 log("environment: \(devEnv.toolchains.filter(\.isInstalled).count) toolchains, \(devEnv.findings.count) findings")
+            }
+            if pages.contains("extensions") {
+                extensions.reloadAll()
+                for _ in 0..<200 where !extensions.loading.isEmpty || extensions.mcp == nil { await wait(0.1) }
+            }
+            if pages.contains("services") {
+                services.refresh()
+                for _ in 0..<100 where !services.loaded { await wait(0.1) }
             }
             log("displays: \(display.items.map { "\($0.device.name) \($0.device.method.rawValue) \($0.brightness.map { Int($0) } ?? -1)%" })")
             mouse.update()

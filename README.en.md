@@ -55,6 +55,8 @@ See the **[user guide](https://anrans.github.io/pomelo/guide.html?lang=en)** for
 | **Launcher** (启动器) | Global hotkey ⌥Space: search apps (pinyin and initials work), files, system commands and Pomelo's modules, plus clipboard history. See [Launcher](#launcher) below. |
 | **Mouse** (鼠标增强) | Makes a regular mouse feel like a trackpad: smooth scrolling (with momentum and trackpad simulation), hold ⇧ / ⌥ / ⌃ / ⌘ for horizontal / precise / fast scrolling and zoom, side buttons for back / forward, drag with a side button to switch Spaces, and custom click / double-click / hold / drag / scroll actions for the middle and side buttons. Imports Mac Mouse Fix settings in one click. See [Mouse](#mouse) below. |
 | **Dev environment** (开发环境) | For Node, Python, Rust, Go, Java, .NET, Ruby, Deno, Bun, Swift / Xcode and the Android SDK: the version your terminal actually uses, every installed version, where it came from and how big it is; a PATH health check (duplicates, missing dirs, Homebrew shadowed by system commands, pip/python mismatch, unregistered JDK…) with one-click fixes; install / switch / remove versions (official Node and Go builds, uv for Python, rustup for Rust) with defaults written to a managed env.sh. See [Dev environment](#dev-environment) below. |
+| **Extensions & packages** (扩展与包) | Editor extensions for VS Code, Cursor and friends (compare across editors, install into another one, clean up old versions left after updates); Homebrew (outdated, installed on request vs. dependency, who depends on what, upgrade, uninstall, cleanup); global npm / pnpm / bun / uv / pipx / cargo / go / dotnet packages; MCP servers configured in Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini and Codex, copyable between tools. |
+| **Services & ports** (服务与端口) | Listening ports with the owning process, full command line, project folder and Docker container, with open / stop actions; Docker and colima with containers grouped by compose project; Homebrew services; your LaunchAgents. |
 | **Displays** (显示器) | Read and adjust brightness and contrast per display: external monitors via DDC/CI (real hardware brightness), built-in and Apple displays via the system, software dimming as a fallback. The keyboard brightness keys work on external monitors; also the menu bar panel, launcher ("亮度 60"), hotkeys and mouse buttons. See [Display brightness](#display-brightness) below. |
 
 ## Safety design
@@ -184,6 +186,13 @@ Under the hood: a `CGEventTap` on its own thread plus a `CADisplayLink` animatio
 - **Versions**: Node.js and Go from official builds (SHA-256 verified) into the dev-environment folder; Python via uv, Rust via rustup, JDKs via Homebrew. Set as default or remove. Download source: official or China mirrors (npmmirror, golang.google.cn, rsproxy, uv's Python mirror).
 - **CLI**: `pomelo-cli env`, `pomelo-cli doctor` (both with `--json`).
 
+## Extensions & services
+
+- **Extensions & packages** (扩展与包, ⌥⌘3): editor extensions grouped by extension with the version in each editor; install into an editor that lacks it via its CLI; move leftover old versions to the Trash. Homebrew shows outdated packages, on-request vs. dependency and reverse dependencies, with upgrade (one or all), uninstall, `brew cleanup` and `brew autoremove`. Global packages can be upgraded or removed. MCP servers are grouped by name across tools (env and header values are never shown) and can be copied to other tools — via `claude mcp add-json` for Claude Code, or by writing the config file (backed up first) for the others.
+- **Services & ports** (服务与端口, ⌥⌘4): listening ports refresh every 5 seconds (`lsof`), one row per process with its command line and working directory, colima / Docker forwards labelled with the container; open `http://localhost:port` or stop the process. System processes and security / VPN software can't be stopped from here. Containers can be started, stopped, restarted, removed or have their logs shown; colima can be started / stopped; Homebrew services and LaunchAgents can be stopped / started / restarted.
+- Anything that changes something asks first and shows the exact command, then streams its output in the task console.
+- **CLI**: `pomelo-cli extensions`, `pomelo-cli ports`, `pomelo-cli services` (all with `--json`; MCP raw configs are left out of the JSON).
+
 ## Display brightness
 
 The **Displays** (显示器) page (⌘0) lists every display with its resolution, refresh rate and control method, with brightness and contrast sliders:
@@ -205,7 +214,7 @@ open "pomelo://monitor"                                    # system monitor
 open "pomelo://clipboard"                                  # clipboard history
 ```
 
-Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup.
+Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `extensions` `services`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup.
 
 ## Command line
 

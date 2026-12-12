@@ -9,6 +9,9 @@ enum ExtraCommands {
 
       env                    开发环境：各语言当前版本、已装版本、来源、占用
       doctor                 开发环境体检：PATH、Homebrew 顺序、被挡住的命令、JDK、Android……
+      extensions             编辑器扩展（VS Code、Cursor……）、Homebrew、全局包、各 AI 工具的 MCP 服务器
+      ports                  正在监听的端口：进程、命令行、工作目录、对应的容器
+      services               Homebrew 服务、容器、后台任务（LaunchAgents）
       display                显示器列表：调节方式、亮度、对比度
       brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）
     """
@@ -20,6 +23,12 @@ enum ExtraCommands {
             devEnv(json: json)
         case "doctor":
             doctor(json: json)
+        case "extensions", "ext":
+            extensions(json: json)
+        case "ports":
+            ports(json: json)
+        case "services":
+            services(json: json)
         case "display", "displays":
             display(json: json)
         case "brightness":
@@ -87,6 +96,108 @@ enum ExtraCommands {
             case .trash(let title, let paths)?: print("    修复：\(title)（\(paths.count) 个）")
             case nil: break
             }
+        }
+    }
+
+    // MARK: 扩展与包
+
+    struct ExtensionsJSON: Encodable {
+        let schema = JSONOut.schema
+        let editors: EditorExtensionsScan
+        let homebrew: BrewScan
+        let globalPackages: [GlobalPackage]
+        let mcpServers: [MCPServerEntry]
+    }
+
+    static func extensions(json: Bool) {
+        let env = LoginEnvironment.current()
+        var editors = EditorExtensionsScan(), brew = BrewScan(available: false), globals: [GlobalPackage] = []
+        let group = DispatchGroup()
+        let q = DispatchQueue.global(qos: .userInitiated)
+        q.async(group: group) { editors = EditorExtensions.scan(env: env) }
+        q.async(group: group) { brew = Homebrew.scan(env: env) }
+        q.async(group: group) { globals = GlobalPackages.scan(env: env) }
+        group.wait()
+        var mcp = MCPConfigs.scan()
+        if json {
+            for i in mcp.indices { mcp[i].rawJSON = nil }   // 原始配置里可能有密钥
+            JSONOut.emit(ExtensionsJSON(editors: editors, homebrew: brew, globalPackages: globals, mcpServers: mcp))
+            return
+        }
+        print("== 编辑器扩展")
+        for e in editors.editors {
+            let list = editors.extensions.filter { $0.editor == e.id }
+            let size = list.reduce(Int64(0)) { $0 + ($1.size ?? 0) }
+            print("  \(pad(e.name, 12)) \(list.count) 个扩展  \(ByteFormat.string(size))  命令行 \(e.cli.map(Paths.display) ?? "未找到")")
+        }
+        for (id, list) in editors.byIdentifier.sorted(by: { $0.key < $1.key }) {
+            let first = list[0]
+            print("    \(pad(first.displayName, 34)) \(pad(first.version, 12)) \(list.map(\.editor).sorted().joined(separator: ","))  \(id)")
+        }
+        let leftover = editors.leftovers.reduce(Int64(0)) { $0 + ($1.size ?? 0) }
+        if !editors.leftovers.isEmpty { print("  旧版本残留 \(editors.leftovers.count) 个，\(ByteFormat.string(leftover))") }
+        print("\n== Homebrew  \(brew.packages.count) 个（\(brew.packages.filter { $0.isCask }.count) 个 cask），\(brew.outdatedCount) 个可以升级")
+        for p in brew.packages where p.outdated { print("    ↑ \(p.name) \(p.version) → \(p.latest ?? "?")") }
+        let leaves = brew.packages.filter { !$0.isCask && $0.onRequest && $0.dependents.isEmpty }.map(\.name)
+        print("  自己装的（没被依赖）：\(leaves.joined(separator: " "))")
+        if let e = brew.error { print("  ⚠️ \(e)") }
+        print("\n== 全局包")
+        for p in globals { print("  \(pad(p.manager, 7)) \(pad(p.name, 28)) \(p.version ?? "")  \(p.binaries.joined(separator: " "))") }
+        print("\n== MCP 服务器")
+        for m in mcp {
+            print("  \(pad(m.client, 15)) \(pad(m.name, 18)) \(pad(m.transport, 6)) \(m.scope == "用户" ? "" : "[\(Paths.display(m.scope))] ")\(m.summary)\(m.envKeys.isEmpty ? "" : "  env: \(m.envKeys.joined(separator: ","))")")
+        }
+    }
+
+    // MARK: 端口与服务
+
+    static func ports(json: Bool) {
+        var list = Ports.listening()
+        let containers = Containers.scan(env: LoginEnvironment.current())
+        for c in containers.containers {
+            for port in c.hostPorts {
+                for i in list.indices where list[i].port == port { list[i].container = c.name }
+            }
+        }
+        if json {
+            struct J: Encodable { let schema = JSONOut.schema; let ports: [ListeningPort] }
+            JSONOut.emit(J(ports: list))
+            return
+        }
+        for p in list {
+            let where_ = p.container.map { "容器 \($0)" } ?? p.cwd.map(Paths.display) ?? ""
+            print("  \(pad(String(p.port), 6)) \(pad(p.isLocalOnly ? "本机" : "所有网卡", 8)) \(pad(p.process, 18)) pid \(pad(String(p.pid), 7)) \(p.isProtected ? "[系统] " : "")\(where_)")
+            if let c = p.command { print("         \(c.prefix(140))") }
+        }
+    }
+
+    static func services(json: Bool) {
+        let env = LoginEnvironment.current()
+        let brew = BrewServices.list(env: env) ?? []
+        let containers = Containers.scan(env: env)
+        let agents = LaunchAgents.scan()
+        if json {
+            struct J: Encodable {
+                let schema = JSONOut.schema
+                let brewServices: [BrewService]
+                let containers: ContainersScan
+                let launchAgents: [LaunchAgent]
+            }
+            JSONOut.emit(J(brewServices: brew, containers: containers, launchAgents: agents))
+            return
+        }
+        print("== Homebrew 服务")
+        for s in brew { print("  \(pad(s.name, 20)) \(s.status)") }
+        print("\n== 容器")
+        for e in containers.engines { print("  引擎 \(e.name)：\(e.running ? "运行中" : "已停止")  \(e.detail ?? "")") }
+        if let e = containers.error { print("  ⚠️ \(e)") }
+        for c in containers.containers {
+            print("  \(c.isRunning ? "●" : "○") \(pad(c.name, 36)) \(pad(c.image, 24)) \(c.status)  \(c.project.map { "[\($0)]" } ?? "")  \(c.ports)")
+        }
+        print("\n== 后台任务（~/Library/LaunchAgents）")
+        for a in agents {
+            let state = a.pid.map { "运行中 pid \($0)" } ?? (a.loaded ? "已加载" : "未加载")
+            print("  \(pad(a.label, 44)) \(pad(state, 16)) \(a.isProtected ? "[受保护] " : "")\(a.program.map { String($0.prefix(70)) } ?? "")")
         }
     }
 

@@ -214,3 +214,37 @@ final class DevEnvTests: XCTestCase {
         XCTAssertNil(Doctor.path(bashEnv).first { $0.id == "path-dup" }?.fix)
     }
 }
+
+/// 真实下载安装（需要网络，手动开启）：装到临时目录，不碰开发环境目录
+///   POMELO_NETWORK_TEST=1 swift test --filter InstallerNetworkTests
+final class InstallerNetworkTests: XCTestCase {
+    func testNodeAndGoInstallFromMirror() async throws {
+        guard ProcessInfo.processInfo.environment["POMELO_NETWORK_TEST"] == "1" else { throw XCTSkip("设置 POMELO_NETWORK_TEST=1 才运行") }
+        let base = Paths.realpath(NSTemporaryDirectory()) ?? NSTemporaryDirectory()
+        let root = Paths.join(base, "pomelo-install-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(atPath: root) }
+        let mirror = DevMirror(rawValue: ProcessInfo.processInfo.environment["POMELO_MIRROR"] ?? "china") ?? .china
+        let lines = Locked([String]())
+        let log: @Sendable (String) -> Void = { l in lines.withLock { $0.append(l) } }
+
+        let node = NodeDist.featured(try await NodeDist.releases(mirror: mirror))
+        XCTAssertFalse(node.isEmpty)
+        // 装最小的那个 LTS 大版本里最新的一版
+        let pick = node.last!
+        let dir = try await NodeDist.install(pick.version, root: root, mirror: mirror, cancel: CancelToken(), log: log)
+        let out = Shell.run(Paths.join(dir, "bin/node"), ["--version"], timeout: 20).stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+        XCTAssertEqual(out, pick.version)
+        // 再装一次：已经装过
+        do {
+            _ = try await NodeDist.install(pick.version, root: root, mirror: mirror, cancel: CancelToken(), log: log)
+            XCTFail("应该报已安装")
+        } catch InstallError.exists {}
+
+        let go = GoDist.featured(try await GoDist.releases(mirror: mirror), count: 2)
+        XCTAssertEqual(go.count, 2)
+        let goDir = try await GoDist.install(go[0], root: root, mirror: mirror, cancel: CancelToken(), log: log)
+        let goOut = Shell.run(Paths.join(goDir, "bin/go"), ["version"], timeout: 30).stdout
+        XCTAssertTrue(goOut.contains(go[0].version), goOut)
+        print("NETWORK node \(pick.version) go \(go[0].number) via \(mirror.rawValue)\n" + lines.withLock { $0 }.filter { !$0.hasPrefix("已下载") }.joined(separator: "\n"))
+    }
+}

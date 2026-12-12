@@ -4,7 +4,7 @@ import PomeloCore
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, display, environment, settings
+    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, display, environment, extensions, services, settings
 
     var id: String { rawValue }
 
@@ -21,6 +21,8 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .mouse: return "鼠标增强"
         case .display: return "显示器"
         case .environment: return "开发环境"
+        case .extensions: return "扩展与包"
+        case .services: return "服务与端口"
         case .settings: return "设置"
         }
     }
@@ -38,6 +40,8 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .mouse: return "平滑滚动、侧键前进后退、按住拖动切换桌面"
         case .display: return "外接显示器的硬件亮度、对比度，键盘亮度键"
         case .environment: return "各语言的版本、PATH 体检，安装和切换默认版本"
+        case .extensions: return "编辑器扩展、Homebrew、全局包、AI 工具的 MCP 服务器"
+        case .services: return "正在监听的端口、容器、Homebrew 服务、后台任务"
         case .settings: return "权限、清理方式、忽略列表"
         }
     }
@@ -55,6 +59,8 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .mouse: return "computermouse"
         case .display: return "sun.max"
         case .environment: return "terminal"
+        case .extensions: return "puzzlepiece.extension"
+        case .services: return "network"
         case .settings: return "gearshape"
         }
     }
@@ -62,7 +68,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     /// ⌘1…⌘0 给原来的模块，开发工具用 ⌥⌘1…
     var shortcutModifiers: EventModifiers {
         switch self {
-        case .environment: return [.command, .option]
+        case .environment, .extensions, .services: return [.command, .option]
         default: return .command
         }
     }
@@ -80,6 +86,8 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .mouse: return "9"
         case .display: return "0"
         case .environment: return "1"
+        case .extensions: return "3"
+        case .services: return "4"
         case .settings: return ","
         }
     }
@@ -131,6 +139,10 @@ final class AppModel {
     @ObservationIgnored let tasks = DevTaskCenter()
     /// 开发环境
     @ObservationIgnored lazy var devEnv = EnvironmentModel(app: self)
+    /// 扩展与包
+    @ObservationIgnored lazy var extensions = ExtensionsModel(app: self)
+    /// 服务与端口
+    @ObservationIgnored lazy var services = ServicesModel(app: self)
 
     @ObservationIgnored private var timer: Timer?
 
@@ -251,6 +263,8 @@ final class AppModel {
         case .projects: projects.scan()
         case .monitor, .mouse, .display, .settings: break
         case .environment: devEnv.scan()
+        case .extensions: extensions.reloadAll()
+        case .services: services.refresh()
         }
     }
 
@@ -371,6 +385,8 @@ final class AppModel {
             "projects": .projects, "monitor": .monitor, "settings": .settings, "mouse": .mouse,
             "display": .display, "displays": .display,
             "env": .environment, "environment": .environment, "doctor": .environment,
+            "extensions": .extensions, "packages": .extensions, "mcp": .extensions,
+            "services": .services, "ports": .services,
         ]
         let query = Dictionary(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
             .map { ($0.name, $0.value ?? "") } ?? [], uniquingKeysWith: { a, _ in a })
