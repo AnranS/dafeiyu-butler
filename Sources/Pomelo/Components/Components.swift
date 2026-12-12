@@ -593,3 +593,16 @@ struct EmptyResultView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
+
+/// Form 分组下方的说明文字（系统默认在多行时会右对齐，这里固定左对齐）
+struct FooterNote: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text).font(.uiCaption).foregroundStyle(Theme.ink3)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}

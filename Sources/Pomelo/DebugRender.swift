@@ -6,7 +6,8 @@ import SwiftUI
 extension AppModel {
     /// 调试：在屏幕外的窗口里渲染页面，保存成 PNG 后退出（只读，不改任何设置）
     ///   .build/debug/Pomelo -PomeloBackgroundTest -PomeloRenderPages <目录> [页面…]
-    /// 页面名同 AppSection（mouse、display…），另有 popover（菜单栏面板）、mouse-enabled（开着鼠标增强的样子）
+    /// 页面名同 AppSection（mouse、display…），另有 popover（菜单栏面板）、mouse-enabled（开着鼠标增强的样子）、
+    /// settings-<分页>（settings-dev 等）
     func renderPagesForDebug(outDir: String, pages: [String]) {
         Task { @MainActor in
             func wait(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1_000_000_000)) }
@@ -37,7 +38,7 @@ extension AppModel {
             }
             display.start()
             for _ in 0..<40 where !display.loadedOnce { await wait(0.1) }
-            if pages.contains("environment") || pages.contains("extensions") || pages.contains("services") {
+            if pages.contains("environment") || pages.contains("extensions") || pages.contains("services") || pages.contains("repos") {
                 devEnv.scan(refreshEnv: true)
                 for _ in 0..<150 where devEnv.phase != .ready { await wait(0.1) }
                 log("environment: \(devEnv.toolchains.filter(\.isInstalled).count) toolchains, \(devEnv.findings.count) findings")
@@ -45,6 +46,14 @@ extension AppModel {
             if pages.contains("extensions") {
                 extensions.reloadAll()
                 for _ in 0..<200 where !extensions.loading.isEmpty || extensions.mcp == nil { await wait(0.1) }
+            }
+            if pages.contains("repos") {
+                repos.scan()
+                await wait(0.2)
+                for _ in 0..<300 where repos.scanning { await wait(0.1) }
+                for r in repos.repos.prefix(12) { repos.requestStatus(r.path) }
+                await wait(2.5)
+                log("repos: \(repos.repos.count)")
             }
             if pages.contains("services") {
                 services.refresh()
@@ -63,6 +72,12 @@ extension AppModel {
                     mouse.debugPreview(enabled: true)
                     await shot("mouse-enabled", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
                     mouse.debugPreview(enabled: false)
+                case let p where p.hasPrefix("settings-"):
+                    guard let tab = SettingsTab(name: String(p.dropFirst("settings-".count))) else { log("unknown page \(page)"); continue }
+                    section = .settings
+                    settingsTab = tab
+                    await shot(page, view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot(page + "-bottom", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), scrollTo: 1)
                 default:
                     guard let s = AppSection(rawValue: page) else { log("unknown page \(page)"); continue }
                     section = s

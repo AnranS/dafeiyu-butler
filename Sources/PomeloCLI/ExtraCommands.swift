@@ -9,6 +9,7 @@ enum ExtraCommands {
 
       env                    开发环境：各语言当前版本、已装版本、来源、占用
       doctor                 开发环境体检：PATH、Homebrew 顺序、被挡住的命令、JDK、Android……
+      repos [路径…]          项目（git 仓库）：分支、改动、技术栈、版本声明（默认 设置里的项目目录 / 主目录）
       extensions             编辑器扩展（VS Code、Cursor……）、Homebrew、全局包、各 AI 工具的 MCP 服务器
       ports                  正在监听的端口：进程、命令行、工作目录、对应的容器
       services               Homebrew 服务、容器、后台任务（LaunchAgents）
@@ -23,6 +24,8 @@ enum ExtraCommands {
             devEnv(json: json)
         case "doctor":
             doctor(json: json)
+        case "repos":
+            repos(roots: args.count > 2 ? args.dropFirst(2).map(Paths.expand) : nil, json: json)
         case "extensions", "ext":
             extensions(json: json)
         case "ports":
@@ -147,6 +150,32 @@ enum ExtraCommands {
         for m in mcp {
             print("  \(pad(m.client, 15)) \(pad(m.name, 18)) \(pad(m.transport, 6)) \(m.scope == "用户" ? "" : "[\(Paths.display(m.scope))] ")\(m.summary)\(m.envKeys.isEmpty ? "" : "  env: \(m.envKeys.joined(separator: ","))")")
         }
+    }
+
+    // MARK: 项目
+
+    static func repos(roots: [String]?, json: Bool) {
+        let env = LoginEnvironment.current()
+        let saved = UserDefaults(suiteName: "app.pomelo.cleaner")?.stringArray(forKey: "projectRoots")
+        let list = Repos.find(roots: roots ?? saved ?? [Paths.home], cancel: CancelToken())
+        let statuses = Repos.statuses(list.map(\.path), env: env)
+        if json {
+            struct Item: Encodable { let repo: RepoInfo; let status: RepoStatus? }
+            struct J: Encodable { let schema = JSONOut.schema; let repos: [Item] }
+            JSONOut.emit(J(repos: list.map { Item(repo: $0, status: statuses[$0.path]) }))
+            return
+        }
+        for r in list {
+            let s = statuses[r.path]
+            var flags: [String] = []
+            if let s {
+                if s.changed + s.untracked > 0 { flags.append("✱\(s.changed + s.untracked)") }
+                if s.ahead > 0 { flags.append("↑\(s.ahead)") }
+                if s.behind > 0 { flags.append("↓\(s.behind)") }
+            }
+            print("  \(pad(r.name, 26)) \(pad(r.branch ?? r.detachedHead.map { "@" + $0 } ?? "?", 18)) \(pad(flags.joined(separator: " "), 12)) \(pad(r.stacks.joined(separator: ","), 14)) \(DateText.relative(r.lastActivity))  \(Paths.display(r.path))")
+        }
+        print("\(list.count) 个仓库")
     }
 
     // MARK: 端口与服务

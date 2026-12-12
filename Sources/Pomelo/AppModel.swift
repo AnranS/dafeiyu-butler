@@ -4,7 +4,7 @@ import PomeloCore
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, display, environment, extensions, services, settings
+    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, display, environment, repos, extensions, services, settings
 
     var id: String { rawValue }
 
@@ -21,6 +21,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .mouse: return "鼠标增强"
         case .display: return "显示器"
         case .environment: return "开发环境"
+        case .repos: return "项目"
         case .extensions: return "扩展与包"
         case .services: return "服务与端口"
         case .settings: return "设置"
@@ -40,9 +41,10 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .mouse: return "平滑滚动、侧键前进后退、按住拖动切换桌面"
         case .display: return "外接显示器的硬件亮度、对比度，键盘亮度键"
         case .environment: return "各语言的版本、PATH 体检，安装和切换默认版本"
+        case .repos: return "本机的 git 仓库：分支、改动、技术栈，一键用编辑器 / 终端 / Claude Code 打开"
         case .extensions: return "编辑器扩展、Homebrew、全局包、AI 工具的 MCP 服务器"
         case .services: return "正在监听的端口、容器、Homebrew 服务、后台任务"
-        case .settings: return "权限、清理方式、忽略列表"
+        case .settings: return "外观、权限、清理方式、启动器、开发工具"
         }
     }
 
@@ -59,6 +61,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .mouse: return "computermouse"
         case .display: return "sun.max"
         case .environment: return "terminal"
+        case .repos: return "folder.badge.gearshape"
         case .extensions: return "puzzlepiece.extension"
         case .services: return "network"
         case .settings: return "gearshape"
@@ -68,7 +71,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     /// ⌘1…⌘0 给原来的模块，开发工具用 ⌥⌘1…
     var shortcutModifiers: EventModifiers {
         switch self {
-        case .environment, .extensions, .services: return [.command, .option]
+        case .environment, .repos, .extensions, .services: return [.command, .option]
         default: return .command
         }
     }
@@ -86,6 +89,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .mouse: return "9"
         case .display: return "0"
         case .environment: return "1"
+        case .repos: return "2"
         case .extensions: return "3"
         case .services: return "4"
         case .settings: return ","
@@ -98,6 +102,8 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 @Observable
 final class AppModel {
     var section: AppSection = .junk
+    /// 设置页当前的分页
+    var settingsTab: SettingsTab = .general
     var disk = DiskInfo.current()
     var hasFullDiskAccess = Permissions.hasFullDiskAccess()
     private(set) var catalog: AppCatalog?
@@ -139,6 +145,8 @@ final class AppModel {
     @ObservationIgnored let tasks = DevTaskCenter()
     /// 开发环境
     @ObservationIgnored lazy var devEnv = EnvironmentModel(app: self)
+    /// 项目（git 仓库）
+    @ObservationIgnored lazy var repos = ReposModel(app: self)
     /// 扩展与包
     @ObservationIgnored lazy var extensions = ExtensionsModel(app: self)
     /// 服务与端口
@@ -263,6 +271,7 @@ final class AppModel {
         case .projects: projects.scan()
         case .monitor, .mouse, .display, .settings: break
         case .environment: devEnv.scan()
+        case .repos: repos.scan()
         case .extensions: extensions.reloadAll()
         case .services: services.refresh()
         }
@@ -365,6 +374,7 @@ final class AppModel {
     ///   pomelo://largeFiles?scan=1    pomelo://projects?scan=1    pomelo://spaceLens?scan=1
     ///   pomelo://uninstaller?app=<bundle id>
     ///   pomelo://monitor              pomelo://settings           pomelo://mouse
+    ///   pomelo://settings?tab=dev     设置的某个分页（general / cleaning / launcher / dev / about）
     ///   pomelo://launcher             pomelo://clipboard       打开启动器 / 剪贴板历史
     func handleURL(_ url: URL) {
         guard url.scheme?.lowercased() == "pomelo" else { return }
@@ -385,6 +395,7 @@ final class AppModel {
             "projects": .projects, "monitor": .monitor, "settings": .settings, "mouse": .mouse,
             "display": .display, "displays": .display,
             "env": .environment, "environment": .environment, "doctor": .environment,
+            "repos": .repos, "projects-list": .repos, "git": .repos,
             "extensions": .extensions, "packages": .extensions, "mcp": .extensions,
             "services": .services, "ports": .services,
         ]
@@ -394,6 +405,7 @@ final class AppModel {
         revealMainWindow()
         NSApp.activate(ignoringOtherApps: true)
 
+        if section == .settings, let tab = query["tab"].flatMap(SettingsTab.init(name:)) { settingsTab = tab }
         if section == .uninstaller, let bid = query["app"], !bid.isEmpty {
             uninstaller.select(bundleID: bid)
         }

@@ -103,7 +103,13 @@ public enum ProjectVersions {
             let l = line.trimmingCharacters(in: .whitespaces)
             guard l.hasPrefix(key), let eq = l.firstIndex(of: "=") else { continue }
             guard l[..<eq].trimmingCharacters(in: .whitespaces) == key else { continue }
-            return l[l.index(after: eq)...].trimmingCharacters(in: CharacterSet(charactersIn: " \"'"))
+            let raw = l[l.index(after: eq)...].trimmingCharacters(in: .whitespaces)
+            // 带引号的取到配对的引号为止（后面可能还有 # 注释）；不带引号的截到 # 前
+            if let q = raw.first, q == "\"" || q == "'" {
+                let rest = raw.dropFirst()
+                return String(rest.prefix { $0 != q })
+            }
+            return raw.split(separator: "#", maxSplits: 1).first.map { $0.trimmingCharacters(in: .whitespaces) } ?? raw
         }
         return nil
     }

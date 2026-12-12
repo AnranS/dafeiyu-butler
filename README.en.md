@@ -52,9 +52,10 @@ See the **[user guide](https://anrans.github.io/pomelo/guide.html?lang=en)** for
 | **Uninstaller** (应用卸载) | Lists apps with size and last-used date, finds every related file by bundle ID, name and Team ID (containers, caches, preferences, launch agents, crash reports…) with a confidence label, supports "clear data only (reset app)", and has a scan for leftovers of already-deleted apps. |
 | **System Monitor** (系统监控) | A menu bar monitor showing network speed / CPU / GPU / memory / temperature / disk (your choice). Clicking it opens a panel with disk & one-click clean, CPU & GPU usage, performance/efficiency cores, memory composition & pressure, temperatures & fan speed, network, top processes and battery. The main window has a full monitor page: history charts, per-core load, GPU renderer/tiler, VRAM and a sortable, searchable process table. |
 | **Project Cleanup** (项目清理) | Finds `node_modules`, `target`, `build`, `.gradle`, `.venv`, `Pods`, `.next`, `DerivedData` and friends in your code folders (only next to a matching marker such as `package.json` or `Cargo.toml`), grouped by git repo; only projects untouched for 30 days are pre-selected. |
-| **Launcher** (启动器) | Global hotkey ⌥Space: search apps (pinyin and initials work), files, system commands and Pomelo's modules, plus clipboard history. See [Launcher](#launcher) below. |
+| **Launcher** (启动器) | Global hotkey ⌥Space: search apps (pinyin and initials work), files, system commands and Pomelo's modules, plus clipboard history; for developers also your projects, quick tools (timestamps, JSON, Base64, colors, ports…) and your own script commands. See [Launcher](#launcher) below. |
 | **Mouse** (鼠标增强) | Makes a regular mouse feel like a trackpad: smooth scrolling (with momentum and trackpad simulation), hold ⇧ / ⌥ / ⌃ / ⌘ for horizontal / precise / fast scrolling and zoom, side buttons for back / forward, drag with a side button to switch Spaces, and custom click / double-click / hold / drag / scroll actions for the middle and side buttons. Imports Mac Mouse Fix settings in one click. See [Mouse](#mouse) below. |
 | **Dev environment** (开发环境) | For Node, Python, Rust, Go, Java, .NET, Ruby, Deno, Bun, Swift / Xcode and the Android SDK: the version your terminal actually uses, every installed version, where it came from and how big it is; a PATH health check (duplicates, missing dirs, Homebrew shadowed by system commands, pip/python mismatch, unregistered JDK…) with one-click fixes; install / switch / remove versions (official Node and Go builds, uv for Python, rustup for Rust) with defaults written to a managed env.sh. See [Dev environment](#dev-environment) below. |
+| **Projects** (项目) | Finds every git repo in your code folders with branch, changes, unpushed commits, tech stack, and whether the versions declared in `.nvmrc`, `.python-version`, `go.mod` etc. are installed; open in VS Code / Cursor / Xcode and friends, open a terminal, run Claude Code, `git fetch` / `pull`. Type a project name in the launcher to open it. See [Projects, quick tools and script commands](#projects-quick-tools-and-script-commands) below. |
 | **Extensions & packages** (扩展与包) | Editor extensions for VS Code, Cursor and friends (compare across editors, install into another one, clean up old versions left after updates); Homebrew (outdated, installed on request vs. dependency, who depends on what, upgrade, uninstall, cleanup); global npm / pnpm / bun / uv / pipx / cargo / go / dotnet packages; MCP servers configured in Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini and Codex, copyable between tools. |
 | **Services & ports** (服务与端口) | Listening ports with the owning process, full command line, project folder and Docker container, with open / stop actions; Docker and colima with containers grouped by compose project; Homebrew services; your LaunchAgents. |
 | **Displays** (显示器) | Read and adjust brightness and contrast per display: external monitors via DDC/CI (real hardware brightness), built-in and Apple displays via the system, software dimming as a fallback. The keyboard brightness keys work on external monitors; also the menu bar panel, launcher ("亮度 60"), hotkeys and mouse buttons. See [Display brightness](#display-brightness) below. |
@@ -193,6 +194,33 @@ Under the hood: a `CGEventTap` on its own thread plus a `CADisplayLink` animatio
 - Anything that changes something asks first and shows the exact command, then streams its output in the task console.
 - **CLI**: `pomelo-cli extensions`, `pomelo-cli ports`, `pomelo-cli services` (all with `--json`; MCP raw configs are left out of the JSON).
 
+## Projects, quick tools and script commands
+
+- **Projects** (项目, ⌥⌘2): finds every git repo (including worktrees) in your project folders (Settings › Develop, shared with Project Cleanup; your home folder by default), sorted by recent activity, recently opened or name. Each row shows the branch, number of changes, unpushed / unpulled commits (`git status --porcelain=v2`, lock-free and read-only), the tech stack, and declared versions — `.nvmrc`, `.node-version`, `package.json` engines, `.python-version`, `pyproject.toml` requires-python, `go.mod`, `rust-toolchain.toml`, `global.json`, `.tool-versions` and more — in red when no matching version is installed. Open in your editor (Xcode opens the .xcworkspace / .xcodeproj / Package.swift), open a terminal there, run Claude Code in it, open the repo's web page, `git fetch`, `git pull --ff-only`.
+- **Projects in the launcher**: type a project name (pinyin and initials work); ↩ opens it in your editor, ⌘↩ in a terminal, ⌘K has Claude Code, Finder and the web page.
+- **Quick tools in the launcher**: just type; ↩ copies the result, ⌘K shows other formats:
+  - `now` / `ts`: current timestamp; a 10- or 13-digit timestamp → local time, UTC, ISO 8601; `2026-12-13 10:00` → timestamp
+  - `uuid`; `b64 text`, `b64d …`, `url …`, `urld …`, `md5 …`, `sha1 …`, `sha256 …`, `hex 255`; text containing `%XX` is URL-decoded automatically
+  - `0x1F`, `0b1010`, `0o17`: base conversion; `#6366f1`, `rgb(99 102 241)`: the color as HEX / RGB / HSL / SwiftUI / NSColor
+  - paste JSON to pretty-print it (⌘↩ for one line); type `json` to format the JSON on the clipboard
+  - `:3000`, `port 3000`, `端口 3000`: who is listening on that port; open it in the browser, reveal its folder or stop the process
+- **Script commands**: put scripts in `~/Library/Application Support/Pomelo/Scripts` (Settings › Develop can open the folder and create an example) and they show up in the launcher. Metadata goes in the leading comments, one per line, value to the end of the line:
+
+  ```bash
+  #!/bin/zsh
+  # @pomelo.title Restart local database
+  # @pomelo.subtitle docker compose restart
+  # @pomelo.icon arrow.clockwise
+  # @pomelo.mode silent
+  # @pomelo.argument service
+  # @pomelo.confirm Really restart?
+  # @pomelo.cwd ~/code/my-app
+  docker compose restart "$1"
+  ```
+
+  `mode`: `silent` shows only the first output line as a notice, `output` streams everything to the task console (default), `terminal` runs it in a terminal window. `argument`: type "title argument" in the launcher. `confirm`: ask before running. `cwd`: working directory (home by default). There's also `keywords` (extra search terms). Scripts run in your login environment (same PATH as your terminal); files with `#!` are executed directly (made executable if needed), others run with `/bin/sh`.
+- **CLI**: `pomelo-cli repos [folders…]` lists repos with their status (with `--json`).
+
 ## Display brightness
 
 The **Displays** (显示器) page (⌘0) lists every display with its resolution, refresh rate and control method, with brightness and contrast sliders:
@@ -214,7 +242,7 @@ open "pomelo://monitor"                                    # system monitor
 open "pomelo://clipboard"                                  # clipboard history
 ```
 
-Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `extensions` `services`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup.
+Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup; `pomelo://settings?tab=dev` opens a settings tab (`general` `cleaning` `launcher` `dev` `about`).
 
 ## Command line
 
@@ -247,7 +275,8 @@ Sources/PomeloCore/          UI-independent engine (unit-testable)
   Launcher/                  launcher search matching (pinyin, initials, abbreviations)
   Mouse/                     mouse enhancements: event tap and button state machine, scroll physics, synthesized gestures, Mac Mouse Fix import
   Display/                   display brightness: DDC/CI, system brightness, software dimming, brightness keys
-  Dev/                       dev environment: login-shell environment, toolchain detection, health check, managed env.sh, installers, project version files
+  Dev/                       dev environment: login-shell environment, toolchain detection, health check, managed env.sh, installers, project version files;
+                             extensions & packages, MCP configs, ports & services; git repos, quick tools, script commands
 Sources/Pomelo/              SwiftUI app (one ViewModel + View per module; Features/Launcher is the launcher, Features/Mouse the mouse page)
 Sources/PomeloCLI/           Command-line tool (bundled with the app; --json for scripts)
 Tests/PomeloCoreTests/       unit tests

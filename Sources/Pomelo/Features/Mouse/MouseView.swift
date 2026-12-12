@@ -43,18 +43,6 @@ extension MouseController {
     }
 }
 
-/// 分区下方的说明：靠左排，长句换行后也整齐
-private struct FooterNote: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-
-    var body: some View {
-        Text(text).font(.uiCaption).foregroundStyle(Theme.ink3)
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
 
 /// 标题 + 一行说明
 private struct Titled: View {

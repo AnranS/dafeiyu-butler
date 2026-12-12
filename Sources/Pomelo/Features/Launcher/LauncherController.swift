@@ -107,6 +107,7 @@ final class LauncherController {
             previousApp = front?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : front
         }
         appIndex.refreshIfNeeded()
+        reloadDevItems()
         showingActions = false
         confirming = nil
         self.mode = mode
@@ -367,10 +368,12 @@ final class LauncherController {
         let system = systemCommands()
         let commands = pomelo + system
         let apps = appItems()
+        let repos = repoItems()
+        let scripts = scriptItems(q)
         if q.isEmpty {
             fileSearch.cancel()
             var out: [LauncherSection] = []
-            let recent = (apps + commands).filter { usage.hasUsed($0.id) }
+            let recent = (apps + commands + repos + scripts).filter { usage.hasUsed($0.id) }
                 .sorted { usage.bonus($0.id) > usage.bonus($1.id) }.prefix(5)
                 .map { item -> LauncherItem in var copy = item; copy.id = "recent:" + item.id; return copy }
             if !recent.isEmpty { out.append(LauncherSection(id: "recent", title: "最近使用", items: recent)) }
@@ -380,12 +383,22 @@ final class LauncherController {
         }
         var out: [LauncherSection] = []
         if let quick = brightnessQuickItem(q) { out.append(LauncherSection(id: "quick", title: "亮度", items: [quick])) }
+        let tools = devToolItems(q) + portItems(q)
+        if !tools.isEmpty { out.append(LauncherSection(id: "tools", title: "开发小工具", items: tools)) }
         var scored: [(LauncherItem, Int)] = []
         for item in apps + commands {
             if let s = SearchMatcher.score(q, keys: item.keys) { scored.append((item, s + usage.bonus(item.id))) }
         }
         scored.sort { $0.1 > $1.1 }
         if !scored.isEmpty { out.append(LauncherSection(id: "results", title: "结果", items: scored.prefix(30).map(\.0))) }
+        func best(_ items: [LauncherItem], _ limit: Int) -> [LauncherItem] {
+            items.compactMap { item in SearchMatcher.score(q, keys: item.keys).map { (item, $0 + usage.bonus(item.id)) } }
+                .sorted { $0.1 > $1.1 }.prefix(limit).map(\.0)
+        }
+        let repoHits = best(repos, 6)
+        if !repoHits.isEmpty { out.append(LauncherSection(id: "repos", title: "项目", items: repoHits)) }
+        let scriptHits = best(scripts, 6)
+        if !scriptHits.isEmpty { out.append(LauncherSection(id: "scripts", title: "脚本", items: scriptHits)) }
         if app.prefs.launcherSearchFiles {
             fileSearch.search(q, limit: 8)
             let files = fileSearch.results.map(fileItem)
@@ -567,6 +580,10 @@ final class LauncherController {
             .projects: "Project Cleanup node_modules", .monitor: "System Monitor activity cpu memory",
             .mouse: "Mouse smooth scrolling buttons Mac Mouse Fix 鼠标 平滑滚动 侧键",
             .display: "Display brightness monitor DDC 显示器 亮度 对比度",
+            .environment: "Dev environment doctor PATH node python rust go java 开发环境 体检 版本",
+            .repos: "Projects repos git 项目 仓库",
+            .extensions: "Extensions packages homebrew brew npm MCP vscode cursor 扩展 插件 包",
+            .services: "Services ports docker containers 端口 服务 容器",
         ]
         let scannable: Set<AppSection> = [.junk, .spaceLens, .largeFiles, .projects]
         for s in AppSection.allCases where s != .settings {

@@ -1,0 +1,129 @@
+import AppKit
+import PomeloCore
+import SwiftUI
+
+/// 设置 › 开发：项目目录、编辑器与终端、脚本命令、开发环境
+struct DevSettingsForm: View {
+    @Environment(AppModel.self) private var model
+    @State private var scripts: [ScriptCommand] = []
+    @State private var scriptError: String?
+
+    var body: some View {
+        @Bindable var prefs = model.prefs
+        let repos = model.repos
+        let env = model.devEnv
+        Form {
+            Section {
+                FolderListEditor(paths: $prefs.projectRoots, message: "选择放代码的文件夹")
+            } header: {
+                Text("项目目录")
+            } footer: {
+                FooterNote("“项目”页和“项目清理”都在这些文件夹里找 git 仓库和构建产物，改完后到“项目”页点“重新扫描”。")
+            }
+
+            Section("编辑器与终端") {
+                if repos.editors.isEmpty {
+                    Text("没有找到常用的编辑器（VS Code、Cursor、Zed、Xcode、JetBrains 系列…）").foregroundStyle(Theme.ink3)
+                } else {
+                    Picker("打开项目用", selection: Binding(get: { repos.editor?.id ?? "" }, set: { repos.preferredEditor = $0 })) {
+                        ForEach(repos.editors) { Text($0.name).tag($0.id) }
+                    }
+                }
+                Picker("终端", selection: Binding(get: { repos.terminal?.id ?? "" }, set: { repos.preferredTerminal = $0 })) {
+                    ForEach(repos.terminals) { Text($0.name).tag($0.id) }
+                }
+            }
+
+            Section {
+                LabeledContent("文件夹") {
+                    HStack(spacing: 10) {
+                        Text(Paths.display(ScriptCommands.directory)).font(.geistMono(11.5)).foregroundStyle(Theme.ink3)
+                            .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                        Button("打开") { openScriptsFolder() }
+                    }
+                }
+                ForEach(scripts) { s in
+                    HStack(spacing: 10) {
+                        Image(systemName: s.icon ?? "terminal").foregroundStyle(Theme.ink3).frame(width: 18)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(s.title)
+                            Text("\(Paths.name(s.path)) · \(s.mode.title)\(s.argument.map { " · 参数：\($0)" } ?? "")")
+                                .font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1)
+                        }
+                        Spacer()
+                        Button("编辑") { edit(s.path) }
+                    }
+                }
+                HStack(spacing: 10) {
+                    if scripts.isEmpty { Text("还没有脚本").foregroundStyle(Theme.ink3) }
+                    Spacer()
+                    Button("新建示例脚本") { createExample() }
+                    Button("重新读取") { scripts = ScriptCommands.load() }
+                }
+                if let scriptError {
+                    Text(scriptError).font(.uiCaption).foregroundStyle(Theme.warn)
+                }
+            } header: {
+                Text("脚本命令")
+            } footer: {
+                FooterNote("这个文件夹里的脚本会出现在启动器里（⌥空格 后输入脚本名）。在脚本开头的注释里写 @pomelo.title、@pomelo.mode（silent 只提示结果 / output 显示输出 / terminal 在终端里运行）、@pomelo.argument（需要参数）、@pomelo.confirm（运行前确认）等，示例脚本里有完整说明。")
+            }
+
+            Section {
+                LabeledContent("开发环境目录") {
+                    Text(env.env == nil ? "检测中…" : env.hasDevRoot ? Paths.display(env.devRoot) : "没有设置 DEVTOOLS_HOME")
+                        .font(.geistMono(11.5)).foregroundStyle(Theme.ink3).textSelection(.enabled)
+                }
+                LabeledContent("下载源") {
+                    LeafTabs(options: DevMirror.allCases.map { ($0, $0.title) },
+                             selection: Binding(get: { env.mirror }, set: { env.mirror = $0 }))
+                }
+                HStack {
+                    Spacer()
+                    Button("打开开发环境页") { model.section = .environment }
+                }
+            } header: {
+                Text("开发环境")
+            } footer: {
+                FooterNote("安装 Node、Go、Python、Rust 时用的下载源；国内镜像为 npmmirror、golang.google.cn、rsproxy 和 uv 的 Python 镜像。Pomelo 只改开发环境目录里 env.sh 中标记好的一段，写入前自动备份。")
+            }
+        }
+        .onAppear {
+            scripts = ScriptCommands.load()
+            if env.env == nil { env.scanIfNeeded() }
+        }
+    }
+
+    private func openScriptsFolder() {
+        let dir = ScriptCommands.directory
+        do {
+            try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+            NSWorkspace.shared.open(URL(fileURLWithPath: dir))
+        } catch {
+            scriptError = "无法创建文件夹：\(error.localizedDescription)"
+        }
+    }
+
+    private func createExample() {
+        do {
+            let path = try ScriptCommands.createExample()
+            scripts = ScriptCommands.load()
+            scriptError = nil
+            edit(path)
+        } catch {
+            scriptError = "无法新建示例脚本：\(error.localizedDescription)"
+        }
+    }
+
+    private func edit(_ path: String) { model.repos.edit(path) }
+}
+
+extension ScriptCommand.Mode {
+    var title: String {
+        switch self {
+        case .silent: return "只提示结果"
+        case .output: return "显示输出"
+        case .terminal: return "在终端里运行"
+        }
+    }
+}

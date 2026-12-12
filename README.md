@@ -50,9 +50,10 @@ Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片
 | **应用卸载** | 列出应用大小与上次使用时间；按 bundle id / 名称 / Team ID 找出全部相关文件（容器、缓存、偏好设置、启动项、崩溃报告……），并标注匹配可信度；支持“仅清除数据（重置应用）”；另有“已删除应用的残留”扫描。 |
 | **系统监控** | 类似柠檬的菜单栏监控：菜单栏实时显示网速 / CPU / GPU / 内存 / 温度 / 磁盘（可选），点开是监控面板（磁盘与一键清理、CPU 与 GPU 使用率、性能核 / 能效核、内存构成与压力、温度与风扇转速、网络、占用最高的进程、电池）。主窗口还有完整的“系统监控”页：历史曲线、每个核心的负载、GPU 渲染器 / Tiler、显存、进程表（可排序搜索）。关闭主窗口后 Pomelo 留在菜单栏，可设置登录时启动。 |
 | **项目清理** | 找出代码目录里的 `node_modules`、`target`、`build`、`.gradle`、`.venv`、`Pods`、`.next`、`DerivedData` 等（必须有对应的 `package.json` / `Cargo.toml` 等标志文件），按 git 仓库归组，默认只勾选 30 天没动过的项目。 |
-| **启动器** | 全局快捷键 ⌥空格 呼出：搜索应用（支持拼音和首字母）、文件、系统命令和 Pomelo 的各个模块，另有剪贴板历史。详见下方 [启动器](#启动器)。 |
+| **启动器** | 全局快捷键 ⌥空格 呼出：搜索应用（支持拼音和首字母）、文件、系统命令和 Pomelo 的各个模块，另有剪贴板历史；开发者用的项目、小工具（时间戳、JSON、Base64、颜色、端口……）和自己写的脚本命令也在这里。详见下方 [启动器](#启动器)。 |
 | **鼠标增强** | 让普通鼠标像触控板一样好用：平滑滚动（可带惯性、模拟触控板）、按住 ⇧ / ⌥ / ⌃ / ⌘ 横向 / 精确 / 快速滚动和缩放、侧键前进后退、按住侧键拖动切换桌面，自定义中键和侧键的单击 / 双击 / 长按 / 拖动 / 滚动。可一键导入 Mac Mouse Fix 的设置。详见下方 [鼠标增强](#鼠标增强)。 |
 | **开发环境** | 各语言（Node、Python、Rust、Go、Java、.NET、Ruby、Deno、Bun、Swift / Xcode、Android SDK）当前用的版本、装了哪些、从哪来、占多大；PATH 体检（重复、失效、Homebrew 被系统命令挡住、pip 和 python 不配套、JDK 没注册……）并一键修复；安装 / 切换 / 卸载版本（Node、Go 官方包，Python 用 uv，Rust 用 rustup），默认版本写进托管的 env.sh。详见下方 [开发环境](#开发环境)。 |
+| **项目** | 在项目目录里找出所有 git 仓库：分支、改动、未推送的提交、技术栈，以及 `.nvmrc`、`.python-version`、`go.mod` 等声明的版本本机有没有；用 VS Code / Cursor / Xcode 等打开、在终端打开、运行 Claude Code、`git fetch` / `pull`。启动器里输入项目名直接打开。详见下方 [项目、开发小工具与脚本命令](#项目开发小工具与脚本命令)。 |
 | **扩展与包** | VS Code、Cursor 等编辑器的扩展（两边对比、一键装到另一个编辑器、清理升级后留下的旧版本）；Homebrew（可升级的、自己装的 / 依赖、被谁依赖、升级、卸载、cleanup）；npm / pnpm / bun / uv / pipx / cargo / go / dotnet 全局包；各 AI 工具（Claude Code、Claude Desktop、Cursor、VS Code、Windsurf、Gemini、Codex）配置的 MCP 服务器，可复制到其他工具。 |
 | **服务与端口** | 正在监听的端口：哪个进程、完整命令行、在哪个项目目录里跑的、对应哪个容器，一键打开 / 结束；Docker 与 colima、按 compose 项目分组的容器；Homebrew 服务；用户的后台任务（LaunchAgents）。 |
 | **显示器** | 读取和调节每台显示器的亮度、对比度：外接显示器走 DDC/CI 直接调硬件亮度，内建屏和苹果显示器用系统亮度，都不支持时软件调暗；键盘亮度键可以调外接显示器，菜单栏面板、启动器（“亮度 60”）、快捷键、鼠标按键都能调。详见下方 [显示器亮度](#显示器亮度)。 |
@@ -191,6 +192,33 @@ swift test                             # 单元测试（只在临时目录里创
 - 所有会改动东西的操作都先确认并显示要执行的命令，执行时在任务控制台里实时输出。
 - **命令行**：`pomelo-cli extensions`、`pomelo-cli ports`、`pomelo-cli services`（都支持 `--json`；JSON 里不包含 MCP 的原始配置）。
 
+## 项目、开发小工具与脚本命令
+
+- **项目**（⌥⌘2）：在项目目录（设置 › 开发，和“项目清理”共用，默认是主目录）里找出所有 git 仓库（含工作树），按最近活动 / 最近打开 / 名称排序。每行显示分支、改动数、未推送 / 未拉取的提交（`git status --porcelain=v2`，不加锁、不改动仓库）、技术栈，以及项目声明的版本：`.nvmrc`、`.node-version`、`package.json` 的 engines、`.python-version`、`pyproject.toml` 的 requires-python、`go.mod`、`rust-toolchain.toml`、`global.json`、`.tool-versions` 等，本机没有符合的版本时标红。可以用设定的编辑器打开（Xcode 会打开 .xcworkspace / .xcodeproj / Package.swift）、在终端打开、在终端里运行 Claude Code、打开仓库网页、`git fetch`、`git pull --ff-only`。
+- **启动器里的项目**：输入项目名（支持拼音和首字母），↩ 用编辑器打开，⌘↩ 在终端打开，⌘K 里还有 Claude Code、访达、仓库网页。
+- **启动器里的开发小工具**：直接输入，↩ 复制结果，⌘K 看其他格式：
+  - `now` / `ts`：当前时间戳；10 位或 13 位时间戳 → 本地时间、UTC、ISO 8601；`2026-12-13 10:00` → 时间戳
+  - `uuid`；`b64 文本`、`b64d …`、`url …`、`urld …`、`md5 …`、`sha1 …`、`sha256 …`、`hex 255`；带 `%XX` 的文字自动给出 URL 解码
+  - `0x1F`、`0b1010`、`0o17`：进制换算；`#6366f1`、`rgb(99 102 241)`：颜色的 HEX / RGB / HSL / SwiftUI / NSColor 写法
+  - 粘贴 JSON 自动格式化（⌘↩ 压缩成一行）；输入 `json` 处理剪贴板里的 JSON
+  - `:3000`、`port 3000`、`端口 3000`：谁在监听这个端口，可打开网页、在访达中显示它的目录、结束进程
+- **脚本命令**：把脚本放进 `~/Library/Application Support/Pomelo/Scripts`（设置 › 开发 里可以打开文件夹、新建示例），就会出现在启动器里。在开头的注释里写元数据（每行一个，值写到行尾）：
+
+  ```bash
+  #!/bin/zsh
+  # @pomelo.title 重启本地数据库
+  # @pomelo.subtitle docker compose restart
+  # @pomelo.icon arrow.clockwise
+  # @pomelo.mode silent
+  # @pomelo.argument 服务名
+  # @pomelo.confirm 确定要重启吗？
+  # @pomelo.cwd ~/code/my-app
+  docker compose restart "$1"
+  ```
+
+  `mode`：`silent` 只在右上角提示第一行输出，`output` 在任务控制台里显示全部输出（默认），`terminal` 在终端里运行。`argument`：需要参数时在启动器里输入“标题 参数”。`confirm`：运行前先确认。`cwd`：工作目录（默认主目录）。另有 `keywords`（额外的搜索词）。脚本在你的登录环境里运行（PATH 和终端里一样）；有 `#!` 的直接执行（自动补上可执行权限），没有的用 `/bin/sh`。
+- **命令行**：`pomelo-cli repos [目录…]` 列出仓库和状态（支持 `--json`）。
+
 ## 显示器亮度
 
 侧边栏 **显示器** 页（⌘0）列出每台显示器的分辨率、刷新率和调节方式，可以拖动亮度和对比度：
@@ -212,7 +240,7 @@ open "pomelo://monitor"                                    # 系统监控
 open "pomelo://clipboard"                                  # 剪贴板历史
 ```
 
-页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `extensions` `services`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效。
+页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效，`pomelo://settings?tab=dev` 打开设置的某个分页（`general` `cleaning` `launcher` `dev` `about`）。
 
 ## 命令行
 
@@ -245,7 +273,8 @@ Sources/PomeloCore/          与 UI 无关的引擎（可单测）
   Launcher/                  启动器的搜索匹配（拼音、首字母、缩写）
   Mouse/                     鼠标增强：事件拦截与按键状态机、平滑滚动物理模型、合成手势、Mac Mouse Fix 设置导入
   Display/                   显示器亮度：DDC/CI、系统亮度、软件调暗，键盘亮度键
-  Dev/                       开发环境：登录环境解析、工具链检测、体检、托管 env.sh、版本安装、项目版本声明
+  Dev/                       开发环境：登录环境解析、工具链检测、体检、托管 env.sh、版本安装、项目版本声明；
+                             扩展与包、MCP 配置、端口与服务；git 仓库、开发小工具、脚本命令
 Sources/Pomelo/              SwiftUI App（每个模块一个 ViewModel + View；Features/Launcher 是启动器，Features/Mouse 是鼠标增强）
 Sources/PomeloCLI/           命令行工具（随 App 打包，--json 供脚本使用）
 Tests/PomeloCoreTests/       单元测试

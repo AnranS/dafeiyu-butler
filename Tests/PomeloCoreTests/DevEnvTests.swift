@@ -248,3 +248,13 @@ final class InstallerNetworkTests: XCTestCase {
         print("NETWORK node \(pick.version) go \(go[0].number) via \(mirror.rawValue)\n" + lines.withLock { $0 }.filter { !$0.hasPrefix("已下载") }.joined(separator: "\n"))
     }
 }
+
+extension DevEnvTests {
+    func testTomlValuesIgnoreTrailingComments() {
+        XCTAssertEqual(ProjectVersions.tomlValue("requires-python = \"==3.12.*\"  # 共用环境一直是 3.12\n", key: "requires-python"), "==3.12.*")
+        XCTAssertEqual(ProjectVersions.tomlValue("channel = '1.75' # pinned\n", key: "channel"), "1.75")
+        XCTAssertEqual(ProjectVersions.tomlValue("channel = stable # x\n", key: "channel"), "stable")
+        XCTAssertEqual(ProjectVersions.satisfies("3.12.16", spec: "==3.12.*"), true)
+        XCTAssertEqual(ProjectVersions.satisfies("3.13.0", spec: "==3.12.*"), false)
+    }
+}
