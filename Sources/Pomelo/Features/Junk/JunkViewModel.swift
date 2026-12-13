@@ -81,7 +81,7 @@ final class JunkViewModel {
         let token = CancelToken()
         cancel = token
         phase = .scanning
-        progress = JunkScanner.Progress(phase: "准备中…", fraction: 0, foundBytes: 0)
+        progress = JunkScanner.Progress(phase: L("准备中…"), fraction: 0, foundBytes: 0)
         let ignored = app.prefs.ignoredPaths
         let fda = Permissions.hasFullDiskAccess()
         app.hasFullDiskAccess = fda
@@ -146,11 +146,11 @@ final class JunkViewModel {
         let token = CancelToken()
         cancel = token
         phase = .cleaning
-        cleanProgress = JunkCleaner.Progress(title: "准备中…", fraction: 0, freedBytes: 0)
+        cleanProgress = JunkCleaner.Progress(title: L("准备中…"), fraction: 0, freedBytes: 0)
         Task {
             let report = await Task.detached(priority: .userInitiated) { () -> RemovalReport in
                 if !quitIDs.isEmpty {
-                    onMain { [weak self] in self?.cleanProgress = JunkCleaner.Progress(title: "正在退出相关应用…", fraction: 0, freedBytes: 0) }
+                    onMain { [weak self] in self?.cleanProgress = JunkCleaner.Progress(title: L("正在退出相关应用…"), fraction: 0, freedBytes: 0) }
                     _ = RunningApps.quit(quitIDs)
                 }
                 return JunkCleaner().clean(items: toClean, trashUserData: trash, allowAdmin: true, progress: { p in
@@ -158,7 +158,7 @@ final class JunkViewModel {
                 }, cancel: token)
             }.value
             self.report = report
-            self.app.recordCleanup(module: AppSection.junk.title, report: report, items: toClean.count)
+            self.app.recordCleanup(module: AppSection.junk.titleKey, report: report, items: toClean.count)
             let cleanedIDs = Set(toClean.map(\.id))
             self.items.removeAll { cleanedIDs.contains($0.id) }
             self.selected.subtract(cleanedIDs)
@@ -187,7 +187,7 @@ final class JunkViewModel {
                     rep.trashedBytes = 0
                     self.report = rep
                 }
-                self.app.recordCleanup(module: "清空废纸篓", report: r, items: 1)
+                self.app.recordCleanup(module: LKey("清空废纸篓"), report: r, items: 1)
             }
         }
     }

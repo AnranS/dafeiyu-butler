@@ -16,10 +16,10 @@ final class LargeFilesViewModel {
         var id: Int { rawValue }
         var title: String {
             switch self {
-            case .any: return "不限时间"
-            case .month: return "1 个月未使用"
-            case .halfYear: return "半年未使用"
-            case .year: return "1 年未使用"
+            case .any: return L("不限时间")
+            case .month: return L("1 个月未使用")
+            case .halfYear: return L("半年未使用")
+            case .year: return L("1 年未使用")
             }
         }
     }
@@ -116,7 +116,7 @@ final class LargeFilesViewModel {
             self.files.removeAll { gone.contains($0.id) }
             self.checked.subtract(gone)
             self.resultSheet = ReportBox(report: report)
-            self.app.recordCleanup(module: AppSection.largeFiles.title, report: report, items: gone.count)
+            self.app.recordCleanup(module: AppSection.largeFiles.titleKey, report: report, items: gone.count)
             self.phase = .ready
         }
     }
@@ -137,7 +137,7 @@ struct LargeFilesView: View {
             case .idle:
                 idle
             case .scanning:
-                ScanningView(title: "正在查找大于 \(vm.minSizeMB) MB 的文件…", detail: vm.progressText,
+                ScanningView(title: L("正在查找大于 \(vm.minSizeMB) MB 的文件…"), detail: vm.progressText,
                              bigNumber: "\(vm.scannedFiles)", onCancel: { vm.cancelScan() })
             case .ready, .deleting:
                 results
@@ -166,13 +166,13 @@ struct LargeFilesView: View {
             Button {
                 showRoots.toggle()
             } label: {
-                Label(vm.roots.count == 1 ? Paths.display(vm.roots[0]) : "\(vm.roots.count) 个位置", systemImage: "folder")
+                Label(vm.roots.count == 1 ? Paths.display(vm.roots[0]) : L("\(vm.roots.count) 个位置"), systemImage: "folder")
             }
             .popover(isPresented: $showRoots) {
                 FolderListEditor(paths: $vm.roots).padding().frame(width: 360)
             }
             if vm.phase != .scanning {
-                PrimaryButton(title: vm.phase == .idle ? "开始扫描" : "重新扫描", symbol: "magnifyingglass",
+                PrimaryButton(title: vm.phase == .idle ? L("开始扫描") : L("重新扫描"), symbol: "magnifyingglass",
                               disabled: vm.roots.isEmpty) { vm.scan() }
             }
         }
@@ -185,7 +185,7 @@ struct LargeFilesView: View {
             Text("找出体积大的文件").font(.uiTitle2.weight(.semibold))
             Text("视频、安装包、虚拟机镜像、模型文件……按大小、类型、上次打开时间筛选，决定是否删除。")
                 .foregroundStyle(Theme.ink3).multilineTextAlignment(.center).frame(maxWidth: 520)
-            PrimaryButton(title: "开始扫描", symbol: "magnifyingglass") { vm.scan() }
+            PrimaryButton(title: L("开始扫描"), symbol: "magnifyingglass") { vm.scan() }
             FullDiskAccessBanner().frame(maxWidth: 720)
             Spacer()
         }
@@ -202,7 +202,7 @@ struct LargeFilesView: View {
                 }
                 .frame(width: 150)
                 Picker("位置", selection: $vm.locationFilter) {
-                    ForEach(LargeFilesViewModel.LocationFilter.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(LargeFilesViewModel.LocationFilter.allCases) { Text(L10n.lookup($0.rawValue)).tag($0) }
                 }
                 .frame(width: 140)
                 Picker("时间", selection: $vm.ageFilter) {
@@ -229,8 +229,8 @@ struct LargeFilesView: View {
                         VStack(alignment: .leading, spacing: 1) {
                             HStack(spacing: 4) {
                                 Text(f.name).lineLimit(1).truncationMode(.middle)
-                                if f.location == .appData { Pill(text: "应用数据", color: Theme.warn) }
-                                if f.isMediaLibrary { Pill(text: "图库 · 请在对应 App 中管理", color: Color.pomelo) }
+                                if f.location == .appData { Pill(text: L("应用数据"), color: Theme.warn) }
+                                if f.isMediaLibrary { Pill(text: L("图库 · 请在对应 App 中管理"), color: Color.pomelo) }
                             }
                             Text(Paths.display(Paths.parent(f.path))).font(.uiCaption).foregroundStyle(Theme.ink3)
                                 .lineLimit(1).truncationMode(.middle)
@@ -282,7 +282,7 @@ struct LargeFilesView: View {
                 Text("已勾选 \(vm.checkedFiles.count) 个 · \(ByteFormat.string(vm.checkedSize))").foregroundStyle(Theme.ink3)
                 Button("直接删除…") { vm.confirmPermanent = true }
                     .disabled(vm.checked.isEmpty || vm.phase == .deleting)
-                PrimaryButton(title: "移到废纸篓", symbol: "trash", disabled: vm.checked.isEmpty || vm.phase == .deleting) {
+                PrimaryButton(title: L("移到废纸篓"), symbol: "trash", disabled: vm.checked.isEmpty || vm.phase == .deleting) {
                     vm.delete(permanent: false)
                 }
             }
@@ -314,7 +314,7 @@ struct ResultSheet: View {
                 updated.freedBytes += emptied.freedBytes
                 updated.trashedBytes = 0
                 current = updated
-                model.recordCleanup(module: "清空废纸篓", report: emptied, items: 1)
+                model.recordCleanup(module: LKey("清空废纸篓"), report: emptied, items: 1)
             }
         } : nil)
         .frame(width: 540, height: 440)

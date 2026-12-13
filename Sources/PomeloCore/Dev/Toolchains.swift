@@ -73,13 +73,13 @@ public enum ToolSource: String, Codable, Sendable {
     public var title: String {
         switch self {
         case .dafeiyu: return L("大肥鱼管家")
-        case .devEnvironment: return "开发环境目录"
+        case .devEnvironment: return L("开发环境目录")
         case .uv: return "uv"
         case .rustup: return "rustup"
         case .homebrew: return "Homebrew"
-        case .system: return "系统"
+        case .system: return L("系统")
         case .xcode: return "Xcode"
-        case .installer: return "安装包"
+        case .installer: return L("安装包")
         case .nvm: return "nvm"
         case .fnm: return "fnm"
         case .volta: return "Volta"
@@ -90,7 +90,7 @@ public enum ToolSource: String, Codable, Sendable {
         case .sdkman: return "SDKMAN"
         case .jetbrains: return "JetBrains"
         case .androidSDK: return "Android SDK"
-        case .other: return "其他"
+        case .other: return L("其他")
         }
     }
 }
@@ -333,7 +333,7 @@ public struct ToolchainScanner: Sendable {
         if Paths.exists(pkgNode), !Paths.resolvedPath(pkgNode).contains("/Cellar/") {
             let v = Paths.resolvedPath(t.activePath ?? "") == Paths.resolvedPath(pkgNode) ? t.activeVersion : version(pkgNode)
             t.installs.append(ToolInstall(version: v ?? "?", path: "/usr/local/lib/node_modules", executable: pkgNode,
-                                          source: .installer, note: "官方 .pkg 安装包（/usr/local）"))
+                                          source: .installer, note: L("官方 .pkg 安装包（/usr/local）")))
         }
         let managers: [(String, ToolSource, (String) -> String)] = [
             (Paths.join(home, ".nvm/versions/node"), .nvm, { Paths.join($0, "bin/node") }),
@@ -370,7 +370,7 @@ public struct ToolchainScanner: Sendable {
         var t = Toolchain(kind: .python)
         t.activePath = env.which("python3")
         t.activeVersion = version(t.activePath)
-        t.manager = "uv 管理（安装目录：\(Paths.display(env["UV_PYTHON_INSTALL_DIR"] ?? Paths.join(home, ".local/share/uv/python")))）"
+        t.manager = L("uv 管理（安装目录：\(Paths.display(env["UV_PYTHON_INSTALL_DIR"] ?? Paths.join(home, ".local/share/uv/python")))）")
         var seen = Set<String>()
         let uvDir = env["UV_PYTHON_INSTALL_DIR"] ?? Paths.join(home, ".local/share/uv/python")
         if env.which("uv") != nil {
@@ -391,7 +391,7 @@ public struct ToolchainScanner: Sendable {
                 }
                 var install = ToolInstall(version: p.version, path: root, executable: real, source: managed ? .uv : source(for: real),
                                           removable: managed, key: p.key)
-                if p.variant == "freethreaded" { install.note = "自由线程版" }
+                if p.variant == "freethreaded" { install.note = L("自由线程版") }
                 if p.implementation != nil && p.implementation != "cpython" { install.note = p.implementation }
                 t.installs.append(install)
             }
@@ -415,7 +415,7 @@ public struct ToolchainScanner: Sendable {
         // 系统自带的（命令行工具 / Xcode 里的 python3）
         if hasDeveloperTools, Paths.exists("/usr/bin/python3"), let framework = developerPythonFramework() {
             t.installs.append(ToolInstall(version: version("/usr/bin/python3") ?? "?", path: framework,
-                                          executable: "/usr/bin/python3", source: .system, note: "命令行工具自带"))
+                                          executable: "/usr/bin/python3", source: .system, note: L("命令行工具自带")))
         }
         return t
     }
@@ -485,7 +485,7 @@ public struct ToolchainScanner: Sendable {
         }
         if Paths.exists("/usr/local/go/bin/go") {
             t.installs.append(ToolInstall(version: goVersion("/usr/local/go") ?? "?", path: "/usr/local/go",
-                                          executable: "/usr/local/go/bin/go", source: .installer, note: "官方 .pkg 安装包"))
+                                          executable: "/usr/local/go/bin/go", source: .installer, note: L("官方 .pkg 安装包")))
         }
         for v in children(Paths.join(home, "sdk")) where v.hasPrefix("go") {
             let root = Paths.join(home, "sdk", v)
@@ -498,7 +498,7 @@ public struct ToolchainScanner: Sendable {
             if lines.count >= 3 {
                 if !lines[0].isEmpty { t.details.append(.init("GOPATH", Paths.display(lines[0]))) }
                 if !lines[1].isEmpty { t.details.append(.init("GOBIN", Paths.display(lines[1]))) }
-                if !lines[2].isEmpty { t.details.append(.init("模块缓存", Paths.display(lines[2]))) }
+                if !lines[2].isEmpty { t.details.append(.init(L("模块缓存"), Paths.display(lines[2]))) }
             }
         }
         return t
@@ -513,7 +513,7 @@ public struct ToolchainScanner: Sendable {
             let r = Shell.run(a, ["-version"], timeout: 6, environment: env.processEnvironment)
             t.activeVersion = Self.extractVersion(r.stderr + r.stdout)
         }
-        t.manager = "选择 JAVA_HOME（写进托管的 env.sh）"
+        t.manager = L("选择 JAVA_HOME（写进托管的 env.sh）")
         var homes: [(String, ToolSource, String?)] = []
         for base in ["/Library/Java/JavaVirtualMachines", Paths.join(home, "Library/Java/JavaVirtualMachines")] {
             for jdk in children(base) { homes.append((Paths.join(base, jdk, "Contents/Home"), source(for: Paths.join(base, jdk)), nil)) }
@@ -535,12 +535,12 @@ public struct ToolchainScanner: Sendable {
             var install = ToolInstall(version: release["JAVA_VERSION"] ?? "?", path: h, executable: Paths.join(h, "bin/java"),
                                       source: src, removable: src == .homebrew, key: formula)
             install.note = release["IMPLEMENTOR"]
-            if src == .androidSDK { install.note = "Android Studio 自带" }
+            if src == .androidSDK { install.note = L("Android Studio 自带") }
             t.installs.append(install)
         }
         if let jh = env["JAVA_HOME"] { t.details.append(.init("JAVA_HOME", Paths.display(jh))) }
         let jhTool = Shell.run("/usr/libexec/java_home", [], timeout: 5)
-        t.details.append(.init("java_home", jhTool.ok ? Paths.display(jhTool.stdout.trimmingCharacters(in: .whitespacesAndNewlines)) : "找不到 JDK"))
+        t.details.append(.init("java_home", jhTool.ok ? Paths.display(jhTool.stdout.trimmingCharacters(in: .whitespacesAndNewlines)) : L("找不到 JDK")))
         // /usr/bin/java 是系统的转发命令，实际用的是 JAVA_HOME / java_home 选中的那个
         if t.activePath == "/usr/bin/java", let jh = env["JAVA_HOME"] { t.activePath = Paths.join(jh, "bin/java") }
         return t
@@ -575,7 +575,7 @@ public struct ToolchainScanner: Sendable {
         t.activeVersion = t.installs.first?.version ?? version(exe)
         let runtimes = Shell.run(exe, ["--list-runtimes"], timeout: 10, environment: env.processEnvironment)
         let count = runtimes.stdout.split(separator: "\n").count
-        if count > 0 { t.details.append(.init("运行时", "\(count) 个")) }
+        if count > 0 { t.details.append(.init(L("运行时"), L("\(count) 个"))) }
         if let root = env["DOTNET_ROOT"] { t.details.append(.init("DOTNET_ROOT", Paths.display(root))) }
         return t
     }
@@ -595,7 +595,7 @@ public struct ToolchainScanner: Sendable {
         }
         if Paths.exists("/usr/bin/ruby") {
             t.installs.append(ToolInstall(version: version("/usr/bin/ruby") ?? "?", path: "/System/Library/Frameworks/Ruby.framework",
-                                          executable: "/usr/bin/ruby", source: .system, note: "系统自带（已过时）"))
+                                          executable: "/usr/bin/ruby", source: .system, note: L("系统自带（已过时）")))
         }
         return t
     }
@@ -631,10 +631,10 @@ public struct ToolchainScanner: Sendable {
         }
         let clt = "/Library/Developer/CommandLineTools"
         if Paths.isDirectory(clt) {
-            t.installs.append(ToolInstall(version: "命令行工具", path: clt, executable: Paths.join(clt, "usr/bin/swift"), source: .system))
+            t.installs.append(ToolInstall(version: L("命令行工具"), path: clt, executable: Paths.join(clt, "usr/bin/swift"), source: .system))
         }
         if let dev { t.details.append(.init("xcode-select", Paths.display(dev))) } else {
-            t.details.append(.init("xcode-select", "没有安装命令行工具"))
+            t.details.append(.init("xcode-select", L("没有安装命令行工具")))
         }
         // 标出 xcode-select 选中的
         if let dev {
@@ -656,9 +656,9 @@ public struct ToolchainScanner: Sendable {
         t.activePath = env.which("adb")
         t.activeVersion = version(t.activePath, ["version"])
         guard let root = androidSDKRoot else { return t }
-        t.manager = "Android SDK 组件（可删除不用的旧版本）"
+        t.manager = L("Android SDK 组件（可删除不用的旧版本）")
         t.details.append(.init("SDK", Paths.display(root)))
-        let groups: [(String, String)] = [("platforms", "平台"), ("build-tools", "构建工具"), ("ndk", "NDK"), ("cmdline-tools", "命令行工具")]
+        let groups: [(String, String)] = [("platforms", L("平台")), ("build-tools", L("构建工具")), ("ndk", "NDK"), ("cmdline-tools", L("命令行工具"))]
         for (dir, title) in groups {
             for v in children(Paths.join(root, dir)) {
                 t.installs.append(ToolInstall(version: v, path: Paths.join(root, dir, v), source: .androidSDK, removable: true,
@@ -671,13 +671,13 @@ public struct ToolchainScanner: Sendable {
             for tag in children(Paths.join(images, api)) {
                 for abi in children(Paths.join(images, api, tag)) {
                     t.installs.append(ToolInstall(version: "\(api) · \(tag) · \(abi)", path: Paths.join(images, api, tag, abi),
-                                                  source: .androidSDK, removable: true, note: "系统镜像", key: "system-images/\(api)/\(tag)/\(abi)"))
+                                                  source: .androidSDK, removable: true, note: L("系统镜像"), key: "system-images/\(api)/\(tag)/\(abi)"))
                 }
             }
         }
         let avd = Paths.join(home, ".android/avd")
         let avds = children(avd).filter { $0.hasSuffix(".avd") }
-        if !avds.isEmpty { t.details.append(.init("模拟器", "\(avds.count) 个（\(Paths.display(avd))）")) }
+        if !avds.isEmpty { t.details.append(.init(L("模拟器"), L("\(avds.count) 个（\(Paths.display(avd))）"))) }
         return t
     }
 }

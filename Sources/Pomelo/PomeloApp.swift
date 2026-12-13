@@ -5,16 +5,20 @@ import SwiftUI
 @main
 struct PomeloApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-    @State private var model = AppModel()
+    @State private var model: AppModel
 
     init() {
+        // 要在任何界面文字（以及 L10n.language）确定之前，所以 AppModel 放到这之后再建
+        L10n.keepChineseForUpgradedUsers()
         PomeloFonts.register()
+        let model = AppModel()
         // 作为登录项启动时，只在菜单栏运行
-        _model.wrappedValue.startHidden = AppDelegate.launchedAsLoginItem || AppDelegate.isBackgroundTest
+        model.startHidden = AppDelegate.launchedAsLoginItem || AppDelegate.isBackgroundTest
+        _model = State(initialValue: model)
     }
 
     var body: some Scene {
-        WindowGroup("Pomelo", id: "main") {
+        WindowGroup(Text(verbatim: Brand.name), id: "main") {
             RootView()
                 .id(model.prefs.accent)   // 换主题色后整棵视图重新取色
                 .environment(model)
@@ -32,10 +36,10 @@ struct PomeloApp: App {
                 if model.prefs.showMenuBarMonitor && model.prefs.keepRunningInBackground {
                     Button("退出主界面（菜单栏继续运行）") { NSApp.terminate(nil) }
                         .keyboardShortcut("q")
-                    Button("彻底退出 Pomelo") { AppDelegate.quitCompletely() }
+                    Button(L("彻底退出大肥鱼管家")) { AppDelegate.quitCompletely() }
                         .keyboardShortcut("q", modifiers: [.command, .option])
                 } else {
-                    Button("退出 Pomelo") { AppDelegate.quitCompletely() }
+                    Button(L("退出大肥鱼管家")) { AppDelegate.quitCompletely() }
                         .keyboardShortcut("q")
                 }
             }
@@ -119,6 +123,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func quitCompletely() {
         allowTermination = true
         NSApp.terminate(nil)
+    }
+
+    /// 彻底退出后重新打开（换界面语言后用）：等这个进程结束再 open，避免只是激活了还没退出的旧进程
+    static func relaunch() {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", "while /bin/kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; /usr/bin/open \"$0\"",
+                       Bundle.main.bundlePath, String(getpid())]
+        do { try p.run() } catch { return }
+        quitCompletely()
     }
 
     /// 这次退出是否来自系统的关机 / 重启 / 注销（退出事件里带有 quit reason）

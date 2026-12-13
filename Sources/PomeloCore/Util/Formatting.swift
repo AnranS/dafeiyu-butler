@@ -51,14 +51,14 @@ public enum DateText {
 
     /// “3 天前”“2 个月前”。
     public static func relative(_ date: Date?, now: Date = Date()) -> String {
-        guard let date else { return "未知" }
+        guard let date else { return L("未知") }
         let s = now.timeIntervalSince(date)
-        if s < 60 { return "刚刚" }
-        if s < 3600 { return "\(Int(s / 60)) 分钟前" }
-        if s < 86400 { return "\(Int(s / 3600)) 小时前" }
+        if s < 60 { return L("刚刚") }
+        if s < 3600 { return L("\(Int(s / 60)) 分钟前") }
+        if s < 86400 { return L("\(Int(s / 3600)) 小时前") }
         let days = Int(s / 86400)
-        if days < 30 { return "\(days) 天前" }
-        if days < 365 { return "\(days / 30) 个月前" }
-        return "\(days / 365) 年前"
+        if days < 30 { return L("\(days) 天前") }
+        if days < 365 { return L("\(days / 30) 个月前") }
+        return L("\(days / 365) 年前")
     }
 }

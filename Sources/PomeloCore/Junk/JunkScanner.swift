@@ -20,22 +20,22 @@ public final class JunkScanner: @unchecked Sendable {
 
     /// 规则按优先级排列：越靠前越具体，先“认领”路径；后面的通用规则会自动排除已认领的子路径。
     public static let rules: [Rule] = [
-        Rule(name: "废纸篓", run: SystemRules.trash),
-        Rule(name: "iOS 备份", run: SystemRules.iosBackups),
-        Rule(name: "邮件附件", run: SystemRules.mail),
-        Rule(name: "安装包", run: SystemRules.installers),
-        Rule(name: "本地快照", run: SystemRules.snapshots),
-        Rule(name: "聊天软件", run: AppRules.chat),
-        Rule(name: "浏览器", run: AppRules.browsers),
-        Rule(name: "开发工具", run: DevRules.all),
-        Rule(name: "应用数据", run: AppRules.appSupport),
-        Rule(name: "日志", run: SystemRules.userLogs),
-        Rule(name: "系统日志", run: SystemRules.systemLogs),
-        Rule(name: "临时文件", run: SystemRules.temporary),
-        Rule(name: "应用缓存", run: AppRules.genericCaches),
-        Rule(name: "沙盒应用缓存", run: AppRules.containerCaches),
-        Rule(name: "应用组缓存", run: AppRules.groupContainerCaches),
-        Rule(name: "命令行工具缓存", run: AppRules.xdgCache),
+        Rule(name: L("废纸篓"), run: SystemRules.trash),
+        Rule(name: L("iOS 备份"), run: SystemRules.iosBackups),
+        Rule(name: L("邮件附件"), run: SystemRules.mail),
+        Rule(name: L("安装包"), run: SystemRules.installers),
+        Rule(name: L("本地快照"), run: SystemRules.snapshots),
+        Rule(name: L("聊天软件"), run: AppRules.chat),
+        Rule(name: L("浏览器"), run: AppRules.browsers),
+        Rule(name: L("开发工具"), run: DevRules.all),
+        Rule(name: L("应用数据"), run: AppRules.appSupport),
+        Rule(name: L("日志"), run: SystemRules.userLogs),
+        Rule(name: L("系统日志"), run: SystemRules.systemLogs),
+        Rule(name: L("临时文件"), run: SystemRules.temporary),
+        Rule(name: L("应用缓存"), run: AppRules.genericCaches),
+        Rule(name: L("沙盒应用缓存"), run: AppRules.containerCaches),
+        Rule(name: L("应用组缓存"), run: AppRules.groupContainerCaches),
+        Rule(name: L("命令行工具缓存"), run: AppRules.xdgCache),
     ]
 
     /// 不足这个大小的条目不展示（避免一堆几 KB 的小项干扰）
@@ -56,7 +56,7 @@ public final class JunkScanner: @unchecked Sendable {
             let items = rules[i].run(ctx)
             collected.withLock { $0[i] = items }
             done.add(1)
-            progress(Progress(phase: "正在查找：\(rules[i].name)", fraction: 0.3 * Double(done.value) / Double(rules.count), foundBytes: 0))
+            progress(Progress(phase: L("正在查找：\(rules[i].name)"), fraction: 0.3 * Double(done.value) / Double(rules.count), foundBytes: 0))
         }
         if cancel.isCancelled { return [] }
 
@@ -75,7 +75,7 @@ public final class JunkScanner: @unchecked Sendable {
         }
         let commandBytes = items.reduce(Int64(0)) { $0 + $1.commandSizeEstimate }
         let sizes = ParallelSizer.sizes(requests, cancel: cancel) { bytes, fraction, dir in
-            progress(Progress(phase: "正在计算：\(Paths.display(dir))", fraction: 0.3 + 0.7 * fraction,
+            progress(Progress(phase: L("正在计算：\(Paths.display(dir))"), fraction: 0.3 + 0.7 * fraction,
                               foundBytes: bytes + commandBytes))
         }
         if cancel.isCancelled { return [] }
@@ -98,7 +98,7 @@ public final class JunkScanner: @unchecked Sendable {
             final.append(item)
         }
         final.sort { ($0.category.order, -$0.size) < ($1.category.order, -$1.size) }
-        progress(Progress(phase: "完成", fraction: 1, foundBytes: final.reduce(0) { $0 + $1.size }))
+        progress(Progress(phase: L("完成"), fraction: 1, foundBytes: final.reduce(0) { $0 + $1.size }))
         return final
     }
 
@@ -218,21 +218,21 @@ public final class JunkCleaner: @unchecked Sendable {
                 } else {
                     let msg = (r.stderr.isEmpty ? r.stdout : r.stderr).trimmingCharacters(in: .whitespacesAndNewlines)
                     report.failures.append(.init(path: cmd.commandLine.joined(separator: " "),
-                                                 reason: msg.isEmpty ? "命令执行失败" : String(msg.prefix(300))))
+                                                 reason: msg.isEmpty ? L("命令执行失败") : String(msg.prefix(300))))
                 }
             }
         }
         if !adminJobs.isEmpty && !cancel.isCancelled {
-            progress(Progress(title: "等待管理员授权…", fraction: 1, freedBytes: report.freedBytes))
+            progress(Progress(title: L("等待管理员授权…"), fraction: 1, freedBytes: report.freedBytes))
             let outcome = AdminRunner.run(commands: adminJobs.map(\.command),
                                           prompt: L("大肥鱼管家需要管理员权限来清理系统级文件。"))
             if outcome.cancelled {
-                report.failures.append(.init(path: "管理员权限", reason: "已取消授权，需要管理员权限的项目未清理"))
+                report.failures.append(.init(path: L("管理员权限"), reason: L("已取消授权，需要管理员权限的项目未清理")))
             } else {
                 // 只把成功的命令计入释放 / 移入废纸篓的空间
                 for (i, job) in adminJobs.enumerated() {
                     if outcome.failedIndexes.contains(i) {
-                        report.failures.append(.init(path: job.label, reason: "管理员命令执行失败"))
+                        report.failures.append(.init(path: job.label, reason: L("管理员命令执行失败")))
                     } else if job.method == .trash {
                         report.trashedBytes += job.bytes
                     } else {

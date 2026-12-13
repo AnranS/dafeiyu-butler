@@ -18,9 +18,9 @@ public enum MemoryPressure: Int, Sendable {
 
     public var title: String {
         switch self {
-        case .normal: return "正常"
-        case .warning: return "偏高"
-        case .critical: return "紧张"
+        case .normal: return L("正常")
+        case .warning: return L("偏高")
+        case .critical: return L("紧张")
         }
     }
 }
@@ -95,11 +95,11 @@ public struct MonitorSnapshot: Sendable {
 
     public var thermalTitle: String {
         switch thermalState {
-        case .nominal: return "正常"
-        case .fair: return "略高"
-        case .serious: return "偏高，可能降频"
-        case .critical: return "过热，正在降频"
-        @unknown default: return "未知"
+        case .nominal: return L("正常")
+        case .fair: return L("略高")
+        case .serious: return L("偏高，可能降频")
+        case .critical: return L("过热，正在降频")
+        @unknown default: return L("未知")
         }
     }
 }

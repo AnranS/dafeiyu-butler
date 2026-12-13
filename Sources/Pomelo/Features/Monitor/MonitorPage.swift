@@ -38,7 +38,7 @@ struct MonitorPage: View {
                         .font(.uiCallout)
                         .foregroundStyle(Theme.ink2)
                         .fixedSize()
-                    LeafTabs(options: [(1.0, "1 秒"), (2.0, "2 秒"), (5.0, "5 秒")],
+                    LeafTabs(options: [(1.0, L("1 秒")), (2.0, L("2 秒")), (5.0, L("5 秒"))],
                              selection: Binding(get: { model.prefs.monitorInterval }, set: {
                                  model.prefs.monitorInterval = $0
                                  monitor.start()
@@ -94,30 +94,30 @@ struct MonitorPage: View {
         let lowSpace = disk.free < 20_000_000_000 || Double(disk.free) < Double(disk.total) * 0.1
         return HStack(spacing: 14) {
             tile(symbol: "cpu", title: "CPU", value: pct(s.cpu.total),
-                 detail: "\(s.cpuInfo.model.replacingOccurrences(of: "Apple ", with: "")) · \(s.cpuInfo.efficiencyCores > 0 ? "\(s.cpuInfo.performanceCores)P + \(s.cpuInfo.efficiencyCores)E" : "\(s.cpuInfo.logicalCores) 核")", color: Theme.cpu,
+                 detail: "\(s.cpuInfo.model.replacingOccurrences(of: "Apple ", with: "")) · \(s.cpuInfo.efficiencyCores > 0 ? "\(s.cpuInfo.performanceCores)P + \(s.cpuInfo.efficiencyCores)E" : L("\(s.cpuInfo.logicalCores) 核"))", color: Theme.cpu,
                  fraction: s.cpu.total)
             if let g = s.gpu {
                 tile(symbol: "rectangle.3.group", title: "GPU", value: pct(g.utilization),
-                     detail: "\(g.cores.map { "\($0) 核" } ?? g.name) · 显存 \(ByteFormat.string(g.memoryInUse))", color: Theme.gpu,
+                     detail: L("\(g.cores.map { L("\($0) 核") } ?? g.name) · 显存 \(ByteFormat.string(g.memoryInUse))"), color: Theme.gpu,
                      fraction: g.utilization)
             }
-            tile(symbol: "memorychip", title: "内存", value: pct(s.memory.usedFraction),
-                 detail: "\(ByteFormat.string(s.memory.used)) / \(ByteFormat.string(s.memory.total)) · 压力\(s.memory.pressure.title)",
+            tile(symbol: "memorychip", title: L("内存"), value: pct(s.memory.usedFraction),
+                 detail: L("\(ByteFormat.string(s.memory.used)) / \(ByteFormat.string(s.memory.total)) · 压力\(s.memory.pressure.title)"),
                  color: s.memory.pressure == .normal ? Theme.memory : s.memory.pressure == .warning ? Theme.warn : Theme.danger,
                  fraction: s.memory.usedFraction)
-            tile(symbol: "internaldrive", title: "磁盘可用", value: ByteFormat.string(disk.free),
-                 detail: lowSpace ? "空间不足，建议清理" : "共 \(ByteFormat.string(disk.total))，可清除 \(ByteFormat.string(disk.purgeable))",
+            tile(symbol: "internaldrive", title: L("磁盘可用"), value: ByteFormat.string(disk.free),
+                 detail: lowSpace ? L("空间不足，建议清理") : L("共 \(ByteFormat.string(disk.total))，可清除 \(ByteFormat.string(disk.purgeable))"),
                  color: lowSpace ? Theme.danger : Theme.disk, fraction: disk.usedFraction)
-            tile(symbol: "network", title: "网络", value: "↓ " + SpeedFormat.full(s.network.download),
+            tile(symbol: "network", title: L("网络"), value: "↓ " + SpeedFormat.full(s.network.download),
                  detail: "↑ " + SpeedFormat.full(s.network.upload), color: Theme.download, fraction: nil)
             if let t = s.sensors.cpu {
-                tile(symbol: "thermometer.medium", title: "CPU 温度", value: "\(Int(t.rounded()))°C",
-                     detail: s.sensors.fans.isEmpty ? "散热\(s.thermalTitle)" : s.sensors.fans.map { "\(Int($0.rpm))" }.joined(separator: " / ") + " RPM",
+                tile(symbol: "thermometer.medium", title: L("CPU 温度"), value: "\(Int(t.rounded()))°C",
+                     detail: s.sensors.fans.isEmpty ? L("散热\(s.thermalTitle)") : s.sensors.fans.map { "\(Int($0.rpm))" }.joined(separator: " / ") + " RPM",
                      color: t >= 90 ? Theme.danger : t >= 75 ? Theme.warn : Theme.temperature, fraction: min(1, t / 105))
             }
             if let b = s.battery {
-                tile(symbol: b.isCharging ? "battery.100percent.bolt" : "battery.75percent", title: "电池", value: "\(b.level)%",
-                     detail: b.isCharging ? "充电中" : b.onAC ? "已接电源" : b.minutesRemaining.map { "约 \($0 / 60) 小时 \($0 % 60) 分" } ?? "使用电池",
+                tile(symbol: b.isCharging ? "battery.100percent.bolt" : "battery.75percent", title: L("电池"), value: "\(b.level)%",
+                     detail: b.isCharging ? L("充电中") : b.onAC ? L("已接电源") : b.minutesRemaining.map { L("约 \($0 / 60) 小时 \($0 % 60) 分") } ?? L("使用电池"),
                      color: b.level <= 20 ? Theme.danger : Theme.battery, fraction: Double(b.level) / 100)
             }
         }
@@ -145,8 +145,8 @@ struct MonitorPage: View {
     // MARK: 曲线
 
     private func cpuChart(_ s: MonitorSnapshot) -> some View {
-        chartCard(title: "CPU 使用率", trailing: s.loadAverage.count == 3
-                  ? "负载 " + s.loadAverage.map { String(format: "%.2f", $0) }.joined(separator: " / ") : "", index: 1) {
+        chartCard(title: L("CPU 使用率"), trailing: s.loadAverage.count == 3
+                  ? L("负载 ") + s.loadAverage.map { String(format: "%.2f", $0) }.joined(separator: " / ") : "", index: 1) {
             HistoryChart(series: [.init(name: "CPU", values: monitor.cpuHistory.map { $0 * 100 }, color: Theme.cpu)],
                          interval: model.prefs.monitorInterval, maxY: 100) { "\(Int($0))%" }
                 .frame(height: 150)
@@ -154,8 +154,8 @@ struct MonitorPage: View {
                 HStack(spacing: 12) {
                     Text("每个核心").font(.uiCaption).foregroundStyle(Theme.ink3)
                     if s.cpuInfo.efficiencyCores > 0 {
-                        legendDot(Theme.cpuEfficiency, "能效核 \(s.cpuInfo.efficiencyCores)")
-                        legendDot(Theme.cpu, "性能核 \(s.cpuInfo.performanceCores)")
+                        legendDot(Theme.cpuEfficiency, L("能效核 \(s.cpuInfo.efficiencyCores)"))
+                        legendDot(Theme.cpu, L("性能核 \(s.cpuInfo.performanceCores)"))
                     }
                     Spacer()
                     Text("用户 \(pct(s.cpu.user)) · 系统 \(pct(s.cpu.system))").font(.uiCaption).foregroundStyle(Theme.ink3)
@@ -179,13 +179,13 @@ struct MonitorPage: View {
 
     private func gpuChart(_ s: MonitorSnapshot) -> some View {
         let g = s.gpu
-        return chartCard(title: "GPU 使用率", trailing: g.map { $0.name + ($0.cores.map { " · \($0) 核" } ?? "") } ?? "", index: 2) {
+        return chartCard(title: L("GPU 使用率"), trailing: g.map { $0.name + ($0.cores.map { L(" · \($0) 核") } ?? "") } ?? "", index: 2) {
             HistoryChart(series: [.init(name: "GPU", values: monitor.gpuHistory.map { $0 * 100 }, color: Theme.gpu)],
                          interval: model.prefs.monitorInterval, maxY: 100) { "\(Int($0))%" }
                 .frame(height: 150)
             if let g {
                 HStack(spacing: 16) {
-                    gpuMeter("渲染器", g.renderer, Theme.gpu)
+                    gpuMeter(L("渲染器"), g.renderer, Theme.gpu)
                     gpuMeter("Tiler", g.tiler, Theme.gpuTiler)
                 }
                 HStack(spacing: 16) {
@@ -211,7 +211,7 @@ struct MonitorPage: View {
 
     private func sensorChart(_ s: MonitorSnapshot) -> some View {
         let t = s.sensors
-        return chartCard(title: "温度与风扇", trailing: "散热状态：\(s.thermalTitle)", index: 4) {
+        return chartCard(title: L("温度与风扇"), trailing: L("散热状态：\(s.thermalTitle)"), index: 4) {
             if t.cpu == nil && t.gpu == nil {
                 Text("无法读取温度传感器").font(.uiCaption).foregroundStyle(Theme.ink3).frame(height: 150)
             } else {
@@ -223,10 +223,10 @@ struct MonitorPage: View {
             }
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 3) {
-                    tempLine("性能核", t.cpu, max: t.cpuMax)
-                    tempLine("能效核", t.efficiencyCores)
+                    tempLine(L("性能核"), t.cpu, max: t.cpuMax)
+                    tempLine(L("能效核"), t.efficiencyCores)
                     tempLine("GPU", t.gpu)
-                    tempLine("电池", t.battery)
+                    tempLine(L("电池"), t.battery)
                 }
                 Divider()
                 VStack(alignment: .leading, spacing: 6) {
@@ -269,11 +269,11 @@ struct MonitorPage: View {
         let m = s.memory
         let free = max(0, m.total - m.used - m.cached)
         let parts: [(String, Int64, Color)] = [
-            ("App 内存", m.app, Theme.series[0]), ("联动内存", m.wired, Theme.series[1]), ("被压缩", m.compressed, Theme.series[2]),
-            ("缓存文件", m.cached, Theme.series[3]), ("空闲", free, Theme.rail),
+            (L("App 内存"), m.app, Theme.series[0]), (L("联动内存"), m.wired, Theme.series[1]), (L("被压缩"), m.compressed, Theme.series[2]),
+            (L("缓存文件"), m.cached, Theme.series[3]), (L("空闲"), free, Theme.rail),
         ]
-        return chartCard(title: "内存", trailing: "交换 \(ByteFormat.string(m.swapUsed))", index: 3) {
-            HistoryChart(series: [.init(name: "内存", values: monitor.memoryHistory.map { $0 * 100 }, color: Theme.memory)],
+        return chartCard(title: L("内存"), trailing: L("交换 \(ByteFormat.string(m.swapUsed))"), index: 3) {
+            HistoryChart(series: [.init(name: L("内存"), values: monitor.memoryHistory.map { $0 * 100 }, color: Theme.memory)],
                          interval: model.prefs.monitorInterval, maxY: 100) { "\(Int($0))%" }
                 .frame(height: 150)
             GeometryReader { g in
@@ -299,21 +299,21 @@ struct MonitorPage: View {
     }
 
     private func networkChart(_ s: MonitorSnapshot) -> some View {
-        chartCard(title: "网络",
-                  trailing: "开机以来 ↑ \(ByteFormat.string(Int64(s.network.totalUp)))  ↓ \(ByteFormat.string(Int64(s.network.totalDown)))", index: 5) {
+        chartCard(title: L("网络"),
+                  trailing: L("开机以来 ↑ \(ByteFormat.string(Int64(s.network.totalUp)))  ↓ \(ByteFormat.string(Int64(s.network.totalDown)))"), index: 5) {
             HistoryChart(series: [
-                .init(name: "下载", values: monitor.downHistory, color: Theme.download),
-                .init(name: "上传", values: monitor.upHistory, color: Theme.upload),
+                .init(name: L("下载"), values: monitor.downHistory, color: Theme.download),
+                .init(name: L("上传"), values: monitor.upHistory, color: Theme.upload),
             ], interval: model.prefs.monitorInterval, maxY: nil) { SpeedFormat.compact($0) }
                 .frame(height: 150)
         }
     }
 
     private func diskChart(_ s: MonitorSnapshot) -> some View {
-        chartCard(title: "磁盘读写", trailing: "读 \(SpeedFormat.full(s.diskIO.read))  写 \(SpeedFormat.full(s.diskIO.write))", index: 6) {
+        chartCard(title: L("磁盘读写"), trailing: L("读 \(SpeedFormat.full(s.diskIO.read))  写 \(SpeedFormat.full(s.diskIO.write))"), index: 6) {
             HistoryChart(series: [
-                .init(name: "读取", values: monitor.diskReadHistory, color: Theme.disk),
-                .init(name: "写入", values: monitor.diskWriteHistory, color: Theme.diskWrite),
+                .init(name: L("读取"), values: monitor.diskReadHistory, color: Theme.disk),
+                .init(name: L("写入"), values: monitor.diskWriteHistory, color: Theme.diskWrite),
             ], interval: model.prefs.monitorInterval, maxY: nil) { SpeedFormat.compact($0) }
                 .frame(height: 150)
         }

@@ -29,6 +29,8 @@
 
 > 2.0 起由 **Pomelo 柚子清理** 更名为 **大肥鱼管家**（英文名 Dafeiyu），图标是“爱干饭的鲸鱼女仆”大肥鱼。从旧版本升级时，设置、系统授权和数据（清理记录、剪贴板历史、脚本命令）都会自动沿用，旧的 `pomelo://` 链接也还能用。
 
+> 界面支持**简体中文和 English**：默认跟随系统语言，可在“设置 › 通用 › 语言”里随时切换，命令行工具和 MCP 服务器也跟着这个设置。从 1.x 升级的用户默认保持中文。
+
 ## 截图
 
 | 系统监控（深色） | 浅色模式 |
@@ -142,6 +144,8 @@ swift test                             # 单元测试（只在临时目录里创
 > 有开发者证书的话可以用固定签名：`SIGN_IDENTITY="Apple Development: 你的名字" ./scripts/build_app.sh`。
 >
 > 图标由 `swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets` 用大肥鱼形象（`Resources/Icon/dafeiyu.png`）生成，同时输出官网用的 `icon.png`、`icon-256.png` 和 `favicon.png`。
+>
+> 界面文字：代码里直接写中文（SwiftUI 的 `Text("…")` 自动本地化，其他地方用 `L("…")`），英文在 `Resources/Localization/en.lproj/Localizable.strings`。改了界面文字后运行 `python3 scripts/l10n.py check`，它会列出漏翻的、忘了包 `L()` 的中文和占位符不一致的译文；`missing` / `merge` 子命令用来导出和合并翻译。
 
 ## 启动器
 
@@ -321,7 +325,7 @@ Sources/Pomelo/              SwiftUI App（每个模块一个 ViewModel + View�
 Sources/PomeloCLI/           命令行工具（随 App 打包，--json 供脚本使用）
 Tests/PomeloCoreTests/       单元测试
 docs/                        官网（GitHub Pages）、截图、竞品调研 research.md
-scripts/                     打包脚本、图标生成
+scripts/                     打包脚本、图标生成、界面翻译检查（l10n.py）、官网截图
 Resources/                   Info.plist、图标（Icon/dafeiyu.png 是原图）、字体、Localization/（中英文 App 名和界面文字）
 ```
 

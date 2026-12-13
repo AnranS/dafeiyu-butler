@@ -16,7 +16,7 @@ struct SpaceLensView: View {
                         Button("整个磁盘（\(model.disk.volumeName)）") { vm.scan(path: SpaceLensViewModel.dataVolume) }
                         Divider()
                         Button("选择文件夹…") {
-                            if let p = FinderActions.chooseFolders(message: "选择要分析的文件夹", multiple: false).first {
+                            if let p = FinderActions.chooseFolders(message: L("选择要分析的文件夹"), multiple: false).first {
                                 vm.scan(path: p)
                             }
                         }
@@ -30,7 +30,7 @@ struct SpaceLensView: View {
             case .idle:
                 idle
             case .scanning:
-                ScanningView(title: "正在分析“\(vm.rootTitle)”…",
+                ScanningView(title: L("正在分析“\(vm.rootTitle)”…"),
                              detail: vm.progress.map { Paths.display($0.currentPath) } ?? "",
                              bigNumber: ByteFormat.string(vm.progress?.bytes ?? 0),
                              onCancel: { vm.cancelScan() })
@@ -70,10 +70,10 @@ struct SpaceLensView: View {
             Text("以方块图展示每个文件夹的大小，逐层点进去，找到真正占空间的东西。")
                 .foregroundStyle(Theme.ink3)
             HStack(spacing: 14) {
-                PrimaryButton(title: "分析主目录", symbol: "house") { vm.scan(path: Paths.home) }
+                PrimaryButton(title: L("分析主目录"), symbol: "house") { vm.scan(path: Paths.home) }
                 Button("分析整个磁盘") { vm.scan(path: SpaceLensViewModel.dataVolume) }.controlSize(.large)
                 Button("选择文件夹…") {
-                    if let p = FinderActions.chooseFolders(message: "选择要分析的文件夹", multiple: false).first { vm.scan(path: p) }
+                    if let p = FinderActions.chooseFolders(message: L("选择要分析的文件夹"), multiple: false).first { vm.scan(path: p) }
                 }
                 .controlSize(.large)
             }

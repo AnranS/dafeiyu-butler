@@ -226,7 +226,7 @@ public enum Homebrew {
         let brew = Paths.join(prefix, "bin/brew")
         let info = Shell.run(brew, ["info", "--json=v2", "--installed"], timeout: 60, environment: env.processEnvironment)
         guard info.ok, let parsed = try? JSONDecoder().decode(Info.self, from: Data(info.stdout.utf8)) else {
-            return BrewScan(available: true, error: "brew info 失败：\(info.stderr.prefix(200))")
+            return BrewScan(available: true, error: L("brew info 失败：\(info.stderr.prefix(200))"))
         }
         let outdatedRun = Shell.run(brew, ["outdated", "--json=v2"], timeout: 60, environment: env.processEnvironment)
         let outdated = (try? JSONDecoder().decode(Outdated.self, from: Data(outdatedRun.stdout.utf8)))

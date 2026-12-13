@@ -26,7 +26,7 @@ struct EnvironmentView: View {
                 }
             }
             if m.toolchains.isEmpty {
-                ScanningView(title: "正在检测开发环境…", detail: "读取终端的环境变量、各语言的版本和安装位置")
+                ScanningView(title: L("正在检测开发环境…"), detail: L("读取终端的环境变量、各语言的版本和安装位置"))
             } else {
                 ScrollView {
                     VStack(spacing: 14) {
@@ -130,9 +130,9 @@ private struct SummaryCard: View {
         let m = model.devEnv
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 24) {
-                stat("终端", m.env.map { "\(Paths.name($0.shell)) · 启动 \(Int($0.startupTime * 1000)) ms" } ?? "—")
-                stat("开发环境目录", Paths.display(m.devRoot))
-                stat("PATH", "\(m.env?.path.count ?? 0) 个目录")
+                stat(L("终端"), m.env.map { L("\(Paths.name($0.shell)) · 启动 \(Int($0.startupTime * 1000)) ms") } ?? "—")
+                stat(L("开发环境目录"), Paths.display(m.devRoot))
+                stat("PATH", L("\(m.env?.path.count ?? 0) 个目录"))
                 Spacer()
                 if m.envFileExists {
                     Button("编辑 env.sh") { m.openEnvFile() }.buttonStyle(StudioButtonStyle(kind: .quiet))
@@ -142,10 +142,10 @@ private struct SummaryCard: View {
             }
             Divider().overlay(Theme.line)
             HStack(spacing: 18) {
-                Eyebrow(text: "大肥鱼管家托管")
-                toggle("PATH 去重", m.managed.dedupePath) { v in m.changeManaged(v ? "PATH 自动去重" : "关闭 PATH 自动去重", { $0.dedupePath = v }) }
-                toggle("Homebrew 优先于系统命令", m.managed.homebrewBeforeSystem) { v in
-                    m.changeManaged(v ? "把 Homebrew 挪到系统目录前面" : "不再调整 Homebrew 顺序", { $0.homebrewBeforeSystem = v })
+                Eyebrow(text: L("大肥鱼管家托管"))
+                toggle(L("PATH 去重"), m.managed.dedupePath) { v in m.changeManaged(v ? L("PATH 自动去重") : L("关闭 PATH 自动去重"), { $0.dedupePath = v }) }
+                toggle(L("Homebrew 优先于系统命令"), m.managed.homebrewBeforeSystem) { v in
+                    m.changeManaged(v ? L("把 Homebrew 挪到系统目录前面") : L("不再调整 Homebrew 顺序"), { $0.homebrewBeforeSystem = v })
                 }
                 Spacer()
             }
@@ -198,7 +198,7 @@ private struct DoctorCard: View {
             HStack {
                 Text("体检").font(.geist(15, .semibold))
                 if !issues.isEmpty {
-                    Pill(text: "\(m.problems.count) 个需要处理", color: m.problems.isEmpty ? Theme.ok : Theme.warn)
+                    Pill(text: L("\(m.problems.count) 个需要处理"), color: m.problems.isEmpty ? Theme.ok : Theme.warn)
                 }
                 Spacer()
                 Button(showOK ? "收起正常项" : "\(ok.count) 项正常") { withAnimation(Motion.ease) { showOK.toggle() } }
@@ -262,7 +262,7 @@ private struct FindingRow: View {
 
     private func fixTitle(_ fix: DoctorFinding.Fix) -> String {
         switch fix {
-        case .managed: return "修复"
+        case .managed: return L("修复")
         case .command(let title, _, _): return title
         case .trash(let title, _): return title
         }
@@ -342,8 +342,8 @@ private struct InstallRow: View {
             Text(install.version).font(.geistMono(12, install.isActive ? .semibold : .regular)).frame(minWidth: 90, alignment: .leading)
             Pill(text: install.source.title)
             if let note = install.note { Text(note).font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1) }
-            if install.isActive { Pill(text: "当前", color: Theme.ok) }
-            if isDefault { Pill(text: "默认", color: Theme.accent) }
+            if install.isActive { Pill(text: L("当前"), color: Theme.ok) }
+            if isDefault { Pill(text: L("默认"), color: Theme.accent) }
             Spacer(minLength: 8)
             Text(Paths.display(install.path)).font(.geistMono(10.5)).foregroundStyle(Theme.ink4)
                 .lineLimit(1).truncationMode(.middle).frame(maxWidth: 300, alignment: .trailing)
@@ -382,13 +382,13 @@ private struct InstallMenu: View {
             Menu {
                 if let list = m.nodeReleases {
                     ForEach(list) { r in
-                        Menu("\(r.version)\(r.lts.map { "  LTS · \($0)" } ?? "  当前版")") {
+                        Menu("\(r.version)\(r.lts.map { "  LTS · \($0)" } ?? L("  当前版"))") {
                             Button("安装") { m.installNode(r, makeDefault: false) }
                             Button("安装并设为默认") { m.installNode(r, makeDefault: true) }
                         }
                     }
                 } else {
-                    Text(m.loadingReleases.contains(.node) ? "正在获取版本列表…" : (m.releaseError ?? "正在获取版本列表…"))
+                    Text(m.loadingReleases.contains(.node) ? L("正在获取版本列表…") : (m.releaseError ?? L("正在获取版本列表…")))
                     Button("重试") { m.loadReleases(.node) }
                 }
             } label: { Label("安装新版本", systemImage: "plus") }
@@ -403,7 +403,7 @@ private struct InstallMenu: View {
                         }
                     }
                 } else {
-                    Text(m.loadingReleases.contains(.go) ? "正在获取版本列表…" : (m.releaseError ?? "正在获取版本列表…"))
+                    Text(m.loadingReleases.contains(.go) ? L("正在获取版本列表…") : (m.releaseError ?? L("正在获取版本列表…")))
                     Button("重试") { m.loadReleases(.go) }
                 }
             } label: { Label("安装新版本", systemImage: "plus") }

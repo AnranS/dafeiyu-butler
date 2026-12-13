@@ -45,7 +45,7 @@ final class MCPIntegrationModel {
         let bundle = Bundle.main.bundleURL.path
         if Bundle.main.bundleURL.pathExtension != "app" { return L("开发版不能接入：请用安装到“应用程序”里的大肥鱼管家。") }
         if bundle.contains("/AppTranslocation/") { return L("大肥鱼管家现在在隔离的临时位置运行，请先把它拖进“应用程序”文件夹再接入。") }
-        if !FileManager.default.isExecutableFile(atPath: Self.cliPath) { return "找不到 \(Self.cliPath)。" }
+        if !FileManager.default.isExecutableFile(atPath: Self.cliPath) { return L("找不到 \(Self.cliPath)。") }
         return nil
     }
 
@@ -98,33 +98,33 @@ final class MCPIntegrationModel {
                 message = L("终端里找不到 claude 命令。也可以在终端里运行：\("claude mcp add-json --scope user \(Self.serverName) '\(raw)'")")
                 return
             }
-            tasks.ask("接入 Claude Code", message: L("用 Claude Code 自己的命令把大肥鱼管家加到用户级配置，所有项目都能用。"),
-                      detail: argv.map(Shell.quote).joined(separator: " "), button: "接入") { [weak self] in
+            tasks.ask(L("接入 Claude Code"), message: L("用 Claude Code 自己的命令把大肥鱼管家加到用户级配置，所有项目都能用。"),
+                      detail: argv.map(Shell.quote).joined(separator: " "), button: L("接入")) { [weak self] in
                 guard let self else { return }
                 self.tasks.run(L("把大肥鱼管家接入 Claude Code"), argv: argv, env: env) { ok in
-                    self.message = ok ? "已接入 Claude Code，新开的会话里可以用（/mcp 查看）" : "接入失败，详情见任务输出"
+                    self.message = ok ? L("已接入 Claude Code，新开的会话里可以用（/mcp 查看）") : L("接入失败，详情见任务输出")
                     self.refresh()
                 }
             }
         case .codexTOML:
-            tasks.ask("接入 \(client.name)", message: "会在 \(Paths.display(client.configFile)) 末尾追加 [mcp_servers.\(Self.serverName)]（先备份）。",
-                      button: "接入") { [weak self] in
+            tasks.ask(L("接入 \(client.name)"), message: L("会在 \(Paths.display(client.configFile)) 末尾追加 [mcp_servers.\(Self.serverName)]（先备份）。"),
+                      button: L("接入")) { [weak self] in
                 do {
                     try MCPConfigs.addToCodex(name: Self.serverName, server: server, file: client.configFile)
-                    self?.message = "已接入 \(client.name)，重新打开 \(client.name) 后生效"
+                    self?.message = L("已接入 \(client.name)，重新打开 \(client.name) 后生效")
                 } catch {
-                    self?.message = "接入失败：\(error.localizedDescription)"
+                    self?.message = L("接入失败：\(error.localizedDescription)")
                 }
                 self?.refresh()
             }
         case .mcpServers, .vscodeServers:
-            tasks.ask("接入 \(client.name)", message: "会写进 \(Paths.display(client.configFile))（已有的配置都保留，写之前先备份）。",
-                      button: "接入") { [weak self] in
+            tasks.ask(L("接入 \(client.name)"), message: L("会写进 \(Paths.display(client.configFile))（已有的配置都保留，写之前先备份）。"),
+                      button: L("接入")) { [weak self] in
                 do {
                     try MCPConfigs.add(name: Self.serverName, server: server, to: client)
-                    self?.message = "已接入 \(client.name)，重新打开 \(client.name) 后生效"
+                    self?.message = L("已接入 \(client.name)，重新打开 \(client.name) 后生效")
                 } catch {
-                    self?.message = "接入失败：\(error.localizedDescription)"
+                    self?.message = L("接入失败：\(error.localizedDescription)")
                 }
                 self?.refresh()
             }
@@ -134,13 +134,13 @@ final class MCPIntegrationModel {
     func copyJSON() {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(Self.configJSON, forType: .string)
-        message = "已复制 JSON 配置，粘贴到其他工具的 MCP 设置里即可"
+        message = L("已复制 JSON 配置，粘贴到其他工具的 MCP 设置里即可")
     }
 
     func copyCommand() {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString("\(Shell.quote(Self.cliPath)) mcp", forType: .string)
-        message = "已复制命令"
+        message = L("已复制命令")
     }
 
     // MARK: 测试
@@ -162,7 +162,7 @@ final class MCPIntegrationModel {
 
 enum MCPSelfTest {
     static func run(cli: String) -> (ok: Bool, text: String) {
-        guard FileManager.default.isExecutableFile(atPath: cli) else { return (false, "找不到 \(cli)") }
+        guard FileManager.default.isExecutableFile(atPath: cli) else { return (false, L("找不到 \(cli)")) }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: cli)
         process.arguments = ["mcp"]
@@ -170,7 +170,7 @@ enum MCPSelfTest {
         process.standardInput = input
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
-        do { try process.run() } catch { return (false, "启动失败：\(error.localizedDescription)") }
+        do { try process.run() } catch { return (false, L("启动失败：\(error.localizedDescription)")) }
         let messages = [
             #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"dafeiyu-self-test","version":"1"}}}"#,
             #"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
@@ -188,8 +188,8 @@ enum MCPSelfTest {
             if let v = result["protocolVersion"] as? String { version = v }
             if let list = result["tools"] as? [[String: Any]] { tools = list.compactMap { $0["name"] as? String } }
         }
-        guard let version, !tools.isEmpty else { return (false, "没有收到正确的回复（退出码 \(process.terminationStatus)）") }
-        return (true, "连接正常：\(tools.count) 个工具，协议 \(version)")
+        guard let version, !tools.isEmpty else { return (false, L("没有收到正确的回复（退出码 \(process.terminationStatus)）")) }
+        return (true, L("连接正常：\(tools.count) 个工具，协议 \(version)"))
     }
 }
 
@@ -251,7 +251,7 @@ struct MCPIntegrationSection: View {
         } header: {
             Text("AI 工具接入（MCP）")
         } footer: {
-            FooterNote("Claude Code 用它自己的 claude mcp add-json 命令添加；其他工具直接写它们的配置文件，写之前先备份到 ~/Library/Application Support/Dafeiyu/Backups。需要改动东西（安装版本、修 PATH、清理、结束进程）时，AI 只会建议命令或让你在大肥鱼管家里操作。")
+            FooterNote(L("Claude Code 用它自己的 claude mcp add-json 命令添加；其他工具直接写它们的配置文件，写之前先备份到 ~/Library/Application Support/Dafeiyu/Backups。需要改动东西（安装版本、修 PATH、清理、结束进程）时，AI 只会建议命令或让你在大肥鱼管家里操作。"))
         }
         .onAppear { m.refresh() }
     }

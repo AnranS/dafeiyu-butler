@@ -45,7 +45,7 @@ public final class FSNode: Identifiable, @unchecked Sendable {
     }
 
     public var displayName: String {
-        kind == .aggregate ? "其余 \(aggregatedCount) 个较小的文件" : name
+        kind == .aggregate ? L("其余 \(aggregatedCount) 个较小的文件") : name
     }
 
     /// 从树中移除（删除文件后调用），并更新祖先的大小。

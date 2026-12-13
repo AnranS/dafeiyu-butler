@@ -8,43 +8,46 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
-    var title: String {
+    /// 中文原文（清理记录里保存它，显示时再翻译）
+    var titleKey: String {
         switch self {
-        case .junk: return "智能清理"
-        case .spaceLens: return "空间透镜"
-        case .largeFiles: return "大文件"
-        case .duplicates: return "重复文件"
-        case .similarPhotos: return "相似照片"
-        case .uninstaller: return "应用卸载"
-        case .projects: return "项目清理"
-        case .monitor: return "系统监控"
-        case .mouse: return "鼠标增强"
-        case .display: return "显示器"
-        case .environment: return "开发环境"
-        case .repos: return "项目"
-        case .extensions: return "扩展与包"
-        case .services: return "服务与端口"
-        case .settings: return "设置"
+        case .junk: return LKey("智能清理")
+        case .spaceLens: return LKey("空间透镜")
+        case .largeFiles: return LKey("大文件")
+        case .duplicates: return LKey("重复文件")
+        case .similarPhotos: return LKey("相似照片")
+        case .uninstaller: return LKey("应用卸载")
+        case .projects: return LKey("项目清理")
+        case .monitor: return LKey("系统监控")
+        case .mouse: return LKey("鼠标增强")
+        case .display: return LKey("显示器")
+        case .environment: return LKey("开发环境")
+        case .repos: return LKey("项目")
+        case .extensions: return LKey("扩展与包")
+        case .services: return LKey("服务与端口")
+        case .settings: return LKey("设置")
         }
     }
 
+    var title: String { L10n.lookup(titleKey) }
+
     var subtitle: String {
         switch self {
-        case .junk: return "缓存、日志、浏览器、聊天软件、开发工具"
-        case .spaceLens: return "看清是什么占满了磁盘"
-        case .largeFiles: return "找出体积大、久未使用的文件"
-        case .duplicates: return "内容完全相同的文件"
-        case .similarPhotos: return "连拍、重复保存的相似图片"
-        case .uninstaller: return "彻底卸载应用及其残留"
-        case .projects: return "node_modules、target、build 等"
-        case .monitor: return "CPU、内存、网络、磁盘读写与进程"
-        case .mouse: return "平滑滚动、侧键前进后退、按住拖动切换桌面"
-        case .display: return "外接显示器的硬件亮度、对比度，键盘亮度键"
-        case .environment: return "各语言的版本、PATH 体检，安装和切换默认版本"
-        case .repos: return "本机的 git 仓库：分支、改动、技术栈，一键用编辑器 / 终端 / Claude Code 打开"
-        case .extensions: return "编辑器扩展、Homebrew、全局包、AI 工具的 MCP 服务器"
-        case .services: return "正在监听的端口、容器、Homebrew 服务、后台任务"
-        case .settings: return "外观、权限、清理方式、启动器、开发工具"
+        case .junk: return L("缓存、日志、浏览器、聊天软件、开发工具")
+        case .spaceLens: return L("看清是什么占满了磁盘")
+        case .largeFiles: return L("找出体积大、久未使用的文件")
+        case .duplicates: return L("内容完全相同的文件")
+        case .similarPhotos: return L("连拍、重复保存的相似图片")
+        case .uninstaller: return L("彻底卸载应用及其残留")
+        case .projects: return L("node_modules、target、build 等")
+        case .monitor: return L("CPU、内存、网络、磁盘读写与进程")
+        case .mouse: return L("平滑滚动、侧键前进后退、按住拖动切换桌面")
+        case .display: return L("外接显示器的硬件亮度、对比度，键盘亮度键")
+        case .environment: return L("各语言的版本、PATH 体检，安装和切换默认版本")
+        case .repos: return L("本机的 git 仓库：分支、改动、技术栈，一键用编辑器 / 终端 / Claude Code 打开")
+        case .extensions: return L("编辑器扩展、Homebrew、全局包、AI 工具的 MCP 服务器")
+        case .services: return L("正在监听的端口、容器、Homebrew 服务、后台任务")
+        case .settings: return L("外观、权限、清理方式、启动器、开发工具")
         }
     }
 

@@ -74,7 +74,7 @@ final class DuplicatesViewModel {
             // 每组至少保留一份
             let others = group.files.filter { $0.path != file.path }
             if others.allSatisfy({ marked.contains($0.path) }) {
-                warning = "每组至少需要保留一个文件"
+                warning = L("每组至少需要保留一个文件")
                 return
             }
             marked.insert(file.path)
@@ -98,7 +98,7 @@ final class DuplicatesViewModel {
         guard !files.isEmpty else { return }
         // 再次确认每组都留了至少一个
         for g in groups where g.files.allSatisfy({ marked.contains($0.path) }) {
-            warning = "“\(g.files[0].name)”这一组所有副本都被勾选了，请至少保留一个"
+            warning = L("“\(g.files[0].name)”这一组所有副本都被勾选了，请至少保留一个")
             return
         }
         phase = .deleting
@@ -117,7 +117,7 @@ final class DuplicatesViewModel {
             }
             self.marked.subtract(gone)
             self.resultSheet = ReportBox(report: report)
-            self.app.recordCleanup(module: AppSection.duplicates.title, report: report, items: gone.count)
+            self.app.recordCleanup(module: AppSection.duplicates.titleKey, report: report, items: gone.count)
             self.phase = .ready
         }
     }
@@ -149,7 +149,7 @@ struct DuplicatesView: View {
                             .padding().frame(width: 360)
                         }
                     if vm.phase != .scanning {
-                        PrimaryButton(title: vm.phase == .idle ? "开始扫描" : "重新扫描", symbol: "magnifyingglass",
+                        PrimaryButton(title: vm.phase == .idle ? L("开始扫描") : L("重新扫描"), symbol: "magnifyingglass",
                                       disabled: vm.roots.isEmpty) { vm.scan() }
                     }
                 }
@@ -162,16 +162,16 @@ struct DuplicatesView: View {
                     Text("找出内容完全相同的文件").font(.uiTitle2.weight(.semibold))
                     Text("先比较大小，再比较文件头尾，最后逐字节校验（SHA-256），不会误判。\n识别 APFS 克隆副本——它们本来就共享空间，删除并不能腾出空间。")
                         .multilineTextAlignment(.center).foregroundStyle(Theme.ink3)
-                    PrimaryButton(title: "开始扫描", symbol: "magnifyingglass") { vm.scan() }
+                    PrimaryButton(title: L("开始扫描"), symbol: "magnifyingglass") { vm.scan() }
                     Spacer()
                 }
                 .padding(30)
             case .scanning:
-                ScanningView(title: "正在查找重复文件…", detail: vm.progress?.phase ?? "",
+                ScanningView(title: L("正在查找重复文件…"), detail: vm.progress?.phase ?? "",
                              fraction: vm.progress?.fraction, onCancel: { vm.cancelScan() })
             case .ready, .deleting:
                 if vm.groups.isEmpty {
-                    EmptyResultView(title: "没有发现重复文件", message: "所选位置中没有内容相同的文件。")
+                    EmptyResultView(title: L("没有发现重复文件"), message: L("所选位置中没有内容相同的文件。"))
                 } else {
                     results
                 }
@@ -209,7 +209,7 @@ struct DuplicatesView: View {
                 Text("只自动勾选照片、视频、文档等；勾选的文件会移到废纸篓，每组至少保留一份").font(.uiCaption).foregroundStyle(Theme.ink3)
             } trailing: {
                 Text("已勾选 \(vm.marked.count) 个 · 可释放 \(ByteFormat.string(vm.markedReclaimable))").foregroundStyle(Theme.ink3)
-                PrimaryButton(title: "移到废纸篓", symbol: "trash", disabled: vm.marked.isEmpty || vm.phase == .deleting) {
+                PrimaryButton(title: L("移到废纸篓"), symbol: "trash", disabled: vm.marked.isEmpty || vm.phase == .deleting) {
                     vm.delete()
                 }
             }
@@ -231,7 +231,7 @@ struct DuplicateGroupRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(group.files[0].name).font(.uiCallout.weight(.medium)).lineLimit(1)
-                        if !group.isUserContent { Pill(text: "非照片 / 文档，请确认用途", color: Theme.warn) }
+                        if !group.isUserContent { Pill(text: L("非照片 / 文档，请确认用途"), color: Theme.warn) }
                     }
                     Text("\(group.files.count) 个副本 · 每个 \(ByteFormat.string(group.size)) · \(group.kind.title)")
                         .font(.uiCaption).foregroundStyle(Theme.ink3)
@@ -254,8 +254,8 @@ struct DuplicateGroupRow: View {
                         VStack(alignment: .leading, spacing: 1) {
                             HStack(spacing: 4) {
                                 Text(Paths.display(f.path)).font(.uiCaption).lineLimit(1).truncationMode(.middle)
-                                if !vm.marked.contains(f.path) { Pill(text: "保留", color: Theme.ok) }
-                                if f.isClone { Pill(text: "APFS 克隆，删除几乎不释放空间", color: Color.pomelo) }
+                                if !vm.marked.contains(f.path) { Pill(text: L("保留"), color: Theme.ok) }
+                                if f.isClone { Pill(text: L("APFS 克隆，删除几乎不释放空间"), color: Color.pomelo) }
                             }
                             Text("创建于 \(DateText.full(f.creationDate)) · 修改于 \(DateText.full(f.modificationDate))")
                                 .font(.uiCaption2).foregroundStyle(Theme.ink3)
@@ -357,7 +357,7 @@ final class SimilarViewModel {
             }
             self.marked.subtract(gone)
             self.resultSheet = ReportBox(report: report)
-            self.app.recordCleanup(module: AppSection.similarPhotos.title, report: report, items: gone.count)
+            self.app.recordCleanup(module: AppSection.similarPhotos.titleKey, report: report, items: gone.count)
             self.phase = .ready
         }
     }
@@ -378,7 +378,7 @@ struct SimilarView: View {
                             FolderListEditor(paths: Binding(get: { vm.roots }, set: { vm.roots = $0 })).padding().frame(width: 360)
                         }
                     if vm.phase != .scanning {
-                        PrimaryButton(title: vm.phase == .idle ? "开始扫描" : "重新扫描", symbol: "magnifyingglass",
+                        PrimaryButton(title: vm.phase == .idle ? L("开始扫描") : L("重新扫描"), symbol: "magnifyingglass",
                                       disabled: vm.roots.isEmpty) { vm.scan() }
                     }
                 }
@@ -391,16 +391,16 @@ struct SimilarView: View {
                     Text("找出相似的照片").font(.uiTitle2.weight(.semibold))
                     Text("使用系统内置的 Vision 图像特征在本机分析，找出连拍、重复保存、轻微裁剪的照片，\n每组自动保留分辨率最高的一张。照片图库（Photos Library）不在扫描范围内，请在“照片”App 中管理。")
                         .multilineTextAlignment(.center).foregroundStyle(Theme.ink3)
-                    PrimaryButton(title: "开始扫描", symbol: "magnifyingglass") { vm.scan() }
+                    PrimaryButton(title: L("开始扫描"), symbol: "magnifyingglass") { vm.scan() }
                     Spacer()
                 }
                 .padding(30)
             case .scanning:
-                ScanningView(title: "正在分析图片…", detail: vm.progress?.phase ?? "",
+                ScanningView(title: L("正在分析图片…"), detail: vm.progress?.phase ?? "",
                              fraction: vm.progress?.fraction, onCancel: { vm.cancelScan() })
             case .ready, .deleting:
                 if vm.groups.isEmpty {
-                    EmptyResultView(title: "没有发现相似照片", message: "可以尝试“宽松”相似度，或添加其他文件夹。")
+                    EmptyResultView(title: L("没有发现相似照片"), message: L("可以尝试“宽松”相似度，或添加其他文件夹。"))
                 } else {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 14) {
@@ -415,7 +415,7 @@ struct SimilarView: View {
                         Button("全不选") { vm.marked = [] }
                     } trailing: {
                         Text("已勾选 \(vm.marked.count) 张 · \(ByteFormat.string(vm.markedSize))").foregroundStyle(Theme.ink3)
-                        PrimaryButton(title: "移到废纸篓", symbol: "trash", disabled: vm.marked.isEmpty || vm.phase == .deleting) {
+                        PrimaryButton(title: L("移到废纸篓"), symbol: "trash", disabled: vm.marked.isEmpty || vm.phase == .deleting) {
                             vm.delete()
                         }
                     }
@@ -437,7 +437,7 @@ struct SimilarGroupCard: View {
             HStack(spacing: 6) {
                 Text("\(group.images.count) 张相似图片 · 可释放 \(ByteFormat.string(group.reclaimable))")
                     .font(.uiCallout.weight(.medium))
-                if !group.isPhotoGroup { Pill(text: "可能是设计稿 / 素材，未自动勾选", color: Theme.warn) }
+                if !group.isPhotoGroup { Pill(text: L("可能是设计稿 / 素材，未自动勾选"), color: Theme.warn) }
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
@@ -455,7 +455,7 @@ struct SimilarGroupCard: View {
                                     .background(Theme.page.opacity(0.78), in: RoundedRectangle(cornerRadius: 5))
                                     .padding(6)
                                 if img.path == group.best?.path {
-                                    Pill(text: "建议保留", color: Theme.ok)
+                                    Pill(text: L("建议保留"), color: Theme.ok)
                                         .padding(4).background(Theme.page.opacity(0.78), in: Capsule())
                                         .padding(6)
                                         .frame(width: 140, alignment: .topTrailing)

@@ -25,19 +25,19 @@ public struct Leftover: Identifiable, Hashable, Sendable {
 
         public var title: String {
             switch self {
-            case .appSupport: return "应用数据"
-            case .caches: return "缓存"
-            case .preferences: return "偏好设置"
-            case .containers: return "沙盒容器"
-            case .groupContainers: return "共享容器"
-            case .savedState: return "窗口状态"
-            case .webData: return "网页数据 / Cookies"
-            case .logs: return "日志"
-            case .launchItems: return "启动项 / 后台服务"
-            case .scripts: return "应用脚本"
-            case .crashReports: return "崩溃报告"
-            case .dotFolder: return "主目录中的配置"
-            case .other: return "其他"
+            case .appSupport: return L("应用数据")
+            case .caches: return L("缓存")
+            case .preferences: return L("偏好设置")
+            case .containers: return L("沙盒容器")
+            case .groupContainers: return L("共享容器")
+            case .savedState: return L("窗口状态")
+            case .webData: return L("网页数据 / Cookies")
+            case .logs: return L("日志")
+            case .launchItems: return L("启动项 / 后台服务")
+            case .scripts: return L("应用脚本")
+            case .crashReports: return L("崩溃报告")
+            case .dotFolder: return L("主目录中的配置")
+            case .other: return L("其他")
             }
         }
     }
@@ -47,9 +47,9 @@ public struct Leftover: Identifiable, Hashable, Sendable {
         public static func < (a: Confidence, b: Confidence) -> Bool { a.rawValue < b.rawValue }
         public var label: String {
             switch self {
-            case .high: return "确定"
-            case .medium: return "很可能"
-            case .low: return "可能（与其他应用共享）"
+            case .high: return L("确定")
+            case .medium: return L("很可能")
+            case .low: return L("可能（与其他应用共享）")
             }
         }
     }
@@ -421,7 +421,7 @@ public enum Uninstaller {
                     report.trashedBytes += size
                     report.removedCount += 1
                 } else {
-                    report.failures.append(.init(path: app.path, reason: r.message.isEmpty ? "无法移到废纸篓" : r.message))
+                    report.failures.append(.init(path: app.path, reason: r.message.isEmpty ? L("无法移到废纸篓") : r.message))
                 }
             }
         }
@@ -435,7 +435,7 @@ public enum Uninstaller {
             if l.needsAdmin {
                 let t = CleanTarget(path: l.path, mode: .item)
                 guard PathSafety.check(l.path, origin: .user).isAllowed else {
-                    report.failures.append(.init(path: l.path, reason: "已拒绝：受保护的位置"))
+                    report.failures.append(.init(path: l.path, reason: L("已拒绝：受保护的位置")))
                     continue
                 }
                 for c in AdminRunner.commands(for: t, method: .trash) {
@@ -462,11 +462,11 @@ public enum Uninstaller {
             let outcome = AdminRunner.run(commands: adminJobs.map(\.command),
                                           prompt: L("大肥鱼管家需要管理员权限，把系统目录中的残留文件移到废纸篓。"))
             if outcome.cancelled {
-                report.failures.append(.init(path: "管理员权限", reason: "已取消授权，需要管理员权限的残留未处理"))
+                report.failures.append(.init(path: L("管理员权限"), reason: L("已取消授权，需要管理员权限的残留未处理")))
             } else {
                 for (i, job) in adminJobs.enumerated() {
                     if outcome.failedIndexes.contains(i) {
-                        if !job.ignoreFailure { report.failures.append(.init(path: job.label, reason: "管理员命令执行失败")) }
+                        if !job.ignoreFailure { report.failures.append(.init(path: job.label, reason: L("管理员命令执行失败"))) }
                     } else {
                         report.trashedBytes += job.bytes
                     }

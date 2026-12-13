@@ -75,7 +75,7 @@ public enum MCPConfigs {
         var out: [MCPServerEntry] = []
         let key = c.format == .vscodeServers ? "servers" : "mcpServers"
         for (name, value) in (json[key] as? [String: Any]) ?? [:] {
-            if let obj = value as? [String: Any] { out.append(entry(name: name, obj: obj, client: c.id, scope: "用户")) }
+            if let obj = value as? [String: Any] { out.append(entry(name: name, obj: obj, client: c.id, scope: "用户")) }  // l10n:keep 用户级配置的标记，不显示
         }
         // Claude Code：每个项目自己的（local scope）
         if c.format == .claudeCode, let projects = json["projects"] as? [String: Any] {
@@ -85,7 +85,7 @@ public enum MCPConfigs {
                 }
             }
         }
-        return out.sorted { ($0.scope == "用户" ? 0 : 1, $0.name) < ($1.scope == "用户" ? 0 : 1, $1.name) }
+        return out.sorted { ($0.scope == "用户" ? 0 : 1, $0.name) < ($1.scope == "用户" ? 0 : 1, $1.name) }  // l10n:keep 用户级配置的标记，不显示
     }
 
     static func entry(name: String, obj: [String: Any], client: String, scope: String) -> MCPServerEntry {
@@ -157,7 +157,7 @@ public enum MCPConfigs {
                         continue
                     }
                     flush()
-                    current = MCPServerEntry(name: rest.trimmingCharacters(in: CharacterSet(charactersIn: "\"")), client: client, scope: "用户", transport: "stdio")
+                    current = MCPServerEntry(name: rest.trimmingCharacters(in: CharacterSet(charactersIn: "\"")), client: client, scope: "用户", transport: "stdio")  // l10n:keep 用户级配置的标记，不显示
                     inEnv = false
                 } else {
                     flush()
@@ -261,7 +261,7 @@ public enum MCPConfigs {
     /// 写进 Codex 的 config.toml（追加一段，只支持 stdio），先备份
     @discardableResult
     public static func addToCodex(name: String, server: [String: Any], file: String) throws -> String? {
-        guard let command = server["command"] as? String else { throw InstallError.notFound("命令（Codex 只支持 stdio 服务器）") }
+        guard let command = server["command"] as? String else { throw InstallError.notFound(L("命令（Codex 只支持 stdio 服务器）")) }
         var text = (try? String(contentsOfFile: file, encoding: .utf8)) ?? ""
         let backup = Paths.exists(file) ? try ManagedEnv.backup(file) : nil
         func q(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\"" }

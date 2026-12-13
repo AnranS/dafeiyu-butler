@@ -9,15 +9,15 @@ public enum FileKind: String, CaseIterable, Sendable, Codable, Identifiable {
 
     public var title: String {
         switch self {
-        case .video: return "视频"
-        case .audio: return "音频"
-        case .image: return "图片"
-        case .archive: return "压缩包"
-        case .diskImage: return "磁盘映像"
-        case .installer: return "安装包"
-        case .document: return "文档"
-        case .application: return "应用 / 包"
-        case .other: return "其他"
+        case .video: return L("视频")
+        case .audio: return L("音频")
+        case .image: return L("图片")
+        case .archive: return L("压缩包")
+        case .diskImage: return L("磁盘映像")
+        case .installer: return L("安装包")
+        case .document: return L("文档")
+        case .application: return L("应用 / 包")
+        case .other: return L("其他")
         }
     }
 

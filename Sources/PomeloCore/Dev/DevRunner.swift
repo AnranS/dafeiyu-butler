@@ -17,7 +17,7 @@ public enum DevRunner {
     public static func stream(_ argv: [String], environment: [String: String], cwd: String? = nil,
                               cancel: CancelToken, output: @escaping @Sendable (String) -> Void) async -> Int32 {
         guard let first = argv.first, let exe = resolve(first, path: environment["PATH"]) else {
-            output("找不到命令：\(argv.first ?? "")")
+            output(L("找不到命令：\(argv.first ?? "")"))
             return 127
         }
         let process = Process()
@@ -49,7 +49,7 @@ public enum DevRunner {
             try process.run()
         } catch {
             pipe.fileHandleForReading.readabilityHandler = nil
-            output("无法运行 \(exe)：\(error.localizedDescription)")
+            output(L("无法运行 \(exe)：\(error.localizedDescription)"))
             return 126
         }
         // 取消：轮询标记

@@ -17,7 +17,7 @@ struct DevApp: Identifiable, Hashable {
         ("com.jetbrains.goland", "GoLand"), ("com.jetbrains.rustrover", "RustRover"), ("com.google.android.studio", "Android Studio"),
     ]
     static let terminalCandidates: [(String, String)] = [
-        ("com.apple.Terminal", "终端"), ("com.googlecode.iterm2", "iTerm"), ("com.mitchellh.ghostty", "Ghostty"),
+        ("com.apple.Terminal", L("终端")), ("com.googlecode.iterm2", "iTerm"), ("com.mitchellh.ghostty", "Ghostty"),
         ("dev.warp.Warp-Stable", "Warp"), ("com.github.wez.wezterm", "WezTerm"), ("net.kovidgoyal.kitty", "kitty"),
     ]
 
@@ -225,10 +225,10 @@ struct ReposView: View {
     var body: some View {
         @Bindable var m = model.repos
         VStack(spacing: 0) {
-            ModuleHeader(section: .repos, subtitle: "在 \(m.roots.map(Paths.display).joined(separator: "、")) 里找到 \(m.repos.count) 个 git 仓库") {
+            ModuleHeader(section: .repos, subtitle: L("在 \(m.roots.map(Paths.display).joined(separator: L("、"))) 里找到 \(m.repos.count) 个 git 仓库")) {
                 HStack(spacing: 10) {
                     TextField("搜索项目、路径、分支、技术栈", text: $m.search).textFieldStyle(.roundedBorder).frame(width: 220)
-                    LeafTabs(options: [(ReposModel.Sort.activity, "最近活动"), (.opened, "最近打开"), (.name, "名称")], selection: $m.sort)
+                    LeafTabs(options: [(ReposModel.Sort.activity, L("最近活动")), (.opened, L("最近打开")), (.name, L("名称"))], selection: $m.sort)
                     Menu {
                         Section("用这个编辑器打开") {
                             ForEach(m.editors) { e in
@@ -244,7 +244,7 @@ struct ReposView: View {
                                 }
                             }
                         }
-                    } label: { Label(m.editor?.name ?? "编辑器", systemImage: "chevron.left.forwardslash.chevron.right") }
+                    } label: { Label(m.editor?.name ?? L("编辑器"), systemImage: "chevron.left.forwardslash.chevron.right") }
                         .menuStyle(.borderlessButton).fixedSize()
                     Button { m.scan() } label: { Label(m.scanning ? "扫描中…" : "重新扫描", systemImage: "arrow.clockwise") }
                         .disabled(m.scanning)
@@ -252,9 +252,9 @@ struct ReposView: View {
             }
             if m.repos.isEmpty {
                 if m.scanning {
-                    ScanningView(title: "正在找 git 仓库…", detail: m.roots.map(Paths.display).joined(separator: "、"))
+                    ScanningView(title: L("正在找 git 仓库…"), detail: m.roots.map(Paths.display).joined(separator: L("、")))
                 } else {
-                    EmptyResultView(title: "没有找到 git 仓库", message: "项目目录可以在 设置 › 开发 里修改（和“项目清理”共用）。",
+                    EmptyResultView(title: L("没有找到 git 仓库"), message: L("项目目录可以在 设置 › 开发 里修改（和“项目清理”共用）。"),
                                     symbol: "folder.badge.questionmark")
                 }
             } else {
@@ -295,12 +295,12 @@ private struct RepoRow: View {
                     }
                     if let s = status {
                         if s.changed + s.untracked > 0 {
-                            Pill(text: "\(s.changed + s.untracked) 处改动", color: Theme.warn)
+                            Pill(text: L("\(s.changed + s.untracked) 处改动"), color: Theme.warn)
                         }
-                        if s.ahead > 0 { Pill(text: "↑\(s.ahead) 未推送", color: Theme.accent) }
+                        if s.ahead > 0 { Pill(text: L("↑\(s.ahead) 未推送"), color: Theme.accent) }
                         if s.behind > 0 { Pill(text: "↓\(s.behind)", color: Theme.sky) }
                     }
-                    if repo.isWorktree { Pill(text: "工作树") }
+                    if repo.isWorktree { Pill(text: L("工作树")) }
                 }
                 HStack(spacing: 6) {
                     Text(Paths.display(repo.path)).font(.geistMono(10.5)).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle)
@@ -320,9 +320,9 @@ private struct RepoRow: View {
             Text(DateText.relative(repo.lastActivity)).font(.uiCaption).foregroundStyle(Theme.ink3)
             HStack(spacing: 4) {
                 Button("打开") { m.open(repo.path) }.buttonStyle(StudioButtonStyle(kind: .quiet))
-                    .help("用 \(m.editor?.name ?? "默认应用") 打开")
+                    .help("用 \(m.editor?.name ?? L("默认应用")) 打开")
                 Button { m.openInTerminal(repo.path) } label: { Image(systemName: "terminal") }
-                    .buttonStyle(StudioButtonStyle(kind: .quiet)).help("在 \(m.terminal?.name ?? "终端") 里打开")
+                    .buttonStyle(StudioButtonStyle(kind: .quiet)).help("在 \(m.terminal?.name ?? L("终端")) 里打开")
                 Menu {
                     Section("打开") {
                         ForEach(m.editors) { e in Button("用 \(e.name) 打开") { m.open(repo.path, with: e) } }
@@ -332,8 +332,8 @@ private struct RepoRow: View {
                         Button("复制路径") { m.copyPath(repo.path) }
                     }
                     Section("git") {
-                        Button("git fetch") { m.git(repo.path, ["fetch", "--prune"], title: "\(repo.name)：git fetch") }
-                        Button("git pull --ff-only") { m.git(repo.path, ["pull", "--ff-only"], title: "\(repo.name)：git pull") }
+                        Button("git fetch") { m.git(repo.path, ["fetch", "--prune"], title: L("\(repo.name)：git fetch")) }
+                        Button("git pull --ff-only") { m.git(repo.path, ["pull", "--ff-only"], title: L("\(repo.name)：git pull")) }
                     }
                     Button("清理构建产物…") { model.section = .projects }
                 } label: { Image(systemName: "ellipsis") }

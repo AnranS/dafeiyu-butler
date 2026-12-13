@@ -79,7 +79,7 @@ final class EnvironmentModel {
         body(&next)
         guard next != managed else { return }
         guard envFileExists else {
-            notice = "还没有开发环境目录：先在上面点“建立开发环境目录”"
+            notice = L("还没有开发环境目录：先在上面点“建立开发环境目录”")
             return
         }
         let file = envFile
@@ -87,16 +87,16 @@ final class EnvironmentModel {
         let preview = ManagedEnv.render(next, root: root).split(separator: "\n")
             .filter { !$0.hasPrefix("  ") && !$0.hasPrefix("dafeiyu_path_ensure()") && $0 != "}" && !$0.hasPrefix("#") }
             .joined(separator: "\n")
-        tasks.ask(title, message: "会修改 \(Paths.display(file)) 里大肥鱼管家托管的那一段（先自动备份），新打开的终端生效。",
-                  detail: next.isEmpty ? "（删除托管段）" : preview, button: "写入") { [weak self] in
+        tasks.ask(title, message: L("会修改 \(Paths.display(file)) 里大肥鱼管家托管的那一段（先自动备份），新打开的终端生效。"),
+                  detail: next.isEmpty ? L("（删除托管段）") : preview, button: L("写入")) { [weak self] in
             guard let self else { return }
             do {
                 let backup = try ManagedEnv.apply(next, file: file, root: root)
                 self.managed = next
-                self.notice = "已写入 \(Paths.display(file))，备份在 \(Paths.display(backup))。新打开的终端窗口生效。"
+                self.notice = L("已写入 \(Paths.display(file))，备份在 \(Paths.display(backup))。新打开的终端窗口生效。")
                 self.rescanAndVerify(verify)
             } catch {
-                self.notice = "写入失败：\(error.localizedDescription)"
+                self.notice = L("写入失败：\(error.localizedDescription)")
             }
         }
     }
@@ -114,19 +114,19 @@ final class EnvironmentModel {
     func fix(_ f: DoctorFinding) {
         switch f.fix {
         case .managed(.dedupePath)?:
-            changeManaged("PATH 自动去重", { $0.dedupePath = true })
+            changeManaged(L("PATH 自动去重"), { $0.dedupePath = true })
         case .managed(.homebrewBeforeSystem)?:
-            changeManaged("把 Homebrew 挪到系统目录前面", { $0.homebrewBeforeSystem = true }) { env in
+            changeManaged(L("把 Homebrew 挪到系统目录前面"), { $0.homebrewBeforeSystem = true }) { env in
                 let brew = "/opt/homebrew/bin"
                 guard let bi = env.path.firstIndex(of: brew), let si = env.path.firstIndex(of: "/usr/bin") else { return nil }
-                return bi < si ? nil : "已写入，但新的终端里 Homebrew 仍排在 /usr/bin 后面：可能被 shell 配置文件后面的设置覆盖了。"
+                return bi < si ? nil : L("已写入，但新的终端里 Homebrew 仍排在 /usr/bin 后面：可能被 shell 配置文件后面的设置覆盖了。")
             }
         case .managed(.androidHome)?:
             guard let sdk = env.flatMap({ ToolchainScanner(env: $0).androidSDKRoot }) else { return }
-            changeManaged("设置 ANDROID_HOME", { $0.androidHome = sdk })
+            changeManaged(L("设置 ANDROID_HOME"), { $0.androidHome = sdk })
         case .command(let title, let commands, let admin)?:
             let detail = commands.map { $0.map(Shell.quote).joined(separator: " ") }.joined(separator: "\n")
-            tasks.ask(title, message: admin ? "需要管理员密码，会执行：" : "会执行：", detail: detail, button: "执行") { [weak self] in
+            tasks.ask(title, message: admin ? L("需要管理员密码，会执行：") : L("会执行："), detail: detail, button: L("执行")) { [weak self] in
                 guard let self else { return }
                 if admin {
                     self.tasks.runAdmin(title, commands: commands, prompt: L("大肥鱼管家要\(title)")) { _ in self.scan(refreshEnv: false) }
@@ -135,8 +135,8 @@ final class EnvironmentModel {
                 }
             }
         case .trash(let title, let paths)?:
-            tasks.ask(title, message: "这些失效的链接会移到废纸篓（可以恢复）：", detail: paths.map(Paths.display).joined(separator: "\n"),
-                      button: "移到废纸篓", destructive: true) { [weak self] in
+            tasks.ask(title, message: L("这些失效的链接会移到废纸篓（可以恢复）："), detail: paths.map(Paths.display).joined(separator: "\n"),
+                      button: L("移到废纸篓"), destructive: true) { [weak self] in
                 for p in paths { try? FileManager.default.trashItem(at: URL(fileURLWithPath: p), resultingItemURL: nil) }
                 self?.scan(refreshEnv: false)
             }
@@ -150,14 +150,14 @@ final class EnvironmentModel {
         guard let env else { return }
         let root = DevPaths.defaultRoot
         let rcFiles = ManagedEnv.shellRCFiles(shell: env.shell)
-        tasks.ask("建立开发环境目录", message: "会新建 \(Paths.display(root))（放大肥鱼管家安装的 Node、Go 等），并在下面的文件末尾加一行 source（先备份）：",
-                  detail: rcFiles.map(Paths.display).joined(separator: "\n"), button: "建立") { [weak self] in
+        tasks.ask(L("建立开发环境目录"), message: L("会新建 \(Paths.display(root))（放大肥鱼管家安装的 Node、Go 等），并在下面的文件末尾加一行 source（先备份）："),
+                  detail: rcFiles.map(Paths.display).joined(separator: "\n"), button: L("建立")) { [weak self] in
             do {
                 let changed = try ManagedEnv.initialize(root: root, shell: env.shell)
-                self?.notice = "已建立。改动的文件：\(changed.map(Paths.display).joined(separator: "、"))。新打开的终端生效。"
+                self?.notice = L("已建立。改动的文件：\(changed.map(Paths.display).joined(separator: L("、")))。新打开的终端生效。")
                 self?.scan(refreshEnv: true)
             } catch {
-                self?.notice = "建立失败：\(error.localizedDescription)"
+                self?.notice = L("建立失败：\(error.localizedDescription)")
             }
         }
     }
@@ -186,7 +186,7 @@ final class EnvironmentModel {
                     break
                 }
             } catch {
-                await MainActor.run { self.releaseError = "取不到版本列表：\(error.localizedDescription)" }
+                await MainActor.run { self.releaseError = L("取不到版本列表：\(error.localizedDescription)") }
             }
             await MainActor.run { _ = self.loadingReleases.remove(kind) }
         }
@@ -196,7 +196,7 @@ final class EnvironmentModel {
 
     func installNode(_ release: NodeDist.Release, makeDefault: Bool) {
         let root = devRoot, mirror = mirror
-        tasks.run("安装 Node.js \(release.version)", detail: "下载官方发行包 → 校验 SHA-256 → 解压到 \(Paths.display(Paths.join(root, "node", release.version)))") { log, cancel in
+        tasks.run(L("安装 Node.js \(release.version)"), detail: L("下载官方发行包 → 校验 SHA-256 → 解压到 \(Paths.display(Paths.join(root, "node", release.version)))")) { log, cancel in
             _ = try await NodeDist.install(release.version, root: root, mirror: mirror, cancel: cancel, log: log)
         } then: { [weak self] ok in
             guard let self, ok else { return }
@@ -206,7 +206,7 @@ final class EnvironmentModel {
 
     func installGo(_ release: GoDist.Release, makeDefault: Bool) {
         let root = devRoot, mirror = mirror
-        tasks.run("安装 Go \(release.number)", detail: "下载官方发行包 → 校验 SHA-256 → 解压到 \(Paths.display(Paths.join(root, "go", release.number)))") { log, cancel in
+        tasks.run(L("安装 Go \(release.number)"), detail: L("下载官方发行包 → 校验 SHA-256 → 解压到 \(Paths.display(Paths.join(root, "go", release.number)))")) { log, cancel in
             _ = try await GoDist.install(release, root: root, mirror: mirror, cancel: cancel, log: log)
         } then: { [weak self] ok in
             guard let self, ok else { return }
@@ -217,50 +217,50 @@ final class EnvironmentModel {
     func installPython(_ version: String, makeDefault: Bool) {
         guard let env else { return }
         let argv = makeDefault ? VersionCommands.uvInstallDefault(version) : VersionCommands.uvInstall(version)
-        tasks.run("安装 Python \(version)", argv: argv, env: env, extraEnv: mirror.toolEnvironment) { [weak self] _ in self?.scan(refreshEnv: false) }
+        tasks.run(L("安装 Python \(version)"), argv: argv, env: env, extraEnv: mirror.toolEnvironment) { [weak self] _ in self?.scan(refreshEnv: false) }
     }
 
     func installRust(_ toolchain: String) {
         guard let env else { return }
-        tasks.run("安装 Rust \(toolchain)", argv: VersionCommands.rustupInstall(toolchain), env: env, extraEnv: mirror.toolEnvironment) { [weak self] _ in
+        tasks.run(L("安装 Rust \(toolchain)"), argv: VersionCommands.rustupInstall(toolchain), env: env, extraEnv: mirror.toolEnvironment) { [weak self] _ in
             self?.scan(refreshEnv: false)
         }
     }
 
     func updateRust() {
         guard let env else { return }
-        tasks.run("更新 Rust 工具链", argv: VersionCommands.rustupUpdate, env: env, extraEnv: mirror.toolEnvironment) { [weak self] _ in
+        tasks.run(L("更新 Rust 工具链"), argv: VersionCommands.rustupUpdate, env: env, extraEnv: mirror.toolEnvironment) { [weak self] _ in
             self?.scan(refreshEnv: false)
         }
     }
 
     func installBrew(_ formula: String) {
         guard let env else { return }
-        tasks.run("用 Homebrew 安装 \(formula)", argv: VersionCommands.brewInstall(formula), env: env) { [weak self] _ in self?.scan(refreshEnv: false) }
+        tasks.run(L("用 Homebrew 安装 \(formula)"), argv: VersionCommands.brewInstall(formula), env: env) { [weak self] _ in self?.scan(refreshEnv: false) }
     }
 
     func setDefaultNode(_ key: String?) {
-        changeManaged(key.map { "默认使用 Node.js \($0)" } ?? "不再指定默认 Node.js", { $0.node = key }) { [devRoot] env in
+        changeManaged(key.map { L("默认使用 Node.js \($0)") } ?? L("不再指定默认 Node.js"), { $0.node = key }) { [devRoot] env in
             guard let key else { return nil }
             let expected = Paths.join(devRoot, "node", key, "bin/node")
             return env.which("node") == expected ? nil
-                : "已写入，但新的终端里 node 仍是 \(env.which("node").map(Paths.display) ?? "（找不到）")：可能被 shell 配置文件后面的设置（nvm 等）覆盖了。"
+                : L("已写入，但新的终端里 node 仍是 \(env.which("node").map(Paths.display) ?? L("（找不到）"))：可能被 shell 配置文件后面的设置（nvm 等）覆盖了。")
         }
     }
 
     func setDefaultGo(_ key: String?) {
-        changeManaged(key.map { "默认使用 Go \($0)" } ?? "不再指定默认 Go", { $0.go = key }) { [devRoot] env in
+        changeManaged(key.map { L("默认使用 Go \($0)") } ?? L("不再指定默认 Go"), { $0.go = key }) { [devRoot] env in
             guard let key else { return nil }
             let expected = Paths.join(devRoot, "go", key, "bin/go")
-            return env.which("go") == expected ? nil : "已写入，但新的终端里 go 仍是 \(env.which("go").map(Paths.display) ?? "（找不到）")。"
+            return env.which("go") == expected ? nil : L("已写入，但新的终端里 go 仍是 \(env.which("go").map(Paths.display) ?? L("（找不到）"))。")
         }
     }
 
     func setJavaHome(_ path: String?) {
-        changeManaged(path.map { "JAVA_HOME 设为 \(Paths.display($0))" } ?? "不再托管 JAVA_HOME", { $0.javaHome = path }) { env in
+        changeManaged(path.map { L("JAVA_HOME 设为 \(Paths.display($0))") } ?? L("不再托管 JAVA_HOME"), { $0.javaHome = path }) { env in
             guard let path else { return nil }
             return env["JAVA_HOME"] == path ? nil
-                : "已写入，但新的终端里 JAVA_HOME 仍是 \(env["JAVA_HOME"].map(Paths.display) ?? "空")：shell 配置文件里后面还有一行 export JAVA_HOME，把它删掉或改成同一个即可。"
+                : L("已写入，但新的终端里 JAVA_HOME 仍是 \(env["JAVA_HOME"].map(Paths.display) ?? L("空"))：shell 配置文件里后面还有一行 export JAVA_HOME，把它删掉或改成同一个即可。")
         }
     }
 
@@ -272,11 +272,11 @@ final class EnvironmentModel {
         case (.go, .dafeiyu): setDefaultGo(install.key)
         case (.java, _): setJavaHome(install.path)
         case (.python, .uv):
-            tasks.run("默认使用 Python \(install.version)", argv: VersionCommands.uvInstallDefault(install.version), env: env,
+            tasks.run(L("默认使用 Python \(install.version)"), argv: VersionCommands.uvInstallDefault(install.version), env: env,
                       extraEnv: mirror.toolEnvironment) { [weak self] _ in self?.scan(refreshEnv: false) }
         case (.rust, .rustup):
             if let name = install.key {
-                tasks.run("默认使用 Rust \(name)", argv: VersionCommands.rustupDefault(name), env: env) { [weak self] _ in self?.scan(refreshEnv: false) }
+                tasks.run(L("默认使用 Rust \(name)"), argv: VersionCommands.rustupDefault(name), env: env) { [weak self] _ in self?.scan(refreshEnv: false) }
             }
         default:
             break
@@ -303,19 +303,19 @@ final class EnvironmentModel {
     /// 卸载：大肥鱼管家装的 / Android 组件移到废纸篓，uv / rustup / Homebrew 用各自的命令
     func uninstall(_ kind: ToolKind, _ install: ToolInstall) {
         guard let env else { return }
-        let size = install.size.map { "（\(ByteFormat.string($0))）" } ?? ""
+        let size = install.size.map { L("（\(ByteFormat.string($0))）") } ?? ""
         switch install.source {
         case .dafeiyu, .androidSDK:
-            tasks.ask("删除 \(kind.title) \(install.version)", message: "会把这个目录移到废纸篓\(size)，可以恢复：",
-                      detail: Paths.display(install.path), button: "移到废纸篓", destructive: true) { [weak self] in
+            tasks.ask(L("删除 \(kind.title) \(install.version)"), message: L("会把这个目录移到废纸篓\(size)，可以恢复："),
+                      detail: Paths.display(install.path), button: L("移到废纸篓"), destructive: true) { [weak self] in
                 guard let self else { return }
                 do {
                     try FileManager.default.trashItem(at: URL(fileURLWithPath: install.path), resultingItemURL: nil)
                     if kind == .node, self.managed.node == install.key { self.setDefaultNode(nil) }
                     if kind == .go, self.managed.go == install.key { self.setDefaultGo(nil) }
-                    self.notice = "已移到废纸篓：\(Paths.display(install.path))"
+                    self.notice = L("已移到废纸篓：\(Paths.display(install.path))")
                 } catch {
-                    self.notice = "删除失败：\(error.localizedDescription)"
+                    self.notice = L("删除失败：\(error.localizedDescription)")
                 }
                 self.scan(refreshEnv: false)
             }
@@ -326,9 +326,9 @@ final class EnvironmentModel {
             case .rustup: VersionCommands.rustupUninstall(key)
             default: VersionCommands.brewUninstall(key)
             }
-            tasks.ask("卸载 \(kind.title) \(install.version)", message: "会执行下面的命令\(size)：", detail: argv.map(Shell.quote).joined(separator: " "),
-                      button: "卸载", destructive: true) { [weak self] in
-                self?.tasks.run("卸载 \(kind.title) \(install.version)", argv: argv, env: env) { _ in self?.scan(refreshEnv: false) }
+            tasks.ask(L("卸载 \(kind.title) \(install.version)"), message: L("会执行下面的命令\(size)："), detail: argv.map(Shell.quote).joined(separator: " "),
+                      button: L("卸载"), destructive: true) { [weak self] in
+                self?.tasks.run(L("卸载 \(kind.title) \(install.version)"), argv: argv, env: env) { _ in self?.scan(refreshEnv: false) }
             }
         default:
             break

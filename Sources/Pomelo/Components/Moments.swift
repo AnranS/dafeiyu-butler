@@ -1,4 +1,5 @@
 import SwiftUI
+import PomeloCore
 
 // 从 UI Moments（https://github.com/guanmo-ai/ui-moments，MIT，© 2026 guanmo-ai）
 // 移植的原生 SwiftUI 控件。原作是 HTML/CSS/JS，这里按其尺寸、令牌和缓动重写：
@@ -335,7 +336,7 @@ struct HoldToConfirm: View {
         finishTask?.cancel()
         withAnimation(.linear(duration: 0.01)) { tremble = false }
         withAnimation(Motion.spring(0.45)) { progress = 0 }
-        if Date().timeIntervalSince(startedAt) < 0.24 { say("继续按住以确认") }
+        if Date().timeIntervalSince(startedAt) < 0.24 { say(L("继续按住以确认")) }
     }
 
     private func complete() {
@@ -494,20 +495,20 @@ struct ControlsGallery: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            CategoryTabs(options: [(0, "全部", 36), (1, "核心", 6), (2, "动作", 6)], selection: $cat)
+            CategoryTabs(options: [(0, "全部", 36), (1, "核心", 6), (2, "动作", 6)], selection: $cat)  // l10n:keep 调试用的控件展示
             HStack(spacing: 16) {
-                MomentCard(title: "Breath Orb", subtitle: "呼吸球") { HeroScanButton(title: "扫描") {}.frame(maxWidth: .infinity) }
+                MomentCard(title: "Breath Orb", subtitle: "呼吸球") { HeroScanButton(title: "扫描") {}.frame(maxWidth: .infinity) }  // l10n:keep 调试用的控件展示
                     .frame(width: 280, height: 330)
-                MomentCard(title: "Tide Progress", subtitle: "潮汐进度") { TideProgress(fraction: 0.62).frame(maxWidth: .infinity, maxHeight: .infinity) }
+                MomentCard(title: "Tide Progress", subtitle: "潮汐进度") { TideProgress(fraction: 0.62).frame(maxWidth: .infinity, maxHeight: .infinity) }  // l10n:keep 调试用的控件展示
                     .frame(width: 220, height: 330)
-                MomentCard(title: "Controls", subtitle: "开关 / 分段 / 长按") {
+                MomentCard(title: "Controls", subtitle: "开关 / 分段 / 长按") {  // l10n:keep 调试用的控件展示
                     VStack(alignment: .leading, spacing: 18) {
-                        Toggle("墨滴开关", isOn: $on)
-                        Toggle("关闭状态", isOn: $off)
-                        LeafTabs(options: [(0, "1 秒"), (1, "2 秒"), (2, "5 秒")], selection: $tab)
-                        HoldToConfirm(title: "按住清理") {}
-                        HStack { Checkbox(state: .on) {}; Checkbox(state: .mixed) {}; Checkbox(state: .off) {}; Pill(text: "安全", color: Theme.ink); Pill(text: "需确认", color: Theme.warn) }
-                        HStack { PrimaryButton(title: "立即清理", symbol: "sparkles") {}; Button("取消") {} }
+                        Toggle("墨滴开关", isOn: $on)  // l10n:keep 调试用的控件展示
+                        Toggle("关闭状态", isOn: $off)  // l10n:keep 调试用的控件展示
+                        LeafTabs(options: [(0, "1 秒"), (1, "2 秒"), (2, "5 秒")], selection: $tab)  // l10n:keep 调试用的控件展示
+                        HoldToConfirm(title: "按住清理") {}  // l10n:keep 调试用的控件展示
+                        HStack { Checkbox(state: .on) {}; Checkbox(state: .mixed) {}; Checkbox(state: .off) {}; Pill(text: "安全", color: Theme.ink); Pill(text: "需确认", color: Theme.warn) }  // l10n:keep 调试用的控件展示
+                        HStack { PrimaryButton(title: "立即清理", symbol: "sparkles") {}; Button("取消") {} }  // l10n:keep 调试用的控件展示
                     }
                 } accessory: {
                     Text("Details ↗").font(.geist(12, .medium)).foregroundStyle(Theme.ink3)

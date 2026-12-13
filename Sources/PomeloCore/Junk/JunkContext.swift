@@ -94,14 +94,14 @@ public enum KnownApps {
         "com.operasoftware.Opera": .init(name: "Opera", bundleIDs: ["com.operasoftware.Opera"], category: .browser),
         "Chromium": .init(name: "Chromium", bundleIDs: ["org.chromium.Chromium"], category: .browser),
         "Comet": .init(name: "Comet", bundleIDs: ["ai.perplexity.comet"], category: .browser),
-        "LarkShell": .init(name: "飞书", bundleIDs: ["com.electron.lark"], category: .chat),
-        "Feishu": .init(name: "飞书", bundleIDs: ["com.bytedance.feishu"], category: .chat),
+        "LarkShell": .init(name: L("飞书"), bundleIDs: ["com.electron.lark"], category: .chat),
+        "Feishu": .init(name: L("飞书"), bundleIDs: ["com.bytedance.feishu"], category: .chat),
         "Slack": .init(name: "Slack", bundleIDs: ["com.tinyspeck.slackmacgap"], category: .chat),
         "discord": .init(name: "Discord", bundleIDs: ["com.hnc.Discord"], category: .chat),
         "Microsoft/Teams": .init(name: "Microsoft Teams", bundleIDs: ["com.microsoft.teams2", "com.microsoft.teams"], category: .chat),
         "Microsoft Teams": .init(name: "Microsoft Teams", bundleIDs: ["com.microsoft.teams"], category: .chat),
         "Telegram Desktop": .init(name: "Telegram", bundleIDs: ["com.tdesktop.Telegram"], category: .chat),
-        "DingTalkMac": .init(name: "钉钉", bundleIDs: ["com.alibaba.DingTalkMac"], category: .chat),
+        "DingTalkMac": .init(name: L("钉钉"), bundleIDs: ["com.alibaba.DingTalkMac"], category: .chat),
         "Code": .init(name: "Visual Studio Code", bundleIDs: ["com.microsoft.VSCode"], category: .developer),
         "Code - Insiders": .init(name: "VS Code Insiders", bundleIDs: ["com.microsoft.VSCodeInsiders"], category: .developer),
         "Cursor": .init(name: "Cursor", bundleIDs: ["com.todesktop.230313mzl4w4u92"], category: .developer),
@@ -111,11 +111,11 @@ public enum KnownApps {
         "VSCodium": .init(name: "VSCodium", bundleIDs: ["com.vscodium"], category: .developer),
         "Kiro": .init(name: "Kiro", bundleIDs: [], category: .developer),
         "Antigravity": .init(name: "Antigravity", bundleIDs: ["com.google.antigravity"], category: .developer),
-        "微信开发者工具": .init(name: "微信开发者工具", bundleIDs: [], category: .developer),   // 实际 bundle id 为通用的 com.github.Electron
+        "微信开发者工具": .init(name: L("微信开发者工具"), bundleIDs: [], category: .developer),   // 实际 bundle id 为通用的 com.github.Electron
         "Postman": .init(name: "Postman", bundleIDs: ["com.postmanlabs.mac"], category: .developer),
         "Notion": .init(name: "Notion", bundleIDs: ["notion.id"], category: .appCache),
         "Figma": .init(name: "Figma", bundleIDs: ["com.figma.Desktop"], category: .appCache),
-        "Doubao": .init(name: "豆包", bundleIDs: ["com.bot.pc.doubao"], category: .appCache),
+        "Doubao": .init(name: L("豆包"), bundleIDs: ["com.bot.pc.doubao"], category: .appCache),
     ]
 
     /// 应用在主目录下的点目录（卸载时作为“很可能”的残留，默认不勾选）

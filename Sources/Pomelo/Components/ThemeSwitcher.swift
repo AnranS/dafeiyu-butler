@@ -1,4 +1,5 @@
 import SwiftUI
+import PomeloCore
 
 // 主题切换：侧边栏顶部的两个小按钮 + 设置页的“外观”分区
 
@@ -53,11 +54,11 @@ struct ThemePicker: View {
     var body: some View {
         let prefs = model.prefs
         VStack(alignment: .leading, spacing: 14) {
-            Eyebrow(text: "外观")
+            Eyebrow(text: L("外观"))
             LeafTabs(options: AppearanceMode.allCases.map { ($0, $0.title) },
                      selection: Binding(get: { prefs.appearanceMode }, set: { prefs.appearanceMode = $0 }),
                      itemWidth: 76)
-            Eyebrow(text: "主题色")
+            Eyebrow(text: L("主题色"))
             AccentSwatches(selection: Binding(get: { prefs.themeAccent }, set: { prefs.themeAccent = $0 }))
         }
     }

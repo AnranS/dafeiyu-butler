@@ -21,7 +21,7 @@ func timed<T>(_ label: String, _ body: () -> T) -> T {
     return r
 }
 
-let usage = """
+let usage = L("""
 用法：dafeiyu <命令> [参数]      （除 trash 外只读，不会删除任何文件）
 
   junk [-v]              智能清理预览：列出所有可清理项目（-v 显示每个位置）
@@ -38,12 +38,11 @@ let usage = """
   disk                   磁盘容量与可用空间
   version                版本号
   trash <路径>...        把指定的文件 / 文件夹移到废纸篓（可恢复；系统和受保护目录会被拒绝）
-
 \(ExtraCommands.usage)
 
   加 --json 输出机器可读的 JSON（junk / tree / large / apps / leftovers / projects / disk / monitor / version / trash），
   供脚本和其他工具使用。
-"""
+""")
 
 // MCP 服务器：stdout 只能有协议消息，所以最先处理
 if cmd == "mcp" { MCPCommand.run(version: version) }
@@ -58,7 +57,7 @@ if jsonMode {
     case "large": LargeJSON.run(roots: [arg2 ?? Paths.home], minMB: args.count > 3 ? Int64(args[3]) ?? 100 : 100)
     case "apps": AppsJSON.run()
     case "leftovers":
-        guard args.count > 2 else { JSONOut.fail("缺少 bundle id") }
+        guard args.count > 2 else { JSONOut.fail(L("缺少 bundle id")) }
         LeftoversJSON.run(query: args[2])
     case "projects": ProjectsJSON.run(roots: [arg2 ?? Paths.home])
     case "disk": DiskJSON.run()
@@ -68,9 +67,9 @@ if jsonMode {
         JSONOut.emit(V(schema: JSONOut.schema, version: version))
     case "trash":
         let paths = args.dropFirst(2).map(Paths.expand)
-        guard !paths.isEmpty else { JSONOut.fail("缺少要移到废纸篓的路径") }
+        guard !paths.isEmpty else { JSONOut.fail(L("缺少要移到废纸篓的路径")) }
         TrashJSON.run(paths: Array(paths))
-    default: JSONOut.fail("这个命令不支持 --json：\(cmd)")
+    default: JSONOut.fail(L("这个命令不支持 --json：\(cmd)"))
     }
     exit(0)
 }
@@ -80,19 +79,19 @@ case "trash":
     let paths = args.dropFirst(2).map(Paths.expand)
     guard !paths.isEmpty else { print(usage); exit(1) }
     let r = TrashJSON.trash(Array(paths))
-    for p in r.trashed { print("已移到废纸篓  \(Paths.display(p))") }
-    for f in r.report.failures { print("失败  \(Paths.display(f.path))：\(f.reason)") }
+    for p in r.trashed { print(L("已移到废纸篓  \(Paths.display(p))")) }
+    for f in r.report.failures { print(L("失败  \(Paths.display(f.path))：\(f.reason)")) }
     exit(r.report.failures.isEmpty ? 0 : 1)
 
 case "size":
     guard let p = arg2 else { print(usage); exit(1) }
     let r = timed("size") { SizeCalculator().size(of: p) }
-    print("\(ByteFormat.string(r.bytes))  \(r.files) 个文件  \(r.unreadableDirectories) 个目录无法读取")
+    print(L("\(ByteFormat.string(r.bytes))  \(r.files) 个文件  \(r.unreadableDirectories) 个目录无法读取"))
 
 case "junk":
     let catalog = AppCatalog.load()
     let ctx = JunkContext(catalog: catalog, hasFullDiskAccess: Permissions.hasFullDiskAccess())
-    print("已安装应用 \(catalog.apps.count) 个，完全磁盘访问权限：\(ctx.hasFullDiskAccess ? "有" : "无")")
+    print(L("已安装应用 \(catalog.apps.count) 个，完全磁盘访问权限：\(ctx.hasFullDiskAccess ? L("有") : L("无"))"))
     let items = timed("junk") { JunkScanner(context: ctx).scan(progress: { _ in }, cancel: CancelToken()) }
     let verbose = args.contains("-v")
     var lastCat: JunkCategory? = nil
@@ -106,27 +105,27 @@ case "junk":
         total += it.size
         if it.selectedByDefault { selected += it.size }
         let mark = it.selectedByDefault ? "[x]" : "[ ]"
-        let size = it.sizeKnown ? ByteFormat.string(it.size) : "未知"
+        let size = it.sizeKnown ? ByteFormat.string(it.size) : L("未知")
         print("  \(mark) \(pad(size, 10)) \(it.title)  ·\(it.safety.label)  \(it.detail)")
         if verbose {
             for t in it.targets.prefix(10) {
-                let flags = [t.target.mode == .contents ? "清空内容" : nil,
-                             t.target.olderThanDays.map { "\($0)天前" },
-                             t.target.excluded.isEmpty ? nil : "排除\(t.target.excluded.count)处"].compactMap { $0 }
+                let flags = [t.target.mode == .contents ? L("清空内容") : nil,
+                             t.target.olderThanDays.map { L("\($0)天前") },
+                             t.target.excluded.isEmpty ? nil : L("排除\(t.target.excluded.count)处")].compactMap { $0 }
                 print("        \(pad(ByteFormat.string(t.size), 10)) \(Paths.display(t.target.path)) \(flags.joined(separator: ","))")
             }
-            if it.targets.count > 10 { print("        … 还有 \(it.targets.count - 10) 个位置") }
-            for c in it.commands { print("        $ \(c.commandLine.joined(separator: " "))\(c.needsAdmin ? "  (需管理员)" : "")") }
+            if it.targets.count > 10 { print(L("        … 还有 \(it.targets.count - 10) 个位置")) }
+            for c in it.commands { print("        $ \(c.commandLine.joined(separator: " "))\(c.needsAdmin ? L("  (需管理员)") : "")") }
         }
     }
-    print("\n共发现 \(ByteFormat.string(total))，默认勾选 \(ByteFormat.string(selected))")
+    print(L("\n共发现 \(ByteFormat.string(total))，默认勾选 \(ByteFormat.string(selected))"))
 
 case "tree":
     let root = arg2 ?? Paths.home
     let node = timed("tree") { TreeScanner.scan(root: root, cancel: CancelToken(), progress: { _ in }) }
-    print("\(Paths.display(root))  \(ByteFormat.string(node.size))  \(node.fileCount) 个文件")
+    print(L("\(Paths.display(root))  \(ByteFormat.string(node.size))  \(node.fileCount) 个文件"))
     for c in node.children.prefix(25) {
-        print("  \(pad(ByteFormat.string(c.size), 10)) \(c.displayName)\(c.isUnreadable ? "  (无法读取)" : "")")
+        print("  \(pad(ByteFormat.string(c.size), 10)) \(c.displayName)\(c.isUnreadable ? L("  (无法读取)") : "")")
     }
 
 case "large":
@@ -134,18 +133,18 @@ case "large":
     let mb = args.count > 3 ? Int64(args[3]) ?? 500 : 500
     let files = timed("large") { LargeFileFinder.find(roots: [root], minSize: mb * 1_000_000, cancel: CancelToken()) }
     for f in files.prefix(40) {
-        print("  \(pad(ByteFormat.string(f.size), 10)) \(pad(f.kind.title, 6)) \(f.location == .appData ? "[应用数据] " : "")\(Paths.display(f.path))")
+        print("  \(pad(ByteFormat.string(f.size), 10)) \(pad(f.kind.title, 6)) \(f.location == .appData ? L("[应用数据] ") : "")\(Paths.display(f.path))")
     }
-    print("共 \(files.count) 个，\(ByteFormat.string(files.reduce(0) { $0 + $1.size }))")
+    print(L("共 \(files.count) 个，\(ByteFormat.string(files.reduce(0) { $0 + $1.size }))"))
 
 case "dup":
     let root = arg2 ?? Paths.join(Paths.home, "Downloads")
     let groups = timed("dup") { DuplicateFinder.find(roots: [root], minSize: 1_000_000, cancel: CancelToken(), progress: { _ in }) }
     for g in groups.prefix(20) {
-        let files = g.files.map { Paths.display($0.path) + ($0.isClone ? "（APFS 克隆）" : "") }
-        print("  \(pad(ByteFormat.string(g.wasted), 10)) ×\(g.files.count)\(g.isUserContent ? "" : " [不自动勾选]")  \(files.joined(separator: "  |  "))")
+        let files = g.files.map { Paths.display($0.path) + ($0.isClone ? L("（APFS 克隆）") : "") }
+        print("  \(pad(ByteFormat.string(g.wasted), 10)) ×\(g.files.count)\(g.isUserContent ? "" : L(" [不自动勾选]"))  \(files.joined(separator: "  |  "))")
     }
-    print("\(groups.count) 组，最多可释放 \(ByteFormat.string(groups.reduce(0) { $0 + $1.wasted }))")
+    print(L("\(groups.count) 组，最多可释放 \(ByteFormat.string(groups.reduce(0) { $0 + $1.wasted }))"))
 
 case "similar":
     let root = arg2 ?? Paths.join(Paths.home, "Pictures")
@@ -153,7 +152,7 @@ case "similar":
     for g in groups.prefix(20) {
         print("  \(pad(ByteFormat.string(g.reclaimable), 10)) \(g.images.map(\.name).joined(separator: ", "))")
     }
-    print("\(groups.count) 组")
+    print(L("\(groups.count) 组"))
 
 case "apps":
     let catalog = AppCatalog.load()
@@ -167,12 +166,12 @@ case "leftovers":
     guard args.count > 2 else { print(usage); exit(1) }
     let catalog = AppCatalog.load()
     guard let app = catalog.apps.first(where: { $0.bundleID.lowercased() == args[2].lowercased() || $0.name == args[2] }) else {
-        print("没有找到应用：\(args[2])"); exit(1)
+        print(L("没有找到应用：\(args[2])")); exit(1)
     }
     let list = timed("leftovers") { LeftoverFinder.find(for: app, catalog: catalog, teamID: AppInventory.teamID(of: app.path)) }
     print("\(app.name)  \(app.bundleID)")
     for l in list {
-        print("  \(l.selectedByDefault ? "[x]" : "[ ]") \(pad(ByteFormat.string(l.size), 10)) \(pad(l.kind.title, 8)) \(l.confidence.label)\(l.needsAdmin ? " [需管理员]" : "")  \(Paths.display(l.path))")
+        print("  \(l.selectedByDefault ? "[x]" : "[ ]") \(pad(ByteFormat.string(l.size), 10)) \(pad(l.kind.title, 8)) \(l.confidence.label)\(l.needsAdmin ? L(" [需管理员]") : "")  \(Paths.display(l.path))")
     }
 
 case "orphans":
@@ -188,9 +187,9 @@ case "projects":
     let projects = timed("projects") { ProjectArtifactFinder.find(roots: [root], cancel: CancelToken(), progress: { _ in }) }
     for p in projects.prefix(40) {
         let names = p.artifacts.prefix(4).map { "\($0.name)(\(ByteFormat.string($0.size)))" }.joined(separator: ", ")
-        print("  \(pad(ByteFormat.string(p.size), 10)) \(Paths.display(p.path))  \(p.daysInactive) 天未活动  \(names)")
+        print(L("  \(pad(ByteFormat.string(p.size), 10)) \(Paths.display(p.path))  \(p.daysInactive) 天未活动  \(names)"))
     }
-    print("\(projects.count) 个项目，共 \(ByteFormat.string(projects.reduce(0) { $0 + $1.size }))")
+    print(L("\(projects.count) 个项目，共 \(ByteFormat.string(projects.reduce(0) { $0 + $1.size }))"))
 
 case "monitor":
     // 采样 3 次（间隔 1 秒），验证菜单栏监控的数据
@@ -200,25 +199,25 @@ case "monitor":
         Thread.sleep(forTimeInterval: 1)
         snap = sampler.sample(includeProcesses: true)
         let m = snap.memory
-        print(String(format: "CPU %.0f%% (用户 %.0f%% 系统 %.0f%%, %d 核)", snap.cpu.total * 100, snap.cpu.user * 100, snap.cpu.system * 100, snap.cpu.perCore.count),
-              "| 内存 \(ByteFormat.string(m.used))/\(ByteFormat.string(m.total)) 压力\(m.pressure.title) 交换 \(ByteFormat.string(m.swapUsed))",
+        print(String(format: L("CPU %.0f%% (用户 %.0f%% 系统 %.0f%%, %d 核)"), snap.cpu.total * 100, snap.cpu.user * 100, snap.cpu.system * 100, snap.cpu.perCore.count),
+              L("| 内存 \(ByteFormat.string(m.used))/\(ByteFormat.string(m.total)) 压力\(m.pressure.title) 交换 \(ByteFormat.string(m.swapUsed))"),
               "| ↑\(SpeedFormat.full(snap.network.upload)) ↓\(SpeedFormat.full(snap.network.download))",
-              "| 读 \(SpeedFormat.full(snap.diskIO.read)) 写 \(SpeedFormat.full(snap.diskIO.write))",
-              "| 电池 \(snap.battery.map { "\($0.level)%\($0.isCharging ? " 充电中" : "")" } ?? "无")")
+              L("| 读 \(SpeedFormat.full(snap.diskIO.read)) 写 \(SpeedFormat.full(snap.diskIO.write))"),
+              L("| 电池 \(snap.battery.map { "\($0.level)%\($0.isCharging ? L(" 充电中") : "")" } ?? L("无"))"))
     }
-    print("CPU：\(snap.cpuInfo.model) · \(snap.cpuInfo.summary) · 散热\(snap.thermalTitle)")
+    print(L("CPU：\(snap.cpuInfo.model) · \(snap.cpuInfo.summary) · 散热\(snap.thermalTitle)"))
     if let g = snap.gpu {
-        print("GPU：\(g.name)\(g.cores.map { " · \($0) 核" } ?? "") · 使用率 \(Int(g.utilization * 100))%（渲染 \(Int(g.renderer * 100))% / Tiler \(Int(g.tiler * 100))%）· 显存 \(ByteFormat.string(g.memoryInUse)) / 已分配 \(ByteFormat.string(g.memoryAllocated))")
+        print(L("GPU：\(g.name)\(g.cores.map { L(" · \($0) 核") } ?? "") · 使用率 \(Int(g.utilization * 100))%（渲染 \(Int(g.renderer * 100))% / Tiler \(Int(g.tiler * 100))%）· 显存 \(ByteFormat.string(g.memoryInUse)) / 已分配 \(ByteFormat.string(g.memoryAllocated))"))
     }
     let t = snap.sensors
-    print("温度：CPU \(t.cpu.map { String(format: "%.1f°C", $0) } ?? "-")（最高 \(t.cpuMax.map { String(format: "%.1f", $0) } ?? "-")）能效核 \(t.efficiencyCores.map { String(format: "%.1f°C", $0) } ?? "-") GPU \(t.gpu.map { String(format: "%.1f°C", $0) } ?? "-") 电池 \(t.battery.map { String(format: "%.1f°C", $0) } ?? "-")")
-    print("风扇：", t.fans.map { "#\($0.index + 1) \(Int($0.rpm)) RPM（\(Int($0.minRPM))–\(Int($0.maxRPM))）" }.joined(separator: "，"))
-    print("CPU 占用最高：", snap.topCPU.prefix(4).map { "\($0.name) \(String(format: "%.0f", $0.cpu))%" }.joined(separator: "，"))
-    print("内存占用最高：", snap.topMemory.prefix(4).map { "\($0.name) \(ByteFormat.string($0.memory))" }.joined(separator: "，"))
+    print(L("温度：CPU \(t.cpu.map { String(format: "%.1f°C", $0) } ?? "-")（最高 \(t.cpuMax.map { String(format: "%.1f", $0) } ?? "-")）能效核 \(t.efficiencyCores.map { String(format: "%.1f°C", $0) } ?? "-") GPU \(t.gpu.map { String(format: "%.1f°C", $0) } ?? "-") 电池 \(t.battery.map { String(format: "%.1f°C", $0) } ?? "-")"))
+    print(L("风扇："), t.fans.map { L("#\($0.index + 1) \(Int($0.rpm)) RPM（\(Int($0.minRPM))–\(Int($0.maxRPM))）") }.joined(separator: L("，")))
+    print(L("CPU 占用最高："), snap.topCPU.prefix(4).map { "\($0.name) \(String(format: "%.0f", $0.cpu))%" }.joined(separator: L("，")))
+    print(L("内存占用最高："), snap.topMemory.prefix(4).map { "\($0.name) \(ByteFormat.string($0.memory))" }.joined(separator: L("，")))
 
 case "disk":
     let d = DiskInfo.current()
-    print("\(d.volumeName)  可用 \(ByteFormat.string(d.free)) / 共 \(ByteFormat.string(d.total))（可清除 \(ByteFormat.string(d.purgeable))）")
+    print(L("\(d.volumeName)  可用 \(ByteFormat.string(d.free)) / 共 \(ByteFormat.string(d.total))（可清除 \(ByteFormat.string(d.purgeable))）"))
 
 case "version":
     print("dafeiyu \(version)")
@@ -229,7 +228,7 @@ case "monitor-bench":
         _ = sampler.sample(includeProcesses: procs)
         let t0 = Date()
         for _ in 0..<20 { _ = sampler.sample(includeProcesses: procs) }
-        print(procs ? "含进程" : "不含进程", String(format: "%.1f ms/次", Date().timeIntervalSince(t0) * 1000 / 20))
+        print(procs ? L("含进程") : L("不含进程"), String(format: L("%.1f ms/次"), Date().timeIntervalSince(t0) * 1000 / 20))
     }
 
 default:

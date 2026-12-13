@@ -150,7 +150,7 @@ final class UninstallerViewModel {
             }.value
             self.working = false
             self.resultSheet = ReportBox(report: report)
-            self.app.recordCleanup(module: AppSection.uninstaller.title, report: report, items: chosen.count + (removeApp ? 1 : 0))
+            self.app.recordCleanup(module: AppSection.uninstaller.titleKey, report: report, items: chosen.count + (removeApp ? 1 : 0))
             if removeApp && !Paths.exists(entry.app.path) {
                 self.apps.removeAll { $0.id == entry.id }
                 self.selectedAppID = self.visibleApps.first?.id
@@ -199,7 +199,7 @@ final class UninstallerViewModel {
             }.value
             self.working = false
             self.resultSheet = ReportBox(report: report)
-            self.app.recordCleanup(module: "应用残留", report: report, items: items.count)
+            self.app.recordCleanup(module: LKey("应用残留"), report: report, items: items.count)
             let gone = Set(items.map(\.path).filter { !Paths.exists($0) })
             self.orphans = self.orphans.compactMap { g in
                 var g = g
@@ -217,7 +217,7 @@ struct UninstallerView: View {
     var body: some View {
         VStack(spacing: 0) {
             ModuleHeader(section: .uninstaller) {
-                LeafTabs(options: UninstallerViewModel.Tab.allCases.map { ($0, $0.rawValue) }, selection: $vm.tab)
+                LeafTabs(options: UninstallerViewModel.Tab.allCases.map { ($0, L10n.lookup($0.rawValue)) }, selection: $vm.tab)
             }
             switch vm.tab {
             case .apps: appsTab
@@ -241,15 +241,15 @@ struct UninstallerView: View {
 
     private var confirmTitle: String {
         guard let a = vm.selectedApp else { return "" }
-        return vm.includeApp ? "卸载“\(a.app.name)”？" : "清除“\(a.app.name)”的数据？"
+        return vm.includeApp ? L("卸载“\(a.app.name)”？") : L("清除“\(a.app.name)”的数据？")
     }
 
     private var confirmMessage: String {
         var lines: [String] = []
-        if vm.includeApp { lines.append("应用本体会移到废纸篓。") }
-        lines.append("勾选的 \(vm.checkedLeftovers.count) 个相关项目（\(ByteFormat.string(vm.checkedLeftoverSize))）都会移到废纸篓，可以恢复；系统目录中的项目需要输入管理员密码。")
-        if vm.isSelectedAppRunning && vm.includeApp { lines.append("应用正在运行，将先退出它。") }
-        if !vm.includeApp { lines.append("清除数据后，应用会回到首次启动时的状态（登录、设置都会丢失）。") }
+        if vm.includeApp { lines.append(L("应用本体会移到废纸篓。")) }
+        lines.append(L("勾选的 \(vm.checkedLeftovers.count) 个相关项目（\(ByteFormat.string(vm.checkedLeftoverSize))）都会移到废纸篓，可以恢复；系统目录中的项目需要输入管理员密码。"))
+        if vm.isSelectedAppRunning && vm.includeApp { lines.append(L("应用正在运行，将先退出它。")) }
+        if !vm.includeApp { lines.append(L("清除数据后，应用会回到首次启动时的状态（登录、设置都会丢失）。")) }
         return lines.joined(separator: "\n")
     }
 
@@ -261,7 +261,7 @@ struct UninstallerView: View {
                 HStack(spacing: 8) {
                     TextField("搜索应用", text: $vm.search).textFieldStyle(.roundedBorder)
                     Picker("", selection: $vm.sortKey) {
-                        ForEach(UninstallerViewModel.SortKey.allCases) { Text($0.rawValue).tag($0) }
+                        ForEach(UninstallerViewModel.SortKey.allCases) { Text(L10n.lookup($0.rawValue)).tag($0) }
                     }
                     .labelsHidden()
                     .frame(width: 110)
@@ -292,7 +292,7 @@ struct UninstallerView: View {
             if let entry = vm.selectedApp {
                 appDetail(entry)
             } else {
-                EmptyResultView(title: "选择一个应用", message: "查看它占用的空间和相关文件", symbol: "app.dashed")
+                EmptyResultView(title: L("选择一个应用"), message: L("查看它占用的空间和相关文件"), symbol: "app.dashed")
             }
         }
     }
@@ -305,11 +305,11 @@ struct UninstallerView: View {
                     HStack {
                         Text(entry.app.name).font(.uiTitle2.weight(.semibold))
                         if entry.app.isAppStore { Pill(text: "App Store", color: Color.pomelo) }
-                        if vm.isSelectedAppRunning { Pill(text: "运行中", color: Theme.warn) }
+                        if vm.isSelectedAppRunning { Pill(text: L("运行中"), color: Theme.warn) }
                     }
-                    Text("\(entry.app.bundleID) · 版本 \(entry.app.version ?? "未知")").font(.uiCallout).foregroundStyle(Theme.ink3)
+                    Text("\(entry.app.bundleID) · 版本 \(entry.app.version ?? L("未知"))").font(.uiCallout).foregroundStyle(Theme.ink3)
                     Text(Paths.display(entry.app.path)).font(.uiCaption).foregroundStyle(Theme.ink3).textSelection(.enabled)
-                    Text("应用 \(ByteFormat.string(entry.size)) · 上次使用 \(entry.lastUsed.map { DateText.full($0) } ?? "未知")")
+                    Text("应用 \(ByteFormat.string(entry.size)) · 上次使用 \(entry.lastUsed.map { DateText.full($0) } ?? L("未知"))")
                         .font(.uiCaption).foregroundStyle(Theme.ink3)
                     if entry.isProtected {
                         Label("这是安全 / 管控 / 网络类软件，直接删除可能残留系统扩展或违反公司 IT 策略。请使用它自带的卸载程序，或联系 IT。",
@@ -352,7 +352,7 @@ struct UninstallerView: View {
                                         Text(Paths.display(l.path)).font(.uiCaption).lineLimit(1).truncationMode(.middle)
                                         HStack(spacing: 4) {
                                             Pill(text: l.confidence.label, color: l.confidence == .high ? Theme.ok : l.confidence == .medium ? .blue : Theme.warn)
-                                            if l.needsAdmin { Pill(text: "需管理员", color: Color.pomelo) }
+                                            if l.needsAdmin { Pill(text: L("需管理员"), color: Color.pomelo) }
                                         }
                                     }
                                     Spacer()
@@ -375,7 +375,7 @@ struct UninstallerView: View {
                 }
                 .disabled(vm.checkedLeftovers.isEmpty || vm.working || entry.isProtected)
                 .help("保留应用，删除它的缓存、设置与数据（相当于重置）")
-                PrimaryButton(title: vm.working ? "正在卸载…" : "卸载", symbol: "trash",
+                PrimaryButton(title: vm.working ? L("正在卸载…") : L("卸载"), symbol: "trash",
                               disabled: vm.working || vm.loadingLeftovers || entry.isProtected) {
                     vm.includeApp = true
                     vm.confirmUninstall = true
@@ -389,9 +389,9 @@ struct UninstallerView: View {
     private var orphansTab: some View {
         VStack(spacing: 0) {
             if vm.loadingOrphans {
-                ScanningView(title: "正在查找已删除应用的残留…", detail: "检查 ~/Library 中不属于任何已安装应用的文件")
+                ScanningView(title: L("正在查找已删除应用的残留…"), detail: L("检查 ~/Library 中不属于任何已安装应用的文件"))
             } else if vm.orphans.isEmpty {
-                EmptyResultView(title: "没有发现残留", message: "~/Library 中没有找到已删除应用留下的文件。")
+                EmptyResultView(title: L("没有发现残留"), message: L("~/Library 中没有找到已删除应用留下的文件。"))
             } else {
                 HStack {
                     Text("这些文件以应用标识命名，但对应的应用已不在这台 Mac 上。默认不勾选，请逐项确认。")
@@ -451,7 +451,7 @@ struct UninstallerView: View {
                         .font(.uiCallout).foregroundStyle(Theme.ink3)
                 } trailing: {
                     Text("已勾选 \(ByteFormat.string(vm.checkedOrphanItems.reduce(0) { $0 + $1.size }))").foregroundStyle(Theme.ink3)
-                    PrimaryButton(title: "删除所选", symbol: "trash", disabled: vm.checkedOrphans.isEmpty || vm.working) {
+                    PrimaryButton(title: L("删除所选"), symbol: "trash", disabled: vm.checkedOrphans.isEmpty || vm.working) {
                         vm.confirmOrphans = true
                     }
                 }

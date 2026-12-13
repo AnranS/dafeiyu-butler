@@ -64,7 +64,7 @@ public struct CPUInfo: Sendable {
     }()
 
     public var summary: String {
-        efficiencyCores > 0 ? "\(performanceCores) 性能核 + \(efficiencyCores) 能效核" : "\(logicalCores) 核"
+        efficiencyCores > 0 ? L("\(performanceCores) 性能核 + \(efficiencyCores) 能效核") : L("\(logicalCores) 核")
     }
 }
 
@@ -129,7 +129,7 @@ public final class SMCReader: @unchecked Sendable {
         guard service != 0 else { return }
         defer { IOObjectRelease(service) }
         if IOServiceOpen(service, mach_task_self_, 0, &connection) != KERN_SUCCESS { connection = 0 }
-        precondition(MemoryLayout<Param>.stride == 80, "SMC 参数结构体布局错误")
+        precondition(MemoryLayout<Param>.stride == 80, "SMC 参数结构体布局错误")  // l10n:keep
     }
 
     deinit {

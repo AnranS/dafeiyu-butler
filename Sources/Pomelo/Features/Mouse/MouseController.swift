@@ -143,13 +143,13 @@ final class MouseController {
             $0.enabled = enabled
         }
         importReport = nil
-        notice = "已恢复默认设置"
+        notice = L("已恢复默认设置")
     }
 
     @discardableResult
     func importFromMacMouseFix() -> Bool {
         guard let r = MacMouseFixImport.load(base: settings) else {
-            notice = "没有找到 Mac Mouse Fix 的设置文件"
+            notice = L("没有找到 Mac Mouse Fix 的设置文件")
             return false
         }
         change { $0 = r.settings }
@@ -191,9 +191,9 @@ final class MouseController {
                 guard let self else { return }
                 self.update()
                 if self.mmfRunning {
-                    self.notice = "没能停用 Mac Mouse Fix（\(r.stderr.trimmingCharacters(in: .whitespacesAndNewlines))）。请打开 Mac Mouse Fix，在“通用”里关闭“启用 Mac Mouse Fix”。"
+                    self.notice = L("没能停用 Mac Mouse Fix（\(r.stderr.trimmingCharacters(in: .whitespacesAndNewlines))）。请打开 Mac Mouse Fix，在“通用”里关闭“启用 Mac Mouse Fix”。")
                 } else {
-                    self.notice = "已停用 Mac Mouse Fix（到下次登录前有效）。要彻底不用它，在 Mac Mouse Fix 里关闭“启用 Mac Mouse Fix”，或在“应用卸载”里卸载它。"
+                    self.notice = L("已停用 Mac Mouse Fix（到下次登录前有效）。要彻底不用它，在 Mac Mouse Fix 里关闭“启用 Mac Mouse Fix”，或在“应用卸载”里卸载它。")
                 }
             }
         }
@@ -226,9 +226,9 @@ final class MouseController {
     // MARK: 状态文字
 
     var statusText: String {
-        if !settings.enabled { return "已关闭" }
-        if !trusted { return "等待授权" }
-        if mmfRunning { return "已暂停" }
-        return running ? "正在工作" : "未启动"
+        if !settings.enabled { return L("已关闭") }
+        if !trusted { return L("等待授权") }
+        if mmfRunning { return L("已暂停") }
+        return running ? L("正在工作") : L("未启动")
     }
 }

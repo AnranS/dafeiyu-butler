@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/clean-dark.png" width="860" alt="Smart Clean (dark)">
+  <img src="docs/assets/clean-dark-en.png" width="860" alt="Smart Clean (dark)">
 </p>
 
 Dafeiyu is written in SwiftUI + AppKit with no third-party dependencies, and runs on Apple Silicon and Intel Macs (macOS 14+).
@@ -29,14 +29,14 @@ For developers it manages the local dev environment (toolchain overview, PATH he
 
 > Since 2.0, **Pomelo** is called **Dafeiyu** (大肥鱼管家, “Big Fat Fish the Butler”); the icon is Dafeiyu, the rice-loving whale maid. Upgrading keeps your settings, system permissions and data (cleaning history, clipboard history, script commands), and old `pomelo://` links still work.
 
-> **Note:** the app interface is currently in Simplified Chinese. Labels in this README are given in English with the Chinese UI text in parentheses where it helps.
+> **Languages:** the app speaks English and Simplified Chinese. It follows your macOS language by default; switch any time in Settings › General › Language (语言) — the command-line tool and the MCP server follow the same setting. (When upgrading from Pomelo 1.x, which was Chinese-only, the app stays in Chinese until you pick a language.) Labels in this README sometimes give the Chinese UI text in parentheses.
 
 ## Screenshots
 
 | System monitor (dark) | Light mode |
 |---|---|
-| <img src="docs/assets/monitor-dark.png" alt="System monitor, dark"> | <img src="docs/assets/monitor-light.png" alt="System monitor, light"> |
-| <img src="docs/assets/clean-light.png" alt="Smart Clean, light"> | Live menu bar monitor:<br><br><img src="docs/assets/menubar.png" width="320" alt="Menu bar monitor"> |
+| <img src="docs/assets/monitor-dark-en.png" alt="System monitor, dark"> | <img src="docs/assets/monitor-light-en.png" alt="System monitor, light"> |
+| <img src="docs/assets/clean-light-en.png" alt="Smart Clean, light"> | Live menu bar monitor:<br><br><img src="docs/assets/menubar.png" width="320" alt="Menu bar monitor"> |
 
 > The screenshots use the default indigo accent and the purple accent; switch accents with the palette button in the sidebar.
 
@@ -144,6 +144,8 @@ swift test                             # unit tests (only create/delete files in
 > With a developer certificate you can sign with a stable identity: `SIGN_IDENTITY="Apple Development: Your Name" ./scripts/build_app.sh`.
 >
 > The icon is generated from the Dafeiyu artwork (`Resources/Icon/dafeiyu.png`) with `swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets`, which also writes the website’s `icon.png`, `icon-256.png` and `favicon.png`.
+>
+> UI text: the source language is Chinese — SwiftUI `Text("…")` is localized automatically, everything else goes through `L("…")` — and the English lives in `Resources/Localization/en.lproj/Localizable.strings`. After changing UI text run `python3 scripts/l10n.py check`: it lists missing translations, Chinese literals not wrapped in `L()` and placeholder mismatches; `missing` / `merge` export and merge translations.
 
 ## Launcher
 
@@ -323,7 +325,7 @@ Sources/Pomelo/              SwiftUI app (one ViewModel + View per module; Featu
 Sources/PomeloCLI/           Command-line tool (bundled with the app; --json for scripts)
 Tests/PomeloCoreTests/       unit tests
 docs/                        website (GitHub Pages), screenshots, competitor research (Chinese)
-scripts/                     packaging and icon generation
+scripts/                     packaging, icon generation, UI translation check (l10n.py), website screenshots
 Resources/                   Info.plist, the icon (Icon/dafeiyu.png is the artwork), fonts, Localization/ (app name and UI text in Chinese and English)
 ```
 

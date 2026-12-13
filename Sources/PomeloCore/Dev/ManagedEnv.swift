@@ -39,7 +39,7 @@ public enum ManagedEnv {
     public static let end = "# <<< dafeiyu managed <<<"
     static let configPrefix = "# dafeiyu-config: "
     /// 改名前（Pomelo）写的标记：读的时候也认，下次写入时换成新标记
-    static let legacyMarkers = [("# >>> Pomelo 托管 >>>", "# <<< Pomelo 托管 <<<")]
+    static let legacyMarkers = [("# >>> Pomelo 托管 >>>", "# <<< Pomelo 托管 <<<")]  // l10n:keep 旧版的标记
     static let legacyConfigPrefix = "# pomelo-config: "
 
     public enum Failure: Error, LocalizedError {
@@ -48,8 +48,8 @@ public enum ManagedEnv {
 
         public var errorDescription: String? {
             switch self {
-            case .missingFile(let p): return "找不到 \(Paths.display(p))"
-            case .unreadable(let p): return "读不了 \(Paths.display(p))"
+            case .missingFile(let p): return L("找不到 \(Paths.display(p))")
+            case .unreadable(let p): return L("读不了 \(Paths.display(p))")
             }
         }
     }
@@ -98,7 +98,7 @@ public enum ManagedEnv {
             "# " + L("由大肥鱼管家的“开发环境”页生成，请在大肥鱼管家里修改（手动改动会被覆盖）；删掉这一整段即可停用。"),
             configPrefix + json,
             "dafeiyu_path_ensure() {",
-            "  # 把目录放到 PATH 里第一个系统目录（/usr/local/bin、/usr/bin…）前面；已经在它前面就不动，重复的去掉",
+            L("  # 把目录放到 PATH 里第一个系统目录（/usr/local/bin、/usr/bin…）前面；已经在它前面就不动，重复的去掉"),
             "  [ -d \"$1\" ] || return 0",
             "  dafeiyu_rest=\"$PATH:\"; dafeiyu_out=\"\"; dafeiyu_done=0",
             "  while [ -n \"$dafeiyu_rest\" ]; do",

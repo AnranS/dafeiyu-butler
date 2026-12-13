@@ -57,9 +57,9 @@ public enum KeepStrategy: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .oldest: return "保留最早创建的"
-        case .newest: return "保留最新修改的"
-        case .shortestPath: return "保留路径最短的"
+        case .oldest: return L("保留最早创建的")
+        case .newest: return L("保留最新修改的")
+        case .shortestPath: return L("保留路径最短的")
         }
     }
 
@@ -118,7 +118,7 @@ public enum DuplicateFinder {
         options.excludedNames.formUnion(devDirectoryNames)
         FileWalker.walk(roots: roots, options: options, cancel: cancel,
                         progress: { _, files, path in
-                            progress(Progress(phase: "正在查找文件（\(files)）：\(Paths.display(path))", fraction: 0.05))
+                            progress(Progress(phase: L("正在查找文件（\(files)）：\(Paths.display(path))"), fraction: 0.05))
                         },
                         onFiles: { dir, files in
                             var local: [Candidate] = []
@@ -145,7 +145,7 @@ public enum DuplicateFinder {
         // 3. 头尾部分哈希
         let partialCandidates = sizeGroups.flatMap { $0 }
         let partial = hashAll(partialCandidates, full: false, cancel: cancel) { f in
-            progress(Progress(phase: "正在比对文件头尾（\(partialCandidates.count) 个）", fraction: 0.1 + 0.3 * f))
+            progress(Progress(phase: L("正在比对文件头尾（\(partialCandidates.count) 个）"), fraction: 0.1 + 0.3 * f))
         }
         var stage2: [[Candidate]] = []
         for group in sizeGroups {
@@ -158,7 +158,7 @@ public enum DuplicateFinder {
         // 4. 完整哈希
         let fullCandidates = stage2.flatMap { $0 }
         let full = hashAll(fullCandidates, full: true, cancel: cancel) { f in
-            progress(Progress(phase: "正在校验完整内容（\(fullCandidates.count) 个）", fraction: 0.4 + 0.55 * f))
+            progress(Progress(phase: L("正在校验完整内容（\(fullCandidates.count) 个）"), fraction: 0.4 + 0.55 * f))
         }
         var groups: [DuplicateGroup] = []
         for group in stage2 {
@@ -175,7 +175,7 @@ public enum DuplicateFinder {
             }
         }
         groups.sort { $0.wasted > $1.wasted }
-        progress(Progress(phase: "完成", fraction: 1))
+        progress(Progress(phase: L("完成"), fraction: 1))
         return groups
     }
 

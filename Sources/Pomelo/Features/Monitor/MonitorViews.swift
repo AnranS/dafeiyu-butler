@@ -67,7 +67,8 @@ struct MonitorPopover: View {
                     .foregroundStyle(model.mouse.running ? Theme.accent : Theme.ink3)
             }
             .buttonStyle(StudioButtonStyle(kind: .quiet))
-            .help("鼠标增强（平滑滚动、侧键）：\(model.mouse.statusText)，点击\(model.mouse.settings.enabled ? "关闭" : "打开")")
+            .help(model.mouse.settings.enabled ? "鼠标增强（平滑滚动、侧键）：\(model.mouse.statusText)，点击关闭"
+                                                : "鼠标增强（平滑滚动、侧键）：\(model.mouse.statusText)，点击打开")
             Button { openMain(.settings) } label: { Image(systemName: "gearshape") }
                 .buttonStyle(StudioButtonStyle(kind: .quiet)).help("设置")
             Button("打开主窗口") { openMain(nil) }
@@ -105,7 +106,7 @@ struct MonitorPopover: View {
                             .font(.uiCaption.weight(.semibold)).foregroundStyle(Theme.danger)
                     }
                     Spacer()
-                    PrimaryButton(title: "智能清理", symbol: "sparkles") { startCleaning() }
+                    PrimaryButton(title: L("智能清理"), symbol: "sparkles") { startCleaning() }
                 }
             }
         }
@@ -137,7 +138,7 @@ struct MonitorPopover: View {
                 HStack {
                     gauge(s.gpu?.utilization ?? 0, label: "GPU", color: Theme.gpu)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(s.gpu.map { g in g.cores.map { "\($0) 核 GPU" } ?? g.name } ?? "GPU").foregroundStyle(.primary)
+                        Text(s.gpu.map { g in g.cores.map { L("\($0) 核 GPU") } ?? g.name } ?? "GPU").foregroundStyle(.primary)
                         Text("显存 \(ByteFormat.string(s.gpu?.memoryInUse ?? 0))")
                         if let t = s.sensors.gpu { Text("温度 \(Int(t.rounded()))°C").foregroundStyle(tempColor(t)) }
                     }
@@ -146,7 +147,7 @@ struct MonitorPopover: View {
                 Sparkline(values: monitor.gpuHistory, maxValue: 1, color: Theme.gpu).frame(height: 26)
                 if let g = s.gpu {
                     VStack(spacing: 3) {
-                        meterRow("渲染", g.renderer, Theme.gpu)
+                        meterRow(L("渲染"), g.renderer, Theme.gpu)
                         meterRow("Tiler", g.tiler, Theme.gpuTiler)
                     }
                     .font(.uiCaption2)
@@ -164,10 +165,10 @@ struct MonitorPopover: View {
                     Spacer()
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    tempRow("性能核", t.cpu)
-                    tempRow("能效核", t.efficiencyCores)
+                    tempRow(L("性能核"), t.cpu)
+                    tempRow(L("能效核"), t.efficiencyCores)
                     tempRow("GPU", t.gpu)
-                    tempRow("电池", t.battery)
+                    tempRow(L("电池"), t.battery)
                 }
                 .font(.uiCaption2)
                 if t.fans.isEmpty {
@@ -194,7 +195,7 @@ struct MonitorPopover: View {
         return card {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    gauge(m.usedFraction, label: "内存", color: Theme.memory)
+                    gauge(m.usedFraction, label: L("内存"), color: Theme.memory)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("\(ByteFormat.string(m.used)) / \(ByteFormat.string(m.total))")
                         HStack(spacing: 3) {
@@ -207,10 +208,10 @@ struct MonitorPopover: View {
                 }
                 Sparkline(values: monitor.memoryHistory, maxValue: 1, color: Theme.memory).frame(height: 26)
                 VStack(alignment: .leading, spacing: 2) {
-                    memRow("App 内存", m.app)
-                    memRow("联动内存", m.wired)
-                    memRow("被压缩", m.compressed)
-                    memRow("缓存文件", m.cached)
+                    memRow(L("App 内存"), m.app)
+                    memRow(L("联动内存"), m.wired)
+                    memRow(L("被压缩"), m.compressed)
+                    memRow(L("缓存文件"), m.cached)
                 }
                 .font(.uiCaption2)
             }
@@ -249,7 +250,7 @@ struct MonitorPopover: View {
                 HStack {
                     Text("占用最高的进程").font(.uiCallout.weight(.semibold))
                     Spacer()
-                    LeafTabs(options: [(0, "CPU"), (1, "内存")], selection: $processTab, itemWidth: 44)
+                    LeafTabs(options: [(0, "CPU"), (1, L("内存"))], selection: $processTab, itemWidth: 52)
                 }
                 let list = processTab == 0 ? s.topCPU : s.topMemory
                 if list.isEmpty {
@@ -307,7 +308,7 @@ struct MonitorPopover: View {
     private func footer(_ s: MonitorSnapshot) -> some View {
         HStack(spacing: 10) {
             if let b = s.battery {
-                Label("\(b.level)%" + (b.isCharging ? " 充电中" : b.onAC ? " 已接电源" : b.minutesRemaining.map { " 约 \($0 / 60) 小时 \($0 % 60) 分" } ?? ""),
+                Label("\(b.level)%" + (b.isCharging ? L(" 充电中") : b.onAC ? L(" 已接电源") : b.minutesRemaining.map { L(" 约 \($0 / 60) 小时 \($0 % 60) 分") } ?? ""),
                       systemImage: batterySymbol(b))
             }
             Text("已运行 \(uptimeText(s.uptime))")
@@ -355,7 +356,7 @@ struct MonitorPopover: View {
 
     private func meterRow(_ title: String, _ v: Double, _ color: Color) -> some View {
         HStack(spacing: 6) {
-            Text(title).foregroundStyle(Theme.ink3).frame(width: 30, alignment: .leading)
+            Text(title).foregroundStyle(Theme.ink3).frame(width: 40, alignment: .leading)
             MeterBar(fraction: v, color: color, height: 4)
             Text(pct(v)).monospacedDigit().frame(width: 32, alignment: .trailing)
         }
@@ -385,7 +386,7 @@ struct MonitorPopover: View {
 
     private func uptimeText(_ t: TimeInterval) -> String {
         let d = Int(t) / 86400, h = (Int(t) % 86400) / 3600, m = (Int(t) % 3600) / 60
-        return d > 0 ? "\(d) 天 \(h) 小时" : h > 0 ? "\(h) 小时 \(m) 分" : "\(m) 分钟"
+        return d > 0 ? L("\(d) 天 \(h) 小时") : h > 0 ? L("\(h) 小时 \(m) 分") : L("\(m) 分钟")
     }
 
     private func batterySymbol(_ b: BatteryStat) -> String {

@@ -19,15 +19,15 @@ enum AppRules {
         let larkBases = ["LarkShell", "LarkInternational", "Feishu"].map { ctx.lib("Application Support/\($0)") }
             + [ctx.lib("Containers/com.bytedance.macos.feishu/Data/Library/Application Support/LarkShell")]
         for base in larkBases where Paths.isDirectory(base) {
-            add("chat.lark.images.\(base)", "飞书 图片与表情缓存", "聊天中的图片、表情、头像缩略图，会按需重新下载", larkIcon,
+            add("chat.lark.images.\(base)", L("飞书 图片与表情缓存"), L("聊天中的图片、表情、头像缩略图，会按需重新下载"), larkIcon,
                 ctx.contents(["\(base)/sdk_storage/*/resources/{images,stickers,avatars,reaction,temp}"]), .safe,
                 bids: larkBids, group: "app.LarkShell.images")
-            add("chat.lark.logs.\(base)", "飞书 日志", "运行日志（保留最近 1 天）", larkIcon,
+            add("chat.lark.logs.\(base)", L("飞书 日志"), L("运行日志（保留最近 1 天）"), larkIcon,
                 ctx.contents(["\(base)/sdk_storage/log"], olderThanDays: 1), .safe, bids: larkBids, group: "app.LarkShell.logs")
-            add("chat.lark.update.\(base)", "飞书 更新包残留", "下载过的升级安装包", larkIcon,
+            add("chat.lark.update.\(base)", L("飞书 更新包残留"), L("下载过的升级安装包"), larkIcon,
                 ctx.contents(["\(base)/update/update_downloading"], olderThanDays: 3), .safe, bids: larkBids, group: "app.LarkShell.cache")
         }
-        add("chat.lark.cache", "飞书 缓存", "应用缓存与内置浏览器缓存", larkIcon,
+        add("chat.lark.cache", L("飞书 缓存"), L("应用缓存与内置浏览器缓存"), larkIcon,
             ctx.contents(["~/Library/Caches/LarkShell", "~/Library/Caches/LarkInternational", "~/Library/Caches/com.electron.lark",
                           "~/Library/Caches/com.electron.lark.helper", "~/Library/Caches/com.feishu.*",
                           "~/Library/Containers/com.bytedance.macos.feishu/Data/Library/Caches"]),
@@ -40,80 +40,80 @@ enum AppRules {
         let wxAccounts = Paths.glob("\(wx)/Documents/xwechat_files/*").filter {
             Paths.isDirectory($0) && !["all_users", "Backup"].contains(Paths.name($0))
         }
-        add("chat.wechat.cache", "微信 缓存", "应用缓存、更新包残留、小程序与内置浏览器缓存", wxIcon,
+        add("chat.wechat.cache", L("微信 缓存"), L("应用缓存、更新包残留、小程序与内置浏览器缓存"), wxIcon,
             ctx.contents(["~/Library/Caches/com.tencent.xinWeChat", "\(wx)/Library/Caches", "\(wx)/.wxapplet/WMPF",
                           "\(wx)/Documents/app_data/radium/web/profiles/*/{Cache,Code Cache,GPUCache}",
                           "\(wx)/Documents/app_data/radium/web/profiles/*/Service Worker/CacheStorage"]),
             .safe, bids: wxBids, group: "app.wechat.cache")
-        add("chat.wechat.logs", "微信 日志", "app_data/log", wxIcon,
+        add("chat.wechat.logs", L("微信 日志"), "app_data/log", wxIcon,
             ctx.contents(["\(wx)/Documents/app_data/log"], olderThanDays: 1), .safe, bids: wxBids)
-        add("chat.wechat.thumbs", "微信 图片缓存", "xwechat_files/*/cache（按月份存放的缩略图等）", wxIcon,
+        add("chat.wechat.thumbs", L("微信 图片缓存"), L("xwechat_files/*/cache（按月份存放的缩略图等）"), wxIcon,
             wxAccounts.flatMap { ctx.contents(["\($0)/cache"]) }, .caution,
-            note: "大部分可重新生成，但部分较早的缩略图可能无法再加载", bids: wxBids)
-        add("chat.wechat.images", "微信 聊天图片", "msg/attach", wxIcon,
+            note: L("大部分可重新生成，但部分较早的缩略图可能无法再加载"), bids: wxBids)
+        add("chat.wechat.images", L("微信 聊天图片"), "msg/attach", wxIcon,
             wxAccounts.flatMap { ctx.contents(["\($0)/msg/attach"]) }, .risky,
-            note: "微信服务器只保留聊天图片约 5 天，删除后较早的图片通常无法再查看", bids: wxBids, trash: true)
-        add("chat.wechat.videos", "微信 聊天视频", "msg/video", wxIcon,
+            note: L("微信服务器只保留聊天图片约 5 天，删除后较早的图片通常无法再查看"), bids: wxBids, trash: true)
+        add("chat.wechat.videos", L("微信 聊天视频"), "msg/video", wxIcon,
             wxAccounts.flatMap { ctx.contents(["\($0)/msg/video"]) }, .risky,
-            note: "微信服务器只保留聊天视频约 5 天，删除后较早的视频通常无法再查看", bids: wxBids, trash: true)
-        add("chat.wechat.files", "微信 聊天文件", "msg/file（收到的文档、压缩包等）", wxIcon,
+            note: L("微信服务器只保留聊天视频约 5 天，删除后较早的视频通常无法再查看"), bids: wxBids, trash: true)
+        add("chat.wechat.files", L("微信 聊天文件"), L("msg/file（收到的文档、压缩包等）"), wxIcon,
             wxAccounts.flatMap { ctx.contents(["\($0)/msg/file"]) }, .risky,
-            note: "这些是收到的文件本身，请确认已另存需要的文件", bids: wxBids, trash: true)
-        add("chat.wechat.v3", "微信（旧版）聊天图片、视频与文件", "微信 3.x 的 MessageTemp", wxIcon,
+            note: L("这些是收到的文件本身，请确认已另存需要的文件"), bids: wxBids, trash: true)
+        add("chat.wechat.v3", L("微信（旧版）聊天图片、视频与文件"), L("微信 3.x 的 MessageTemp"), wxIcon,
             ctx.contents(["\(wx)/Library/Application Support/com.tencent.xinWeChat/*/*/Message/MessageTemp"]), .risky,
-            note: "升级到微信 4 后通常不再使用，但其中仍是聊天图片与文件", bids: wxBids, trash: true)
+            note: L("升级到微信 4 后通常不再使用，但其中仍是聊天图片与文件"), bids: wxBids, trash: true)
 
         // QQ
         let qqData = ctx.lib("Containers/com.tencent.qq/Data")
         let qq = "\(qqData)/Library/Application Support/QQ"
         let qqBids = ["com.tencent.qq"]
         let qqIcon: IconHint = .app("com.tencent.qq")
-        add("chat.qq.cache", "QQ 缓存", "应用与内置浏览器缓存、日志", qqIcon,
+        add("chat.qq.cache", L("QQ 缓存"), L("应用与内置浏览器缓存、日志"), qqIcon,
             ctx.contents(["~/Library/Caches/com.tencent.qq", "\(qq)/Cache", "\(qq)/Code Cache", "\(qq)/nt_qq_*/nt_temp"])
                 + ctx.contents(["\(qq)/nt_qq_*/nt_data/log"], olderThanDays: 1),
             .safe, bids: qqBids, group: "app.qq.cache")
-        add("chat.qq.containercache", "QQ 容器缓存", "Library/Caches", qqIcon,
+        add("chat.qq.containercache", L("QQ 容器缓存"), "Library/Caches", qqIcon,
             ctx.contents(["\(qqData)/Library/Caches"]), .caution,
-            note: "旧版 QQ 会把接收的图片和文件存放在这里", bids: qqBids)
-        add("chat.qq.media", "QQ 聊天图片与视频", "nt_data/Pic、Video、Emoji", qqIcon,
+            note: L("旧版 QQ 会把接收的图片和文件存放在这里"), bids: qqBids)
+        add("chat.qq.media", L("QQ 聊天图片与视频"), L("nt_data/Pic、Video、Emoji"), qqIcon,
             ctx.contents(["\(qq)/nt_qq_*/nt_data/{Pic,Video,Ptt,Emoji}"]), .risky,
-            note: "删除后较早的图片、视频可能无法再查看", bids: qqBids, trash: true)
-        add("chat.qq.files", "QQ 聊天文件", "nt_data/File", qqIcon,
+            note: L("删除后较早的图片、视频可能无法再查看"), bids: qqBids, trash: true)
+        add("chat.qq.files", L("QQ 聊天文件"), "nt_data/File", qqIcon,
             ctx.contents(["\(qq)/nt_qq_*/nt_data/File"]), .risky,
-            note: "收到的文件本身，请确认已另存", bids: qqBids, trash: true)
+            note: L("收到的文件本身，请确认已另存"), bids: qqBids, trash: true)
 
         // 企业微信：Profiles/*/Caches 里存放的是收到的工作文件，不是缓存
         let ww = ctx.lib("Containers/com.tencent.WeWorkMac/Data")
         let wwBids = ["com.tencent.WeWorkMac"]
         let wwIcon: IconHint = .app("com.tencent.WeWorkMac")
-        add("chat.wework.cache", "企业微信 缓存", "应用与内置浏览器缓存、日志", wwIcon,
+        add("chat.wework.cache", L("企业微信 缓存"), L("应用与内置浏览器缓存、日志"), wwIcon,
             ctx.contents(["~/Library/Caches/com.tencent.WeWorkMac", "\(ww)/Library/Caches",
                           "\(ww)/Documents/cefcache/*/{Cache,Code Cache,GPUCache}",
                           "\(ww)/Documents/cefcache/*/Service Worker/CacheStorage",
                           "\(ww)/Documents/Profiles/*/Caches/{Avatars,Emotions,Emotion}"])
                 + ctx.contents(["\(ww)/Library/Application Support/WXWork/Log"], olderThanDays: 1),
             .safe, bids: wwBids, group: "app.wework.cache")
-        add("chat.wework.media", "企业微信 聊天图片与视频", "Profiles/*/Caches/Images、Videos", wwIcon,
+        add("chat.wework.media", L("企业微信 聊天图片与视频"), L("Profiles/*/Caches/Images、Videos"), wwIcon,
             ctx.contents(["\(ww)/Documents/Profiles/*/Caches/{Images,Videos,Video_Thumbnail,Voices}"]), .risky,
-            note: "删除后较早的图片、视频可能无法再查看", bids: wwBids, trash: true)
-        add("chat.wework.files", "企业微信 聊天文件", "Profiles/*/Caches/Files", wwIcon,
+            note: L("删除后较早的图片、视频可能无法再查看"), bids: wwBids, trash: true)
+        add("chat.wework.files", L("企业微信 聊天文件"), "Profiles/*/Caches/Files", wwIcon,
             ctx.contents(["\(ww)/Documents/Profiles/*/Caches/Files"]), .risky,
-            note: "收到的工作文件本身，请确认已另存", bids: wwBids, trash: true)
+            note: L("收到的工作文件本身，请确认已另存"), bids: wwBids, trash: true)
 
         // 钉钉（DingTalkMac/<id>_v2 与沙盒容器中是聊天数据，不碰）
         let dtIcon: IconHint = .app("com.alibaba.DingTalkMac")
-        add("chat.dingtalk.cache", "钉钉 缓存与日志", "", dtIcon,
+        add("chat.dingtalk.cache", L("钉钉 缓存与日志"), "", dtIcon,
             ctx.contents(["~/Library/Caches/dd.work.exclusive4aliding", "~/Library/Caches/com.alibaba.AliLang.osx"])
                 + ctx.contents(["~/Library/Application Support/iDingTalk/log", "~/Library/Application Support/iDingTalk/holmeslogs"], olderThanDays: 1),
             .safe, bids: ["com.alibaba.DingTalkMac"], group: "app.dingtalk.cache")
-        add("chat.dingtalk.appcache", "钉钉 应用缓存", "~/Library/Caches/com.alibaba.DingTalkMac 等", dtIcon,
+        add("chat.dingtalk.appcache", L("钉钉 应用缓存"), L("~/Library/Caches/com.alibaba.DingTalkMac 等"), dtIcon,
             ctx.contents(["~/Library/Caches/com.alibaba.DingTalkMac", "~/Library/Caches/DingTalk"]), .caution,
-            note: "可能包含聊天中下载的图片", bids: ["com.alibaba.DingTalkMac"])
+            note: L("可能包含聊天中下载的图片"), bids: ["com.alibaba.DingTalkMac"])
 
         // Telegram（媒体可从云端重新下载）
-        add("chat.telegram.media", "Telegram 媒体缓存", "可从云端重新下载", .app("ru.keepcoder.Telegram"),
+        add("chat.telegram.media", L("Telegram 媒体缓存"), L("可从云端重新下载"), .app("ru.keepcoder.Telegram"),
             ctx.contents(["~/Library/Group Containers/6N38VWS5BX.ru.keepcoder.Telegram/*/account-*/postbox/media"]), .caution,
-            note: "也可以在 Telegram 的“数据与存储”中管理", bids: ["ru.keepcoder.Telegram"])
+            note: L("也可以在 Telegram 的“数据与存储”中管理"), bids: ["ru.keepcoder.Telegram"])
         return items
     }
 
@@ -128,7 +128,7 @@ enum AppRules {
         ])
         if !safari.isEmpty {
             items.append(JunkItem(
-                id: "browser.safari", category: .browser, title: "Safari 缓存", icon: .app("com.apple.Safari"),
+                id: "browser.safari", category: .browser, title: L("Safari 缓存"), icon: .app("com.apple.Safari"),
                 targets: safari, safety: .safe, bundleIDs: ["com.apple.Safari"], groupKey: "app.safari.cache"))
         }
         let chromiumCaches: [(String, [String])] = [
@@ -148,14 +148,14 @@ enum AppRules {
             let t = ctx.contents(paths)
             guard !t.isEmpty, let known = KnownApps.byOwner[owner] else { continue }
             items.append(JunkItem(
-                id: "browser.\(owner)", category: .browser, title: "\(known.name) 缓存",
+                id: "browser.\(owner)", category: .browser, title: L("\(known.name) 缓存"),
                 icon: known.bundleIDs.first.map { .app($0) } ?? .symbol("globe"), targets: t, safety: .safe,
                 bundleIDs: known.bundleIDs, groupKey: "app.\(owner).cache"))
         }
         let firefox = ctx.contents(["~/Library/Caches/Firefox", "~/Library/Caches/Mozilla"])
         if !firefox.isEmpty {
             items.append(JunkItem(
-                id: "browser.firefox", category: .browser, title: "Firefox 缓存", icon: .app("org.mozilla.firefox"),
+                id: "browser.firefox", category: .browser, title: L("Firefox 缓存"), icon: .app("org.mozilla.firefox"),
                 targets: firefox, safety: .safe, bundleIDs: ["org.mozilla.firefox"], groupKey: "app.firefox.cache"))
         }
         return items
@@ -193,45 +193,45 @@ enum AppRules {
             switch first.kind {
             case .cache:
                 items.append(JunkItem(
-                    id: "appsupport.\(owner).cache", category: category, title: "\(name) 缓存",
-                    detail: "网页缓存、代码缓存、GPU 缓存等", icon: icon,
+                    id: "appsupport.\(owner).cache", category: category, title: L("\(name) 缓存"),
+                    detail: L("网页缓存、代码缓存、GPU 缓存等"), icon: icon,
                     targets: paths.map { CleanTarget(path: $0, mode: .contents) }, safety: .safe,
-                    note: category == .browser || category == .chat ? "建议先退出 \(name) 再清理" : nil,
+                    note: category == .browser || category == .chat ? L("建议先退出 \(name) 再清理") : nil,
                     bundleIDs: bids, groupKey: "app.\(owner).cache"))
             case .offline:
                 items.append(JunkItem(
-                    id: "appsupport.\(owner).offline", category: category, title: "\(name) 离线网页缓存",
-                    detail: "Service Worker / CacheStorage：网页的离线资源", icon: icon,
+                    id: "appsupport.\(owner).offline", category: category, title: L("\(name) 离线网页缓存"),
+                    detail: L("Service Worker / CacheStorage：网页的离线资源"), icon: icon,
                     targets: paths.map { CleanTarget(path: $0, mode: .contents) }, safety: .safe,
-                    note: "删除后网页首次打开会稍慢，离线可用的内容需要联网后重新加载。建议先退出 \(name)",
+                    note: L("删除后网页首次打开会稍慢，离线可用的内容需要联网后重新加载。建议先退出 \(name)"),
                     bundleIDs: bids, groupKey: "app.\(owner).offline"))
             case .model:
                 items.append(JunkItem(
-                    id: "appsupport.\(owner).model", category: category, title: "\(name) 端侧 AI 模型",
+                    id: "appsupport.\(owner).model", category: category, title: L("\(name) 端侧 AI 模型"),
                     detail: "OptGuideOnDeviceModel", icon: icon,
                     targets: paths.map { CleanTarget(path: $0, mode: .contents) }, safety: .caution,
-                    note: "浏览器内置 AI 模型，删除后使用相关功能时会重新下载", bundleIDs: bids,
+                    note: L("浏览器内置 AI 模型，删除后使用相关功能时会重新下载"), bundleIDs: bids,
                     groupKey: "app.\(owner).model"))
             case .logs:
                 if known != nil {
                     items.append(JunkItem(
-                        id: "appsupport.\(owner).logs", category: category, title: "\(name) 日志",
-                        detail: "保留最近 1 天", icon: icon,
+                        id: "appsupport.\(owner).logs", category: category, title: L("\(name) 日志"),
+                        detail: L("保留最近 1 天"), icon: icon,
                         targets: paths.map { CleanTarget(path: $0, mode: .contents, olderThanDays: 1) },
                         safety: .safe, bundleIDs: bids, groupKey: "app.\(owner).logs"))
                 } else {
                     // 不认识的应用里名为 logs 的目录不一定是运行日志（例如 Adium 的聊天记录就叫 Logs），默认不勾选
                     items.append(JunkItem(
-                        id: "appsupport.\(owner).logs", category: .logs, title: "其他应用目录中的日志",
-                        detail: "Application Support 中名为 log / logs 的目录", icon: .symbol("doc.text"),
+                        id: "appsupport.\(owner).logs", category: .logs, title: L("其他应用目录中的日志"),
+                        detail: L("Application Support 中名为 log / logs 的目录"), icon: .symbol("doc.text"),
                         targets: paths.map { CleanTarget(path: $0, mode: .contents, olderThanDays: 1) },
-                        safety: .caution, note: "通常是运行日志，但少数应用会把聊天记录等数据放在 Logs 目录中，请展开确认",
+                        safety: .caution, note: L("通常是运行日志，但少数应用会把聊天记录等数据放在 Logs 目录中，请展开确认"),
                         groupKey: "logs.appsupport.unknown"))
                 }
             case .crash:
                 items.append(JunkItem(
-                    id: "appsupport.\(owner).crash", category: .logs, title: "崩溃报告",
-                    detail: "应用崩溃时生成的诊断报告", icon: .symbol("exclamationmark.triangle"),
+                    id: "appsupport.\(owner).crash", category: .logs, title: L("崩溃报告"),
+                    detail: L("应用崩溃时生成的诊断报告"), icon: .symbol("exclamationmark.triangle"),
                     targets: paths.map { CleanTarget(path: $0, mode: .contents) }, safety: .safe,
                     groupKey: "logs.crash"))
             }
@@ -284,14 +284,14 @@ enum AppRules {
             if isApple && !appleSafeCaches.contains(name) {
                 safety = .caution
                 minSize = 50_000_000
-                note = "macOS 系统组件的缓存，一般可删除，但建议只在确实很大时清理"
+                note = L("macOS 系统组件的缓存，一般可删除，但建议只在确实很大时清理")
             }
             if looksProtected(name) {
                 safety = .caution
-                note = "名称表明“不要删除”或是隐藏目录，默认不勾选"
+                note = L("名称表明“不要删除”或是隐藏目录，默认不勾选")
             } else if mediaApps.contains(where: { name.lowercased().hasPrefix($0) }) {
                 safety = .caution
-                note = "音乐 / 视频类应用的缓存里可能有离线下载的内容"
+                note = L("音乐 / 视频类应用的缓存里可能有离线下载的内容")
             }
             let target = Paths.isDirectory(p) ? CleanTarget(path: p, mode: .contents) : CleanTarget(path: p)
             let r = resolve(name: name, ctx: ctx)
@@ -394,16 +394,16 @@ enum AppRules {
             var note: String? = nil
             if looksProtected(name) {
                 safety = .caution
-                note = "名称表明“不要删除”或是隐藏目录，默认不勾选"
+                note = L("名称表明“不要删除”或是隐藏目录，默认不勾选")
             } else if modelKeywords.contains(where: { lower.contains($0) }) {
                 safety = .caution
-                note = "AI 模型文件，可重新下载，但体积大、下载耗时"
+                note = L("AI 模型文件，可重新下载，但体积大、下载耗时")
             } else if browserEngineCaches.contains(lower) {
                 safety = .caution
-                note = "自动化测试用的浏览器内核，删除后需重新安装"
+                note = L("自动化测试用的浏览器内核，删除后需重新安装")
             } else if lower.hasPrefix("bazel") {
                 safety = .caution
-                note = "Bazel 输出与缓存，删除后需要完整重新构建"
+                note = L("Bazel 输出与缓存，删除后需要完整重新构建")
             }
             let target = Paths.isDirectory(p) ? CleanTarget(path: p, mode: .contents) : CleanTarget(path: p)
             items.append(JunkItem(
@@ -465,7 +465,7 @@ enum AppRules {
                 let category = ctx.category(forBundleID: app.bundleID) ?? .appCache
                 let owner = ownerByBundleID[app.bundleID.lowercased()]
                 let key = owner.map { "app.\($0).cache" } ?? "app.bid.\(app.bundleID.lowercased()).cache"
-                let suffix = name.hasSuffix(".ShipIt") ? "（更新包缓存）" : ""
+                let suffix = name.hasSuffix(".ShipIt") ? L("（更新包缓存）") : ""
                 return Resolved(title: app.name + suffix, icon: .app(app.bundleID), bundleIDs: [app.bundleID],
                                 category: category, groupKey: suffix.isEmpty ? key : "cache.\(name)")
             }
@@ -492,7 +492,7 @@ enum AppRules {
             let category = ctx.category(forBundleID: app.bundleID) ?? .appCache
             let owner = ownerByBundleID[app.bundleID.lowercased()]
             let key = owner.map { "app.\($0).cache" } ?? "app.bid.\(app.bundleID.lowercased()).cache"
-            return Resolved(title: app.name + (isUpdater ? "（更新包缓存）" : ""), icon: .app(app.bundleID),
+            return Resolved(title: app.name + (isUpdater ? L("（更新包缓存）") : ""), icon: .app(app.bundleID),
                             bundleIDs: [app.bundleID], category: category,
                             groupKey: isUpdater ? "cache.\(name)" : key)
         }

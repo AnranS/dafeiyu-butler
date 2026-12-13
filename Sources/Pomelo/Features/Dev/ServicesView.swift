@@ -75,15 +75,15 @@ final class ServicesModel {
     func copyAddress(_ p: ListeningPort) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString("http://localhost:\(p.port)", forType: .string)
-        notice = "已复制 http://localhost:\(p.port)"
+        notice = L("已复制 http://localhost:\(p.port)")
     }
 
     func terminate(_ p: ListeningPort, force: Bool) {
-        let what = "\(p.process)（pid \(p.pid)，端口 \(p.port)）"
-        tasks.ask(force ? "强制结束 \(p.process)" : "结束 \(p.process)",
-                  message: force ? "立即结束 \(what)，进程来不及保存数据。" : "向 \(what) 发送结束信号，让它自己退出。",
-                  detail: p.command, button: force ? "强制结束" : "结束", destructive: true) { [weak self] in
-            if let error = Ports.terminate(p.pid, force: force) { self?.notice = "没能结束：\(error)" }
+        let what = L("\(p.process)（pid \(p.pid)，端口 \(p.port)）")
+        tasks.ask(force ? L("强制结束 \(p.process)") : L("结束 \(p.process)"),
+                  message: force ? L("立即结束 \(what)，进程来不及保存数据。") : L("向 \(what) 发送结束信号，让它自己退出。"),
+                  detail: p.command, button: force ? L("强制结束") : L("结束"), destructive: true) { [weak self] in
+            if let error = Ports.terminate(p.pid, force: force) { self?.notice = L("没能结束：\(error)") }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { self?.refresh(all: false) } }
         }
     }
@@ -93,19 +93,19 @@ final class ServicesModel {
     func container(_ action: String, _ c: ContainerInfo) {
         let argv = Containers.command(action, c.id)
         let title: String = switch action {
-        case "start": "启动 \(c.name)"
-        case "stop": "停止 \(c.name)"
-        case "restart": "重启 \(c.name)"
-        case "rm": "删除容器 \(c.name)"
-        default: "\(c.name) 的日志"
+        case "start": L("启动 \(c.name)")
+        case "stop": L("停止 \(c.name)")
+        case "restart": L("重启 \(c.name)")
+        case "rm": L("删除容器 \(c.name)")
+        default: L("\(c.name) 的日志")
         }
         let run = { [weak self] in
             guard let self else { return }
             self.tasks.run(title, argv: argv, env: self.env) { _ in self.refresh() }
         }
         if action == "rm" || action == "stop" {
-            tasks.ask(title, message: action == "rm" ? "删除容器（数据卷保留）。" : "停止容器。", detail: argv.joined(separator: " "),
-                      button: action == "rm" ? "删除" : "停止", destructive: true) { run() }
+            tasks.ask(title, message: action == "rm" ? L("删除容器（数据卷保留）。") : L("停止容器。"), detail: argv.joined(separator: " "),
+                      button: action == "rm" ? L("删除") : L("停止"), destructive: true) { run() }
         } else {
             run()
         }
@@ -117,13 +117,13 @@ final class ServicesModel {
             let argv = ["colima", start ? "start" : "stop"] + (e.profile.map { ["--profile", $0] } ?? [])
             let run = { [weak self] in
                 guard let self else { return }
-                self.tasks.run(start ? "启动 \(e.name)" : "停止 \(e.name)", argv: argv, env: self.env) { [weak self] _ in self?.refresh() }
+                self.tasks.run(start ? L("启动 \(e.name)") : L("停止 \(e.name)"), argv: argv, env: self.env) { [weak self] _ in self?.refresh() }
             }
             if start {
                 run()
             } else {
-                tasks.ask("停止 \(e.name)？", message: "里面正在运行的容器都会停止。", detail: argv.joined(separator: " "),
-                          button: "停止", destructive: true) { run() }
+                tasks.ask(L("停止 \(e.name)？"), message: L("里面正在运行的容器都会停止。"), detail: argv.joined(separator: " "),
+                          button: L("停止"), destructive: true) { run() }
             }
         } else if start {
             let app = e.name == "OrbStack" ? "/Applications/OrbStack.app" : "/Applications/Docker.app"
@@ -134,7 +134,7 @@ final class ServicesModel {
     // MARK: Homebrew 服务 / 后台任务
 
     func brew(_ action: String, _ s: BrewService) {
-        tasks.run("\(action == "start" ? "启动" : action == "stop" ? "停止" : "重启") \(s.name)", argv: BrewServices.command(action, s.name), env: env) { [weak self] _ in
+        tasks.run("\(action == "start" ? L("启动") : action == "stop" ? L("停止") : L("重启")) \(s.name)", argv: BrewServices.command(action, s.name), env: env) { [weak self] _ in
             self?.refresh()
         }
     }
@@ -147,11 +147,11 @@ final class ServicesModel {
         }
         let run = { [weak self] in
             guard let self else { return }
-            self.tasks.run("\(action == "stop" ? "停用" : action == "start" ? "启用" : "重启") \(a.label)", argv: argv, env: self.env) { _ in self.refresh() }
+            self.tasks.run("\(action == "stop" ? L("停用") : action == "start" ? L("启用") : L("重启")) \(a.label)", argv: argv, env: self.env) { _ in self.refresh() }
         }
         if action == "stop" {
-            tasks.ask("停用 \(a.label)", message: "从 launchd 卸载这个后台任务（到下次登录前有效；文件保留）。", detail: argv.joined(separator: " "),
-                      button: "停用", destructive: true) { run() }
+            tasks.ask(L("停用 \(a.label)"), message: L("从 launchd 卸载这个后台任务（到下次登录前有效；文件保留）。"), detail: argv.joined(separator: " "),
+                      button: L("停用"), destructive: true) { run() }
         } else {
             run()
         }
@@ -172,7 +172,7 @@ struct ServicesView: View {
                 }
             }
             if !m.loaded {
-                ScanningView(title: "正在读取端口和服务…", detail: "lsof、docker、launchctl")
+                ScanningView(title: L("正在读取端口和服务…"), detail: L("lsof、docker、launchctl"))
             } else {
                 ScrollView {
                     VStack(spacing: 14) {
@@ -213,7 +213,7 @@ private struct PortsCard: View {
         let groups = Dictionary(grouping: list, by: \.pid).values.map { $0.sorted { $0.port < $1.port } }
             .sorted { ($0.first?.port ?? 0) < ($1.first?.port ?? 0) }
         VStack(alignment: .leading, spacing: 8) {
-            CardHeader(title: "端口", detail: "\(list.count) 个正在监听 · \(groups.count) 个进程 · 每 5 秒刷新")
+            CardHeader(title: L("端口"), detail: L("\(list.count) 个正在监听 · \(groups.count) 个进程 · 每 5 秒刷新"))
             if list.isEmpty { Text("没有正在监听的端口。").font(.uiCallout).foregroundStyle(Theme.ink3) }
             ForEach(groups, id: \.first!.pid) { ports in
                 PortRow(ports: ports)
@@ -241,9 +241,9 @@ private struct PortRow: View {
                     Text(p.process).font(.geist(13, .semibold))
                     Text("pid " + String(p.pid)).font(.geistMono(10.5)).foregroundStyle(Theme.ink3)
                     let local = ports.allSatisfy(\.isLocalOnly)
-                    Pill(text: local ? "仅本机" : "局域网可访问", color: local ? Theme.ok : Theme.warn)
-                    if let c = p.container { Pill(text: "容器 \(c)", color: Theme.cyan) }
-                    if p.isProtected { Pill(text: "系统") }
+                    Pill(text: local ? L("仅本机") : L("局域网可访问"), color: local ? Theme.ok : Theme.warn)
+                    if let c = p.container { Pill(text: L("容器 \(c)"), color: Theme.cyan) }
+                    if p.isProtected { Pill(text: L("系统")) }
                 }
                 if let cmd = p.command {
                     Text(cmd).font(.geistMono(10.5)).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
@@ -281,7 +281,7 @@ private struct ContainersCard: View {
         let m = model.services
         if let scan = m.containers, scan.dockerAvailable || !scan.engines.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                CardHeader(title: "容器", detail: "\(scan.containers.filter(\.isRunning).count) 个运行中 / 共 \(scan.containers.count) 个")
+                CardHeader(title: L("容器"), detail: L("\(scan.containers.filter(\.isRunning).count) 个运行中 / 共 \(scan.containers.count) 个"))
                 ForEach(scan.engines, id: \.name) { e in
                     HStack(spacing: 8) {
                         Circle().fill(e.running ? Theme.ok : Theme.rail).frame(width: 7, height: 7)
@@ -340,7 +340,7 @@ private struct BrewServicesCard: View {
         let m = model.services
         if let list = m.brewServices, !list.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                CardHeader(title: "Homebrew 服务", detail: "brew services")
+                CardHeader(title: L("Homebrew 服务"), detail: "brew services")
                 ForEach(list) { s in
                     HStack(spacing: 10) {
                         Circle().fill(s.isRunning ? Theme.ok : (s.status == "error" ? Theme.danger : Theme.rail)).frame(width: 7, height: 7)
@@ -369,15 +369,15 @@ private struct AgentsCard: View {
         let m = model.services
         if !m.agents.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                CardHeader(title: "后台任务", detail: "~/Library/LaunchAgents（开机或登录时自动运行的程序）")
+                CardHeader(title: L("后台任务"), detail: L("~/Library/LaunchAgents（开机或登录时自动运行的程序）"))
                 ForEach(m.agents) { a in
                     HStack(spacing: 10) {
                         Circle().fill(a.pid != nil ? Theme.ok : (a.loaded ? Theme.amber : Theme.rail)).frame(width: 7, height: 7)
                         VStack(alignment: .leading, spacing: 1) {
                             HStack(spacing: 6) {
                                 Text(a.label).font(.geist(12.5, .semibold)).lineLimit(1)
-                                if a.isProtected { Pill(text: "受保护") }
-                                if a.keepAlive { Pill(text: "常驻") }
+                                if a.isProtected { Pill(text: L("受保护")) }
+                                if a.keepAlive { Pill(text: L("常驻")) }
                             }
                             Text(a.program ?? "").font(.geistMono(10.5)).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle)
                         }

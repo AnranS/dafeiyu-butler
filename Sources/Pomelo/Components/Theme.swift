@@ -1,6 +1,7 @@
 import AppKit
 import CoreText
 import SwiftUI
+import PomeloCore
 
 // 版式和控件取自 UI Moments（https://github.com/guanmo-ai/ui-moments，MIT）：
 // 卡片“舞台 + 标题条”、Geist / Geist Mono 字体、cubic-bezier(.16,1,.3,1) 缓动。
@@ -17,9 +18,9 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .system: return "跟随系统"
-        case .dark: return "深色"
-        case .light: return "浅色"
+        case .system: return L("跟随系统")
+        case .dark: return L("深色")
+        case .light: return L("浅色")
         }
     }
     var colorScheme: ColorScheme? {
@@ -37,12 +38,12 @@ enum ThemeAccent: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .indigo: return "靛蓝"
-        case .pomelo: return "柚子粉"
-        case .orange: return "橙"
-        case .teal: return "青绿"
-        case .purple: return "紫"
-        case .blue: return "蓝"
+        case .indigo: return L("靛蓝")
+        case .pomelo: return L("柚子粉")
+        case .orange: return L("橙")
+        case .teal: return L("青绿")
+        case .purple: return L("紫")
+        case .blue: return L("蓝")
         }
     }
     var color: Color {

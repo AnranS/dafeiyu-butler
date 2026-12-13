@@ -30,21 +30,21 @@ final class ClipboardHistory {
             case .text:
                 let line = (text ?? "").split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
                 let t = line.trimmingCharacters(in: .whitespaces)
-                return t.isEmpty ? "（空白文本）" : String(t.prefix(120))
+                return t.isEmpty ? L("（空白文本）") : String(t.prefix(120))
             case .image:
-                if let w = imageWidth, let h = imageHeight { return "图片 \(w)×\(h)" }
-                return "图片"
+                if let w = imageWidth, let h = imageHeight { return L("图片 \(w)×\(h)") }
+                return L("图片")
             case .files:
                 let list = files ?? []
                 if list.count == 1 { return Paths.name(list[0]) }
-                return "\(list.count) 个文件：" + list.prefix(3).map(Paths.name).joined(separator: "、")
+                return L("\(list.count) 个文件：") + list.prefix(3).map(Paths.name).joined(separator: L("、"))
             }
         }
 
         var searchText: String {
             switch kind {
             case .text: return text ?? ""
-            case .image: return "图片 image " + (sourceName ?? "")
+            case .image: return "图片 image " + (sourceName ?? "")  // l10n:keep 搜索文字
             case .files: return (files ?? []).joined(separator: " ")
             }
         }

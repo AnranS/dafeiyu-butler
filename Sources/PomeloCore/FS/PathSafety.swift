@@ -102,21 +102,21 @@ public enum PathSafety {
     /// - Parameter mode: `.contents` 表示只删除目录内的内容、保留目录本身
     public static func check(_ rawPath: String, origin: Origin, mode: CleanTarget.Mode = .item) -> Verdict {
         let path = normalize(Paths.canonical(rawPath))
-        guard path.hasPrefix("/") else { return .refused("不是绝对路径") }
+        guard path.hasPrefix("/") else { return .refused(L("不是绝对路径")) }
         let comps = path.split(separator: "/", omittingEmptySubsequences: false)
-        if comps.contains("..") || comps.contains(".") { return .refused("路径包含 . 或 ..") }
+        if comps.contains("..") || comps.contains(".") { return .refused(L("路径包含 . 或 ..")) }
         let lower = path.lowercased()
 
         for t in forbiddenTrees where Paths.isSameOrDescendant(lower, of: t) {
-            return .refused("系统目录")
+            return .refused(L("系统目录"))
         }
         if mode == .contents && contentsAllowed.contains(lower) {
             return checkTreeRules(path, lower: lower, origin: origin, allowSameAsRoot: true)
         }
-        if protectedExact.contains(lower) { return .refused("受保护的系统或用户目录") }
+        if protectedExact.contains(lower) { return .refused(L("受保护的系统或用户目录")) }
         // /Volumes/<卷名> 本身不可删除
         if lower.hasPrefix("/volumes/") && lower.split(separator: "/").count <= 2 {
-            return .refused("卷的根目录")
+            return .refused(L("卷的根目录"))
         }
         return checkTreeRules(path, lower: lower, origin: origin, allowSameAsRoot: false)
     }
@@ -127,14 +127,14 @@ public enum PathSafety {
             return .allowed
         case .rule:
             for t in ruleForbiddenTrees where Paths.isSameOrDescendant(lower, of: t) {
-                return .refused("云盘或隐私数据目录，自动规则不处理")
+                return .refused(L("云盘或隐私数据目录，自动规则不处理"))
             }
             let inRoot = ruleAllowedRoots.contains {
                 allowSameAsRoot ? Paths.isSameOrDescendant(lower, of: $0) : Paths.isDescendant(lower, of: $0)
             }
-            guard inRoot else { return .refused("不在允许清理的范围内") }
+            guard inRoot else { return .refused(L("不在允许清理的范围内")) }
             if Paths.isDescendant(path, of: home) && Paths.hasSymlinkAncestor(path) {
-                return .refused("路径经过符号链接")
+                return .refused(L("路径经过符号链接"))
             }
             return .allowed
         }

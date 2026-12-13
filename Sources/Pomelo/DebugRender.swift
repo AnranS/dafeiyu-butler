@@ -67,6 +67,23 @@ extension AppModel {
                     monitor.beginDetail()
                     for _ in 0..<3 { monitor.tick(); await wait(0.8) }
                     await shot("popover", view: MonitorPopover().environment(self).background(Theme.page), size: NSSize(width: 380, height: 1000))
+                case "site":
+                    // 官网 / README 截图：1240×930 窗口（侧栏能完整显示）的智能清理和系统监控，深浅各一张；
+                    // 圆角、红绿灯和缩小到 1800 宽由 scripts/site_screenshots.swift 处理
+                    monitor.beginDetail()
+                    for _ in 0..<6 { monitor.tick(); await wait(0.8) }
+                    // 调试包没有完全磁盘访问权限，宣传图里不显示那条提示
+                    hasFullDiskAccess = true
+                    for (s, name) in [(AppSection.junk, "clean"), (.monitor, "monitor")] {
+                        section = s
+                        for dark in [true, false] {
+                            // 真实窗口顶部有 28 pt 的隐藏标题栏（红绿灯所在），内容在它下面
+                            await shot("\(name)-\(dark ? "dark" : "light")",
+                                       view: RootView().environment(self)
+                                           .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 28) },
+                                       size: NSSize(width: 1240, height: 930), dark: dark)
+                        }
+                    }
                 case "mouse-enabled":
                     section = .mouse
                     mouse.debugPreview(enabled: true)

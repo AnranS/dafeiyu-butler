@@ -14,18 +14,18 @@ enum LauncherMode: Equatable {
     var title: String {
         switch self {
         case .root: return Brand.name
-        case .clipboard: return "剪贴板历史"
-        case .files: return "搜索文件"
-        case .runningApps: return "退出应用"
+        case .clipboard: return L("剪贴板历史")
+        case .files: return L("搜索文件")
+        case .runningApps: return L("退出应用")
         }
     }
 
     var placeholder: String {
         switch self {
-        case .root: return "搜索应用、文件和命令…"
-        case .clipboard: return "搜索剪贴板历史…"
-        case .files: return "输入文件名…"
-        case .runningApps: return "搜索正在运行的应用…"
+        case .root: return L("搜索应用、文件和命令…")
+        case .clipboard: return L("搜索剪贴板历史…")
+        case .files: return L("输入文件名…")
+        case .runningApps: return L("搜索正在运行的应用…")
         }
     }
 }

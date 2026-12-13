@@ -27,7 +27,7 @@ enum FinderActions {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = multiple
         panel.message = message
-        panel.prompt = "选择"
+        panel.prompt = L("选择")
         panel.directoryURL = URL(fileURLWithPath: Paths.home)
         guard panel.runModal() == .OK else { return [] }
         return panel.urls.map(\.path)
@@ -266,11 +266,11 @@ struct DiskSummaryCard: View {
             }
             DiskUsageBar(disk: disk, height: 6)
             HStack(spacing: 16) {
-                legend(color: DiskUsageBar(disk: disk).usageColor, text: "已用 \(ByteFormat.string(disk.used - disk.purgeable))")
+                legend(color: DiskUsageBar(disk: disk).usageColor, text: L("已用 \(ByteFormat.string(disk.used - disk.purgeable))"))
                 if disk.purgeable > 0 {
-                    legend(color: DiskUsageBar(disk: disk).usageColor.opacity(0.35), text: "可清除 \(ByteFormat.string(disk.purgeable))")
+                    legend(color: DiskUsageBar(disk: disk).usageColor.opacity(0.35), text: L("可清除 \(ByteFormat.string(disk.purgeable))"))
                 }
-                legend(color: Theme.rail, text: "总容量 \(ByteFormat.string(disk.total))")
+                legend(color: Theme.rail, text: L("总容量 \(ByteFormat.string(disk.total))"))
             }
             .font(.uiCaption)
             .foregroundStyle(Theme.ink3)
@@ -483,7 +483,7 @@ struct FullDiskAccessBanner: View {
 /// 可编辑的文件夹列表
 struct FolderListEditor: View {
     @Binding var paths: [String]
-    var message = "选择要扫描的文件夹"
+    var message = L("选择要扫描的文件夹")
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -571,7 +571,7 @@ struct CleanResultView: View {
                     }
                 }
             }
-            PrimaryButton(title: "完成", action: onDone).padding(.top, 6)
+            PrimaryButton(title: L("完成"), action: onDone).padding(.top, 6)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(30)

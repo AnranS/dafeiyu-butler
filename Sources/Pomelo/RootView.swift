@@ -172,6 +172,7 @@ struct SidebarRow: View {
                     .foregroundStyle(selected ? Theme.accent : (hover ? Theme.ink : Theme.ink3))
                     .frame(width: 18)
                 Text(section.title).font(.geist(13, selected ? .semibold : .regular))
+                    .lineLimit(1).minimumScaleFactor(0.85)
                 Spacer()
                 if let badge {
                     Text(badge).font(.geistMono(10.5)).foregroundStyle(Theme.ink3)

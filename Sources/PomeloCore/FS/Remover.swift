@@ -81,14 +81,14 @@ public final class Remover {
         let verdict = PathSafety.check(target.path, origin: origin, mode: target.mode)
         guard verdict.isAllowed else {
             if case let .refused(reason) = verdict {
-                report.failures.append(.init(path: target.path, reason: "已拒绝：\(reason)"))
+                report.failures.append(.init(path: target.path, reason: L("已拒绝：\(reason)")))
             }
             return report
         }
         var rootStat = stat()
         guard lstat(target.path, &rootStat) == 0 else {
             // 用户明确选择的文件不见了要告诉用户；规则目标消失是正常的（应用自己清掉了）
-            if origin == .user { report.failures.append(.init(path: target.path, reason: "文件不存在（可能已被移动或删除）")) }
+            if origin == .user { report.failures.append(.init(path: target.path, reason: L("文件不存在（可能已被移动或删除）"))) }
             return report
         }
 
@@ -97,7 +97,7 @@ public final class Remover {
                 report.permissionDenied.append(target)
             } else {
                 // 管理员命令无法表达“排除某些子路径”，宁可不删
-                report.failures.append(.init(path: target.path, reason: "需要管理员权限，且其中有被排除的子路径，已跳过"))
+                report.failures.append(.init(path: target.path, reason: L("需要管理员权限，且其中有被排除的子路径，已跳过")))
             }
             return report
         }
@@ -124,7 +124,7 @@ public final class Remover {
             }
             if origin == .user, target.mode == .item, walk.denied.isEmpty,
                report.failures.isEmpty, Paths.exists(target.path) {
-                report.failures.append(.init(path: target.path, reason: "未能完全删除（其中有正在使用的特殊文件或挂载点）"))
+                report.failures.append(.init(path: target.path, reason: L("未能完全删除（其中有正在使用的特殊文件或挂载点）")))
             }
         case .trash:
             trashTree(path: target.path, isRoot: true, walk: &walk, report: &report, cancel: cancel)
@@ -316,12 +316,12 @@ public final class Remover {
 
     public static func describe(errno e: Int32) -> String {
         switch e {
-        case EACCES: return "没有权限"
-        case EPERM: return "操作不被允许（可能受系统保护，或需要完全磁盘访问权限 / 管理员权限）"
-        case EBUSY: return "文件正在被使用"
-        case EROFS: return "只读卷"
-        case ENOTEMPTY: return "目录非空"
-        case ENOENT: return "文件不存在"
+        case EACCES: return L("没有权限")
+        case EPERM: return L("操作不被允许（可能受系统保护，或需要完全磁盘访问权限 / 管理员权限）")
+        case EBUSY: return L("文件正在被使用")
+        case EROFS: return L("只读卷")
+        case ENOTEMPTY: return L("目录非空")
+        case ENOENT: return L("文件不存在")
         default: return String(cString: strerror(e))
         }
     }

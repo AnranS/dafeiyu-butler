@@ -57,8 +57,8 @@ public enum MacMouseFixImport {
                 sc.zoomKey = key("zoom")
             }
             s.scroll = sc
-            imported.append("滚动：平滑 \(sc.smoothness.title)、速度 \(sc.speed.title)" + (sc.trackpadSimulation ? "、模拟触控板" : "")
-                            + (sc.reverse ? "、反转方向" : ""))
+            imported.append(L("滚动：平滑 \(sc.smoothness.title)、速度 \(sc.speed.title)") + (sc.trackpadSimulation ? L("、模拟触控板") : "")
+                            + (sc.reverse ? L("、反转方向") : ""))
         }
 
         if let general = root["General"] as? [String: Any], let lock = general["lockPointerDuringDrag"] as? Bool {
@@ -97,8 +97,8 @@ public enum MacMouseFixImport {
         let button: Int
         let trigger: ButtonTrigger
         if let t = dict["trigger"] as? [String: Any] {
-            guard buttonMods.isEmpty else { return .failure(Skip(text: "按住一个键再按另一个键的组合（暂不支持）")) }
-            guard let b = (t["button"] as? NSNumber)?.intValue, b >= 3 else { return .failure(Skip(text: "左右键的设置")) }
+            guard buttonMods.isEmpty else { return .failure(Skip(text: L("按住一个键再按另一个键的组合（暂不支持）"))) }
+            guard let b = (t["button"] as? NSNumber)?.intValue, b >= 3 else { return .failure(Skip(text: L("左右键的设置"))) }
             let level = (t["level"] as? NSNumber)?.intValue ?? 1
             let duration = t["duration"] as? String ?? "click"
             button = b
@@ -106,17 +106,17 @@ public enum MacMouseFixImport {
             case ("click", 1): trigger = .click
             case ("click", 2): trigger = .doubleClick
             case ("hold", 1): trigger = .hold
-            default: return .failure(Skip(text: "\(MouseButtons.name(b)) 的\(level)连击 / 长按组合（暂不支持）"))
+            default: return .failure(Skip(text: L("\(MouseButtons.name(b)) 的\(level)连击 / 长按组合（暂不支持）")))
             }
         } else if let t = dict["trigger"] as? String, t == "dragTrigger" || t == "scrollTrigger" {
             guard buttonMods.count == 1, let b = (buttonMods[0]["button"] as? NSNumber)?.intValue, b >= 3,
                   ((buttonMods[0]["level"] as? NSNumber)?.intValue ?? 1) == 1 else {
-                return .failure(Skip(text: "多个按键组合的拖动 / 滚动（暂不支持）"))
+                return .failure(Skip(text: L("多个按键组合的拖动 / 滚动（暂不支持）")))
             }
             button = b
             trigger = t == "dragTrigger" ? .drag : .scroll
         } else {
-            return .failure(Skip(text: "无法识别的触发方式"))
+            return .failure(Skip(text: L("无法识别的触发方式")))
         }
 
         // 动作
@@ -126,14 +126,14 @@ public enum MacMouseFixImport {
             switch effect["modifiedDragType"] as? String {
             case "threeFingerSwipe": action = MouseAction(.dragSpaces)
             case "twoFingerSwipe": action = MouseAction(.dragScroll)
-            default: return .failure(Skip(text: "\(MouseButtons.name(button)) 拖动：\(effect["modifiedDragType"] as? String ?? "?")（暂不支持）"))
+            default: return .failure(Skip(text: L("\(MouseButtons.name(button)) 拖动：\(effect["modifiedDragType"] as? String ?? "?")（暂不支持）")))
             }
         case .scroll:
             if let input = effect["modifiedScrollInputModification"] as? String {
                 switch input {
                 case "precision": action = MouseAction(.scrollPrecise)
                 case "fast": action = MouseAction(.scrollFast)
-                default: return .failure(Skip(text: "\(MouseButtons.name(button)) 滚动：\(input)（暂不支持）"))
+                default: return .failure(Skip(text: L("\(MouseButtons.name(button)) 滚动：\(input)（暂不支持）")))
                 }
             } else {
                 switch effect["modifiedScrollEffectModification"] as? String {
@@ -141,12 +141,12 @@ public enum MacMouseFixImport {
                 case "horizontal": action = MouseAction(.scrollHorizontal)
                 case "fourFingerPinch": action = MouseAction(.scrollLaunchpadDesktop)
                 case "threeFingerSwipeHorizontal": action = MouseAction(.scrollSpaces)
-                case let other: return .failure(Skip(text: "\(MouseButtons.name(button)) 滚动：\(other ?? "?")（暂不支持）"))
+                case let other: return .failure(Skip(text: L("\(MouseButtons.name(button)) 滚动：\(other ?? "?")（暂不支持）")))
                 }
             }
         default:
             guard let a = instantAction(effect) else {
-                return .failure(Skip(text: "\(MouseButtons.name(button)) \(trigger.title)：\(effect["type"] as? String ?? "?")（暂不支持）"))
+                return .failure(Skip(text: L("\(MouseButtons.name(button)) \(trigger.title)：\(effect["type"] as? String ?? "?")（暂不支持）")))
             }
             action = a
         }
@@ -192,12 +192,22 @@ public enum KeyNames {
         14: "E", 15: "R", 16: "Y", 17: "T", 18: "1", 19: "2", 20: "3", 21: "4", 22: "6", 23: "5", 24: "=", 25: "9",
         26: "7", 27: "-", 28: "8", 29: "0", 30: "]", 31: "O", 32: "U", 33: "[", 34: "I", 35: "P", 36: "↩", 37: "L",
         38: "J", 39: "'", 40: "K", 41: ";", 42: "\\", 43: ",", 44: "/", 45: "N", 46: "M", 47: ".", 48: "⇥",
-        49: "空格", 50: "`", 51: "⌫", 53: "⎋", 117: "⌦", 115: "↖", 119: "↘", 116: "⇞", 121: "⇟",
+        49: "空格", 50: "`", 51: "⌫", 53: "⎋", 117: "⌦", 115: "↖", 119: "↘", 116: "⇞", 121: "⇟",  // l10n:keep 存下来的按键名，显示时 localized
         123: "←", 124: "→", 125: "↓", 126: "↑", 122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6",
         98: "F7", 100: "F8", 101: "F9", 109: "F10", 103: "F11", 111: "F12",
     ]
 
+    /// 保存下来的按键文字（“⌘空格”“键 105”）按当前语言显示
+    public static func localized(_ label: String) -> String {
+        var s = label.replacingOccurrences(of: "空格", with: L("空格"))
+        if let r = s.range(of: #"键 (\d+)"#, options: .regularExpression) {
+            let code = s[r].dropFirst(2)
+            s.replaceSubrange(r, with: L("键 \(code)"))
+        }
+        return s
+    }
+
     public static func label(keyCode: UInt16, flags: CGEventFlags) -> String {
-        ModifierKey.display(ModifierKey.keys(in: flags)) + (names[keyCode] ?? "键 \(keyCode)")
+        ModifierKey.display(ModifierKey.keys(in: flags)) + (names[keyCode] ?? "键 \(keyCode)")  // l10n:keep 存下来的按键名，显示时 localized
     }
 }

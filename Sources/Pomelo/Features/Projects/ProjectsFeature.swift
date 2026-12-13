@@ -99,7 +99,7 @@ final class ProjectsViewModel {
             }
             self.checked.subtract(gone)
             self.resultSheet = ReportBox(report: report)
-            self.app.recordCleanup(module: AppSection.projects.title, report: report, items: gone.count)
+            self.app.recordCleanup(module: AppSection.projects.titleKey, report: report, items: gone.count)
             self.phase = .ready
         }
     }
@@ -114,14 +114,14 @@ struct ProjectsView: View {
             ModuleHeader(section: .projects) {
                 HStack(spacing: 10) {
                     Button { showRoots.toggle() } label: {
-                        Label(vm.roots.count == 1 ? Paths.display(vm.roots[0]) : "\(vm.roots.count) 个位置", systemImage: "folder")
+                        Label(vm.roots.count == 1 ? Paths.display(vm.roots[0]) : L("\(vm.roots.count) 个位置"), systemImage: "folder")
                     }
                     .popover(isPresented: $showRoots) {
                         FolderListEditor(paths: Binding(get: { vm.roots }, set: { vm.roots = $0 }),
-                                         message: "选择存放代码的文件夹").padding().frame(width: 360)
+                                         message: L("选择存放代码的文件夹")).padding().frame(width: 360)
                     }
                     if vm.phase != .scanning {
-                        PrimaryButton(title: vm.phase == .idle ? "开始扫描" : "重新扫描", symbol: "magnifyingglass",
+                        PrimaryButton(title: vm.phase == .idle ? L("开始扫描") : L("重新扫描"), symbol: "magnifyingglass",
                                       disabled: vm.roots.isEmpty) { vm.scan() }
                     }
                 }
@@ -134,16 +134,16 @@ struct ProjectsView: View {
                     Text("清理项目里的依赖与构建产物").font(.uiTitle2.weight(.semibold))
                     Text("node_modules、Rust/Maven 的 target、Gradle 的 build 和 .gradle、Python 虚拟环境、Pods、.next、DerivedData……\n只识别有对应项目文件（如 package.json、Cargo.toml）的目录，默认只勾选 30 天没有动过的项目。")
                         .multilineTextAlignment(.center).foregroundStyle(Theme.ink3).frame(maxWidth: 640)
-                    PrimaryButton(title: "开始扫描", symbol: "magnifyingglass") { vm.scan() }
+                    PrimaryButton(title: L("开始扫描"), symbol: "magnifyingglass") { vm.scan() }
                     Spacer()
                 }
                 .padding(30)
             case .scanning:
-                ScanningView(title: "正在查找项目…", detail: vm.progress.map { Paths.display($0.currentPath) } ?? "",
+                ScanningView(title: L("正在查找项目…"), detail: vm.progress.map { Paths.display($0.currentPath) } ?? "",
                              bigNumber: vm.progress.map { "\($0.directories)" }, onCancel: { vm.cancelScan() })
             case .ready, .deleting:
                 if vm.projects.isEmpty {
-                    EmptyResultView(title: "没有找到可清理的项目产物", message: "可以添加其他存放代码的文件夹后重新扫描。")
+                    EmptyResultView(title: L("没有找到可清理的项目产物"), message: L("可以添加其他存放代码的文件夹后重新扫描。"))
                 } else {
                     results
                 }
@@ -178,15 +178,15 @@ struct ProjectsView: View {
                             FileIcon(path: p.path, size: 26)
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 6) {
-                                    Text(p.path == Paths.home ? "主目录" : p.name).font(.uiCallout.weight(.medium))
+                                    Text(p.path == Paths.home ? L("主目录") : p.name).font(.uiCallout.weight(.medium))
                                     if p.isGitRepo { Pill(text: "Git", color: Theme.ink3) }
-                                    if p.daysInactive < vm.inactiveDays { Pill(text: "近期活跃", color: Theme.warn) }
+                                    if p.daysInactive < vm.inactiveDays { Pill(text: L("近期活跃"), color: Theme.warn) }
                                 }
-                                Text("\(Paths.display(p.path)) · \(p.daysInactive == 0 ? "今天" : "\(p.daysInactive) 天前")有改动")
+                                Text("\(Paths.display(p.path)) · \(p.daysInactive == 0 ? L("今天") : L("\(p.daysInactive) 天前"))有改动")
                                     .font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle)
                             }
                             Spacer()
-                            Text(p.artifacts.prefix(3).map(\.name).joined(separator: "、") + (p.artifacts.count > 3 ? " 等" : ""))
+                            Text(p.artifacts.prefix(3).map(\.name).joined(separator: L("、")) + (p.artifacts.count > 3 ? L(" 等") : ""))
                                 .font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1)
                             Text(ByteFormat.string(p.size)).font(.uiCallout.monospacedDigit()).frame(width: 80, alignment: .trailing)
                             Button {
@@ -222,7 +222,7 @@ struct ProjectsView: View {
                 Text("只删除依赖与构建目录，源代码不会被触碰").font(.uiCaption).foregroundStyle(Theme.ink3)
             } trailing: {
                 Text("已勾选 \(vm.checkedArtifacts.count) 个 · \(ByteFormat.string(vm.checkedSize))").foregroundStyle(Theme.ink3)
-                PrimaryButton(title: "删除所选", symbol: "trash", disabled: vm.checked.isEmpty || vm.phase == .deleting) {
+                PrimaryButton(title: L("删除所选"), symbol: "trash", disabled: vm.checked.isEmpty || vm.phase == .deleting) {
                     vm.confirm = true
                 }
             }

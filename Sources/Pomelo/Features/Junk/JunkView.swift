@@ -12,7 +12,7 @@ struct JunkView: View {
                 JunkIdleView(vm: vm)
             case .scanning:
                 ModuleHeader(section: .junk)
-                ScanningView(title: "正在扫描可清理的文件…",
+                ScanningView(title: L("正在扫描可清理的文件…"),
                              detail: vm.progress?.phase ?? "",
                              fraction: vm.progress?.fraction,
                              bigNumber: ByteFormat.string(vm.progress?.foundBytes ?? 0),
@@ -20,14 +20,14 @@ struct JunkView: View {
             case .results:
                 if vm.items.isEmpty {
                     ModuleHeader(section: .junk)
-                    EmptyResultView(title: "非常干净", message: "没有发现可以清理的文件。", symbol: "sparkles")
-                    PrimaryButton(title: "重新扫描", symbol: "arrow.clockwise") { vm.startScan() }.padding(.bottom, 40)
+                    EmptyResultView(title: L("非常干净"), message: L("没有发现可以清理的文件。"), symbol: "sparkles")
+                    PrimaryButton(title: L("重新扫描"), symbol: "arrow.clockwise") { vm.startScan() }.padding(.bottom, 40)
                 } else {
                     JunkResultsView(vm: vm)
                 }
             case .cleaning:
                 ModuleHeader(section: .junk)
-                ScanningView(title: "正在清理…", detail: vm.cleanProgress?.title ?? "",
+                ScanningView(title: L("正在清理…"), detail: vm.cleanProgress?.title ?? "",
                              fraction: vm.cleanProgress?.fraction,
                              bigNumber: ByteFormat.string(vm.cleanProgress?.freedBytes ?? 0))
             case .done:
@@ -57,7 +57,7 @@ struct JunkIdleView: View {
             ScrollView {
                 VStack(spacing: 28) {
                     HStack(alignment: .center, spacing: 44) {
-                        HeroScanButton(title: "扫描") { vm.startScan() }
+                        HeroScanButton(title: L("扫描")) { vm.startScan() }
                         VStack(alignment: .leading, spacing: 16) {
                             DiskSummaryCard(disk: model.disk)
                             Text("将扫描以下位置，按安全程度自动勾选：")
@@ -65,7 +65,7 @@ struct JunkIdleView: View {
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], alignment: .leading, spacing: 10) {
                                 ForEach(JunkCategory.allCases) { c in
                                     Label {
-                                        Text(c.title).foregroundStyle(Theme.ink2)
+                                        Text(c.title).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.85)
                                     } icon: {
                                         Image(systemName: c.symbol).foregroundStyle(c.tint)
                                     }
@@ -110,7 +110,7 @@ struct JunkResultsView: View {
     var body: some View {
         VStack(spacing: 0) {
             ModuleHeader(section: .junk,
-                         subtitle: "共发现 \(ByteFormat.string(vm.totalSize))，用时 \(Int(vm.scanDuration)) 秒") {
+                         subtitle: L("共发现 \(ByteFormat.string(vm.totalSize))，用时 \(Int(vm.scanDuration)) 秒")) {
                 Button {
                     vm.startScan()
                 } label: { Label("重新扫描", systemImage: "arrow.clockwise") }
@@ -130,7 +130,7 @@ struct JunkResultsView: View {
                 Button("全不选") { vm.selected = [] }
             } trailing: {
                 Text("已选择 \(vm.selectedItems.count) 项").foregroundStyle(Theme.ink3)
-                PrimaryButton(title: "清理 \(ByteFormat.string(vm.selectedSize))", symbol: "sparkles",
+                PrimaryButton(title: L("清理 \(ByteFormat.string(vm.selectedSize))"), symbol: "sparkles",
                               disabled: vm.selected.isEmpty) { vm.prepareClean() }
             }
         }
@@ -148,7 +148,7 @@ struct JunkResultsView: View {
                             .font(.uiCaption).foregroundStyle(Theme.ink3)
                     }
                     Spacer()
-                    Text(c.totalSize == 0 && c.items.contains { !$0.sizeKnown } ? "大小未知" : ByteFormat.string(c.totalSize))
+                    Text(c.totalSize == 0 && c.items.contains { !$0.sizeKnown } ? L("大小未知") : ByteFormat.string(c.totalSize))
                         .font(.uiCallout.monospacedDigit()).foregroundStyle(Theme.ink3)
                 }
                 .padding(.vertical, 4)
@@ -205,9 +205,9 @@ struct JunkItemRow: View {
                         Text(item.title).font(.uiCallout.weight(.medium)).lineLimit(1)
                         if item.safety != .safe { SafetyBadge(safety: item.safety) }
                         if item.targets.contains(where: { $0.target.needsAdmin }) || item.commands.contains(where: \.needsAdmin) {
-                            Pill(text: "需管理员", color: Color.pomelo)
+                            Pill(text: L("需管理员"), color: Color.pomelo)
                         }
-                        if item.preferTrash { Pill(text: "移到废纸篓", color: Color.pomelo) }
+                        if item.preferTrash { Pill(text: L("移到废纸篓"), color: Color.pomelo) }
                     }
                     if !item.detail.isEmpty {
                         Text(item.detail).font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle)
@@ -218,7 +218,7 @@ struct JunkItemRow: View {
                     }
                 }
                 Spacer(minLength: 8)
-                Text(item.sizeKnown ? ByteFormat.string(item.size) : "大小未知")
+                Text(item.sizeKnown ? ByteFormat.string(item.size) : L("大小未知"))
                     .font(.uiCallout.monospacedDigit())
                     .foregroundStyle(item.sizeKnown ? .primary : Theme.ink3)
                 if !item.targets.isEmpty {
@@ -243,8 +243,8 @@ struct JunkItemRow: View {
                                 .foregroundStyle(Theme.ink3).frame(width: 16)
                             Text(Paths.display(t.target.path)).font(.uiCaption).lineLimit(1).truncationMode(.middle)
                                 .textSelection(.enabled)
-                            if t.target.mode == .contents { Pill(text: "清空内容") }
-                            if let d = t.target.olderThanDays { Pill(text: "\(d) 天前的") }
+                            if t.target.mode == .contents { Pill(text: L("清空内容")) }
+                            if let d = t.target.olderThanDays { Pill(text: L("\(d) 天前的")) }
                             Spacer()
                             Text(ByteFormat.string(t.size)).font(.uiCaption.monospacedDigit()).foregroundStyle(Theme.ink3)
                             Button { FinderActions.reveal(t.target.path) } label: { Image(systemName: "magnifyingglass") }
@@ -300,7 +300,7 @@ struct JunkConfirmSheet: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Label("以下应用正在运行，清理它们的缓存前最好先退出：", systemImage: "exclamationmark.triangle")
                         .foregroundStyle(Theme.warn)
-                    Text(vm.runningApps.map(\.name).joined(separator: "、")).font(.uiCallout.weight(.medium))
+                    Text(vm.runningApps.map(\.name).joined(separator: L("、"))).font(.uiCallout.weight(.medium))
                     Toggle("清理前自动退出这些应用", isOn: $quitApps)
                 }
             }
@@ -343,7 +343,7 @@ struct JunkConfirmSheet: View {
                 Button("取消") { vm.showConfirm = false }
                     .keyboardShortcut(.cancelAction)
                 // ui-moments「长按确认」：按住约 1 秒才开始清理，避免误点
-                HoldToConfirm(title: "按住开始清理", symbol: "sparkles", width: 176) {
+                HoldToConfirm(title: L("按住开始清理"), symbol: "sparkles", width: 176) {
                     vm.clean(quitApps: quitApps && !vm.runningApps.isEmpty)
                 }
             }

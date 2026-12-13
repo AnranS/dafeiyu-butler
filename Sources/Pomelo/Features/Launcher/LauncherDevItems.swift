@@ -24,20 +24,20 @@ extension LauncherController {
         let clip = q.lowercased() == "json" ? NSPasteboard.general.string(forType: .string) : nil
         return DevTools.results(for: q, clipboard: clip).map { r in
             let multiline = r.value.contains("\n")
-            let title = multiline ? "\(r.subtitle)（\(r.value.split(separator: "\n").count) 行）" : r.value
-            var actions = [LauncherAction(title: "复制", symbol: "doc.on.doc") {
+            let title = multiline ? L("\(r.subtitle)（\(r.value.split(separator: "\n").count) 行）") : r.value
+            var actions = [LauncherAction(title: L("复制"), symbol: "doc.on.doc") {
                 Self.copy(r.value)
-                return .closeWithHUD("已复制")
+                return .closeWithHUD(L("已复制"))
             }]
             for alt in r.alternatives {
-                actions.append(LauncherAction(title: "复制 \(alt.title)：\(alt.value.prefix(48))", symbol: "doc.on.doc") {
+                actions.append(LauncherAction(title: L("复制 \(alt.title)：\(alt.value.prefix(48))"), symbol: "doc.on.doc") {
                     Self.copy(alt.value)
-                    return .closeWithHUD("已复制 \(alt.title)")
+                    return .closeWithHUD(L("已复制 \(alt.title)"))
                 })
             }
             let color = r.colorHex.flatMap { UInt32($0.dropFirst(), radix: 16) }.map { Color(hex: $0) } ?? Theme.teal
-            return LauncherItem(id: r.id, title: title, subtitle: multiline ? "↩ 复制格式化后的内容 · ⌘↩ 复制压缩后的" : r.subtitle,
-                                icon: .symbol(r.symbol, color), accessory: "工具", actions: actions)
+            return LauncherItem(id: r.id, title: title, subtitle: multiline ? L("↩ 复制格式化后的内容 · ⌘↩ 复制压缩后的") : r.subtitle,
+                                icon: .symbol(r.symbol, color), accessory: L("工具"), actions: actions)
         }
     }
 
@@ -52,7 +52,7 @@ extension LauncherController {
         let lower = q.lowercased()
         var digits: Substring?
         if lower.hasPrefix(":") { digits = lower.dropFirst() }
-        for p in ["port ", "端口 ", "端口"] where lower.hasPrefix(p) { digits = lower.dropFirst(p.count) }
+        for p in ["port ", "端口 ", "端口"] where lower.hasPrefix(p) { digits = lower.dropFirst(p.count) }  // l10n:keep 输入前缀
         guard let d = digits, let port = Int(d.trimmingCharacters(in: .whitespaces)), port > 0, port < 65536 else { return [] }
         let cache = LauncherDevCache.shared
         if Date().timeIntervalSince(cache.portsAt) > 3, !cache.portsLoading {
@@ -70,37 +70,37 @@ extension LauncherController {
         let hits = cache.ports.filter { $0.port == port }
         if hits.isEmpty {
             let pending = cache.portsLoading || cache.portsAt == .distantPast
-            return [LauncherItem(id: "port:none", title: pending ? "正在查找端口 \(port)…" : "端口 \(port) 没有程序在监听",
-                                 subtitle: pending ? nil : "↩ 在浏览器打开 http://localhost:\(port)", icon: .symbol("network", Theme.sky), accessory: "端口",
-                                 actions: [LauncherAction(title: "打开 http://localhost:\(port)", symbol: "safari") {
+            return [LauncherItem(id: "port:none", title: pending ? L("正在查找端口 \(port)…") : L("端口 \(port) 没有程序在监听"),
+                                 subtitle: pending ? nil : L("↩ 在浏览器打开 http://localhost:\(port)"), icon: .symbol("network", Theme.sky), accessory: L("端口"),
+                                 actions: [LauncherAction(title: L("打开 http://localhost:\(port)"), symbol: "safari") {
                                      if let url = URL(string: "http://localhost:\(port)") { NSWorkspace.shared.open(url) }
                                      return .close
                                  }])]
         }
         return hits.map { p in
             var actions = [
-                LauncherAction(title: "打开 http://localhost:\(port)", symbol: "safari") {
+                LauncherAction(title: L("打开 http://localhost:\(port)"), symbol: "safari") {
                     if let url = URL(string: "http://localhost:\(port)") { NSWorkspace.shared.open(url) }
                     return .close
                 },
             ]
             if let cwd = p.cwd {
-                actions.append(LauncherAction(title: "在访达中显示 \(Paths.display(cwd))", symbol: "folder") {
+                actions.append(LauncherAction(title: L("在访达中显示 \(Paths.display(cwd))"), symbol: "folder") {
                     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: cwd)])
                     return .close
                 })
             }
             if !p.isProtected {
-                actions.append(LauncherAction(title: "结束 \(p.process)（pid \(p.pid)）", symbol: "xmark.octagon", destructive: true,
-                                              confirm: LauncherConfirm(title: "结束 \(p.process)？", message: p.command ?? "pid \(p.pid)", button: "结束")) {
-                    if let e = Ports.terminate(p.pid, force: false) { return .toast("没能结束：\(e)") }
+                actions.append(LauncherAction(title: L("结束 \(p.process)（pid \(p.pid)）"), symbol: "xmark.octagon", destructive: true,
+                                              confirm: LauncherConfirm(title: L("结束 \(p.process)？"), message: p.command ?? "pid \(p.pid)", button: L("结束"))) {
+                    if let e = Ports.terminate(p.pid, force: false) { return .toast(L("没能结束：\(e)")) }
                     LauncherDevCache.shared.portsAt = .distantPast
-                    return .closeWithHUD("已结束 \(p.process)")
+                    return .closeWithHUD(L("已结束 \(p.process)"))
                 })
             }
-            let place = p.container.map { "容器 \($0)" } ?? p.cwd.map(Paths.display) ?? ""
+            let place = p.container.map { L("容器 \($0)") } ?? p.cwd.map(Paths.display) ?? ""
             return LauncherItem(id: "port:\(p.pid):\(port)", title: "\(port) · \(p.process)", subtitle: "pid \(p.pid) · \(place)",
-                                icon: .symbol("network", Theme.sky), accessory: "端口", actions: actions)
+                                icon: .symbol("network", Theme.sky), accessory: L("端口"), actions: actions)
         }
     }
 
@@ -108,40 +108,40 @@ extension LauncherController {
 
     func repoItems() -> [LauncherItem] {
         let repos = app.repos
-        let editor = repos.editor?.name ?? "默认应用"
+        let editor = repos.editor?.name ?? L("默认应用")
         return repos.repos.map { r in
             let path = r.path
             var actions = [
-                LauncherAction(title: "用 \(editor) 打开", symbol: "chevron.left.forwardslash.chevron.right") {
+                LauncherAction(title: L("用 \(editor) 打开"), symbol: "chevron.left.forwardslash.chevron.right") {
                     repos.open(path)
                     return .close
                 },
-                LauncherAction(title: "在 \(repos.terminal?.name ?? "终端") 里打开", symbol: "terminal") {
+                LauncherAction(title: L("在 \(repos.terminal?.name ?? L("终端")) 里打开"), symbol: "terminal") {
                     repos.openInTerminal(path)
                     return .close
                 },
-                LauncherAction(title: "在终端里运行 Claude Code", symbol: "sparkles") {
+                LauncherAction(title: L("在终端里运行 Claude Code"), symbol: "sparkles") {
                     repos.openClaude(path)
                     return .close
                 },
-                LauncherAction(title: "在访达中显示", symbol: "folder") {
+                LauncherAction(title: L("在访达中显示"), symbol: "folder") {
                     repos.reveal(path)
                     return .close
                 },
-                LauncherAction(title: "复制路径", symbol: "doc.on.doc", shortcut: .copyPath) {
+                LauncherAction(title: L("复制路径"), symbol: "doc.on.doc", shortcut: .copyPath) {
                     Self.copy(path)
-                    return .closeWithHUD("已复制路径")
+                    return .closeWithHUD(L("已复制路径"))
                 },
             ]
             if let web = r.webURL, let url = URL(string: web) {
-                actions.insert(LauncherAction(title: "打开仓库网页", symbol: "safari") {
+                actions.insert(LauncherAction(title: L("打开仓库网页"), symbol: "safari") {
                     NSWorkspace.shared.open(url)
                     return .close
                 }, at: 4)
             }
             let detail = [r.branch.map { "⎇ \($0)" }, r.stacks.isEmpty ? nil : r.stacks.joined(separator: "·"), Paths.display(Paths.parent(path))]
                 .compactMap { $0 }.joined(separator: "  ")
-            return LauncherItem(id: "repo:" + path, title: r.name, subtitle: detail, icon: .file(path), accessory: "项目", actions: actions,
+            return LauncherItem(id: "repo:" + path, title: r.name, subtitle: detail, icon: .file(path), accessory: L("项目"), actions: actions,
                                 keys: SearchMatcher.keys(for: [r.name, r.stacks.joined(separator: " "), Paths.name(Paths.parent(path))]))
         }
     }
@@ -160,24 +160,24 @@ extension LauncherController {
                 }
             }
             let needsArg = s.argument != nil && (argument ?? "").isEmpty
-            let subtitle = needsArg ? "输入“\(s.title) \(s.argument!)”后回车" : (argument.map { "参数：\($0)" } ?? s.subtitle ?? Paths.display(s.path))
-            let run = LauncherAction(title: needsArg ? "需要参数：\(s.argument!)" : "运行", symbol: "play.fill",
-                                     confirm: s.confirm.map { LauncherConfirm(title: s.title, message: $0, button: "运行", destructive: false) }) { [weak self] in
-                guard let self, !needsArg else { return .toast("在标题后面输入空格和\(s.argument ?? "参数")") }
+            let subtitle = needsArg ? L("输入“\(s.title) \(s.argument!)”后回车") : (argument.map { L("参数：\($0)") } ?? s.subtitle ?? Paths.display(s.path))
+            let run = LauncherAction(title: needsArg ? L("需要参数：\(s.argument!)") : L("运行"), symbol: "play.fill",
+                                     confirm: s.confirm.map { LauncherConfirm(title: s.title, message: $0, button: L("运行"), destructive: false) }) { [weak self] in
+                guard let self, !needsArg else { return .toast(L("在标题后面输入空格和\(s.argument ?? L("参数"))")) }
                 return self.runScript(s, argument: argument)
             }
-            let edit = LauncherAction(title: "编辑脚本", symbol: "pencil") { [weak self] in
+            let edit = LauncherAction(title: L("编辑脚本"), symbol: "pencil") { [weak self] in
                 self?.app.repos.edit(s.path)
                 return .close
             }
-            let reveal = LauncherAction(title: "在访达中显示", symbol: "folder") {
+            let reveal = LauncherAction(title: L("在访达中显示"), symbol: "folder") {
                 NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: s.path)])
                 return .close
             }
             var keys = SearchMatcher.keys(for: [s.title] + s.keywords + [s.subtitle ?? ""])
             if let argument, !argument.isEmpty { keys += SearchMatcher.keys(for: [q]) }
             return LauncherItem(id: "script:" + s.path, title: s.title, subtitle: subtitle,
-                                icon: .symbol(s.icon ?? "terminal", Theme.purple), accessory: "脚本", actions: [run, edit, reveal], keys: keys)
+                                icon: .symbol(s.icon ?? "terminal", Theme.purple), accessory: L("脚本"), actions: [run, edit, reveal], keys: keys)
         }
     }
 
@@ -204,11 +204,11 @@ extension LauncherController {
                 }
                 let first = lines.withLock { $0.first { !$0.trimmingCharacters(in: .whitespaces).isEmpty } }
                 await MainActor.run {
-                    let text = code == 0 ? (first.map { "\(title)：\($0)" } ?? "\(title) 完成") : "\(title) 失败（退出码 \(code)）"
+                    let text = code == 0 ? (first.map { L("\(title)：\($0)") } ?? L("\(title) 完成")) : L("\(title) 失败（退出码 \(code)）")
                     LauncherHUD.show(String(text.prefix(80)), symbol: code == 0 ? "checkmark.circle.fill" : "xmark.octagon.fill", appearance: scheme)
                 }
             }
-            return .closeWithHUD("正在运行 \(title)…")
+            return .closeWithHUD(L("正在运行 \(title)…"))
         }
     }
 }

@@ -13,9 +13,9 @@ public enum Safety: Int, Codable, Sendable, Comparable, Hashable {
 
     public var label: String {
         switch self {
-        case .safe: return "可安全清理"
-        case .caution: return "谨慎"
-        case .risky: return "个人数据"
+        case .safe: return L("可安全清理")
+        case .caution: return L("谨慎")
+        case .risky: return L("个人数据")
         }
     }
 }
@@ -27,17 +27,17 @@ public enum JunkCategory: String, CaseIterable, Codable, Sendable, Identifiable,
 
     public var title: String {
         switch self {
-        case .appCache: return "应用缓存"
-        case .browser: return "浏览器缓存"
-        case .chat: return "聊天与办公软件"
-        case .developer: return "开发工具"
-        case .logs: return "日志与崩溃报告"
-        case .temporary: return "临时文件"
-        case .installers: return "安装包与固件"
-        case .trash: return "废纸篓"
-        case .mail: return "邮件附件"
-        case .iosBackups: return "iOS 设备备份"
-        case .snapshots: return "Time Machine 本地快照"
+        case .appCache: return L("应用缓存")
+        case .browser: return L("浏览器缓存")
+        case .chat: return L("聊天与办公软件")
+        case .developer: return L("开发工具")
+        case .logs: return L("日志与崩溃报告")
+        case .temporary: return L("临时文件")
+        case .installers: return L("安装包与固件")
+        case .trash: return L("废纸篓")
+        case .mail: return L("邮件附件")
+        case .iosBackups: return L("iOS 设备备份")
+        case .snapshots: return L("Time Machine 本地快照")
         }
     }
 
@@ -59,17 +59,17 @@ public enum JunkCategory: String, CaseIterable, Codable, Sendable, Identifiable,
 
     public var summary: String {
         switch self {
-        case .appCache: return "应用运行时生成的缓存，删除后会自动重新生成"
-        case .browser: return "网页缓存、Service Worker 缓存等；网站数据默认不勾选"
-        case .chat: return "飞书、微信、QQ 等的缓存与日志；聊天图片视频文件默认不勾选"
-        case .developer: return "Xcode、模拟器、包管理器、构建缓存等"
-        case .logs: return "应用与系统日志、崩溃报告"
-        case .temporary: return "超过 3 天的临时文件、未完成的下载"
-        case .installers: return "下载过的 dmg / pkg 安装包、iOS 固件"
-        case .trash: return "废纸篓中的文件仍然占用磁盘空间"
-        case .mail: return "邮件 App 下载的附件"
-        case .iosBackups: return "iPhone / iPad 的本地备份"
-        case .snapshots: return "本地快照会占用“可清除”空间，删除后立即释放"
+        case .appCache: return L("应用运行时生成的缓存，删除后会自动重新生成")
+        case .browser: return L("网页缓存、Service Worker 缓存等；网站数据默认不勾选")
+        case .chat: return L("飞书、微信、QQ 等的缓存与日志；聊天图片视频文件默认不勾选")
+        case .developer: return L("Xcode、模拟器、包管理器、构建缓存等")
+        case .logs: return L("应用与系统日志、崩溃报告")
+        case .temporary: return L("超过 3 天的临时文件、未完成的下载")
+        case .installers: return L("下载过的 dmg / pkg 安装包、iOS 固件")
+        case .trash: return L("废纸篓中的文件仍然占用磁盘空间")
+        case .mail: return L("邮件 App 下载的附件")
+        case .iosBackups: return L("iPhone / iPad 的本地备份")
+        case .snapshots: return L("本地快照会占用“可清除”空间，删除后立即释放")
         }
     }
 

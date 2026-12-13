@@ -19,9 +19,9 @@ public enum BrightnessMethod: String, Codable, Sendable {
 
     public var title: String {
         switch self {
-        case .system: return "系统"
-        case .ddc: return "硬件（DDC）"
-        case .software: return "软件调暗"
+        case .system: return L("系统")
+        case .ddc: return L("硬件（DDC）")
+        case .software: return L("软件调暗")
         }
     }
 }
@@ -46,7 +46,7 @@ public struct DisplayDevice: Identifiable, Hashable, Codable, Sendable {
     public var resolutionText: String {
         var s = "\(pixelWidth) × \(pixelHeight)"
         if refreshRate > 0 { s += " · \(Int(refreshRate.rounded())) Hz" }
-        if rotation != 0 { s += " · 旋转 \(Int(rotation))°" }
+        if rotation != 0 { s += L(" · 旋转 \(Int(rotation))°") }
         return s
     }
 }
@@ -296,7 +296,7 @@ public final class DisplayBrightnessService: @unchecked Sendable {
             // 显示模式给出的尺寸已经是旋转后的方向
             let w = mode?.pixelWidth ?? Int(CGDisplayPixelsWide(id)), h = mode?.pixelHeight ?? Int(CGDisplayPixelsHigh(id))
             result.append(DisplayDevice(
-                id: id, name: c.name ?? (builtin ? "内建显示器" : "显示器 \(id)"), isBuiltin: builtin,
+                id: id, name: c.name ?? (builtin ? L("内建显示器") : L("显示器 \(id)")), isBuiltin: builtin,
                 isMain: CGDisplayIsMain(id) != 0, vendor: CGDisplayVendorNumber(id), model: CGDisplayModelNumber(id),
                 serial: CGDisplaySerialNumber(id), pixelWidth: w, pixelHeight: h, refreshRate: mode?.refreshRate ?? 0,
                 rotation: rotation, method: method, supportsContrast: contrast))

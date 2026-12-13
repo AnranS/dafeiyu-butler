@@ -100,9 +100,9 @@ public enum Ports {
 
     /// 结束进程：先 SIGTERM，force 时 SIGKILL。返回错误说明
     public static func terminate(_ pid: Int32, force: Bool) -> String? {
-        guard pid > 1, pid != getpid() else { return "不能结束这个进程" }
+        guard pid > 1, pid != getpid() else { return L("不能结束这个进程") }
         if kill(pid, force ? SIGKILL : SIGTERM) == 0 { return nil }
-        return errno == EPERM ? "没有权限结束这个进程（属于其他用户或系统）" : String(cString: strerror(errno))
+        return errno == EPERM ? L("没有权限结束这个进程（属于其他用户或系统）") : String(cString: strerror(errno))
     }
 }
 
@@ -202,9 +202,9 @@ public enum Containers {
                 guard let d = line.data(using: .utf8), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { continue }
                 let status = j["status"] as? String ?? ""
                 let profile = (j["name"] as? String).flatMap { $0.isEmpty || $0 == "default" ? nil : $0 }
-                result.engines.append(ContainerEngine(name: "colima" + (profile.map { "（\($0)）" } ?? ""),
+                result.engines.append(ContainerEngine(name: "colima" + (profile.map { L("（\($0)）") } ?? ""),
                                                       running: status.lowercased() == "running",
-                                                      detail: [j["runtime"] as? String, (j["cpus"] as? Int).map { "\($0) 核" },
+                                                      detail: [j["runtime"] as? String, (j["cpus"] as? Int).map { L("\($0) 核") },
                                                                (j["memory"] as? Int64).map { ByteFormat.string($0) }].compactMap { $0 }.joined(separator: " · "),
                                                       profile: profile))
             }
@@ -220,7 +220,7 @@ public enum Containers {
         guard result.dockerAvailable else { return result }
         let r = env.run("docker", ["ps", "-a", "--no-trunc", "--format", "{{json .}}"], timeout: 15)
         if !r.ok {
-            result.error = r.stderr.contains("Cannot connect") || r.stderr.contains("daemon") ? "Docker 没有在运行" : String(r.stderr.prefix(200))
+            result.error = r.stderr.contains("Cannot connect") || r.stderr.contains("daemon") ? L("Docker 没有在运行") : String(r.stderr.prefix(200))
             return result
         }
         result.containers = parsePS(r.stdout)

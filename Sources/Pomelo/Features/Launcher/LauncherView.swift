@@ -201,17 +201,17 @@ private struct LauncherList: View {
 
     private func emptyTitle(_ q: String) -> String {
         switch launcher.mode {
-        case .clipboard: return q.isEmpty ? "还没有剪贴板记录" : "没有匹配“\(q)”的记录"
-        case .files: return q.count < 2 ? "输入至少 2 个字符搜索文件" : (launcher.isSearchingFiles ? "正在搜索…" : "没有找到“\(q)”")
-        case .runningApps: return "没有可以退出的应用"
-        case .root: return launcher.isSearchingFiles ? "正在搜索…" : "没有找到“\(q)”"
+        case .clipboard: return q.isEmpty ? L("还没有剪贴板记录") : L("没有匹配“\(q)”的记录")
+        case .files: return q.count < 2 ? L("输入至少 2 个字符搜索文件") : (launcher.isSearchingFiles ? L("正在搜索…") : L("没有找到“\(q)”"))
+        case .runningApps: return L("没有可以退出的应用")
+        case .root: return launcher.isSearchingFiles ? L("正在搜索…") : L("没有找到“\(q)”")
         }
     }
 
     private var emptyHint: String? {
         switch launcher.mode {
-        case .clipboard: return "复制的文字、图片和文件会出现在这里，只保存在本机"
-        case .files: return "使用 Spotlight 索引，搜索主目录中的文件"
+        case .clipboard: return L("复制的文字、图片和文件会出现在这里，只保存在本机")
+        case .files: return L("使用 Spotlight 索引，搜索主目录中的文件")
         default: return nil
         }
     }
@@ -315,9 +315,9 @@ private struct LauncherFooter: View {
     private var context: String {
         switch launcher.mode {
         case .root: return Brand.name
-        case .clipboard: return "\(launcher.clipboard.entries.count) 条 · 只保存在本机"
-        case .files: return "Spotlight 索引 · 主目录"
-        case .runningApps: return "安全软件、VPN 等不会出现在这里"
+        case .clipboard: return L("\(launcher.clipboard.entries.count) 条 · 只保存在本机")
+        case .files: return L("Spotlight 索引 · 主目录")
+        case .runningApps: return L("安全软件、VPN 等不会出现在这里")
         }
     }
 }
@@ -453,9 +453,9 @@ private struct ClipPreview: View {
                 }
                 Rectangle().fill(Theme.line).frame(height: 1)
                 VStack(alignment: .leading, spacing: 6) {
-                    meta("来源", e.sourceName ?? "未知")
-                    meta("复制于", DateText.full(e.date))
-                    meta("内容", detail(e))
+                    meta(L("来源"), e.sourceName ?? L("未知"))
+                    meta(L("复制于"), DateText.full(e.date))
+                    meta(L("内容"), detail(e))
                 }
                 .padding(14)
             }
@@ -510,12 +510,12 @@ private struct ClipPreview: View {
         case .text:
             let t = e.text ?? ""
             let lines = t.split(whereSeparator: \.isNewline).count
-            return "\(t.count) 个字符 · \(max(1, lines)) 行"
+            return L("\(t.count) 个字符 · \(max(1, lines)) 行")
         case .image:
-            if let w = e.imageWidth, let h = e.imageHeight { return "图片 \(w)×\(h)" }
-            return "图片"
+            if let w = e.imageWidth, let h = e.imageHeight { return L("图片 \(w)×\(h)") }
+            return L("图片")
         case .files:
-            return "\(e.files?.count ?? 0) 个文件"
+            return L("\(e.files?.count ?? 0) 个文件")
         }
     }
 }

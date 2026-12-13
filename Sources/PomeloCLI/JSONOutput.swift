@@ -16,7 +16,7 @@ enum JSONOut {
             FileHandle.standardOutput.write(data)
             FileHandle.standardOutput.write("\n".data(using: .utf8)!)
         } catch {
-            fail("JSON 编码失败：\(error)")
+            fail(L("JSON 编码失败：\(error)"))
         }
     }
 
@@ -118,7 +118,7 @@ struct TreeJSON: Encodable {
         let t0 = Date()
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: root, isDirectory: &isDir), isDir.boolValue else {
-            JSONOut.fail("不是文件夹：\(root)")
+            JSONOut.fail(L("不是文件夹：\(root)"))
         }
         let node = TreeScanner.scan(root: root, cancel: CancelToken(), progress: { _ in })
         let kinds = ["directory", "package", "file", "aggregate"]
@@ -212,7 +212,7 @@ struct LeftoversJSON: Encodable {
     static func run(query: String) {
         let catalog = AppCatalog.load()
         guard let app = catalog.apps.first(where: { $0.bundleID.lowercased() == query.lowercased() || $0.name == query }) else {
-            JSONOut.fail("没有找到应用：\(query)")
+            JSONOut.fail(L("没有找到应用：\(query)"))
         }
         let list = LeftoverFinder.find(for: app, catalog: catalog, teamID: AppInventory.teamID(of: app.path))
         JSONOut.emit(LeftoversJSON(name: app.name, bundleID: app.bundleID, path: app.path, items: list.map {

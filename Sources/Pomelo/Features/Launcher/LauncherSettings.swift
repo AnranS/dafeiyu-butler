@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import SwiftUI
+import PomeloCore
 
 /// 设置页里的“启动器”和“剪贴板历史”两节
 struct LauncherSettingsSections: View {
@@ -64,7 +65,7 @@ struct LauncherSettingsSections: View {
                 }
                 if prefs.clipboardEnabled {
                     LabeledContent("保留") {
-                        LeafTabs(options: [(1, "1 天"), (7, "7 天"), (30, "30 天"), (90, "90 天")],
+                        LeafTabs(options: [(1, L("1 天")), (7, L("7 天")), (30, L("30 天")), (90, L("90 天"))],
                                  selection: Binding(get: { prefs.clipboardRetentionDays }, set: {
                                      prefs.clipboardRetentionDays = $0
                                      launcher.applySettings()

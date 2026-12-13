@@ -70,10 +70,10 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
         public var id: String { rawValue }
         public var title: String {
             switch self {
-            case .off: return "关"
-            case .low: return "低"
-            case .regular: return "标准"
-            case .high: return "高"
+            case .off: return L("关")
+            case .low: return L("低")
+            case .regular: return L("标准")
+            case .high: return L("高")
             }
         }
     }
@@ -83,10 +83,10 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
         public var id: String { rawValue }
         public var title: String {
             switch self {
-            case .system: return "跟随系统"
-            case .low: return "慢"
-            case .medium: return "中"
-            case .high: return "快"
+            case .system: return L("跟随系统")
+            case .low: return L("慢")
+            case .medium: return L("中")
+            case .high: return L("快")
             }
         }
     }
@@ -152,11 +152,11 @@ public enum ButtonTrigger: String, Codable, CaseIterable, Sendable, Identifiable
 
     public var title: String {
         switch self {
-        case .click: return "单击"
-        case .doubleClick: return "双击"
-        case .hold: return "长按"
-        case .drag: return "按住拖动"
-        case .scroll: return "按住滚动"
+        case .click: return L("单击")
+        case .doubleClick: return L("双击")
+        case .hold: return L("长按")
+        case .drag: return L("按住拖动")
+        case .scroll: return L("按住滚动")
         }
     }
 
@@ -178,12 +178,12 @@ public enum MouseButtons {
 
     public static func name(_ button: Int) -> String {
         switch button {
-        case 1: return "左键"
-        case 2: return "右键"
-        case 3: return "中键"
-        case 4: return "侧键 4"
-        case 5: return "侧键 5"
-        default: return "按键 \(button)"
+        case 1: return L("左键")
+        case 2: return L("右键")
+        case 3: return L("中键")
+        case 4: return L("侧键 4")
+        case 5: return L("侧键 5")
+        default: return L("按键 \(button)")
         }
     }
 }
@@ -289,54 +289,54 @@ public struct MouseAction: Codable, Hashable, Sendable {
 
     public var title: String {
         switch kind {
-        case .missionControl: return "调度中心"
-        case .appWindows: return "应用程序窗口"
-        case .showDesktop: return "显示桌面"
-        case .launchpad: return "启动台 / 应用程序"
-        case .spaceLeft: return "左边的桌面"
-        case .spaceRight: return "右边的桌面"
-        case .notificationCenter: return "通知中心"
-        case .lookUp: return "查询（词典 / 数据检测）"
-        case .spotlight: return "聚焦搜索"
-        case .screenshot: return "截屏与录屏"
-        case .symbolicHotKey: return "系统快捷功能 #\(hotKeyID ?? 0)"
-        case .back: return "后退"
-        case .forward: return "前进"
-        case .smartZoom: return "智能缩放"
-        case .middleClick: return "中键点按"
-        case .playPause: return "播放 / 暂停"
-        case .nextTrack: return "下一首"
-        case .previousTrack: return "上一首"
-        case .volumeUp: return "调高音量"
-        case .volumeDown: return "调低音量"
-        case .mute: return "静音"
-        case .brightnessUp: return "调高亮度"
-        case .brightnessDown: return "调低亮度"
-        case .shortcut: return "快捷键 " + (keyLabel ?? "")
-        case .launcher: return "启动器"
-        case .clipboard: return "剪贴板历史"
-        case .none: return "不做任何事"
-        case .dragSpaces: return "切换桌面与调度中心"
-        case .dragScroll: return "拖动滚动"
-        case .scrollZoom: return "缩放"
-        case .scrollHorizontal: return "横向滚动"
-        case .scrollPrecise: return "精确滚动"
-        case .scrollFast: return "快速滚动"
-        case .scrollSpaces: return "切换桌面"
-        case .scrollVolume: return "调节音量"
-        case .scrollLaunchpadDesktop: return "启动台与显示桌面"
+        case .missionControl: return L("调度中心")
+        case .appWindows: return L("应用程序窗口")
+        case .showDesktop: return L("显示桌面")
+        case .launchpad: return L("启动台 / 应用程序")
+        case .spaceLeft: return L("左边的桌面")
+        case .spaceRight: return L("右边的桌面")
+        case .notificationCenter: return L("通知中心")
+        case .lookUp: return L("查询（词典 / 数据检测）")
+        case .spotlight: return L("聚焦搜索")
+        case .screenshot: return L("截屏与录屏")
+        case .symbolicHotKey: return L("系统快捷功能 #\(hotKeyID ?? 0)")
+        case .back: return L("后退")
+        case .forward: return L("前进")
+        case .smartZoom: return L("智能缩放")
+        case .middleClick: return L("中键点按")
+        case .playPause: return L("播放 / 暂停")
+        case .nextTrack: return L("下一首")
+        case .previousTrack: return L("上一首")
+        case .volumeUp: return L("调高音量")
+        case .volumeDown: return L("调低音量")
+        case .mute: return L("静音")
+        case .brightnessUp: return L("调高亮度")
+        case .brightnessDown: return L("调低亮度")
+        case .shortcut: return L("快捷键 \(KeyNames.localized(keyLabel ?? ""))")
+        case .launcher: return L("启动器")
+        case .clipboard: return L("剪贴板历史")
+        case .none: return L("不做任何事")
+        case .dragSpaces: return L("切换桌面与调度中心")
+        case .dragScroll: return L("拖动滚动")
+        case .scrollZoom: return L("缩放")
+        case .scrollHorizontal: return L("横向滚动")
+        case .scrollPrecise: return L("精确滚动")
+        case .scrollFast: return L("快速滚动")
+        case .scrollSpaces: return L("切换桌面")
+        case .scrollVolume: return L("调节音量")
+        case .scrollLaunchpadDesktop: return L("启动台与显示桌面")
         }
     }
 
     /// 补充说明（设置页里的小字）
     public var detail: String? {
         switch kind {
-        case .back, .forward: return "浏览器、访达、Xcode、VS Code 等都能用，会按应用选择最合适的方式"
-        case .dragSpaces: return "左右拖动切换桌面，向上拖打开调度中心，向下拖显示应用程序窗口"
-        case .dragScroll: return "像在触控板上用两指一样拖动页面"
-        case .scrollSpaces: return "向上滚切到左边的桌面，向下滚切到右边的桌面"
-        case .scrollLaunchpadDesktop: return "向上滚打开启动台，向下滚显示桌面"
-        case .none: return "按下后不会传给应用"
+        case .back, .forward: return L("浏览器、访达、Xcode、VS Code 等都能用，会按应用选择最合适的方式")
+        case .dragSpaces: return L("左右拖动切换桌面，向上拖打开调度中心，向下拖显示应用程序窗口")
+        case .dragScroll: return L("像在触控板上用两指一样拖动页面")
+        case .scrollSpaces: return L("向上滚切到左边的桌面，向下滚切到右边的桌面")
+        case .scrollLaunchpadDesktop: return L("向上滚打开启动台，向下滚显示桌面")
+        case .none: return L("按下后不会传给应用")
         default: return nil
         }
     }
@@ -387,17 +387,17 @@ public struct MouseAction: Codable, Hashable, Sendable {
         switch category {
         case .instant:
             return [
-                ("导航", [.back, .forward, .middleClick, .smartZoom]),
-                ("系统", [.missionControl, .appWindows, .showDesktop, .spaceLeft, .spaceRight, .launchpad,
+                (L("导航"), [.back, .forward, .middleClick, .smartZoom]),
+                (L("系统"), [.missionControl, .appWindows, .showDesktop, .spaceLeft, .spaceRight, .launchpad,
                          .notificationCenter, .spotlight, .lookUp, .screenshot]),
-                ("媒体", [.playPause, .nextTrack, .previousTrack, .volumeUp, .volumeDown, .mute, .brightnessUp, .brightnessDown]),
-                ("大肥鱼管家", [.launcher, .clipboard]),
-                ("其他", [.none]),
+                (L("媒体"), [.playPause, .nextTrack, .previousTrack, .volumeUp, .volumeDown, .mute, .brightnessUp, .brightnessDown]),
+                (L("大肥鱼管家"), [.launcher, .clipboard]),
+                (L("其他"), [.none]),
             ]
         case .drag:
-            return [("拖动", [.dragSpaces, .dragScroll])]
+            return [(L("拖动"), [.dragSpaces, .dragScroll])]
         case .scroll:
-            return [("滚动", [.scrollZoom, .scrollHorizontal, .scrollPrecise, .scrollFast, .scrollSpaces, .scrollVolume,
+            return [(L("滚动"), [.scrollZoom, .scrollHorizontal, .scrollPrecise, .scrollFast, .scrollSpaces, .scrollVolume,
                               .scrollLaunchpadDesktop])]
         }
     }

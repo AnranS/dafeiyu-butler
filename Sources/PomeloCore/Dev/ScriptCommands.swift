@@ -91,8 +91,8 @@ public enum ScriptCommands {
     @discardableResult
     public static func createExample(in dir: String = directory) throws -> String {
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-        let path = Paths.join(dir, "示例-开发环境.sh")
-        let text = """
+        let path = Paths.join(dir, L("示例-开发环境.sh"))
+        let text = L("""
         #!/bin/zsh
         # @dafeiyu.title 示例：看看开发环境
         # @dafeiyu.subtitle 打印 Node、Python、Go 的版本（改成你自己的脚本）
@@ -109,7 +109,7 @@ public enum ScriptCommands {
         echo "Python $(python3 --version 2>/dev/null || echo 没有安装)"
         echo "Go     $(go version 2>/dev/null || echo 没有安装)"
 
-        """
+        """)
         if !Paths.exists(path) {
             try text.write(toFile: path, atomically: true, encoding: .utf8)
             ensureExecutable(path)

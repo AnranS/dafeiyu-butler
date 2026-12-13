@@ -22,9 +22,9 @@ enum DevRules {
         let dd = ctx.contents(["~/Library/Developer/Xcode/DerivedData"])
         if !dd.isEmpty {
             items.append(JunkItem(
-                id: "dev.xcode.deriveddata", category: .developer, title: "Xcode 编译产物 (DerivedData)",
-                detail: "中间文件与索引，下次编译时自动重建", icon: xcodeIcon, targets: dd, safety: .safe,
-                note: "建议先退出 Xcode", bundleIDs: ["com.apple.dt.Xcode"]))
+                id: "dev.xcode.deriveddata", category: .developer, title: L("Xcode 编译产物 (DerivedData)"),
+                detail: L("中间文件与索引，下次编译时自动重建"), icon: xcodeIcon, targets: dd, safety: .safe,
+                note: L("建议先退出 Xcode"), bundleIDs: ["com.apple.dt.Xcode"]))
         }
         let caches = ctx.contents([
             "~/Library/Caches/com.apple.dt.*", "~/Library/Developer/Xcode/DocumentationCache",
@@ -35,15 +35,15 @@ enum DevRules {
         ])
         if !caches.isEmpty {
             items.append(JunkItem(
-                id: "dev.xcode.caches", category: .developer, title: "Xcode 缓存与预览数据",
-                detail: "SwiftUI 预览、文档缓存、设备日志、模拟器缓存", icon: xcodeIcon, targets: caches,
+                id: "dev.xcode.caches", category: .developer, title: L("Xcode 缓存与预览数据"),
+                detail: L("SwiftUI 预览、文档缓存、设备日志、模拟器缓存"), icon: xcodeIcon, targets: caches,
                 safety: .safe, bundleIDs: ["com.apple.dt.Xcode"]))
         }
         let deltas = ctx.contents(["~/Library/Containers/com.apple.CoreDevice.CoreDeviceService/Data/Library/Caches"])
         if !deltas.isEmpty {
             items.append(JunkItem(
-                id: "dev.coredevice", category: .developer, title: "真机安装增量缓存",
-                detail: "Xcode 往 iPhone 安装 App 时生成的二进制增量 (CoreDevice)", icon: xcodeIcon,
+                id: "dev.coredevice", category: .developer, title: L("真机安装增量缓存"),
+                detail: L("Xcode 往 iPhone 安装 App 时生成的二进制增量 (CoreDevice)"), icon: xcodeIcon,
                 targets: deltas, safety: .safe))
         }
         // DeviceSupport：30 天未使用的默认勾选
@@ -64,24 +64,24 @@ enum DevRules {
         let recent = dsDirs.filter { !old.contains($0) }
         if !old.isEmpty {
             items.append(JunkItem(
-                id: "dev.xcode.devicesupport.old", category: .developer, title: "旧的设备调试符号 (DeviceSupport)",
-                detail: "30 天内未使用的 iOS / watchOS 版本符号文件", icon: xcodeIcon,
+                id: "dev.xcode.devicesupport.old", category: .developer, title: L("旧的设备调试符号 (DeviceSupport)"),
+                detail: L("30 天内未使用的 iOS / watchOS 版本符号文件"), icon: xcodeIcon,
                 targets: old.map { CleanTarget(path: $0) }, safety: .safe,
-                note: "再次连接对应系统版本的设备时，Xcode 会重新准备（需要几分钟）"))
+                note: L("再次连接对应系统版本的设备时，Xcode 会重新准备（需要几分钟）")))
         }
         if !recent.isEmpty {
             items.append(JunkItem(
-                id: "dev.xcode.devicesupport.recent", category: .developer, title: "近期使用的设备调试符号",
-                detail: "30 天内使用过", icon: xcodeIcon, targets: recent.map { CleanTarget(path: $0) },
-                safety: .caution, note: "正在调试的设备会用到，删除后需重新准备"))
+                id: "dev.xcode.devicesupport.recent", category: .developer, title: L("近期使用的设备调试符号"),
+                detail: L("30 天内使用过"), icon: xcodeIcon, targets: recent.map { CleanTarget(path: $0) },
+                safety: .caution, note: L("正在调试的设备会用到，删除后需重新准备")))
         }
         let archives = ctx.existing(["~/Library/Developer/Xcode/Archives/*/*.xcarchive"])
         if !archives.isEmpty {
             items.append(JunkItem(
-                id: "dev.xcode.archives", category: .developer, title: "Xcode 归档 (Archives)",
-                detail: "\(archives.count) 个归档", icon: xcodeIcon,
+                id: "dev.xcode.archives", category: .developer, title: L("Xcode 归档 (Archives)"),
+                detail: L("\(archives.count) 个归档"), icon: xcodeIcon,
                 targets: archives.map { CleanTarget(path: $0) }, safety: .risky,
-                note: "归档中包含解析崩溃日志所需的 dSYM，已上架版本的归档请谨慎删除"))
+                note: L("归档中包含解析崩溃日志所需的 dSYM，已上架版本的归档请谨慎删除")))
         }
         return items
     }
@@ -115,8 +115,8 @@ enum DevRules {
                 let dirs = unavailable.map { ctx.lib("Developer/CoreSimulator/Devices/\($0)") }.filter(Paths.exists)
                 let size = dirs.reduce(Int64(0)) { $0 + SizeCalculator().size(of: $1).bytes }
                 items.append(JunkItem(
-                    id: "dev.sim.unavailable", category: .developer, title: "不可用的模拟器",
-                    detail: "\(unavailable.count) 个模拟器对应的系统版本已不存在",
+                    id: "dev.sim.unavailable", category: .developer, title: L("不可用的模拟器"),
+                    detail: L("\(unavailable.count) 个模拟器对应的系统版本已不存在"),
                     icon: .app("com.apple.iphonesimulator"),
                     commands: [CommandSpec(executable: simctl, arguments: ["delete", "unavailable"])],
                     commandSize: size, safety: .safe))
@@ -142,15 +142,15 @@ enum DevRules {
                 let size = (r["sizeBytes"] as? NSNumber)?.int64Value ?? 0
                 let lastUsed = (r["lastUsedAt"] as? String).flatMap { iso.date(from: $0) }
                 let dupKey = "\(r["platformIdentifier"] ?? "")-\(version)"
-                var notes: [String] = ["删除后如需使用该版本模拟器，需要在 Xcode 中重新下载"]
-                if (versionCount[dupKey] ?? 0) > 1 { notes.insert("存在多个相同版本 (\(platform) \(version)) 的运行时", at: 0) }
+                var notes: [String] = [L("删除后如需使用该版本模拟器，需要在 Xcode 中重新下载")]
+                if (versionCount[dupKey] ?? 0) > 1 { notes.insert(L("存在多个相同版本 (\(platform) \(version)) 的运行时"), at: 0) }
                 items.append(JunkItem(
                     id: "dev.sim.runtime.\(ident)", category: .developer,
-                    title: "\(platform) \(version) 模拟器运行时",
-                    detail: "\(build) · 上次使用：\(lastUsed.map { DateText.relative($0) } ?? "从未使用")",
+                    title: L("\(platform) \(version) 模拟器运行时"),
+                    detail: L("\(build) · 上次使用：\(lastUsed.map { DateText.relative($0) } ?? L("从未使用"))"),
                     icon: .app("com.apple.iphonesimulator"),
                     commands: [CommandSpec(executable: simctl, arguments: ["runtime", "delete", ident], timeout: 900)],
-                    commandSize: size, safety: .caution, note: notes.joined(separator: "；"),
+                    commandSize: size, safety: .caution, note: notes.joined(separator: L("；")),
                     groupKey: "dev.sim.runtime.\(ident)"))
             }
         }
@@ -162,7 +162,7 @@ enum DevRules {
         if id.contains("watch") { return "watchOS" }
         if id.contains("appletv") { return "tvOS" }
         if id.contains("xr") || id.contains("vision") { return "visionOS" }
-        return "模拟器"
+        return L("模拟器")
     }
 
     // MARK: - 包管理器
@@ -176,59 +176,59 @@ enum DevRules {
                                   icon: .symbol(symbol), targets: targets, safety: safety, note: note))
         }
         // 注意：~/.npm/_npx、~/.yarn/berry/cache（PnP 项目直接引用）、pnpm/dlx 不在清理范围内
-        add("npm", "npm 缓存", "~/.npm/_cacache 等，下载过的包", ctx.contents(["~/.npm/_cacache", "~/.npm/_logs", "~/.npm/_prebuilds"]))
-        add("yarn", "Yarn 缓存", "Yarn 1 全局包缓存", ctx.contents(["~/Library/Caches/Yarn", "~/.cache/yarn", "~/.yarn-cache"]))
-        add("pnpm.cache", "pnpm 元数据缓存", "~/Library/Caches/pnpm/metadata*", ctx.contents(["~/Library/Caches/pnpm/metadata*"]))
-        add("pnpm.store", "pnpm 全局存储", "~/Library/pnpm/store", ctx.contents(["~/Library/pnpm/store", "~/.local/share/pnpm/store", "~/.pnpm-store"]),
-            safety: .caution, note: "项目 node_modules 通过硬链接引用这里的文件，仍被引用的部分删除后不会释放空间；更推荐运行 pnpm store prune")
-        add("bun", "Bun 缓存", "~/.bun/install/cache", ctx.contents(["~/.bun/install/cache"]))
-        add("deno", "Deno 缓存", "~/Library/Caches/deno", ctx.contents(["~/Library/Caches/deno"]))
-        add("node-gyp", "node-gyp / Electron 下载缓存", "原生模块头文件与 Electron 二进制",
+        add("npm", L("npm 缓存"), L("~/.npm/_cacache 等，下载过的包"), ctx.contents(["~/.npm/_cacache", "~/.npm/_logs", "~/.npm/_prebuilds"]))
+        add("yarn", L("Yarn 缓存"), L("Yarn 1 全局包缓存"), ctx.contents(["~/Library/Caches/Yarn", "~/.cache/yarn", "~/.yarn-cache"]))
+        add("pnpm.cache", L("pnpm 元数据缓存"), "~/Library/Caches/pnpm/metadata*", ctx.contents(["~/Library/Caches/pnpm/metadata*"]))
+        add("pnpm.store", L("pnpm 全局存储"), "~/Library/pnpm/store", ctx.contents(["~/Library/pnpm/store", "~/.local/share/pnpm/store", "~/.pnpm-store"]),
+            safety: .caution, note: L("项目 node_modules 通过硬链接引用这里的文件，仍被引用的部分删除后不会释放空间；更推荐运行 pnpm store prune"))
+        add("bun", L("Bun 缓存"), "~/.bun/install/cache", ctx.contents(["~/.bun/install/cache"]))
+        add("deno", L("Deno 缓存"), "~/Library/Caches/deno", ctx.contents(["~/Library/Caches/deno"]))
+        add("node-gyp", L("node-gyp / Electron 下载缓存"), L("原生模块头文件与 Electron 二进制"),
             ctx.contents(["~/Library/Caches/node-gyp", "~/Library/Caches/electron", "~/Library/Caches/electron-builder"]))
-        add("pip", "Python 包缓存", "pip / Poetry / Pipenv / uv",
+        add("pip", L("Python 包缓存"), "pip / Poetry / Pipenv / uv",
             // 注意：~/Library/Caches/pypoetry/virtualenvs 是 Poetry 的虚拟环境，不能当缓存删
             ctx.contents(["~/Library/Caches/pip", "~/Library/Caches/pypoetry/cache", "~/Library/Caches/pypoetry/artifacts",
                           "~/Library/Caches/pipenv", "~/.cache/uv", "~/Library/Caches/uv", "~/.cache/pip"]))
-        add("conda", "Conda 包缓存", "pkgs 目录",
+        add("conda", L("Conda 包缓存"), L("pkgs 目录"),
             ctx.contents(["~/miniconda3/pkgs", "~/anaconda3/pkgs", "~/opt/anaconda3/pkgs", "~/opt/miniconda3/pkgs", "~/miniforge3/pkgs", "~/mambaforge/pkgs", "~/.conda/pkgs"]),
-            safety: .caution, note: "更推荐运行 conda clean --all")
-        add("gradle.caches", "Gradle 依赖缓存", "~/.gradle/caches", ctx.contents(["~/.gradle/caches"]),
-            safety: .caution, note: "下次构建会重新下载所有依赖，耗时较长")
-        add("gradle.wrapper", "Gradle 发行版", "~/.gradle/wrapper/dists", ctx.contents(["~/.gradle/wrapper/dists"]),
-            safety: .caution, note: "各项目用到的 Gradle 版本会被重新下载")
-        add("gradle.daemon", "Gradle 守护进程日志", "~/.gradle/daemon", ctx.contents(["~/.gradle/daemon"], olderThanDays: 3))
-        add("maven", "Maven 本地仓库", "~/.m2/repository", ctx.contents(["~/.m2/repository"]),
-            safety: .caution, note: "下次构建会重新下载依赖；本地 install 的私有包会丢失")
-        add("go.build", "Go 编译缓存", "go-build", ctx.contents(["~/Library/Caches/go-build", "~/.cache/go-build"]))
-        add("go.mod", "Go 模块缓存", "~/go/pkg/mod", ctx.contents(["~/go/pkg/mod"]),
-            safety: .caution, note: "下次构建会重新下载依赖（等同于 go clean -modcache）")
-        add("cargo", "Cargo 下载缓存", "~/.cargo/registry", ctx.contents(["~/.cargo/registry/cache", "~/.cargo/registry/src"]))
-        add("cargo.git", "Cargo Git 依赖", "~/.cargo/git", ctx.contents(["~/.cargo/git/checkouts", "~/.cargo/git/db"]), safety: .caution)
-        add("rustup.tmp", "rustup 下载缓存", "~/.rustup/downloads、tmp", ctx.contents(["~/.rustup/downloads", "~/.rustup/tmp"]))
+            safety: .caution, note: L("更推荐运行 conda clean --all"))
+        add("gradle.caches", L("Gradle 依赖缓存"), "~/.gradle/caches", ctx.contents(["~/.gradle/caches"]),
+            safety: .caution, note: L("下次构建会重新下载所有依赖，耗时较长"))
+        add("gradle.wrapper", L("Gradle 发行版"), "~/.gradle/wrapper/dists", ctx.contents(["~/.gradle/wrapper/dists"]),
+            safety: .caution, note: L("各项目用到的 Gradle 版本会被重新下载"))
+        add("gradle.daemon", L("Gradle 守护进程日志"), "~/.gradle/daemon", ctx.contents(["~/.gradle/daemon"], olderThanDays: 3))
+        add("maven", L("Maven 本地仓库"), "~/.m2/repository", ctx.contents(["~/.m2/repository"]),
+            safety: .caution, note: L("下次构建会重新下载依赖；本地 install 的私有包会丢失"))
+        add("go.build", L("Go 编译缓存"), "go-build", ctx.contents(["~/Library/Caches/go-build", "~/.cache/go-build"]))
+        add("go.mod", L("Go 模块缓存"), "~/go/pkg/mod", ctx.contents(["~/go/pkg/mod"]),
+            safety: .caution, note: L("下次构建会重新下载依赖（等同于 go clean -modcache）"))
+        add("cargo", L("Cargo 下载缓存"), "~/.cargo/registry", ctx.contents(["~/.cargo/registry/cache", "~/.cargo/registry/src"]))
+        add("cargo.git", L("Cargo Git 依赖"), "~/.cargo/git", ctx.contents(["~/.cargo/git/checkouts", "~/.cargo/git/db"]), safety: .caution)
+        add("rustup.tmp", L("rustup 下载缓存"), L("~/.rustup/downloads、tmp"), ctx.contents(["~/.rustup/downloads", "~/.rustup/tmp"]))
         let toolchains = ctx.existing(["~/.rustup/toolchains/*"]).filter(Paths.isDirectory)
         if toolchains.count > 1 {
             for t in toolchains {
-                add("rustup.toolchain.\(Paths.name(t))", "Rust 工具链 \(Paths.name(t))", Paths.display(t),
-                    [CleanTarget(path: t)], safety: .caution, note: "确认不再使用后再删除，也可以用 rustup toolchain uninstall")
+                add("rustup.toolchain.\(Paths.name(t))", L("Rust 工具链 \(Paths.name(t))"), Paths.display(t),
+                    [CleanTarget(path: t)], safety: .caution, note: L("确认不再使用后再删除，也可以用 rustup toolchain uninstall"))
             }
         }
-        add("cocoapods", "CocoaPods 缓存", "~/Library/Caches/CocoaPods", ctx.contents(["~/Library/Caches/CocoaPods"]))
-        add("cocoapods.repos", "CocoaPods 索引仓库", "~/.cocoapods/repos", ctx.contents(["~/.cocoapods/repos"]),
-            safety: .caution, note: "使用 CDN 源时通常不再需要 master 仓库")
-        add("carthage", "Carthage 缓存", "org.carthage.CarthageKit", ctx.contents(["~/Library/Caches/org.carthage.CarthageKit"]))
-        add("swiftpm", "Swift Package Manager 缓存", "org.swift.swiftpm", ctx.contents(["~/Library/Caches/org.swift.swiftpm"]))
-        add("pub", "Dart / Flutter 包缓存", "~/.pub-cache", ctx.contents(["~/.pub-cache"]),
-            safety: .caution, note: "下次 flutter pub get 会重新下载")
-        add("composer", "Composer 缓存", "PHP", ctx.contents(["~/.composer/cache", "~/Library/Caches/composer"]))
-        add("ccache", "ccache 编译缓存", "C/C++", ctx.contents(["~/Library/Caches/ccache", "~/.ccache"]))
-        add("playwright", "自动化测试浏览器内核", "Playwright / Puppeteer 下载的浏览器",
+        add("cocoapods", L("CocoaPods 缓存"), "~/Library/Caches/CocoaPods", ctx.contents(["~/Library/Caches/CocoaPods"]))
+        add("cocoapods.repos", L("CocoaPods 索引仓库"), "~/.cocoapods/repos", ctx.contents(["~/.cocoapods/repos"]),
+            safety: .caution, note: L("使用 CDN 源时通常不再需要 master 仓库"))
+        add("carthage", L("Carthage 缓存"), "org.carthage.CarthageKit", ctx.contents(["~/Library/Caches/org.carthage.CarthageKit"]))
+        add("swiftpm", L("Swift Package Manager 缓存"), "org.swift.swiftpm", ctx.contents(["~/Library/Caches/org.swift.swiftpm"]))
+        add("pub", L("Dart / Flutter 包缓存"), "~/.pub-cache", ctx.contents(["~/.pub-cache"]),
+            safety: .caution, note: L("下次 flutter pub get 会重新下载"))
+        add("composer", L("Composer 缓存"), "PHP", ctx.contents(["~/.composer/cache", "~/Library/Caches/composer"]))
+        add("ccache", L("ccache 编译缓存"), "C/C++", ctx.contents(["~/Library/Caches/ccache", "~/.ccache"]))
+        add("playwright", L("自动化测试浏览器内核"), L("Playwright / Puppeteer 下载的浏览器"),
             ctx.contents(["~/Library/Caches/ms-playwright", "~/Library/Caches/ms-playwright-go", "~/.cache/puppeteer", "~/.cache/ms-playwright"]),
-            safety: .caution, note: "删除后需要重新执行 playwright install / 重新下载")
-        add("jetbrains", "JetBrains IDE 缓存", "索引与缓存", ctx.contents(["~/Library/Caches/JetBrains", "~/Library/Caches/Google/AndroidStudio*"]),
-            safety: .caution, note: "重新打开项目需要重建索引；其中的“本地历史”也会被清除")
-        add("bazel", "Bazel 缓存", "~/.cache/bazel", ctx.contents(["~/.cache/bazel", "~/Library/Caches/bazel", "~/Library/Caches/bazelisk"]),
-            safety: .caution, note: "删除后需要完整重新构建")
-        add("unity", "Unity 缓存", "~/Library/Unity/cache", ctx.contents(["~/Library/Unity/cache", "~/Library/Caches/com.unity3d.UnityEditor"]))
+            safety: .caution, note: L("删除后需要重新执行 playwright install / 重新下载"))
+        add("jetbrains", L("JetBrains IDE 缓存"), L("索引与缓存"), ctx.contents(["~/Library/Caches/JetBrains", "~/Library/Caches/Google/AndroidStudio*"]),
+            safety: .caution, note: L("重新打开项目需要重建索引；其中的“本地历史”也会被清除"))
+        add("bazel", L("Bazel 缓存"), "~/.cache/bazel", ctx.contents(["~/.cache/bazel", "~/Library/Caches/bazel", "~/Library/Caches/bazelisk"]),
+            safety: .caution, note: L("删除后需要完整重新构建"))
+        add("unity", L("Unity 缓存"), "~/Library/Unity/cache", ctx.contents(["~/Library/Unity/cache", "~/Library/Caches/com.unity3d.UnityEditor"]))
         return items
     }
 
@@ -241,18 +241,18 @@ enum DevRules {
         let cache = ctx.contents([Paths.join(cacheDir, "downloads")])
         if !cache.isEmpty {
             items.append(JunkItem(
-                id: "dev.brew.cache", category: .developer, title: "Homebrew 下载缓存",
-                detail: "已下载的安装包", icon: .symbol("mug"), targets: cache, safety: .safe))
+                id: "dev.brew.cache", category: .developer, title: L("Homebrew 下载缓存"),
+                detail: L("已下载的安装包"), icon: .symbol("mug"), targets: cache, safety: .safe))
         }
         // 旧版本：Cellar 中未被链接、未被 pin 的版本目录，逐个列出、精确删除
         //（不用 brew cleanup：它还会清掉用户没勾选的下载缓存和日志，而且 brew cleanup -n 实测要 50 秒）
         let old = homebrewOldVersions()
         if !old.isEmpty {
             items.append(JunkItem(
-                id: "dev.brew.oldversions", category: .developer, title: "Homebrew 旧版本",
-                detail: "\(old.count) 个已被新版本替代的软件包", icon: .symbol("mug"),
+                id: "dev.brew.oldversions", category: .developer, title: L("Homebrew 旧版本"),
+                detail: L("\(old.count) 个已被新版本替代的软件包"), icon: .symbol("mug"),
                 targets: old.map { CleanTarget(path: $0) }, safety: .safe,
-                note: "未被链接、也未被 pin 的旧版本，与 brew cleanup 删除的内容相同"))
+                note: L("未被链接、也未被 pin 的旧版本，与 brew cleanup 删除的内容相同")))
         }
         return items
     }
@@ -309,23 +309,23 @@ enum DevRules {
                   let rec = obj["Reclaimable"] as? String else { continue }
             let bytes = parseDockerSize(rec)
             guard bytes > 10_000_000 else { continue }
-            let note = "Docker Desktop 的虚拟磁盘文件不会立即缩小，空间会在 Docker 回收后逐步释放"
+            let note = L("Docker Desktop 的虚拟磁盘文件不会立即缩小，空间会在 Docker 回收后逐步释放")
             switch type {
             case "Build Cache":
-                items.append(JunkItem(id: "dev.docker.build", category: .developer, title: "Docker 构建缓存",
+                items.append(JunkItem(id: "dev.docker.build", category: .developer, title: L("Docker 构建缓存"),
                                       detail: "docker builder prune", icon: icon,
                                       commands: [CommandSpec(executable: docker, arguments: ["builder", "prune", "-af"])],
                                       commandSize: bytes, safety: .caution, note: note))
             case "Images":
-                items.append(JunkItem(id: "dev.docker.images", category: .developer, title: "Docker 未使用的镜像",
-                                      detail: "没有被任何容器使用的镜像（docker image prune -a）", icon: icon,
+                items.append(JunkItem(id: "dev.docker.images", category: .developer, title: L("Docker 未使用的镜像"),
+                                      detail: L("没有被任何容器使用的镜像（docker image prune -a）"), icon: icon,
                                       commands: [CommandSpec(executable: docker, arguments: ["image", "prune", "-af"])],
                                       commandSize: bytes, safety: .caution, note: note))
             case "Containers":
-                items.append(JunkItem(id: "dev.docker.containers", category: .developer, title: "Docker 已停止的容器",
+                items.append(JunkItem(id: "dev.docker.containers", category: .developer, title: L("Docker 已停止的容器"),
                                       detail: "docker container prune", icon: icon,
                                       commands: [CommandSpec(executable: docker, arguments: ["container", "prune", "-f"])],
-                                      commandSize: bytes, safety: .caution, note: "已停止容器中的数据会丢失"))
+                                      commandSize: bytes, safety: .caution, note: L("已停止容器中的数据会丢失")))
             default:
                 break   // 卷（Volumes）里是数据，不处理
             }
@@ -349,7 +349,7 @@ enum DevRules {
         var items: [JunkItem] = []
         let cache = ctx.contents(["~/.android/cache", "~/.android/build-cache"])
         if !cache.isEmpty {
-            items.append(JunkItem(id: "dev.android.cache", category: .developer, title: "Android 构建缓存",
+            items.append(JunkItem(id: "dev.android.cache", category: .developer, title: L("Android 构建缓存"),
                                   icon: .symbol("cpu"), targets: cache, safety: .safe))
         }
         for avd in ctx.existing(["~/.android/avd/*.avd"]) where Paths.isDirectory(avd) {
@@ -358,18 +358,18 @@ enum DevRules {
             let ini = Paths.join(Paths.parent(avd), "\(name).ini")
             if Paths.exists(ini) { targets.append(CleanTarget(path: ini)) }
             items.append(JunkItem(
-                id: "dev.android.avd.\(name)", category: .developer, title: "Android 模拟器 \(name)",
-                detail: "上次修改：\(DateText.relative(Paths.modificationDate(avd)))", icon: .symbol("cpu"),
-                targets: targets, safety: .caution, note: "模拟器中的应用与数据会一并删除",
+                id: "dev.android.avd.\(name)", category: .developer, title: L("Android 模拟器 \(name)"),
+                detail: L("上次修改：\(DateText.relative(Paths.modificationDate(avd)))"), icon: .symbol("cpu"),
+                targets: targets, safety: .caution, note: L("模拟器中的应用与数据会一并删除"),
                 groupKey: "dev.android.avd.\(name)"))
         }
         let images = ctx.existing(["~/Library/Android/sdk/system-images/*/*/*"]).filter(Paths.isDirectory)
         if !images.isEmpty {
             items.append(JunkItem(
-                id: "dev.android.sysimages", category: .developer, title: "Android 系统镜像",
-                detail: "\(images.count) 个，供模拟器使用", icon: .symbol("cpu"),
+                id: "dev.android.sysimages", category: .developer, title: L("Android 系统镜像"),
+                detail: L("\(images.count) 个，供模拟器使用"), icon: .symbol("cpu"),
                 targets: images.map { CleanTarget(path: $0) }, safety: .caution,
-                note: "删除后对应的模拟器无法启动，需要在 SDK Manager 中重新下载"))
+                note: L("删除后对应的模拟器无法启动，需要在 SDK Manager 中重新下载")))
         }
         return items
     }
@@ -378,8 +378,8 @@ enum DevRules {
 
     /// 命令行工具自动更新后留下的旧版本：保留启动器指向的版本和最新版本。
     static let versionedTools: [(title: String, dir: String, launchers: [String])] = [
-        ("Claude Code 旧版本", "~/.local/share/claude/versions", ["~/.local/bin/claude"]),
-        ("Cursor Agent 旧版本", "~/.local/share/cursor-agent/versions", ["~/.local/bin/cursor-agent", "~/.local/bin/agent"]),
+        (L("Claude Code 旧版本"), "~/.local/share/claude/versions", ["~/.local/bin/claude"]),
+        (L("Cursor Agent 旧版本"), "~/.local/share/cursor-agent/versions", ["~/.local/bin/cursor-agent", "~/.local/bin/agent"]),
     ]
 
     static func oldToolVersions(_ ctx: JunkContext) -> [JunkItem] {
@@ -400,7 +400,7 @@ enum DevRules {
             guard !old.isEmpty else { continue }
             items.append(JunkItem(
                 id: "dev.oldversions.\(tool.dir)", category: .developer, title: tool.title,
-                detail: "自动更新后遗留的 \(old.count) 个旧版本（保留当前与最新版本）", icon: .symbol("terminal"),
+                detail: L("自动更新后遗留的 \(old.count) 个旧版本（保留当前与最新版本）"), icon: .symbol("terminal"),
                 targets: old.map { CleanTarget(path: $0) }, safety: .safe))
         }
         return items
@@ -442,16 +442,16 @@ enum DevRules {
         }
         guard !targets.isEmpty else { return [] }
         return [JunkItem(
-            id: "dev.editor.obsolete", category: .developer, title: "编辑器的旧版扩展",
-            detail: "VS Code / Cursor 等更新扩展后遗留的旧版本（\(targets.count) 个）", icon: .symbol("puzzlepiece.extension"),
-            targets: targets, safety: .safe, note: "编辑器已标记为废弃，本来会在下次启动时自己删除")]
+            id: "dev.editor.obsolete", category: .developer, title: L("编辑器的旧版扩展"),
+            detail: L("VS Code / Cursor 等更新扩展后遗留的旧版本（\(targets.count) 个）"), icon: .symbol("puzzlepiece.extension"),
+            targets: targets, safety: .safe, note: L("编辑器已标记为废弃，本来会在下次启动时自己删除"))]
     }
 
     static func misc(_ ctx: JunkContext) -> [JunkItem] {
         var items: [JunkItem] = oldToolVersions(ctx) + obsoleteEditorExtensions(ctx)
         let dockerLogs = ctx.contents(["~/Library/Containers/com.docker.docker/Data/log"], olderThanDays: 1)
         if !dockerLogs.isEmpty {
-            items.append(JunkItem(id: "dev.docker.logs", category: .developer, title: "Docker Desktop 日志",
+            items.append(JunkItem(id: "dev.docker.logs", category: .developer, title: L("Docker Desktop 日志"),
                                   icon: .app("com.docker.docker"), targets: dockerLogs, safety: .safe))
         }
         return items

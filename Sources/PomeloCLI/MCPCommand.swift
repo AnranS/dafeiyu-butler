@@ -16,7 +16,7 @@ enum MCPCommand {
         }
         signal(SIGPIPE, SIG_IGN)
         guard protocolOut >= 0, protocolIn >= 0, let input = fdopen(protocolIn, "r") else {
-            FileHandle.standardError.write("dafeiyu mcp：无法打开标准输入输出\n".data(using: .utf8)!)
+            FileHandle.standardError.write(L("dafeiyu mcp：无法打开标准输入输出\n").data(using: .utf8)!)
             exit(1)
         }
 

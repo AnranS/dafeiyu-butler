@@ -11,12 +11,12 @@ enum MenuBarItem: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .network: return "网速"
+        case .network: return L("网速")
         case .cpu: return "CPU"
         case .gpu: return "GPU"
-        case .memory: return "内存"
-        case .temperature: return "温度"
-        case .disk: return "磁盘可用空间"
+        case .memory: return L("内存")
+        case .temperature: return L("温度")
+        case .disk: return L("磁盘可用空间")
         }
     }
 }
@@ -148,11 +148,11 @@ struct MenuBarLabelContent: View {
                 case .gpu:
                     twoLine("GPU", percent(snapshot?.gpu?.utilization))
                 case .temperature:
-                    twoLine("温度", snapshot?.sensors.cpu.map { "\(Int($0.rounded()))°" } ?? "--")
+                    twoLine(L("温度"), snapshot?.sensors.cpu.map { "\(Int($0.rounded()))°" } ?? "--")
                 case .memory:
-                    twoLine("内存", percent(snapshot?.memory.usedFraction))
+                    twoLine(L("内存"), percent(snapshot?.memory.usedFraction))
                 case .disk:
-                    twoLine("磁盘", snapshot.map { compactBytes($0.disk.free) } ?? "--")
+                    twoLine(L("磁盘"), snapshot.map { compactBytes($0.disk.free) } ?? "--")
                 }
             }
         }

@@ -4,7 +4,7 @@ import Foundation
 /// bundle id 沿用改名前的 app.pomelo.cleaner：这样“完全磁盘访问权限”“辅助功能”等授权和所有设置都不用重来。
 public enum Brand {
     /// 中文名（界面语言是英文时显示 englishName）
-    public static let chineseName = "大肥鱼管家"
+    public static let chineseName = "大肥鱼管家"  // l10n:keep
     public static let englishName = "Dafeiyu"
     /// 命令行工具，在 App 里的位置是 Contents/Helpers/dafeiyu
     public static let cliName = "dafeiyu"

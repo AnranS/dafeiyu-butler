@@ -14,11 +14,11 @@ struct DevSettingsForm: View {
         let env = model.devEnv
         Form {
             Section {
-                FolderListEditor(paths: $prefs.projectRoots, message: "选择放代码的文件夹")
+                FolderListEditor(paths: $prefs.projectRoots, message: L("选择放代码的文件夹"))
             } header: {
                 Text("项目目录")
             } footer: {
-                FooterNote("“项目”页和“项目清理”都在这些文件夹里找 git 仓库和构建产物，改完后到“项目”页点“重新扫描”。")
+                FooterNote(L("“项目”页和“项目清理”都在这些文件夹里找 git 仓库和构建产物，改完后到“项目”页点“重新扫描”。"))
             }
 
             Section("编辑器与终端") {
@@ -47,7 +47,7 @@ struct DevSettingsForm: View {
                         Image(systemName: s.icon ?? "terminal").foregroundStyle(Theme.ink3).frame(width: 18)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(s.title)
-                            Text("\(Paths.name(s.path)) · \(s.mode.title)\(s.argument.map { " · 参数：\($0)" } ?? "")")
+                            Text("\(Paths.name(s.path)) · \(s.mode.title)\(s.argument.map { L(" · 参数：\($0)") } ?? "")")
                                 .font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1)
                         }
                         Spacer()
@@ -66,14 +66,14 @@ struct DevSettingsForm: View {
             } header: {
                 Text("脚本命令")
             } footer: {
-                FooterNote("这个文件夹里的脚本会出现在启动器里（⌥空格 后输入脚本名）。在脚本开头的注释里写 @dafeiyu.title、@dafeiyu.mode（silent 只提示结果 / output 显示输出 / terminal 在终端里运行）、@dafeiyu.argument（需要参数）、@dafeiyu.confirm（运行前确认）等，示例脚本里有完整说明。")
+                FooterNote(L("这个文件夹里的脚本会出现在启动器里（⌥空格 后输入脚本名）。在脚本开头的注释里写 @dafeiyu.title、@dafeiyu.mode（silent 只提示结果 / output 显示输出 / terminal 在终端里运行）、@dafeiyu.argument（需要参数）、@dafeiyu.confirm（运行前确认）等，示例脚本里有完整说明。"))
             }
 
             MCPIntegrationSection()
 
             Section {
                 LabeledContent("开发环境目录") {
-                    Text(env.env == nil ? "检测中…" : env.hasDevRoot ? Paths.display(env.devRoot) : "没有设置 DEVTOOLS_HOME")
+                    Text(env.env == nil ? L("检测中…") : env.hasDevRoot ? Paths.display(env.devRoot) : L("没有设置 DEVTOOLS_HOME"))
                         .font(.geistMono(11.5)).foregroundStyle(Theme.ink3).textSelection(.enabled)
                 }
                 LabeledContent("下载源") {
@@ -87,7 +87,7 @@ struct DevSettingsForm: View {
             } header: {
                 Text("开发环境")
             } footer: {
-                FooterNote("安装 Node、Go、Python、Rust 时用的下载源；国内镜像为 npmmirror、golang.google.cn、rsproxy 和 uv 的 Python 镜像。大肥鱼管家只改开发环境目录里 env.sh 中标记好的一段，写入前自动备份。")
+                FooterNote(L("安装 Node、Go、Python、Rust 时用的下载源；国内镜像为 npmmirror、golang.google.cn、rsproxy 和 uv 的 Python 镜像。大肥鱼管家只改开发环境目录里 env.sh 中标记好的一段，写入前自动备份。"))
             }
         }
         .onAppear {
@@ -102,7 +102,7 @@ struct DevSettingsForm: View {
             try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
             NSWorkspace.shared.open(URL(fileURLWithPath: dir))
         } catch {
-            scriptError = "无法创建文件夹：\(error.localizedDescription)"
+            scriptError = L("无法创建文件夹：\(error.localizedDescription)")
         }
     }
 
@@ -113,7 +113,7 @@ struct DevSettingsForm: View {
             scriptError = nil
             edit(path)
         } catch {
-            scriptError = "无法新建示例脚本：\(error.localizedDescription)"
+            scriptError = L("无法新建示例脚本：\(error.localizedDescription)")
         }
     }
 
@@ -123,9 +123,9 @@ struct DevSettingsForm: View {
 extension ScriptCommand.Mode {
     var title: String {
         switch self {
-        case .silent: return "只提示结果"
-        case .output: return "显示输出"
-        case .terminal: return "在终端里运行"
+        case .silent: return L("只提示结果")
+        case .output: return L("显示输出")
+        case .terminal: return L("在终端里运行")
         }
     }
 }

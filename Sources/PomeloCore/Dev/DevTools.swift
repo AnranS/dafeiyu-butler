@@ -28,42 +28,42 @@ public enum DevTools {
         var out: [DevToolResult] = []
 
         // 时间戳 ↔ 日期
-        if ["now", "ts", "timestamp", "时间戳", "unix"].contains(lower) {
+        if ["now", "ts", "timestamp", "时间戳", "unix"].contains(lower) {  // l10n:keep 输入关键词
             let s = Int(now.timeIntervalSince1970)
-            out.append(DevToolResult(id: "tool:now", value: String(s), subtitle: "当前时间戳（秒）· \(format(now, timeZone))", symbol: "clock",
-                                     alternatives: [.init(title: "毫秒", value: String(Int(now.timeIntervalSince1970 * 1000))),
+            out.append(DevToolResult(id: "tool:now", value: String(s), subtitle: L("当前时间戳（秒）· \(format(now, timeZone))"), symbol: "clock",
+                                     alternatives: [.init(title: L("毫秒"), value: String(Int(now.timeIntervalSince1970 * 1000))),
                                                     .init(title: "ISO 8601", value: iso(now))]))
         } else if let date = timestamp(query) {
-            out.append(DevToolResult(id: "tool:ts", value: format(date, timeZone), subtitle: "时间戳 → 本地时间（\(timeZone.identifier)）",
+            out.append(DevToolResult(id: "tool:ts", value: format(date, timeZone), subtitle: L("时间戳 → 本地时间（\(timeZone.identifier)）"),
                                      symbol: "clock",
                                      alternatives: [.init(title: "UTC", value: format(date, TimeZone(identifier: "UTC")!)),
                                                     .init(title: "ISO 8601", value: iso(date))]))
         } else if let date = parseDate(query, timeZone) {
-            out.append(DevToolResult(id: "tool:date", value: String(Int(date.timeIntervalSince1970)), subtitle: "日期 → 时间戳（秒）",
-                                     symbol: "clock", alternatives: [.init(title: "毫秒", value: String(Int(date.timeIntervalSince1970 * 1000)))]))
+            out.append(DevToolResult(id: "tool:date", value: String(Int(date.timeIntervalSince1970)), subtitle: L("日期 → 时间戳（秒）"),
+                                     symbol: "clock", alternatives: [.init(title: L("毫秒"), value: String(Int(date.timeIntervalSince1970 * 1000)))]))
         }
 
         // UUID
         if lower == "uuid" || lower == "guid" {
             let u = UUID().uuidString
-            out.append(DevToolResult(id: "tool:uuid", value: u.lowercased(), subtitle: "新的 UUID（每次打开都不同）", symbol: "number",
-                                     alternatives: [.init(title: "大写", value: u)]))
+            out.append(DevToolResult(id: "tool:uuid", value: u.lowercased(), subtitle: L("新的 UUID（每次打开都不同）"), symbol: "number",
+                                     alternatives: [.init(title: L("大写"), value: u)]))
         }
 
         // 带前缀的编码 / 哈希：b64 文本、b64d …、url …、urld …、md5 …、sha1 …、sha256 …
         if let (cmd, arg) = split(query) {
             switch cmd {
             case "b64", "base64":
-                out.append(DevToolResult(id: "tool:b64", value: Data(arg.utf8).base64EncodedString(), subtitle: "Base64 编码", symbol: "lock.doc"))
+                out.append(DevToolResult(id: "tool:b64", value: Data(arg.utf8).base64EncodedString(), subtitle: L("Base64 编码"), symbol: "lock.doc"))
             case "b64d", "base64d", "unb64":
                 if let d = Data(base64Encoded: padded(arg)), let s = String(data: d, encoding: .utf8) {
-                    out.append(DevToolResult(id: "tool:b64d", value: s, subtitle: "Base64 解码", symbol: "lock.open"))
+                    out.append(DevToolResult(id: "tool:b64d", value: s, subtitle: L("Base64 解码"), symbol: "lock.open"))
                 }
             case "url", "urlencode":
                 out.append(DevToolResult(id: "tool:url", value: arg.addingPercentEncoding(withAllowedCharacters: .urlQueryValueAllowed) ?? arg,
-                                         subtitle: "URL 编码", symbol: "link"))
+                                         subtitle: L("URL 编码"), symbol: "link"))
             case "urld", "urldecode":
-                out.append(DevToolResult(id: "tool:urld", value: arg.removingPercentEncoding ?? arg, subtitle: "URL 解码", symbol: "link"))
+                out.append(DevToolResult(id: "tool:urld", value: arg.removingPercentEncoding ?? arg, subtitle: L("URL 解码"), symbol: "link"))
             case "md5":
                 out.append(DevToolResult(id: "tool:md5", value: hex(Insecure.MD5.hash(data: Data(arg.utf8))), subtitle: "MD5", symbol: "number.square"))
             case "sha1":
@@ -71,7 +71,7 @@ public enum DevTools {
             case "sha256":
                 out.append(DevToolResult(id: "tool:sha256", value: hex(SHA256.hash(data: Data(arg.utf8))), subtitle: "SHA-256", symbol: "number.square"))
             case "hex":
-                if let n = Int(arg) { out.append(DevToolResult(id: "tool:hex", value: "0x" + String(n, radix: 16, uppercase: true), subtitle: "十进制 → 十六进制", symbol: "number")) }
+                if let n = Int(arg) { out.append(DevToolResult(id: "tool:hex", value: "0x" + String(n, radix: 16, uppercase: true), subtitle: L("十进制 → 十六进制"), symbol: "number")) }
             default:
                 break
             }
@@ -79,14 +79,14 @@ public enum DevTools {
         // 自动识别：含 %XX 的就提供解码
         if !query.contains(" "), query.range(of: #"%[0-9A-Fa-f]{2}"#, options: .regularExpression) != nil,
            let decoded = query.removingPercentEncoding, decoded != query {
-            out.append(DevToolResult(id: "tool:urld-auto", value: decoded, subtitle: "URL 解码", symbol: "link"))
+            out.append(DevToolResult(id: "tool:urld-auto", value: decoded, subtitle: L("URL 解码"), symbol: "link"))
         }
 
         // 进制：0x1F、0b1010、0o17
         if let n = radixNumber(lower) {
-            out.append(DevToolResult(id: "tool:radix", value: String(n), subtitle: "→ 十进制", symbol: "number",
-                                     alternatives: [.init(title: "十六进制", value: "0x" + String(n, radix: 16, uppercase: true)),
-                                                    .init(title: "二进制", value: "0b" + String(n, radix: 2))]))
+            out.append(DevToolResult(id: "tool:radix", value: String(n), subtitle: L("→ 十进制"), symbol: "number",
+                                     alternatives: [.init(title: L("十六进制"), value: "0x" + String(n, radix: 16, uppercase: true)),
+                                                    .init(title: L("二进制"), value: "0b" + String(n, radix: 2))]))
         }
 
         // 颜色：#RGB、#RRGGBB、#RRGGBBAA、rgb(…)
@@ -95,8 +95,8 @@ public enum DevTools {
         // JSON：直接粘贴进来，或输入 json 处理剪贴板里的
         let jsonSource = lower == "json" ? clipboard : (query.hasPrefix("{") || query.hasPrefix("[") ? query : nil)
         if let src = jsonSource, let pretty = prettyJSON(src) {
-            out.append(DevToolResult(id: "tool:json", value: pretty.pretty, subtitle: lower == "json" ? "格式化剪贴板里的 JSON" : "格式化 JSON",
-                                     symbol: "curlybraces", alternatives: [.init(title: "压缩成一行", value: pretty.compact)]))
+            out.append(DevToolResult(id: "tool:json", value: pretty.pretty, subtitle: lower == "json" ? L("格式化剪贴板里的 JSON") : L("格式化 JSON"),
+                                     symbol: "curlybraces", alternatives: [.init(title: L("压缩成一行"), value: pretty.compact)]))
         }
         return out
     }
@@ -195,7 +195,7 @@ public enum DevTools {
         func f(_ x: Double) -> String { String(format: "%.3f", x) }
         let rgbText = a < 1 ? "rgba(\(R), \(G), \(B), \(String(format: "%.2f", a)))" : "rgb(\(R), \(G), \(B))"
         return DevToolResult(
-            id: "tool:color", value: hexValue, subtitle: "颜色 · \(rgbText)", symbol: "circle.fill", colorHex: hexValue,
+            id: "tool:color", value: hexValue, subtitle: L("颜色 · \(rgbText)"), symbol: "circle.fill", colorHex: hexValue,
             alternatives: [
                 .init(title: "rgb", value: rgbText),
                 .init(title: "hsl", value: "hsl(\(Int(hue.rounded())), \(Int((sat * 100).rounded()))%, \(Int((l * 100).rounded()))%)"),

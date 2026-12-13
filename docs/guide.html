@@ -79,7 +79,7 @@
       <h1 style="margin-top:14px"><span lang="zh-CN">大肥鱼管家使用指南</span><span lang="en">Using Dafeiyu</span></h1>
       <p lang="zh-CN">从安装、授权到每个模块的用法。大肥鱼管家的扫描全部是只读的：只有在你勾选并按下按钮之后，才会移动或删除文件。</p>
       <p lang="en">Everything from installation and permissions to every module. All scans are read-only: files are only moved or deleted after you select them and press a button.</p>
-      <p class="note info" lang="en" style="margin-top:18px"><strong>Note:</strong> the app interface is currently in Simplified Chinese. This guide gives the Chinese label next to each English name, e.g. Smart Clean (智能清理), so you can find it on screen.</p>
+      <p class="note info" lang="en" style="margin-top:18px"><strong>Note:</strong> the app speaks English and Simplified Chinese (Settings › General › Language). This guide gives the Chinese label next to each English name, e.g. Smart Clean (智能清理), in case you use the Chinese interface.</p>
     </header>
 
     <!-- 1 安装 -->
@@ -159,12 +159,12 @@
 
     <!-- 2 界面一览 -->
     <h2 id="tour"><span class="num">02</span><span lang="zh-CN">界面一览</span><span lang="en">A quick tour</span></h2>
-    <figure class="glass"><img src="assets/clean-dark.png" width="1800" height="1132" alt="大肥鱼管家主窗口 / 大肥鱼管家 main window" loading="lazy">
+    <figure class="glass"><img lang="zh-CN" src="assets/clean-dark.png" width="1800" height="1350" alt="大肥鱼管家主窗口" loading="lazy"><img lang="en" src="assets/clean-dark-en.png" width="1800" height="1350" alt="Dafeiyu main window" loading="lazy">
       <figcaption><span lang="zh-CN">主窗口：左侧是模块和磁盘概况，右侧是当前模块。</span><span lang="en">The main window: modules and disk summary on the left, the current module on the right.</span></figcaption></figure>
     <div lang="zh-CN">
       <ul>
         <li><strong>侧边栏</strong>按用途分组：CLEAN（智能清理）、ANALYZE（空间透镜、大文件、重复文件、相似照片）、APPS（应用卸载）、DEVELOP（开发环境、项目、扩展与包、服务与端口、项目清理）、TOOLS（鼠标增强、显示器）、MONITOR（系统监控），设置固定在最底部。点分组标题可以收起。</li>
-        <li>顶部的 <strong>月亮 / 太阳</strong> 按钮一键切换深浅色；<strong>调色盘</strong> 按钮可选外观（跟随系统 / 深色 / 浅色）和六种主题色。</li>
+        <li>顶部的 <strong>月亮 / 太阳</strong> 按钮一键切换深浅色；<strong>调色盘</strong> 按钮可选外观（跟随系统 / 深色 / 浅色）和六种主题色。界面语言在“设置 › 通用 › 语言”里切换（简体中文 / English）。</li>
         <li>底部的磁盘卡片显示可用空间和使用比例。智能清理有结果时，侧边栏会显示已勾选的大小。</li>
         <li>快捷键（菜单栏“前往”菜单）：<kbd>⌘1</kbd>–<kbd>⌘8</kbd> 依次切到智能清理 … 系统监控，<kbd>⌘9</kbd> 鼠标增强，<kbd>⌘0</kbd> 显示器，<kbd>⌥⌘1</kbd>–<kbd>⌥⌘4</kbd> 开发环境、项目、扩展与包、服务与端口。</li>
         <li>每个扫描页都有 <strong>停止</strong> 按钮；扫描本身只读，可以随时停。</li>
@@ -173,7 +173,7 @@
     <div lang="en">
       <ul>
         <li>The <strong>sidebar</strong> is grouped by purpose: CLEAN (Smart Clean), ANALYZE (Space Lens, Large Files, Duplicates, Similar Photos), APPS (Uninstaller), DEVELOP (Dev environment, Projects, Extensions, Services, Project Cleanup), TOOLS (Mouse, Displays) and MONITOR (System Monitor). Settings (设置) sits at the bottom. Click a group title to collapse it.</li>
-        <li>The <strong>moon / sun</strong> button at the top switches dark and light; the <strong>palette</strong> button chooses the appearance (system / dark / light) and one of six accent colors.</li>
+        <li>The <strong>moon / sun</strong> button at the top switches dark and light; the <strong>palette</strong> button chooses the appearance (system / dark / light) and one of six accent colors. Switch the interface language (English / 简体中文) in Settings › General › Language.</li>
         <li>The disk card at the bottom shows free space and usage. When Smart Clean has results, the sidebar shows the selected size.</li>
         <li>Shortcuts (the "前往" menu): <kbd>⌘1</kbd>–<kbd>⌘8</kbd> jump to Smart Clean … System Monitor, <kbd>⌘9</kbd> Mouse, <kbd>⌘0</kbd> Displays, <kbd>⌥⌘1</kbd>–<kbd>⌥⌘4</kbd> Dev environment, Projects, Extensions, Services.</li>
         <li>Every scanning screen has a <strong>Stop</strong> (停止) button; scans are read-only and can be stopped at any time.</li>
@@ -433,7 +433,7 @@
 
     <!-- 10 系统监控 -->
     <h2 id="monitor"><span class="num">10</span><span lang="zh-CN">系统监控与菜单栏</span><span lang="en">Monitor &amp; menu bar</span></h2>
-    <figure class="glass"><img src="assets/monitor-dark.png" width="1800" height="1132" alt="系统监控 / System Monitor" loading="lazy"></figure>
+    <figure class="glass"><img lang="zh-CN" src="assets/monitor-dark.png" width="1800" height="1350" alt="系统监控" loading="lazy"><img lang="en" src="assets/monitor-dark-en.png" width="1800" height="1350" alt="System Monitor" loading="lazy"></figure>
     <div lang="zh-CN">
       <h3>菜单栏</h3>
       <ul>
@@ -504,7 +504,7 @@
       <p>设置分为五页，在页面右上角切换（也可以用 <code>dafeiyu://settings?tab=dev</code> 直接打开某一页）。</p>
       <table>
         <tr><th>分页</th><th>选项</th><th>默认</th></tr>
-        <tr><td>通用</td><td>外观（跟随系统 / 深色 / 浅色）、主题色；开机自启、关闭窗口后常驻后台；完全磁盘访问权限状态；菜单栏监控（是否显示、显示哪些指标、刷新间隔）</td><td>深色、靛蓝；都开启；网速 + 内存、2 秒</td></tr>
+        <tr><td>通用</td><td>外观（跟随系统 / 深色 / 浅色）、主题色、界面语言（跟随系统 / 简体中文 / English，重新打开后生效）；开机自启、关闭窗口后常驻后台；完全磁盘访问权限状态；菜单栏监控（是否显示、显示哪些指标、刷新间隔）</td><td>深色、靛蓝、跟随系统语言；都开启；网速 + 内存、2 秒</td></tr>
         <tr><td>清理</td><td>个人数据移到废纸篓（推荐）、清理前自动退出相关应用（仅对智能清理生效）；忽略列表（也可在结果里右键“以后忽略此位置”添加）；清理记录（累计释放、最近 15 条、清空）</td><td>都开启；忽略列表为空</td></tr>
         <tr><td>启动器</td><td>启用、快捷键、是否同时搜索文件；剪贴板历史（是否记录、保留天数、单独的快捷键、辅助功能权限、清空）</td><td>开启、<kbd>⌥空格</kbd>、搜索文件；记录 7 天</td></tr>
         <tr><td>开发</td><td>项目目录（“项目”和“项目清理”共用）；打开项目用的编辑器和终端；脚本命令文件夹、新建示例；AI 工具接入（MCP）；开发环境目录和下载源</td><td>主目录；第一个找到的编辑器、“终端”；官方或国内镜像（按地区）</td></tr>
@@ -516,7 +516,7 @@
       <p>Settings has five tabs, switched at the top right (or open one directly with <code>dafeiyu://settings?tab=dev</code>).</p>
       <table>
         <tr><th>Tab</th><th>Options</th><th>Default</th></tr>
-        <tr><td>General (通用)</td><td>Appearance (system / dark / light), accent color; launch at login, keep running after closing the window; Full Disk Access status; menu bar monitor (show or hide, metrics, refresh interval)</td><td>Dark, indigo; both on; network + memory, 2 s</td></tr>
+        <tr><td>General (通用)</td><td>Appearance (system / dark / light), accent color, interface language (system / 简体中文 / English, applies after reopening); launch at login, keep running after closing the window; Full Disk Access status; menu bar monitor (show or hide, metrics, refresh interval)</td><td>Dark, indigo, system language; both on; network + memory, 2 s</td></tr>
         <tr><td>Cleaning (清理)</td><td>Move personal data to Trash (recommended), quit related apps before cleaning (Smart Clean only); ignore list (also added via "Ignore this location" in results); history (total freed, latest 15 entries, clear)</td><td>Both on; empty ignore list</td></tr>
         <tr><td>Launcher (启动器)</td><td>Enable, hotkey, also search files; clipboard history (record or not, retention, its own hotkey, Accessibility status, clear)</td><td>On, <kbd>⌥Space</kbd>, files on; 7 days</td></tr>
         <tr><td>Develop (开发)</td><td>Project folders (shared by Projects and Project Cleanup); editor and terminal for opening projects; script commands folder and example; AI tools (MCP); dev-environment folder and download source</td><td>Home folder; first editor found, Terminal; official or China mirrors (by region)</td></tr>

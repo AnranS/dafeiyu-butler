@@ -40,9 +40,9 @@ public enum SimilarImageFinder {
         public var id: String { rawValue }
         public var title: String {
             switch self {
-            case .strict: return "几乎相同"
-            case .normal: return "相似"
-            case .loose: return "宽松"
+            case .strict: return L("几乎相同")
+            case .normal: return L("相似")
+            case .loose: return L("宽松")
             }
         }
         /// Vision 特征向量欧氏距离阈值（经实测标定）
@@ -76,7 +76,7 @@ public enum SimilarImageFinder {
         options.skipGitRepositories = true
         options.excludedNames.formUnion(DuplicateFinder.devDirectoryNames)
         FileWalker.walk(roots: roots, options: options, cancel: cancel,
-                        progress: { _, _, path in progress(Progress(phase: "正在查找图片：\(Paths.display(path))", fraction: 0.02)) },
+                        progress: { _, _, path in progress(Progress(phase: L("正在查找图片：\(Paths.display(path))"), fraction: 0.02)) },
                         onFiles: { dir, files in
                             var local: [(String, BulkEntry)] = []
                             for e in files where e.logicalSize >= 20_000 && !e.isDataless {
@@ -108,7 +108,7 @@ public enum SimilarImageFinder {
                 }
                 done.add(1)
                 if throttle.shouldFire() {
-                    progress(Progress(phase: "正在分析图片（\(done.value)/\(files.count)）",
+                    progress(Progress(phase: L("正在分析图片（\(done.value)/\(files.count)）"),
                                       fraction: 0.05 + 0.85 * Double(done.value) / Double(files.count)))
                 }
                 i += workers
@@ -116,7 +116,7 @@ public enum SimilarImageFinder {
         }
         if cancel.isCancelled { return [] }
         let list = entries.withLock { $0 }.compactMap { $0 }.sorted { $0.image.date < $1.image.date }
-        progress(Progress(phase: "正在比较相似度", fraction: 0.92))
+        progress(Progress(phase: L("正在比较相似度"), fraction: 0.92))
 
         // 3. 比较：数量不多时两两比较；很多时只比较拍摄时间相邻的图片
         let n = list.count
@@ -167,7 +167,7 @@ public enum SimilarImageFinder {
             }
         }
         groups.sort { $0.reclaimable > $1.reclaimable }
-        progress(Progress(phase: "完成", fraction: 1))
+        progress(Progress(phase: L("完成"), fraction: 1))
         return groups
     }
 

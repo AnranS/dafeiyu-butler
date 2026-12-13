@@ -8,11 +8,11 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .general: return "通用"
-        case .cleaning: return "清理"
-        case .launcher: return "启动器"
-        case .dev: return "开发"
-        case .about: return "关于"
+        case .general: return L("通用")
+        case .cleaning: return L("清理")
+        case .launcher: return L("启动器")
+        case .dev: return L("开发")
+        case .about: return L("关于")
         }
     }
 
@@ -50,6 +50,29 @@ struct SettingsView: View {
     }
 }
 
+/// 界面语言：写 App 自己的 AppleLanguages（和系统设置里的“App 语言”同一个机制），重新打开后生效
+private struct LanguageSetting: View {
+    @State private var choice = L10n.choice
+
+    var body: some View {
+        LabeledContent {
+            VStack(alignment: .trailing, spacing: 6) {
+                // 语言名称始终用它自己的语言显示
+                LeafTabs(options: [(L10n.Choice.system, L("跟随系统")), (.zhHans, "简体中文"), (.en, "English")],  // l10n:keep 语言名用它自己的语言
+                         selection: Binding(get: { choice }, set: { choice = $0; L10n.setChoice($0) }))
+                if L10n.effectiveLanguage(for: choice) != L10n.language {
+                    HStack(spacing: 8) {
+                        Text("重新打开后生效").font(.uiCaption).foregroundStyle(Theme.ink3)
+                        Button("立即重新打开") { AppDelegate.relaunch() }
+                    }
+                }
+            }
+        } label: {
+            Text(verbatim: "语言 · Language")
+        }
+    }
+}
+
 /// 通用：外观、启动与后台、权限、菜单栏监控
 private struct GeneralSettingsForm: View {
     @Environment(AppModel.self) private var model
@@ -65,6 +88,7 @@ private struct GeneralSettingsForm: View {
                 LabeledContent("主题色") {
                     AccentSwatches(selection: Binding(get: { prefs.themeAccent }, set: { prefs.themeAccent = $0 }))
                 }
+                LanguageSetting()
             }
 
             Section("启动与后台") {
@@ -122,7 +146,7 @@ private struct GeneralSettingsForm: View {
                         }
                     }
                     LabeledContent("刷新间隔") {
-                        LeafTabs(options: [(1.0, "1 秒"), (2.0, "2 秒"), (5.0, "5 秒")],
+                        LeafTabs(options: [(1.0, L("1 秒")), (2.0, L("2 秒")), (5.0, L("5 秒"))],
                                  selection: Binding(get: { prefs.monitorInterval }, set: {
                                      prefs.monitorInterval = $0
                                      model.monitor.start()
@@ -165,11 +189,11 @@ private struct CleaningSettingsForm: View {
                     Text("没有忽略的位置。在扫描结果中右键某一项，选择“以后忽略此位置”即可添加。")
                         .font(.uiCallout).foregroundStyle(Theme.ink3)
                 }
-                FolderListEditor(paths: $prefs.ignoredPaths, message: "选择清理时要跳过的文件夹")
+                FolderListEditor(paths: $prefs.ignoredPaths, message: L("选择清理时要跳过的文件夹"))
             } header: {
                 Text("忽略列表")
             } footer: {
-                FooterNote("这些位置（及其子目录）在智能清理中永远不会被扫描或删除。")
+                FooterNote(L("这些位置（及其子目录）在智能清理中永远不会被扫描或删除。"))
             }
 
             Section("清理记录") {
@@ -181,7 +205,7 @@ private struct CleaningSettingsForm: View {
                 ForEach(model.history.entries.prefix(15)) { e in
                     HStack {
                         Text(DateText.full(e.date)).monospacedDigit().foregroundStyle(Theme.ink3)
-                        Text(e.module)
+                        Text(L10n.lookup(e.module))
                         Spacer()
                         if e.trashedBytes > 0 {
                             Text("移到废纸篓 \(ByteFormat.string(e.trashedBytes))").foregroundStyle(Theme.ink3)
@@ -203,7 +227,7 @@ private struct AboutSettingsForm: View {
     var body: some View {
         Form {
             Section("关于") {
-                LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "开发版")
+                LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? L("开发版"))
                 LabeledContent("命令行") {
                     Text(MCPIntegrationModel.cliPath)
                         .font(.geistMono(11.5)).foregroundStyle(Theme.ink3).textSelection(.enabled).lineLimit(1).truncationMode(.middle)

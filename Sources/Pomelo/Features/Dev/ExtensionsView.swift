@@ -69,7 +69,7 @@ final class ExtensionsModel {
 
     func installExtension(_ identifier: String, into editor: EditorInfo) {
         guard let cli = editor.cli else { return }
-        tasks.run("把 \(identifier) 装到 \(editor.name)", argv: EditorExtensions.installCommand(identifier, cli: cli), env: env) { [weak self] _ in
+        tasks.run(L("把 \(identifier) 装到 \(editor.name)"), argv: EditorExtensions.installCommand(identifier, cli: cli), env: env) { [weak self] _ in
             self?.load(.editors)
         }
     }
@@ -77,19 +77,19 @@ final class ExtensionsModel {
     func uninstallExtension(_ e: EditorExtension) {
         guard let editor = editors?.editors.first(where: { $0.id == e.editor }), let cli = editor.cli else { return }
         let argv = EditorExtensions.uninstallCommand(e, cli: cli)
-        tasks.ask("从 \(editor.name) 卸载 \(e.displayName)", message: "会执行：", detail: argv.map(Shell.quote).joined(separator: " "),
-                  button: "卸载", destructive: true) { [weak self] in
+        tasks.ask(L("从 \(editor.name) 卸载 \(e.displayName)"), message: L("会执行："), detail: argv.map(Shell.quote).joined(separator: " "),
+                  button: L("卸载"), destructive: true) { [weak self] in
             guard let self else { return }
-            self.tasks.run("从 \(editor.name) 卸载 \(e.displayName)", argv: argv, env: self.env) { _ in self.load(.editors) }
+            self.tasks.run(L("从 \(editor.name) 卸载 \(e.displayName)"), argv: argv, env: self.env) { _ in self.load(.editors) }
         }
     }
 
     func cleanLeftovers() {
         guard let leftovers = editors?.leftovers, !leftovers.isEmpty else { return }
         let total = leftovers.reduce(Int64(0)) { $0 + ($1.size ?? 0) }
-        tasks.ask("清理旧版本扩展", message: "编辑器升级扩展后留下的 \(leftovers.count) 个旧版本目录（\(ByteFormat.string(total))）会移到废纸篓，可以恢复。建议先退出编辑器。",
-                  detail: leftovers.prefix(12).map { "\(self.editorName($0.editor))：\($0.name)" }.joined(separator: "\n"),
-                  button: "移到废纸篓", destructive: true) { [weak self] in
+        tasks.ask(L("清理旧版本扩展"), message: L("编辑器升级扩展后留下的 \(leftovers.count) 个旧版本目录（\(ByteFormat.string(total))）会移到废纸篓，可以恢复。建议先退出编辑器。"),
+                  detail: leftovers.prefix(12).map { L("\(self.editorName($0.editor))：\($0.name)") }.joined(separator: "\n"),
+                  button: L("移到废纸篓"), destructive: true) { [weak self] in
             for l in leftovers { try? FileManager.default.trashItem(at: URL(fileURLWithPath: l.path), resultingItemURL: nil) }
             self?.load(.editors)
         }
@@ -106,7 +106,7 @@ final class ExtensionsModel {
             }
         }
         if let confirm {
-            tasks.ask(title, message: confirm, detail: argv.map(Shell.quote).joined(separator: " "), button: "执行", destructive: destructive) { run() }
+            tasks.ask(title, message: confirm, detail: argv.map(Shell.quote).joined(separator: " "), button: L("执行"), destructive: destructive) { run() }
         } else {
             run()
         }
@@ -116,12 +116,12 @@ final class ExtensionsModel {
 
     func uninstallPackage(_ p: GlobalPackage) {
         if let argv = GlobalPackages.uninstallCommand(p) {
-            tasks.ask("卸载 \(p.name)", message: "会执行：", detail: argv.map(Shell.quote).joined(separator: " "), button: "卸载", destructive: true) { [weak self] in
+            tasks.ask(L("卸载 \(p.name)"), message: L("会执行："), detail: argv.map(Shell.quote).joined(separator: " "), button: L("卸载"), destructive: true) { [weak self] in
                 guard let self else { return }
-                self.tasks.run("卸载 \(p.name)", argv: argv, env: self.env) { _ in self.load(.packages) }
+                self.tasks.run(L("卸载 \(p.name)"), argv: argv, env: self.env) { _ in self.load(.packages) }
             }
         } else if let path = p.path {
-            tasks.ask("删除 \(p.name)", message: "会把这个程序移到废纸篓：", detail: Paths.display(path), button: "移到废纸篓", destructive: true) { [weak self] in
+            tasks.ask(L("删除 \(p.name)"), message: L("会把这个程序移到废纸篓："), detail: Paths.display(path), button: L("移到废纸篓"), destructive: true) { [weak self] in
                 try? FileManager.default.trashItem(at: URL(fileURLWithPath: path), resultingItemURL: nil)
                 self?.load(.packages)
             }
@@ -130,7 +130,7 @@ final class ExtensionsModel {
 
     func upgradePackage(_ p: GlobalPackage) {
         guard let argv = GlobalPackages.upgradeCommand(p) else { return }
-        tasks.run("升级 \(p.name)", argv: argv, env: env) { [weak self] _ in self?.load(.packages) }
+        tasks.run(L("升级 \(p.name)"), argv: argv, env: env) { [weak self] _ in self?.load(.packages) }
     }
 
     // MARK: MCP
@@ -141,28 +141,28 @@ final class ExtensionsModel {
         switch client.format {
         case .claudeCode:
             guard let argv = MCPConfigs.claudeCodeAddCommand(name: server.name, server: obj) else { return }
-            tasks.ask("加到 Claude Code", message: "用 Claude Code 自己的命令添加到用户级配置（命令里含原始配置，可能有密钥，所以这里不显示）。",
-                      button: "添加") { [weak self] in
+            tasks.ask(L("加到 Claude Code"), message: L("用 Claude Code 自己的命令添加到用户级配置（命令里含原始配置，可能有密钥，所以这里不显示）。"),
+                      button: L("添加")) { [weak self] in
                 guard let self else { return }
-                self.tasks.run("把 \(server.name) 加到 Claude Code", argv: argv, env: self.env) { _ in self.load(.mcp) }
+                self.tasks.run(L("把 \(server.name) 加到 Claude Code"), argv: argv, env: self.env) { _ in self.load(.mcp) }
             }
         case .codexTOML:
-            tasks.ask("加到 \(client.name)", message: "会在 \(Paths.display(client.configFile)) 末尾追加 [mcp_servers.\(server.name)]（先备份）。", button: "添加") { [weak self] in
+            tasks.ask(L("加到 \(client.name)"), message: L("会在 \(Paths.display(client.configFile)) 末尾追加 [mcp_servers.\(server.name)]（先备份）。"), button: L("添加")) { [weak self] in
                 do {
                     try MCPConfigs.addToCodex(name: server.name, server: obj, file: client.configFile)
-                    self?.app.devEnv.notice = "已把 \(server.name) 加到 \(client.name)，重新打开 \(client.name) 生效"
+                    self?.app.devEnv.notice = L("已把 \(server.name) 加到 \(client.name)，重新打开 \(client.name) 生效")
                 } catch {
-                    self?.app.devEnv.notice = "添加失败：\(error.localizedDescription)"
+                    self?.app.devEnv.notice = L("添加失败：\(error.localizedDescription)")
                 }
                 self?.load(.mcp)
             }
         case .mcpServers, .vscodeServers:
-            tasks.ask("加到 \(client.name)", message: "会写进 \(Paths.display(client.configFile))（已有的配置保留，写之前先备份）。", button: "添加") { [weak self] in
+            tasks.ask(L("加到 \(client.name)"), message: L("会写进 \(Paths.display(client.configFile))（已有的配置保留，写之前先备份）。"), button: L("添加")) { [weak self] in
                 do {
                     try MCPConfigs.add(name: server.name, server: obj, to: client)
-                    self?.app.devEnv.notice = "已把 \(server.name) 加到 \(client.name)，重新打开 \(client.name) 生效"
+                    self?.app.devEnv.notice = L("已把 \(server.name) 加到 \(client.name)，重新打开 \(client.name) 生效")
                 } catch {
-                    self?.app.devEnv.notice = "添加失败：\(error.localizedDescription)"
+                    self?.app.devEnv.notice = L("添加失败：\(error.localizedDescription)")
                 }
                 self?.load(.mcp)
             }
@@ -191,10 +191,10 @@ struct ExtensionsView: View {
             }
             HStack {
                 CategoryTabs(options: [
-                    (ExtensionsModel.Tab.editors, "编辑器扩展", m.editors?.extensions.count),
+                    (ExtensionsModel.Tab.editors, L("编辑器扩展"), m.editors?.extensions.count),
                     (.brew, "Homebrew", m.brew?.packages.count),
-                    (.packages, "全局包", m.packages?.count),
-                    (.mcp, "MCP 服务器", m.mcp?.count),
+                    (.packages, L("全局包"), m.packages?.count),
+                    (.mcp, L("MCP 服务器"), m.mcp?.count),
                 ], selection: $m.tab)
                 Spacer()
             }
@@ -287,7 +287,7 @@ private struct EditorsTab: View {
             .padding(.vertical, 4)
             .studioCard()
         } else {
-            LoadingRow(text: "正在读取编辑器扩展…")
+            LoadingRow(text: L("正在读取编辑器扩展…"))
         }
     }
 }
@@ -350,17 +350,17 @@ private struct BrewTab: View {
                 HStack(spacing: 10) {
                     Text("\(scan.packages.count) 个包，\(scan.outdatedCount) 个可以升级").font(.geist(14, .semibold))
                     Spacer()
-                    LeafTabs(options: [(0, "全部"), (1, "可升级"), (2, "自己装的"), (3, "作为依赖")], selection: $m.brewFilter)
+                    LeafTabs(options: [(0, L("全部")), (1, L("可升级")), (2, L("自己装的")), (3, L("作为依赖"))], selection: $m.brewFilter)
                     if scan.outdatedCount > 0 {
-                        Button("全部升级") { m.brewRun("升级全部 Homebrew 包", Homebrew.upgradeAll, confirm: "会升级 \(scan.outdatedCount) 个包，可能需要几分钟。") }
+                        Button("全部升级") { m.brewRun(L("升级全部 Homebrew 包"), Homebrew.upgradeAll, confirm: L("会升级 \(scan.outdatedCount) 个包，可能需要几分钟。")) }
                             .buttonStyle(StudioButtonStyle(kind: .primary))
                     }
                     Menu {
                         Button("清理旧版本和下载缓存（brew cleanup）") {
-                            m.brewRun("brew cleanup", Homebrew.cleanup, confirm: "删除旧版本和下载缓存，不影响已安装的包。")
+                            m.brewRun("brew cleanup", Homebrew.cleanup, confirm: L("删除旧版本和下载缓存，不影响已安装的包。"))
                         }
                         Button("移除不再需要的依赖（brew autoremove）") {
-                            m.brewRun("brew autoremove", Homebrew.autoremove, confirm: "卸载当初作为依赖装进来、现在没有包需要的依赖。", destructive: true)
+                            m.brewRun("brew autoremove", Homebrew.autoremove, confirm: L("卸载当初作为依赖装进来、现在没有包需要的依赖。"), destructive: true)
                         }
                     } label: { Image(systemName: "ellipsis.circle") }
                         .menuStyle(.borderlessButton).fixedSize()
@@ -385,7 +385,7 @@ private struct BrewTab: View {
                 .studioCard()
             }
         } else {
-            LoadingRow(text: "正在读取 Homebrew…")
+            LoadingRow(text: L("正在读取 Homebrew…"))
         }
     }
 }
@@ -401,13 +401,13 @@ private struct BrewRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(p.name).font(.geist(13, .semibold))
-                    if p.isCask { Pill(text: "应用") }
-                    if !p.onRequest { Pill(text: "依赖") }
-                    if p.pinned { Pill(text: "已固定") }
+                    if p.isCask { Pill(text: L("应用")) }
+                    if !p.onRequest { Pill(text: L("依赖")) }
+                    if p.pinned { Pill(text: L("已固定")) }
                 }
                 if let d = p.desc { Text(d).font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1) }
                 if !p.dependents.isEmpty {
-                    Text("被 \(p.dependents.prefix(4).joined(separator: "、"))\(p.dependents.count > 4 ? " 等 \(p.dependents.count) 个" : "") 依赖")
+                    Text("被 \(p.dependents.prefix(4).joined(separator: L("、")))\(p.dependents.count > 4 ? L(" 等 \(p.dependents.count) 个") : "") 依赖")
                         .font(.uiCaption).foregroundStyle(Theme.ink4).lineLimit(1)
                 }
             }
@@ -416,20 +416,20 @@ private struct BrewRow: View {
                 Text(p.version).font(.geistMono(11.5))
                 if p.outdated {
                     Image(systemName: "arrow.right").font(.system(size: 9))
-                    Text(p.latest ?? "新版本").font(.geistMono(11.5, .semibold)).foregroundStyle(Theme.ok)
+                    Text(p.latest ?? L("新版本")).font(.geistMono(11.5, .semibold)).foregroundStyle(Theme.ok)
                 }
             }
             Text(p.size.map(ByteFormat.string) ?? "").font(.geistMono(11)).foregroundStyle(Theme.ink3).frame(width: 70, alignment: .trailing)
             if p.outdated {
-                Button("升级") { m.brewRun("升级 \(p.name)", Homebrew.upgrade(p)) }.buttonStyle(StudioButtonStyle(kind: .quiet))
+                Button("升级") { m.brewRun(L("升级 \(p.name)"), Homebrew.upgrade(p)) }.buttonStyle(StudioButtonStyle(kind: .quiet))
             }
             Menu {
                 if let h = p.homepage, let url = URL(string: h) { Button("打开主页") { NSWorkspace.shared.open(url) } }
                 Button("在访达中显示") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p.path)]) }
                 Divider()
                 Button("卸载", role: .destructive) {
-                    m.brewRun("卸载 \(p.name)", Homebrew.uninstall(p),
-                              confirm: p.dependents.isEmpty ? "会卸载 \(p.name)。" : "\(p.dependents.joined(separator: "、")) 依赖它，Homebrew 会拒绝卸载（除非先卸载它们）。",
+                    m.brewRun(L("卸载 \(p.name)"), Homebrew.uninstall(p),
+                              confirm: p.dependents.isEmpty ? L("会卸载 \(p.name)。") : L("\(p.dependents.joined(separator: L("、"))) 依赖它，Homebrew 会拒绝卸载（除非先卸载它们）。"),
                               destructive: true)
                 }
             } label: { Image(systemName: "ellipsis") }
@@ -478,7 +478,7 @@ private struct PackagesTab: View {
                 .studioCard()
             }
         } else {
-            LoadingRow(text: "正在读取全局包…")
+            LoadingRow(text: L("正在读取全局包…"))
         }
     }
 }
@@ -515,7 +515,7 @@ private struct MCPTab: View {
             Text("环境变量和请求头的值不会显示（常常是密钥）；复制到别的工具时会原样带过去。写入前会先备份目标文件。")
                 .font(.uiCaption).foregroundStyle(Theme.ink3).frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            LoadingRow(text: "正在读取 MCP 配置…")
+            LoadingRow(text: L("正在读取 MCP 配置…"))
         }
     }
 }
@@ -537,7 +537,7 @@ private struct MCPRow: View {
                 }
                 Text(first.summary).font(.geistMono(10.5)).foregroundStyle(Theme.ink3).lineLimit(2).textSelection(.enabled)
                 if !first.envKeys.isEmpty {
-                    Text("环境变量：\(first.envKeys.joined(separator: "、"))").font(.uiCaption).foregroundStyle(Theme.ink4).lineLimit(1)
+                    Text("环境变量：\(first.envKeys.joined(separator: L("、")))").font(.uiCaption).foregroundStyle(Theme.ink4).lineLimit(1)
                 }
                 HStack(spacing: 6) {
                     ForEach(entries) { e in
@@ -551,7 +551,7 @@ private struct MCPRow: View {
             if first.rawJSON != nil && !targets.isEmpty {
                 Menu {
                     ForEach(targets) { c in
-                        Button(c.exists ? c.name : "\(c.name)（新建配置）") { m.copy(first, to: c) }
+                        Button(c.exists ? c.name : L("\(c.name)（新建配置）")) { m.copy(first, to: c) }
                     }
                 } label: { Label("复制到…", systemImage: "plus.square.on.square") }
                     .menuStyle(.borderlessButton).fixedSize()

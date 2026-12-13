@@ -29,11 +29,11 @@ struct DisplayView: View {
                 }
                 if d.items.count > 1 {
                     Section {
-                        BrightnessRow(title: "全部", value: d.averageBrightness) { d.setAll($0) }
+                        BrightnessRow(title: L("全部"), value: d.averageBrightness) { d.setAll($0) }
                     } header: {
                         Text("所有显示器")
                     } footer: {
-                        FootNote("拖动后所有显示器设成同一个亮度。")
+                        FootNote(L("拖动后所有显示器设成同一个亮度。"))
                     }
                 }
                 ForEach(d.items) { item in
@@ -41,7 +41,7 @@ struct DisplayView: View {
                 }
                 DisplayKeysSection()
                 Section {
-                    FootNote("外接显示器通过 DDC/CI 直接调节显示器的硬件亮度（和按显示器上的按钮一样），不会损失画质。读不到时：在显示器的菜单里打开“DDC/CI”；部分显示器在 HDR 模式下会锁定亮度；通过扩展坞、DisplayLink 或部分 HDMI 转接连接时可能不支持，这时改用软件调暗（只能调暗，退出大肥鱼管家后恢复）。内建屏和苹果显示器使用系统亮度。")
+                    FootNote(L("外接显示器通过 DDC/CI 直接调节显示器的硬件亮度（和按显示器上的按钮一样），不会损失画质。读不到时：在显示器的菜单里打开“DDC/CI”；部分显示器在 HDR 模式下会锁定亮度；通过扩展坞、DisplayLink 或部分 HDMI 转接连接时可能不支持，这时改用软件调暗（只能调暗，退出大肥鱼管家后恢复）。内建屏和苹果显示器使用系统亮度。"))
                 } header: {
                     Text("说明")
                 }
@@ -82,7 +82,7 @@ private struct DisplayCard: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(dev.name).font(.geist(14, .semibold))
-                        if dev.isMain { Pill(text: "主显示器", color: Theme.accent) }
+                        if dev.isMain { Pill(text: L("主显示器"), color: Theme.accent) }
                         Pill(text: dev.method.title, color: dev.method == .software ? Theme.warn : Theme.ok)
                     }
                     Text(dev.resolutionText).font(.geistMono(11)).foregroundStyle(Theme.ink3)
@@ -90,9 +90,9 @@ private struct DisplayCard: View {
                 Spacer()
             }
             .padding(.vertical, 2)
-            BrightnessRow(title: "亮度", value: item.brightness) { d.setBrightness($0, for: dev.id) }
+            BrightnessRow(title: L("亮度"), value: item.brightness) { d.setBrightness($0, for: dev.id) }
             if dev.supportsContrast {
-                SliderRow(title: "对比度", symbolLow: "circle.lefthalf.filled", symbolHigh: "circle.lefthalf.striped.horizontal",
+                SliderRow(title: L("对比度"), symbolLow: "circle.lefthalf.filled", symbolHigh: "circle.lefthalf.striped.horizontal",
                           value: item.contrast) { d.setContrast($0, for: dev.id) }
             }
             if dev.method == .software {
@@ -183,7 +183,7 @@ private struct DisplayKeysSection: View {
         } header: {
             Text("亮度键与快捷键")
         } footer: {
-            FootNote("没有亮度键的键盘可以设置快捷键；鼠标按键也可以在“鼠标增强”里设成调高 / 调低亮度。")
+            FootNote(L("没有亮度键的键盘可以设置快捷键；鼠标按键也可以在“鼠标增强”里设成调高 / 调低亮度。"))
         }
     }
 }

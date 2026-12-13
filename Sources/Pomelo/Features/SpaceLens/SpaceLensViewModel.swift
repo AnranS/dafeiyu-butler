@@ -35,8 +35,8 @@ final class SpaceLensViewModel {
     static let dataVolume = "/System/Volumes/Data"
 
     var rootTitle: String {
-        if rootPath == Paths.home { return "主目录" }
-        if rootPath == SpaceLensViewModel.dataVolume { return "整个磁盘" }
+        if rootPath == Paths.home { return L("主目录") }
+        if rootPath == SpaceLensViewModel.dataVolume { return L("整个磁盘") }
         return Paths.name(rootPath)
     }
 
@@ -110,8 +110,8 @@ final class SpaceLensViewModel {
                 if self.selectedID == node.id { self.selectedID = nil }
                 self.version += 1
             }
-            if !report.failures.isEmpty { self.failureMessage = report.failures.prefix(5).map { "\(Paths.display($0.path))：\($0.reason)" }.joined(separator: "\n") }
-            self.app.recordCleanup(module: AppSection.spaceLens.title, report: report, items: 1)
+            if !report.failures.isEmpty { self.failureMessage = report.failures.prefix(5).map { L("\(Paths.display($0.path))：\($0.reason)") }.joined(separator: "\n") }
+            self.app.recordCleanup(module: AppSection.spaceLens.titleKey, report: report, items: 1)
         }
     }
 }

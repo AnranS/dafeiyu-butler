@@ -20,7 +20,7 @@ final class DisplayController {
     enum KeyTarget: String, CaseIterable, Identifiable {
         case cursor, all
         var id: String { rawValue }
-        var title: String { self == .cursor ? "鼠标所在的显示器" : "所有显示器" }
+        var title: String { self == .cursor ? L("鼠标所在的显示器") : L("所有显示器") }
     }
 
     private(set) var items: [Item] = []
@@ -162,7 +162,7 @@ final class DisplayController {
             return false
         }
         if hud ?? showHUD {
-            let name = ids.count > 1 ? "所有显示器" : (items.first { $0.id == ids[0] }?.device.name ?? "显示器")
+            let name = ids.count > 1 ? L("所有显示器") : (items.first { $0.id == ids[0] }?.device.name ?? L("显示器"))
             BrightnessHUD.show(name: name, value: value, on: ids.count > 1 ? nil : ids[0])
         }
         return true
@@ -245,8 +245,8 @@ final class DisplayController {
         let center = HotKeyCenter.shared
         let upOK = center.register(id: Self.upHotKeyID, combo: upHotKey) { [weak self] in _ = self?.step(Self.step) }
         let downOK = center.register(id: Self.downHotKeyID, combo: downHotKey) { [weak self] in _ = self?.step(-Self.step) }
-        upHotKeyError = upOK ? nil : "\(upHotKey?.display ?? "")已被其他应用占用"
-        downHotKeyError = downOK ? nil : "\(downHotKey?.display ?? "")已被其他应用占用"
+        upHotKeyError = upOK ? nil : L("\(upHotKey?.display ?? "")已被其他应用占用")
+        downHotKeyError = downOK ? nil : L("\(downHotKey?.display ?? "")已被其他应用占用")
     }
 }
 

@@ -5,7 +5,7 @@ import PomeloCore
 // 新增的命令（显示器亮度、开发环境……）。main.swift 先交给这里处理，不认识的命令再走原来的分支。
 
 enum ExtraCommands {
-    static let usage = """
+    static let usage = L("""
 
       env                    开发环境：各语言当前版本、已装版本、来源、占用
       doctor                 开发环境体检：PATH、Homebrew 顺序、被挡住的命令、JDK、Android……
@@ -16,7 +16,7 @@ enum ExtraCommands {
       mcp                    MCP 服务器（stdio）：让 Claude Code、Cursor 等 AI 工具只读地查询开发环境、项目、端口、服务、磁盘
       display                显示器列表：调节方式、亮度、对比度
       brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）
-    """
+    """)
 
     /// 处理了返回 true
     static func handle(_ cmd: String, _ args: [String], json: Bool) -> Bool {
@@ -62,13 +62,13 @@ enum ExtraCommands {
                                  path: env.path, toolchains: list))
             return
         }
-        print("shell \(env.shell)（启动 \(Int(env.startupTime * 1000)) ms）  开发环境目录 \(env.devtoolsHome.map(Paths.display) ?? "未设置")")
+        print(L("shell \(env.shell)（启动 \(Int(env.startupTime * 1000)) ms）  开发环境目录 \(env.devtoolsHome.map(Paths.display) ?? L("未设置"))"))
         if let e = env.error { print("⚠️ \(e)") }
         for t in list where t.isInstalled {
-            print("\n== \(t.kind.title)  当前 \(t.activeVersion ?? "—")  \(t.activePath.map(Paths.display) ?? "")")
-            for d in t.details { print("   \(d.title)：\(d.value)") }
+            print(L("\n== \(t.kind.title)  当前 \(t.activeVersion ?? "—")  \(t.activePath.map(Paths.display) ?? "")"))
+            for d in t.details { print(L("   \(d.title)：\(d.value)")) }
             for i in t.installs {
-                let flags = [i.isActive ? "当前" : nil, i.isDefault ? "默认" : nil, i.removable ? "可管理" : nil, i.note].compactMap { $0 }
+                let flags = [i.isActive ? L("当前") : nil, i.isDefault ? L("默认") : nil, i.removable ? L("可管理") : nil, i.note].compactMap { $0 }
                 print("   \(i.isActive ? "●" : "○") \(pad(i.version, 18)) \(pad(i.source.title, 10)) \(pad(i.size.map(ByteFormat.string) ?? "", 9)) \(Paths.display(i.path))  \(flags.joined(separator: " · "))")
             }
         }
@@ -91,13 +91,13 @@ enum ExtraCommands {
             print("\(marks[f.severity] ?? "") [\(f.severity.title)] \(f.title)")
             print("    \(f.detail)")
             for i in f.items.prefix(12) { print("      - \(i)") }
-            if f.items.count > 12 { print("      … 还有 \(f.items.count - 12) 项") }
+            if f.items.count > 12 { print(L("      … 还有 \(f.items.count - 12) 项")) }
             switch f.fix {
-            case .managed(let o)?: print("    修复：在托管的 env.sh 里打开 \(o.rawValue)")
+            case .managed(let o)?: print(L("    修复：在托管的 env.sh 里打开 \(o.rawValue)"))
             case .command(let title, let cmds, let admin)?:
-                print("    修复：\(title)\(admin ? "（需要管理员密码）" : "")")
+                print(L("    修复：\(title)\(admin ? L("（需要管理员密码）") : "")"))
                 for c in cmds { print("      $ \(c.map(Shell.quote).joined(separator: " "))") }
-            case .trash(let title, let paths)?: print("    修复：\(title)（\(paths.count) 个）")
+            case .trash(let title, let paths)?: print(L("    修复：\(title)（\(paths.count) 个）"))
             case nil: break
             }
         }
@@ -128,26 +128,26 @@ enum ExtraCommands {
             JSONOut.emit(ExtensionsJSON(editors: editors, homebrew: brew, globalPackages: globals, mcpServers: mcp))
             return
         }
-        print("== 编辑器扩展")
+        print(L("== 编辑器扩展"))
         for e in editors.editors {
             let list = editors.extensions.filter { $0.editor == e.id }
             let size = list.reduce(Int64(0)) { $0 + ($1.size ?? 0) }
-            print("  \(pad(e.name, 12)) \(list.count) 个扩展  \(ByteFormat.string(size))  命令行 \(e.cli.map(Paths.display) ?? "未找到")")
+            print(L("  \(pad(e.name, 12)) \(list.count) 个扩展  \(ByteFormat.string(size))  命令行 \(e.cli.map(Paths.display) ?? L("未找到"))"))
         }
         for (id, list) in editors.byIdentifier.sorted(by: { $0.key < $1.key }) {
             let first = list[0]
             print("    \(pad(first.displayName, 34)) \(pad(first.version, 12)) \(list.map(\.editor).sorted().joined(separator: ","))  \(id)")
         }
         let leftover = editors.leftovers.reduce(Int64(0)) { $0 + ($1.size ?? 0) }
-        if !editors.leftovers.isEmpty { print("  旧版本残留 \(editors.leftovers.count) 个，\(ByteFormat.string(leftover))") }
-        print("\n== Homebrew  \(brew.packages.count) 个（\(brew.packages.filter { $0.isCask }.count) 个 cask），\(brew.outdatedCount) 个可以升级")
+        if !editors.leftovers.isEmpty { print(L("  旧版本残留 \(editors.leftovers.count) 个，\(ByteFormat.string(leftover))")) }
+        print(L("\n== Homebrew  \(brew.packages.count) 个（\(brew.packages.filter { $0.isCask }.count) 个 cask），\(brew.outdatedCount) 个可以升级"))
         for p in brew.packages where p.outdated { print("    ↑ \(p.name) \(p.version) → \(p.latest ?? "?")") }
         let leaves = brew.packages.filter { !$0.isCask && $0.onRequest && $0.dependents.isEmpty }.map(\.name)
-        print("  自己装的（没被依赖）：\(leaves.joined(separator: " "))")
+        print(L("  自己装的（没被依赖）：\(leaves.joined(separator: " "))"))
         if let e = brew.error { print("  ⚠️ \(e)") }
-        print("\n== 全局包")
+        print(L("\n== 全局包"))
         for p in globals { print("  \(pad(p.manager, 7)) \(pad(p.name, 28)) \(p.version ?? "")  \(p.binaries.joined(separator: " "))") }
-        print("\n== MCP 服务器")
+        print(L("\n== MCP 服务器"))
         for m in mcp {
             print("  \(pad(m.client, 15)) \(pad(m.name, 18)) \(pad(m.transport, 6)) \(m.scope == "用户" ? "" : "[\(Paths.display(m.scope))] ")\(m.summary)\(m.envKeys.isEmpty ? "" : "  env: \(m.envKeys.joined(separator: ","))")")
         }
@@ -176,7 +176,7 @@ enum ExtraCommands {
             }
             print("  \(pad(r.name, 26)) \(pad(r.branch ?? r.detachedHead.map { "@" + $0 } ?? "?", 18)) \(pad(flags.joined(separator: " "), 12)) \(pad(r.stacks.joined(separator: ","), 14)) \(DateText.relative(r.lastActivity))  \(Paths.display(r.path))")
         }
-        print("\(list.count) 个仓库")
+        print(L("\(list.count) 个仓库"))
     }
 
     // MARK: 端口与服务
@@ -195,8 +195,8 @@ enum ExtraCommands {
             return
         }
         for p in list {
-            let where_ = p.container.map { "容器 \($0)" } ?? p.cwd.map(Paths.display) ?? ""
-            print("  \(pad(String(p.port), 6)) \(pad(p.isLocalOnly ? "本机" : "所有网卡", 8)) \(pad(p.process, 18)) pid \(pad(String(p.pid), 7)) \(p.isProtected ? "[系统] " : "")\(where_)")
+            let where_ = p.container.map { L("容器 \($0)") } ?? p.cwd.map(Paths.display) ?? ""
+            print("  \(pad(String(p.port), 6)) \(pad(p.isLocalOnly ? L("本机") : L("所有网卡"), 8)) \(pad(p.process, 18)) pid \(pad(String(p.pid), 7)) \(p.isProtected ? L("[系统] ") : "")\(where_)")
             if let c = p.command { print("         \(c.prefix(140))") }
         }
     }
@@ -216,18 +216,18 @@ enum ExtraCommands {
             JSONOut.emit(J(brewServices: brew, containers: containers, launchAgents: agents))
             return
         }
-        print("== Homebrew 服务")
+        print(L("== Homebrew 服务"))
         for s in brew { print("  \(pad(s.name, 20)) \(s.status)") }
-        print("\n== 容器")
-        for e in containers.engines { print("  引擎 \(e.name)：\(e.running ? "运行中" : "已停止")  \(e.detail ?? "")") }
+        print(L("\n== 容器"))
+        for e in containers.engines { print(L("  引擎 \(e.name)：\(e.running ? L("运行中") : L("已停止"))  \(e.detail ?? "")")) }
         if let e = containers.error { print("  ⚠️ \(e)") }
         for c in containers.containers {
             print("  \(c.isRunning ? "●" : "○") \(pad(c.name, 36)) \(pad(c.image, 24)) \(c.status)  \(c.project.map { "[\($0)]" } ?? "")  \(c.ports)")
         }
-        print("\n== 后台任务（~/Library/LaunchAgents）")
+        print(L("\n== 后台任务（~/Library/LaunchAgents）"))
         for a in agents {
-            let state = a.pid.map { "运行中 pid \($0)" } ?? (a.loaded ? "已加载" : "未加载")
-            print("  \(pad(a.label, 44)) \(pad(state, 16)) \(a.isProtected ? "[受保护] " : "")\(a.program.map { String($0.prefix(70)) } ?? "")")
+            let state = a.pid.map { L("运行中 pid \($0)") } ?? (a.loaded ? L("已加载") : L("未加载"))
+            print("  \(pad(a.label, 44)) \(pad(state, 16)) \(a.isProtected ? L("[受保护] ") : "")\(a.program.map { String($0.prefix(70)) } ?? "")")
         }
     }
 
@@ -267,9 +267,9 @@ enum ExtraCommands {
             return
         }
         for d in items {
-            let b = d.brightness.map { "\($0)%" } ?? "读不到"
-            let c = d.contrast.map { "  对比度 \($0)%" } ?? ""
-            print("\(d.main ? "*" : " ") [\(d.id)] \(pad(d.name, 14)) \(pad(BrightnessMethod(rawValue: d.method)?.title ?? d.method, 10)) 亮度 \(b)\(c)  \(d.resolution)")
+            let b = d.brightness.map { "\($0)%" } ?? L("读不到")
+            let c = d.contrast.map { L("  对比度 \($0)%") } ?? ""
+            print(L("\(d.main ? "*" : " ") [\(d.id)] \(pad(d.name, 14)) \(pad(BrightnessMethod(rawValue: d.method)?.title ?? d.method, 10)) 亮度 \(b)\(c)  \(d.resolution)"))
         }
     }
 
@@ -282,8 +282,8 @@ enum ExtraCommands {
         }
         let relative = value.hasPrefix("+") || value.hasPrefix("-")
         guard let number = Double(value) else {
-            if json { JSONOut.fail("亮度要写 0–100 的数字，或 +10 / -10") }
-            print("亮度要写 0–100 的数字，或 +10 / -10")
+            if json { JSONOut.fail(L("亮度要写 0–100 的数字，或 +10 / -10")) }
+            print(L("亮度要写 0–100 的数字，或 +10 / -10"))
             exit(1)
         }
         var targets = devices
@@ -291,8 +291,8 @@ enum ExtraCommands {
             let key = args[1].lowercased()
             targets = devices.filter { String($0.id) == key || $0.name.lowercased().contains(key) }
             guard !targets.isEmpty else {
-                if json { JSONOut.fail("没有找到显示器：\(args[1])") }
-                print("没有找到显示器：\(args[1])")
+                if json { JSONOut.fail(L("没有找到显示器：\(args[1])")) }
+                print(L("没有找到显示器：\(args[1])"))
                 exit(1)
             }
         }
@@ -301,7 +301,7 @@ enum ExtraCommands {
             let target = min(100, max(0, relative ? current * 100 + number : number)) / 100
             let after = service.setBrightnessAndWait(target, of: d.id)
             if !json {
-                print("\(d.name)：\(Int((current * 100).rounded()))% → \(after.map { "\(Int(($0 * 100).rounded()))%" } ?? "读不到")")
+                print(L("\(d.name)：\(Int((current * 100).rounded()))% → \(after.map { "\(Int(($0 * 100).rounded()))%" } ?? L("读不到"))"))
             }
         }
         if json { JSONOut.emit(DisplayJSON(ddcAvailable: DisplayBrightnessService.ddcAvailable, displays: displayItems(service))) }

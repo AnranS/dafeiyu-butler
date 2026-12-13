@@ -1,6 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import SwiftUI
+import PomeloCore
 
 /// 一个快捷键组合（保存在 UserDefaults 里）
 struct KeyCombo: Codable, Equatable, Hashable {
@@ -10,7 +11,7 @@ struct KeyCombo: Codable, Equatable, Hashable {
     /// 按键本身的显示文字（“空格”“V”）
     var key: String
 
-    static let optionSpace = KeyCombo(keyCode: UInt32(kVK_Space), modifiers: UInt32(optionKey), key: "空格")
+    static let optionSpace = KeyCombo(keyCode: UInt32(kVK_Space), modifiers: UInt32(optionKey), key: "空格")  // l10n:keep 存下来的按键名，显示时 KeyNames.localized
 
     var display: String {
         var s = ""
@@ -18,7 +19,7 @@ struct KeyCombo: Codable, Equatable, Hashable {
         if modifiers & UInt32(optionKey) != 0 { s += "⌥" }
         if modifiers & UInt32(shiftKey) != 0 { s += "⇧" }
         if modifiers & UInt32(cmdKey) != 0 { s += "⌘" }
-        return s + key
+        return s + KeyNames.localized(key)
     }
 
     init(keyCode: UInt32, modifiers: UInt32, key: String) {
@@ -45,7 +46,7 @@ struct KeyCombo: Codable, Equatable, Hashable {
     }
 
     static let specialKeys: [Int: String] = [
-        kVK_Space: "空格", kVK_Return: "↩", kVK_Tab: "⇥", kVK_Delete: "⌫", kVK_ForwardDelete: "⌦",
+        kVK_Space: "空格", kVK_Return: "↩", kVK_Tab: "⇥", kVK_Delete: "⌫", kVK_ForwardDelete: "⌦",  // l10n:keep 存下来的按键名，显示时 KeyNames.localized
         kVK_LeftArrow: "←", kVK_RightArrow: "→", kVK_UpArrow: "↑", kVK_DownArrow: "↓",
         kVK_Home: "↖", kVK_End: "↘", kVK_PageUp: "⇞", kVK_PageDown: "⇟",
     ]
@@ -150,7 +151,7 @@ struct HotKeyRecorder: View {
             Button {
                 recording ? stop() : start()
             } label: {
-                Text(recording ? "请按下快捷键…" : (combo?.display ?? "未设置"))
+                Text(recording ? L("请按下快捷键…") : (combo?.display ?? L("未设置")))
                     .font(.geistMono(12.5))
                     .foregroundStyle(recording ? Theme.accent : (combo == nil ? Theme.ink3 : Theme.ink))
                     .frame(minWidth: 108)

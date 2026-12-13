@@ -10,7 +10,7 @@ import Foundation
 public enum DevMirror: String, Codable, CaseIterable, Sendable, Identifiable {
     case official, china
     public var id: String { rawValue }
-    public var title: String { self == .official ? "官方" : "国内镜像" }
+    public var title: String { self == .official ? L("官方") : L("国内镜像") }
 
     /// 系统地区是中国大陆时默认用国内镜像
     public static var suggested: DevMirror { Locale.current.region?.identifier == "CN" ? .china : .official }
@@ -40,12 +40,12 @@ public enum InstallError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .http(let code, let url): return "下载失败（HTTP \(code)）：\(url)"
-        case .checksum(let file): return "\(file) 的 SHA-256 校验不一致，已放弃安装"
-        case .notFound(let what): return "找不到 \(what)"
-        case .exists(let path): return "已经安装过了：\(Paths.display(path))"
-        case .extract(let msg): return "解压失败：\(msg)"
-        case .cancelled: return "已取消"
+        case .http(let code, let url): return L("下载失败（HTTP \(code)）：\(url)")
+        case .checksum(let file): return L("\(file) 的 SHA-256 校验不一致，已放弃安装")
+        case .notFound(let what): return L("找不到 \(what)")
+        case .exists(let path): return L("已经安装过了：\(Paths.display(path))")
+        case .extract(let msg): return L("解压失败：\(msg)")
+        case .cancelled: return L("已取消")
         }
     }
 }
@@ -68,7 +68,7 @@ final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
         let d = Downloader(destination: destination, log: log)
         let session = URLSession(configuration: .default, delegate: d, delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
-        log("下载 \(url.absoluteString)")
+        log(L("下载 \(url.absoluteString)"))
         let task = session.downloadTask(with: url)
         let watcher = Task.detached {
             while !Task.isCancelled {
@@ -89,9 +89,9 @@ final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
         lastReport = Date()
         if totalBytesExpectedToWrite > 0 {
             let pct = Int(Double(totalBytesWritten) / Double(totalBytesExpectedToWrite) * 100)
-            log("已下载 \(ByteFormat.string(totalBytesWritten)) / \(ByteFormat.string(totalBytesExpectedToWrite))（\(pct)%）")
+            log(L("已下载 \(ByteFormat.string(totalBytesWritten)) / \(ByteFormat.string(totalBytesExpectedToWrite))（\(pct)%）"))
         } else {
-            log("已下载 \(ByteFormat.string(totalBytesWritten))")
+            log(L("已下载 \(ByteFormat.string(totalBytesWritten))"))
         }
     }
 
@@ -141,7 +141,7 @@ enum Archive {
         let top = Paths.children(tmp)
         guard top.count == 1 else {
             try? FileManager.default.removeItem(atPath: tmp)
-            throw InstallError.extract("压缩包结构不对")
+            throw InstallError.extract(L("压缩包结构不对"))
         }
         return Paths.join(tmp, top[0])
     }
@@ -217,25 +217,25 @@ public enum NodeDist {
         guard !Paths.exists(dest) else { throw InstallError.exists(dest) }
         let file = "node-\(version)-\(platform).tar.xz"
         let base = "\(mirror.nodeBase)/\(version)"
-        log("读取校验值 SHASUMS256.txt")
+        log(L("读取校验值 SHASUMS256.txt"))
         let (sums, response) = try await URLSession.shared.data(from: URL(string: "\(base)/SHASUMS256.txt")!)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw InstallError.http((response as? HTTPURLResponse)?.statusCode ?? 0, "\(base)/SHASUMS256.txt") }
         guard let expected = String(decoding: sums, as: UTF8.self).split(separator: "\n")
             .first(where: { $0.hasSuffix("  " + file) })?.split(separator: " ").first.map(String.init) else {
-            throw InstallError.notFound("\(file) 的校验值")
+            throw InstallError.notFound(L("\(file) 的校验值"))
         }
         let tmp = URL(fileURLWithPath: Paths.join(Archive.cacheDirectory, file))
         let downloaded = try await Downloader.download(URL(string: "\(base)/\(file)")!, to: tmp, cancel: cancel, log: log)
         defer { try? FileManager.default.removeItem(at: downloaded) }
-        log("校验 SHA-256")
+        log(L("校验 SHA-256"))
         guard try Archive.sha256(downloaded) == expected else { throw InstallError.checksum(file) }
         if cancel.isCancelled { throw InstallError.cancelled }
-        log("解压到 \(Paths.display(dest))")
+        log(L("解压到 \(Paths.display(dest))"))
         try FileManager.default.createDirectory(atPath: Paths.join(root, "node"), withIntermediateDirectories: true)
         let extracted = try Archive.extract(downloaded, in: Paths.join(root, "node"))
         defer { try? FileManager.default.removeItem(atPath: Paths.parent(extracted)) }
         try FileManager.default.moveItem(atPath: extracted, toPath: dest)
-        log("完成：\(Paths.display(Paths.join(dest, "bin/node")))")
+        log(L("完成：\(Paths.display(Paths.join(dest, "bin/node")))"))
         return dest
     }
 }
@@ -292,22 +292,22 @@ public enum GoDist {
     public static func install(_ release: Release, root: String, mirror: DevMirror, cancel: CancelToken,
                                log: @escaping @Sendable (String) -> Void) async throws -> String {
         guard let file = release.files.first(where: { $0.os == "darwin" && $0.arch == arch && $0.kind == "archive" }) else {
-            throw InstallError.notFound("\(release.version) 的 macOS 安装包")
+            throw InstallError.notFound(L("\(release.version) 的 macOS 安装包"))
         }
         let dest = Paths.join(root, "go", release.number)
         guard !Paths.exists(dest) else { throw InstallError.exists(dest) }
         let tmp = URL(fileURLWithPath: Paths.join(Archive.cacheDirectory, file.filename))
         let downloaded = try await Downloader.download(URL(string: "\(mirror.goDownload)/\(file.filename)")!, to: tmp, cancel: cancel, log: log)
         defer { try? FileManager.default.removeItem(at: downloaded) }
-        log("校验 SHA-256")
+        log(L("校验 SHA-256"))
         guard try Archive.sha256(downloaded) == file.sha256 else { throw InstallError.checksum(file.filename) }
         if cancel.isCancelled { throw InstallError.cancelled }
-        log("解压到 \(Paths.display(dest))")
+        log(L("解压到 \(Paths.display(dest))"))
         try FileManager.default.createDirectory(atPath: Paths.join(root, "go"), withIntermediateDirectories: true)
         let extracted = try Archive.extract(downloaded, in: Paths.join(root, "go"))
         defer { try? FileManager.default.removeItem(atPath: Paths.parent(extracted)) }
         try FileManager.default.moveItem(atPath: extracted, toPath: dest)
-        log("完成：\(Paths.display(Paths.join(dest, "bin/go")))")
+        log(L("完成：\(Paths.display(Paths.join(dest, "bin/go")))"))
         return dest
     }
 }

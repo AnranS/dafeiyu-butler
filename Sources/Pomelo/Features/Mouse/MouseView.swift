@@ -71,25 +71,25 @@ private struct MouseStatusSection: View {
         let m = model.mouse
         Section {
             if !m.settings.enabled {
-                StatusRow(symbol: "computermouse", color: Theme.ink3, title: "鼠标增强已关闭",
-                          detail: "打开右上角的开关后，大肥鱼管家会接管普通鼠标的滚轮和中键、侧键：平滑滚动、按住修饰键横向滚动或缩放、侧键前进后退、按住拖动切换桌面。触控板和妙控鼠标不受影响。")
+                StatusRow(symbol: "computermouse", color: Theme.ink3, title: L("鼠标增强已关闭"),
+                          detail: L("打开右上角的开关后，大肥鱼管家会接管普通鼠标的滚轮和中键、侧键：平滑滚动、按住修饰键横向滚动或缩放、侧键前进后退、按住拖动切换桌面。触控板和妙控鼠标不受影响。"))
             } else if !m.trusted {
-                StatusRow(symbol: "hand.raised.fill", color: Theme.warn, title: "需要“辅助功能”权限",
-                          detail: "在“系统设置 › 隐私与安全性 › 辅助功能”中打开大肥鱼管家。如果列表里已经有大肥鱼管家并且开着，先关掉再打开一次（重新安装后系统需要重新确认）。授权后自动生效。") {
+                StatusRow(symbol: "hand.raised.fill", color: Theme.warn, title: L("需要“辅助功能”权限"),
+                          detail: L("在“系统设置 › 隐私与安全性 › 辅助功能”中打开大肥鱼管家。如果列表里已经有大肥鱼管家并且开着，先关掉再打开一次（重新安装后系统需要重新确认）。授权后自动生效。")) {
                     Button("打开系统设置") { m.requestAccessibility() }
                     Button("重新检测") { m.update() }
                 }
             } else if m.mmfRunning {
-                StatusRow(symbol: "exclamationmark.triangle.fill", color: Theme.warn, title: "Mac Mouse Fix 正在运行，大肥鱼管家先暂停",
-                          detail: "两个工具同时接管鼠标会互相干扰。停用 Mac Mouse Fix 后，大肥鱼管家的鼠标增强会自动开始工作。") {
+                StatusRow(symbol: "exclamationmark.triangle.fill", color: Theme.warn, title: L("Mac Mouse Fix 正在运行，大肥鱼管家先暂停"),
+                          detail: L("两个工具同时接管鼠标会互相干扰。停用 Mac Mouse Fix 后，大肥鱼管家的鼠标增强会自动开始工作。")) {
                     Button("停用 Mac Mouse Fix") { m.pauseMacMouseFix() }
                     Button("打开 Mac Mouse Fix") { m.openMacMouseFix() }
                 }
             } else if m.running {
-                StatusRow(symbol: "checkmark.circle.fill", color: Theme.ok, title: "正在工作", detail: summary(m.settings))
+                StatusRow(symbol: "checkmark.circle.fill", color: Theme.ok, title: L("正在工作"), detail: summary(m.settings))
             } else {
-                StatusRow(symbol: "exclamationmark.triangle.fill", color: Theme.warn, title: "没能接管鼠标",
-                          detail: "请确认已在“系统设置 › 隐私与安全性 › 辅助功能”中允许大肥鱼管家，然后点“重新检测”。") {
+                StatusRow(symbol: "exclamationmark.triangle.fill", color: Theme.warn, title: L("没能接管鼠标"),
+                          detail: L("请确认已在“系统设置 › 隐私与安全性 › 辅助功能”中允许大肥鱼管家，然后点“重新检测”。")) {
                     Button("重新检测") { m.update() }
                 }
             }
@@ -111,10 +111,10 @@ private struct MouseStatusSection: View {
     }
 
     private func summary(_ s: MouseSettings) -> String {
-        var parts = ["平滑滚动 \(s.scroll.smoothness.title)", "速度 \(s.scroll.speed.title)"]
-        if s.scroll.trackpadSimulation && s.scroll.smoothness != .off { parts.append("模拟触控板") }
-        if s.scroll.reverse { parts.append("反转方向") }
-        parts.append(s.remaps.isEmpty ? "没有按键规则" : "\(s.remaps.count) 条按键规则")
+        var parts = [L("平滑滚动 \(s.scroll.smoothness.title)"), L("速度 \(s.scroll.speed.title)")]
+        if s.scroll.trackpadSimulation && s.scroll.smoothness != .off { parts.append(L("模拟触控板")) }
+        if s.scroll.reverse { parts.append(L("反转方向")) }
+        parts.append(s.remaps.isEmpty ? L("没有按键规则") : L("\(s.remaps.count) 条按键规则"))
         return parts.joined(separator: " · ")
     }
 }
@@ -193,18 +193,18 @@ private struct MouseScrollSection: View {
                 LeafTabs(options: ScrollSettings.Speed.allCases.map { ($0, $0.title) }, selection: m.binding(\.scroll.speed))
             }
             Toggle(isOn: m.binding(\.scroll.trackpadSimulation)) {
-                Titled("模拟触控板", "带惯性和页面边缘回弹，浏览器、Xcode 等按触控板滚动处理；平滑滚动为“关”时不起作用")
+                Titled(L("模拟触控板"), L("带惯性和页面边缘回弹，浏览器、Xcode 等按触控板滚动处理；平滑滚动为“关”时不起作用"))
             }
             Toggle(isOn: m.binding(\.scroll.precise)) {
-                Titled("精确滚动", "慢慢滚时每一格走得更少，方便对齐；快速滚动不受影响")
+                Titled(L("精确滚动"), L("慢慢滚时每一格走得更少，方便对齐；快速滚动不受影响"))
             }
             Toggle(isOn: m.binding(\.scroll.reverse)) {
-                Titled("反转滚动方向", "只影响鼠标滚轮，触控板保持系统设置")
+                Titled(L("反转滚动方向"), L("只影响鼠标滚轮，触控板保持系统设置"))
             }
         } header: {
             Text("滚动")
         } footer: {
-            FooterNote("滚得越快一格走得越远；连续快速拨动几次会逐步加速，方便翻长文档。")
+            FooterNote(L("滚得越快一格走得越远；连续快速拨动几次会逐步加速，方便翻长文档。"))
         }
     }
 }
@@ -218,10 +218,10 @@ private struct MouseModifierSection: View {
         let m = model.mouse
         let s = m.settings.scroll
         Section {
-            row("横向滚动", "arrow.left.and.right", m.binding(\.scroll.horizontalKey))
-            row("精确滚动", "scope", m.binding(\.scroll.preciseKey))
-            row("快速滚动", "hare", m.binding(\.scroll.fastKey))
-            row("缩放", "plus.magnifyingglass", m.binding(\.scroll.zoomKey))
+            row(L("横向滚动"), "arrow.left.and.right", m.binding(\.scroll.horizontalKey))
+            row(L("精确滚动"), "scope", m.binding(\.scroll.preciseKey))
+            row(L("快速滚动"), "hare", m.binding(\.scroll.fastKey))
+            row(L("缩放"), "plus.magnifyingglass", m.binding(\.scroll.zoomKey))
             let used = [s.horizontalKey, s.preciseKey, s.fastKey, s.zoomKey].compactMap { $0 }
             let dup = ModifierKey.allCases.filter { k in used.filter { $0 == k }.count > 1 }
             if !dup.isEmpty {
@@ -232,13 +232,13 @@ private struct MouseModifierSection: View {
         } header: {
             Text("按住修饰键滚动")
         } footer: {
-            FooterNote("缩放发送的是和触控板双指捏合一样的手势，在 Safari、预览、地图、Figma 等应用里可以平滑缩放。横向滚动和精确 / 快速滚动可以同时按。")
+            FooterNote(L("缩放发送的是和触控板双指捏合一样的手势，在 Safari、预览、地图、Figma 等应用里可以平滑缩放。横向滚动和精确 / 快速滚动可以同时按。"))
         }
     }
 
     private func row(_ title: String, _ symbol: String, _ key: Binding<ModifierKey?>) -> some View {
         LabeledContent {
-            LeafTabs(options: [(ModifierKey?.none, "不用")] + ModifierKey.allCases.map { (Optional($0), $0.symbol) },
+            LeafTabs(options: [(ModifierKey?.none, L("不用"))] + ModifierKey.allCases.map { (Optional($0), $0.symbol) },
                      selection: key, itemWidth: 40)
         } label: {
             Label(title, systemImage: symbol)
@@ -281,7 +281,7 @@ private struct MouseButtonsSection: View {
         } header: {
             Text("鼠标按键")
         } footer: {
-            FooterNote("单击、双击、长按执行一个动作；按住拖动、按住滚动是持续的手势。没有设置的按键保持原样；只设置了单击时，按住拖动仍按原样传给应用（例如在设计软件里用中键平移画布）。设置了双击的按键，单击要稍等约 0.3 秒确认不是双击。")
+            FooterNote(L("单击、双击、长按执行一个动作；按住拖动、按住滚动是持续的手势。没有设置的按键保持原样；只设置了单击时，按住拖动仍按原样传给应用（例如在设计软件里用中键平移画布）。设置了双击的按键，单击要稍等约 0.3 秒确认不是双击。"))
         }
         .onDisappear { stopCapture() }
     }
@@ -375,7 +375,7 @@ private struct RemapRow: View {
             .labelsHidden()
             .fixedSize()
             if remap.action.kind == .shortcut {
-                MouseShortcutRecorder(label: remap.action.keyLabel) { code, flags, label in
+                MouseShortcutRecorder(label: remap.action.keyLabel.map(KeyNames.localized)) { code, flags, label in
                     update { $0.action = .shortcut(keyCode: code, flags: flags, label: label) }
                 }
             }
@@ -410,7 +410,7 @@ private struct RemapRow: View {
 
     private func title(of kind: MouseAction.Kind) -> String {
         switch kind {
-        case .shortcut: return "键盘快捷键…"
+        case .shortcut: return L("键盘快捷键…")
         case .symbolicHotKey: return remap.action.title
         default: return MouseAction(kind).title
         }
@@ -494,7 +494,7 @@ private struct MouseShortcutRecorder: View {
         Button {
             recording ? stop() : start()
         } label: {
-            Text(recording ? "按下快捷键…" : (label ?? "点此录制"))
+            Text(recording ? L("按下快捷键…") : (label ?? L("点此录制")))
                 .font(.geistMono(12))
                 .foregroundStyle(recording || label == nil ? Theme.accent : Theme.ink)
                 .frame(minWidth: 70)
@@ -532,10 +532,10 @@ private struct MouseAdvancedSection: View {
         let m = model.mouse
         Section {
             Toggle(isOn: m.binding(\.lockPointerDuringDrag)) {
-                Titled("拖动时固定指针", "按住按键拖动（切换桌面、拖动滚动）时，指针停在原处")
+                Titled(L("拖动时固定指针"), L("按住按键拖动（切换桌面、拖动滚动）时，指针停在原处"))
             }
             VStack(alignment: .leading, spacing: 8) {
-                Titled("在这些应用里不接管滚轮", "游戏、远程桌面、虚拟机等自己处理滚轮的应用：不做平滑和变速，只保留“反转方向”。按键规则照常生效。")
+                Titled(L("在这些应用里不接管滚轮"), L("游戏、远程桌面、虚拟机等自己处理滚轮的应用：不做平滑和变速，只保留“反转方向”。按键规则照常生效。"))
                 ForEach(m.settings.smoothExcludedApps, id: \.self) { id in
                     HStack(spacing: 8) {
                         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
@@ -572,7 +572,7 @@ private struct MouseAdvancedSection: View {
 
     private func chooseApps() -> [String] {
         let panel = NSOpenPanel()
-        panel.title = "选择不接管滚轮的应用"
+        panel.title = L("选择不接管滚轮的应用")
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.allowedContentTypes = [.application]
         panel.allowsMultipleSelection = true
@@ -607,7 +607,7 @@ private struct MouseTrySection: View {
         } header: {
             Text("试一试")
         } footer: {
-            FooterNote("在上面滚动试试效果：按住 ⇧ 横向滚动、按住 ⌥ 精确滚动、按住 ⌘ 缩放（这里不能缩放，可以到 Safari 或预览里试）。")
+            FooterNote(L("在上面滚动试试效果：按住 ⇧ 横向滚动、按住 ⌥ 精确滚动、按住 ⌘ 缩放（这里不能缩放，可以到 Safari 或预览里试）。"))
         }
     }
 }

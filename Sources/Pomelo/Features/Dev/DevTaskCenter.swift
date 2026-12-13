@@ -87,7 +87,7 @@ final class DevTaskCenter {
                 ok = true
             } catch {
                 ok = false
-                log("失败：\(error.localizedDescription)")
+                log(L("失败：\(error.localizedDescription)"))
             }
             // 等前面的输出排进队列
             try? await Task.sleep(nanoseconds: 50_000_000)
@@ -104,8 +104,8 @@ final class DevTaskCenter {
         Task.detached {
             let outcome = AdminRunner.run(commands: commands, prompt: prompt)
             await MainActor.run {
-                if outcome.cancelled { task.append("已取消（没有输入密码）") }
-                else if !outcome.failedIndexes.isEmpty { task.append("有 \(outcome.failedIndexes.count) 条命令失败") }
+                if outcome.cancelled { task.append(L("已取消（没有输入密码）")) }
+                else if !outcome.failedIndexes.isEmpty { task.append(L("有 \(outcome.failedIndexes.count) 条命令失败")) }
                 if !outcome.output.isEmpty { task.append(outcome.output) }
                 self.finish(task, ok: outcome.succeeded, code: outcome.succeeded ? 0 : 1)
                 then?(outcome.succeeded)
@@ -216,16 +216,16 @@ struct TaskConsoleView: View {
 
     private func statusText(_ t: DevTaskCenter.TaskRun) -> String {
         switch t.state {
-        case .running: return "正在执行…"
-        case .succeeded: return "完成 · 用时 \(duration(t))"
-        case .failed(let code): return "失败（退出码 \(code)）· 用时 \(duration(t))"
-        case .cancelled: return "已取消"
+        case .running: return L("正在执行…")
+        case .succeeded: return L("完成 · 用时 \(duration(t))")
+        case .failed(let code): return L("失败（退出码 \(code)）· 用时 \(duration(t))")
+        case .cancelled: return L("已取消")
         }
     }
 
     private func duration(_ t: DevTaskCenter.TaskRun) -> String {
         let s = (t.finished ?? Date()).timeIntervalSince(t.started)
-        return s < 60 ? String(format: "%.1f 秒", s) : "\(Int(s) / 60) 分 \(Int(s) % 60) 秒"
+        return s < 60 ? String(format: L("%.1f 秒"), s) : L("\(Int(s) / 60) 分 \(Int(s) % 60) 秒")
     }
 }
 

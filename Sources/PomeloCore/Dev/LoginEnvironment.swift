@@ -63,7 +63,7 @@ public struct LoginEnvironment: Codable, Sendable {
     /// 运行一个命令（按 PATH 找可执行文件），收集输出
     public func run(_ command: String, _ args: [String], timeout: TimeInterval = 20, cwd: String? = nil) -> ShellResult {
         guard let exe = which(command) else {
-            return ShellResult(status: -1, stdout: "", stderr: "找不到命令 \(command)", timedOut: false)
+            return ShellResult(status: -1, stdout: "", stderr: L("找不到命令 \(command)"), timedOut: false)
         }
         return Shell.run(exe, args, timeout: timeout, environment: processEnvironment, cwd: cwd)
     }
@@ -112,7 +112,7 @@ public struct LoginEnvironment: Codable, Sendable {
         var fallback = ProcessInfo.processInfo.environment
         fallback["PATH"] = Shell.searchPaths.joined(separator: ":")
         fallback["HOME"] = home
-        let reason = r.timedOut ? "登录 shell 超过 \(Int(timeout)) 秒没有结束" : "无法解析登录 shell 的输出（退出码 \(r.status)）"
+        let reason = r.timedOut ? L("登录 shell 超过 \(Int(timeout)) 秒没有结束") : L("无法解析登录 shell 的输出（退出码 \(r.status)）")
         return LoginEnvironment(variables: fallback, shell: shell, startupTime: elapsed, error: reason)
     }
 
