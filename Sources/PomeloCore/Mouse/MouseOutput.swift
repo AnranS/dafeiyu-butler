@@ -5,7 +5,7 @@ import CoreGraphics
 
 // MARK: - 事件标记
 
-/// 给 Pomelo 自己发出的事件打标记：事件拦截器看到它们直接放行，不会重复处理
+/// 给自己发出的事件打标记：事件拦截器看到它们直接放行，不会重复处理
 public enum MouseEventMarker {
     public static let value: Int64 = 0x504D_4C4F_4D53   // "PMLOMS"
 
@@ -309,7 +309,7 @@ public final class SystemActionPerformer: MouseActionPerforming {
     private let sink: MouseEventSink
     /// 当前最前面的应用（决定后退 / 前进用哪种方式）
     public var frontmostBundleID: () -> String? = { nil }
-    /// Pomelo 自己的动作（启动器、剪贴板历史），在主线程调用
+    /// 大肥鱼管家自己的动作（启动器、剪贴板历史），在主线程调用
     public var pomeloAction: (MouseAction.Kind) -> Void = { _ in }
     /// 调亮度：返回 true 表示已处理（外接显示器走 DDC），否则发送系统亮度键
     public var brightnessHook: (@Sendable (_ up: Bool) -> Bool)?

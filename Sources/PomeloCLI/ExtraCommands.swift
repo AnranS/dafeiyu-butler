@@ -157,7 +157,7 @@ enum ExtraCommands {
 
     static func repos(roots: [String]?, json: Bool) {
         let env = LoginEnvironment.current()
-        let saved = UserDefaults(suiteName: "app.pomelo.cleaner")?.stringArray(forKey: "projectRoots")
+        let saved = UserDefaults(suiteName: Brand.bundleID)?.stringArray(forKey: "projectRoots")
         let list = Repos.find(roots: roots ?? saved ?? [Paths.home], cancel: CancelToken())
         let statuses = Repos.statuses(list.map(\.path), env: env)
         if json {

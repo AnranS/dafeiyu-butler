@@ -11,10 +11,10 @@ public struct PomeloMCPSettings: Sendable {
     }
 }
 
-/// Pomelo 给 AI 工具（Claude Code、Cursor、Codex……）用的 MCP 服务器：查询本机的开发环境。全部只读。
+/// 大肥鱼管家给 AI 工具（Claude Code、Cursor、Codex……）用的 MCP 服务器：查询本机的开发环境。全部只读。
 public enum PomeloMCP {
     public static let instructions = """
-    Pomelo is a macOS utility that knows this Mac's developer environment. All of its tools are read-only: they inspect, \
+    Dafeiyu (大肥鱼管家) is a macOS utility that knows this Mac's developer environment. All of its tools are read-only: they inspect, \
     they never install, delete, stop or change anything. Prefer them over guessing or running many shell commands: \
     dev_environment (which Node/Python/Go/Rust/Java/... versions are installed and which one the user's login shell actually uses), \
     dev_doctor (PATH and toolchain problems, with exact fix commands), list_projects / project_details (the user's git repositories, \
@@ -22,12 +22,12 @@ public enum PomeloMCP {
     (Homebrew services, Docker/colima containers, LaunchAgents), installed_packages (editor extensions, Homebrew, global packages, \
     MCP servers of other AI tools), disk_overview (free space and what can be safely cleaned), system_status (CPU, memory, \
     temperatures, top processes). Secrets are masked in command lines and MCP configs. To change something (install or switch \
-    versions, fix PATH, clean files, stop processes) suggest the command to the user, or point them to the Pomelo app, which \
+    versions, fix PATH, clean files, stop processes) suggest the command to the user, or point them to the Dafeiyu app, which \
     shows exactly what will run and asks for confirmation.
     """
 
     public static func server(version: String, settings: @escaping @Sendable () -> PomeloMCPSettings) -> MCPServer {
-        MCPServer(name: "pomelo", title: "Pomelo", version: version, instructions: instructions, tools: tools(settings: settings))
+        MCPServer(name: Brand.mcpServerName, title: "Dafeiyu (大肥鱼管家)", version: version, instructions: instructions, tools: tools(settings: settings))
     }
 
     /// 顺序固定（规范建议 tools/list 的结果稳定，方便客户端缓存）
@@ -83,7 +83,7 @@ public enum PomeloMCP {
         description: """
         Developer toolchains on this Mac as the user's login shell resolves them (same PATH as their terminal): for Node.js, \
         Python, Rust, Go, Java, .NET, Ruby, Deno, Bun, Swift/Xcode and the Android SDK — the active version and path, every \
-        installed version with its source (Homebrew, uv, rustup, nvm, fnm, pyenv, SDKMAN, system, Pomelo, ...), plus the \
+        installed version with its source (Homebrew, uv, rustup, nvm, fnm, pyenv, SDKMAN, system, dafeiyu, ...), plus the \
         shell, PATH and DEVTOOLS_HOME. Use it before suggesting install/upgrade commands or when a command resolves to an \
         unexpected version.
         """,
@@ -147,7 +147,7 @@ public enum PomeloMCP {
         Health check of the developer environment: shell startup time, duplicate or missing PATH entries, Homebrew shadowed by \
         /usr/bin (so python3/pip3 resolve to old system versions), commands installed several times, pip3 not matching python3, \
         JAVA_HOME vs java, JDKs that /usr/libexec/java_home cannot find, missing ANDROID_HOME, missing Command Line Tools, \
-        broken command links, git identity. Each finding has a severity and, when Pomelo knows one, the exact fix. Read-only.
+        broken command links, git identity. Each finding has a severity and, when Dafeiyu knows one, the exact fix. Read-only.
         """,
         inputSchema: MCPSchema.object([
             "only_issues": MCPSchema.boolean("Only warnings and problems (skip ok/info findings). Default false."),
@@ -164,7 +164,7 @@ public enum PomeloMCP {
                 var fix: FixOut?
                 switch f.fix {
                 case .managed(let option)?:
-                    fix = FixOut(action: "Pomelo can enable '\(option.rawValue)' in the block it manages in \(Paths.display(envFile)) (Pomelo › 开发环境 › 体检 › 修复).",
+                    fix = FixOut(action: "Dafeiyu can enable '\(option.rawValue)' in the block it manages in \(Paths.display(envFile)) (Dafeiyu › Dev Environment (开发环境) › Health check (体检) › Fix (修复)).",
                                  commands: nil, requiresAdmin: nil, paths: nil)
                 case .command(let title, let commands, let admin)?:
                     fix = FixOut(action: title, commands: commands.map { $0.map(Shell.quote).joined(separator: " ") },
@@ -227,7 +227,7 @@ public enum PomeloMCP {
         MCPTool(
             name: "list_projects", title: "项目列表",
             description: """
-            Git repositories in the user's project folders (the folders configured in Pomelo, the home folder by default), most \
+            Git repositories in the user's project folders (the folders configured in Dafeiyu, the home folder by default), most \
             recently active first: name, path, branch, tech stack, declared tool versions (.nvmrc, .python-version, go.mod, \
             rust-toolchain.toml, package.json engines, ...), web URL of the remote and last activity. Use `query` to find a project \
             by name, path, branch or stack; `with_status` adds uncommitted changes and ahead/behind counts (runs git status).
@@ -346,7 +346,7 @@ public enum PomeloMCP {
     static let projectDetails = MCPTool(
         name: "project_details", title: "项目详情",
         description: """
-        Everything Pomelo knows about one project folder: git branch, remote, uncommitted changes, ahead/behind and the last \
+        Everything Dafeiyu knows about one project folder: git branch, remote, uncommitted changes, ahead/behind and the last \
         commits; tech stack; declared tool versions (.nvmrc, .python-version, go.mod, ...) and whether a matching version is \
         installed and active on this Mac; processes listening on ports that were started from this folder; and build \
         artifacts (node_modules, target, .venv, build, ...) with their sizes. Accepts the project folder or any folder inside it.
@@ -722,7 +722,7 @@ public enum PomeloMCP {
         MCPTool(
             name: "disk_overview", title: "磁盘与可清理空间",
             description: """
-            Disk capacity and free space, plus what Pomelo's Smart Clean scan finds that can be cleaned (app and browser caches, \
+            Disk capacity and free space, plus what Dafeiyu's Smart Clean scan finds that can be cleaned (app and browser caches, \
             developer caches such as Xcode DerivedData, simulators, npm/pnpm/pip/Gradle/Go/Cargo/Homebrew/Docker, logs, \
             installers, Trash, ...), grouped by category with sizes and safety. Optionally also build artifacts \
             (node_modules, target, .venv, ...) in the user's projects. Takes a few seconds to tens of seconds. Nothing is deleted.
@@ -774,7 +774,7 @@ public enum PomeloMCP {
                                        daysInactive: pr.daysInactive, artifacts: pr.artifacts.map(\.name))
                 },
                 projectBuildArtifactsTotal: p.map { ByteFormat.string($0.reduce(Int64(0)) { $0 + $1.size }) },
-                howToClean: "Review and clean in Pomelo › 智能清理 (`open \"pomelo://junk?scan=1\"`) and 项目清理 (`open \"pomelo://projects?scan=1\"`). Pomelo asks for confirmation, and personal data goes to the Trash first."
+                howToClean: "Review and clean in Dafeiyu › Smart Clean (智能清理) (`open \"dafeiyu://junk?scan=1\"`) and Project Cleanup (项目清理) (`open \"dafeiyu://projects?scan=1\"`). Dafeiyu asks for confirmation, and personal data goes to the Trash first."
                     + (fda ? "" : " Without Full Disk Access some locations (Mail, Safari, some app containers) could not be measured.")))
         }
     }

@@ -54,7 +54,7 @@ final class DevEnvTests: XCTestCase {
     func runShell(_ shell: String, path: String, file: String, times: Int = 1) -> String {
         let sources = Array(repeating: "source \(Shell.quote(file))", count: times).joined(separator: "; ")
         let args = shell.hasSuffix("zsh") ? ["-f", "-c"] : ["--noprofile", "--norc", "-c"]
-        let script = "PATH=\(Shell.quote(path)); \(sources); type pomelo_path_ensure >/dev/null 2>&1 && echo LEAK; printf %s \"$PATH\""
+        let script = "PATH=\(Shell.quote(path)); \(sources); type dafeiyu_path_ensure >/dev/null 2>&1 && echo LEAK; printf %s \"$PATH\""
         return Shell.run(shell, args + [script], timeout: 10).stdout
     }
 
@@ -107,6 +107,15 @@ final class DevEnvTests: XCTestCase {
 
         // 全部关掉：托管段删干净，恢复原样
         XCTAssertEqual(ManagedEnv.merged(again, config: ManagedEnvConfig(), root: root), original)
+
+        // 改名前（Pomelo）写的托管段：照样读得出来，下次写入时整段换成新标记
+        let legacy = original + "\n# >>> Pomelo 托管 >>>\n# pomelo-config: {\"dedupePath\":true,\"node\":\"v22.1.0\"}\npomelo_path_ensure() {\n}\n# <<< Pomelo 托管 <<<\n"
+        XCTAssertEqual(ManagedEnv.parse(legacy).node, "v22.1.0")
+        XCTAssertTrue(ManagedEnv.parse(legacy).dedupePath)
+        let upgraded = ManagedEnv.merged(legacy, config: c, root: root)
+        XCTAssertFalse(upgraded.contains("Pomelo 托管") || upgraded.contains("pomelo"))
+        XCTAssertEqual(upgraded.components(separatedBy: ManagedEnv.begin).count, 2)
+        XCTAssertEqual(ManagedEnv.parse(upgraded), c)
 
         // 写文件：先备份
         let file = Paths.join(root, "env.sh")

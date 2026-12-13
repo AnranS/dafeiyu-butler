@@ -179,7 +179,7 @@ final class DDCChannel: @unchecked Sendable {
 
 // MARK: - 软件调暗
 
-/// 按比例压低 gamma 曲线来调暗（不改硬件，退出 Pomelo 后系统会自动恢复）
+/// 按比例压低 gamma 曲线来调暗（不改硬件，退出大肥鱼管家后系统会自动恢复）
 enum GammaDimmer {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var baselines: [CGDirectDisplayID: ([CGGammaValue], [CGGammaValue], [CGGammaValue])] = [:]

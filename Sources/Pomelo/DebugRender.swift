@@ -5,7 +5,7 @@ import SwiftUI
 
 extension AppModel {
     /// 调试：在屏幕外的窗口里渲染页面，保存成 PNG 后退出（只读，不改任何设置）
-    ///   .build/debug/Pomelo -PomeloBackgroundTest -PomeloRenderPages <目录> [页面…]
+    ///   .build/debug/DafeiyuApp -PomeloBackgroundTest -PomeloRenderPages <目录> [页面…]
     /// 页面名同 AppSection（mouse、display…），另有 popover（菜单栏面板）、mouse-enabled（开着鼠标增强的样子）、
     /// settings-<分页>（settings-dev 等）
     func renderPagesForDebug(outDir: String, pages: [String]) {

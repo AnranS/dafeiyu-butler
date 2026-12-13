@@ -6,13 +6,13 @@
 - 作者：guanmo-ai（观默）
 - 许可：MIT License，Copyright (c) 2026 guanmo-ai
 
-Pomelo 的界面风格取自 UI Moments，包括单色墨水配色、近黑页面、`#111113` 卡片、
+大肥鱼管家的界面风格取自 UI Moments，包括单色墨水配色、近黑页面、`#111113` 卡片、
 9% 白描边、卡片的“舞台 + 标题条”结构，以及缓动曲线 `cubic-bezier(.16,1,.3,1)`、
 `cubic-bezier(.3,1.45,.5,1)` 和按压 / 回弹曲线。
 
 下列控件按原作的尺寸、令牌和动效逻辑，用 SwiftUI 重新实现，没有使用原作的 HTML、JS 代码：
 
-| Pomelo 控件 | UI Moments 原作 |
+| 大肥鱼管家控件 | UI Moments 原作 |
 | --- | --- |
 | `MomentCard` / `studioCard` | 画廊卡片 `.ui-item` |
 | `LeafTabs` | Leaf Tabs |
@@ -63,10 +63,10 @@ SOFTWARE.
 - 作者：Noah Nuebling
 - 许可：MMF License（Mac Mouse Fix 3 起的自定义许可）
 
-Pomelo 的“鼠标增强”参考了 Mac Mouse Fix 的功能设计：平滑滚动与“模拟触控板”、按住修饰键横向 / 精确 / 快速滚动与缩放、
+大肥鱼管家的“鼠标增强”参考了 Mac Mouse Fix 的功能设计：平滑滚动与“模拟触控板”、按住修饰键横向 / 精确 / 快速滚动与缩放、
 按键的单击 / 双击 / 长按 / 拖动 / 滚动触发、“切换桌面与调度中心”和“拖动滚动”两种拖动手势，以及导入它的设置文件。
 
-**代码为独立实现，没有复制 Mac Mouse Fix 的源代码**（Pomelo 保持 MIT 许可）。参考的是公开的事实性信息：
+**代码为独立实现，没有复制 Mac Mouse Fix 的源代码**（大肥鱼管家保持 MIT 许可）。参考的是公开的事实性信息：
 
 - 各应用“后退 / 前进”的兼容方式（三指轻扫、鼠标侧键还是 ⌘[），来自 Mac Mouse Fix 的兼容性调查笔记 *Universal Back and Forward*；
 - 合成缩放、轻扫、智能缩放手势用到的未公开 `CGEvent` 字段编号（最早由 Calftrail TouchSynthesis 等社区项目分析得出）；
@@ -82,4 +82,4 @@ Pomelo 的“鼠标增强”参考了 Mac Mouse Fix 的功能设计：平滑滚�
 
 “显示器”模块通过 DDC/CI 调外接显示器亮度。DDC 报文格式（长度 / 操作码 / 校验的取值）、Apple 芯片上 IOAVService 的 I2C 收发时序，
 以及“在 IORegistry 里把显示管线和它后面的外接 AV 服务配对、再用 IODisplayLocation 对应到显示器”的思路参考了 MonitorControl 的 Arm64DDC 实现；
-Pomelo 的代码为独立编写（`Sources/PomeloCore/Display/`），并在本机两台显示器上实测验证。
+大肥鱼管家的代码为独立编写（`Sources/PomeloCore/Display/`），并在本机两台显示器上实测验证。

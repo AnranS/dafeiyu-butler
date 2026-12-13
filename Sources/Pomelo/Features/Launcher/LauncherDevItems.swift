@@ -184,7 +184,7 @@ extension LauncherController {
     private func runScript(_ s: ScriptCommand, argument: String?) -> LauncherOutcome {
         let argv = ScriptCommands.argv(s, argument: argument)
         let env = app.devEnv.env ?? LoginEnvironment.current()
-        // 没写 @pomelo.cwd 时在主目录里运行（和在终端里运行一致）
+        // 没写 @dafeiyu.cwd 时在主目录里运行（和在终端里运行一致）
         let cwd = s.cwd ?? Paths.home
         switch s.mode {
         case .terminal:

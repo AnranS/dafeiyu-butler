@@ -155,12 +155,12 @@ final class AppModel {
 
     @ObservationIgnored private var timer: Timer?
 
-    var ownBundleID: String { Bundle.main.bundleIdentifier ?? "app.pomelo.cleaner" }
+    var ownBundleID: String { Bundle.main.bundleIdentifier ?? Brand.bundleID }
 
     func bootstrap() async {
         refreshDisk()
         #if DEBUG
-        // 调试：把页面渲染成图片后退出（不启动启动器、剪贴板、鼠标增强，不影响正在运行的 Pomelo）
+        // 调试：把页面渲染成图片后退出（不启动启动器、剪贴板、鼠标增强，不影响正在运行的大肥鱼管家）
         //   .build/debug/Pomelo -PomeloBackgroundTest -PomeloRenderPages <输出目录>
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "-PomeloRenderPages"), i + 1 < args.count {
@@ -186,7 +186,7 @@ final class AppModel {
     }
 
     /// 调试用启动参数（只会触发只读的扫描，不会删除任何东西）：
-    ///   open Pomelo.app --args -PomeloSection junk -PomeloAutoScan
+    ///   open Dafeiyu.app --args -PomeloSection junk -PomeloAutoScan
     private func handleLaunchArguments() {
         let args = ProcessInfo.processInfo.arguments
         // 调试：把菜单栏标签和监控面板离屏渲染成图片后退出（不需要点亮屏幕）
@@ -314,7 +314,7 @@ final class AppModel {
         AppDelegate.reopenHandler = { [weak self] in
             MainActor.assumeIsolated { self?.revealMainWindow() ?? false }
         }
-        // pomelo:// 链接：窗口就绪前收到的先排队
+        // dafeiyu:// 链接（改名前的 pomelo:// 也认）：窗口就绪前收到的先排队
         AppDelegate.urlHandler = { [weak self] url in
             MainActor.assumeIsolated { self?.handleURL(url) }
         }
@@ -369,16 +369,16 @@ final class AppModel {
         }
     }
 
-    /// 处理 pomelo:// 链接（快捷指令、Alfred、脚本等外部工具使用）。只做打开页面、开始只读扫描、选中应用这类无害操作，
+    /// 处理 dafeiyu:// 链接（改名前的 pomelo:// 同样处理）（快捷指令、Alfred、脚本等外部工具使用）。只做打开页面、开始只读扫描、选中应用这类无害操作，
     /// 不会通过链接触发任何清理或删除：
-    ///   pomelo://junk?scan=1          打开智能清理并开始扫描
-    ///   pomelo://largeFiles?scan=1    pomelo://projects?scan=1    pomelo://spaceLens?scan=1
-    ///   pomelo://uninstaller?app=<bundle id>
-    ///   pomelo://monitor              pomelo://settings           pomelo://mouse
-    ///   pomelo://settings?tab=dev     设置的某个分页（general / cleaning / launcher / dev / about）
-    ///   pomelo://launcher             pomelo://clipboard       打开启动器 / 剪贴板历史
+    ///   dafeiyu://junk?scan=1          打开智能清理并开始扫描
+    ///   dafeiyu://largeFiles?scan=1    pomelo://projects?scan=1    pomelo://spaceLens?scan=1
+    ///   dafeiyu://uninstaller?app=<bundle id>
+    ///   dafeiyu://monitor              pomelo://settings           pomelo://mouse
+    ///   dafeiyu://settings?tab=dev     设置的某个分页（general / cleaning / launcher / dev / about）
+    ///   dafeiyu://launcher             pomelo://clipboard       打开启动器 / 剪贴板历史
     func handleURL(_ url: URL) {
-        guard url.scheme?.lowercased() == "pomelo" else { return }
+        guard let scheme = url.scheme?.lowercased(), scheme == Brand.urlScheme || scheme == Brand.legacyURLScheme else { return }
         let key = (url.host ?? url.pathComponents.dropFirst().first ?? "").lowercased()
         if key == "launcher" || key == "clipboard" {
             launcher.show(key == "clipboard" ? .clipboard : .root)
@@ -420,7 +420,7 @@ final class AppModel {
         startScan(section)
     }
 
-    /// pomelo://brightness?set=60 / ?step=10 / ?step=-10，可加 &display=all|cursor|<名字的一部分>（默认按设置：鼠标所在的显示器）
+    /// dafeiyu://brightness?set=60 / ?step=10 / ?step=-10，可加 &display=all|cursor|<名字的一部分>（默认按设置：鼠标所在的显示器）
     private func handleBrightnessURL(_ url: URL) {
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
@@ -612,7 +612,7 @@ struct HistoryEntry: Codable, Identifiable, Hashable {
     var itemCount: Int
 }
 
-/// 清理记录：~/Library/Application Support/Pomelo/history.json
+/// 清理记录：~/Library/Application Support/Dafeiyu/history.json
 @MainActor
 @Observable
 final class HistoryStore {
@@ -620,7 +620,7 @@ final class HistoryStore {
     private let url: URL
 
     init() {
-        let dir = URL(fileURLWithPath: Paths.lib("Application Support/Pomelo"))
+        let dir = URL(fileURLWithPath: Brand.supportDirectory)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         url = dir.appendingPathComponent("history.json")
         if let data = try? Data(contentsOf: url),

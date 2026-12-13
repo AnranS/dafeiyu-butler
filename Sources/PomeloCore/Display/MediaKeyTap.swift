@@ -60,7 +60,7 @@ public final class MediaKeyTap: @unchecked Sendable {
             CFRunLoopRemoveSource(rl, source, .commonModes)
             CFMachPortInvalidate(tap)
         }
-        t.name = "Pomelo Media Keys"
+        t.name = "Dafeiyu Media Keys"
         t.qualityOfService = .userInteractive
         t.start()
         ready.wait()

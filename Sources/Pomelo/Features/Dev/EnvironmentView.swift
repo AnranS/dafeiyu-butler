@@ -110,7 +110,7 @@ private struct OnboardingCard: View {
             SymbolTile(symbol: "shippingbox", size: 40, color: Theme.accent)
             VStack(alignment: .leading, spacing: 4) {
                 Text("建立开发环境目录").font(.geist(14, .semibold))
-                Text("Pomelo 装的 Node.js、Go 等放在 \(Paths.display(DevPaths.defaultRoot))，默认版本写进其中的 env.sh，并在 shell 配置文件里 source 它。不需要管理员权限，随时可以删掉。")
+                Text("大肥鱼管家装的 Node.js、Go 等放在 \(Paths.display(DevPaths.defaultRoot))，默认版本写进其中的 env.sh，并在 shell 配置文件里 source 它。不需要管理员权限，随时可以删掉。")
                     .font(.uiCaption).foregroundStyle(Theme.ink3).fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
@@ -142,7 +142,7 @@ private struct SummaryCard: View {
             }
             Divider().overlay(Theme.line)
             HStack(spacing: 18) {
-                Eyebrow(text: "Pomelo 托管")
+                Eyebrow(text: "大肥鱼管家托管")
                 toggle("PATH 去重", m.managed.dedupePath) { v in m.changeManaged(v ? "PATH 自动去重" : "关闭 PATH 自动去重", { $0.dedupePath = v }) }
                 toggle("Homebrew 优先于系统命令", m.managed.homebrewBeforeSystem) { v in
                     m.changeManaged(v ? "把 Homebrew 挪到系统目录前面" : "不再调整 Homebrew 顺序", { $0.homebrewBeforeSystem = v })

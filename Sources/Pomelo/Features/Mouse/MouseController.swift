@@ -12,7 +12,7 @@ final class MouseController {
     private(set) var trusted = AXIsProcessTrusted()
     /// 引擎正在接管鼠标
     private(set) var running = false
-    /// Mac Mouse Fix 的后台程序正在运行（两者同时接管鼠标会冲突，这时 Pomelo 先暂停）
+    /// Mac Mouse Fix 的后台程序正在运行（两者同时接管鼠标会冲突，这时大肥鱼管家先暂停）
     private(set) var mmfRunning = false
     private(set) var mmfInstalled = false
     /// 最近一次从 Mac Mouse Fix 导入的结果
@@ -213,7 +213,7 @@ final class MouseController {
         capturingButton = paused
     }
 
-    // MARK: Pomelo 动作
+    // MARK: 大肥鱼管家自己的动作
 
     private func runPomeloAction(_ kind: MouseAction.Kind) {
         switch kind {

@@ -1,6 +1,6 @@
 import Foundation
 
-// 托管的 env.sh：Pomelo 只改自己那一段（用标记包起来），其余内容原样保留；每次写入前先备份。
+// 托管的 env.sh：大肥鱼管家只改自己那一段（用标记包起来），其余内容原样保留；每次写入前先备份。
 // 这一段可以重复 source（登录 shell 会在 .zprofile 和 .zshrc 里各 source 一次）。
 
 public struct ManagedEnvConfig: Codable, Equatable, Sendable {
@@ -35,9 +35,12 @@ public struct ManagedEnvConfig: Codable, Equatable, Sendable {
 }
 
 public enum ManagedEnv {
-    public static let begin = "# >>> Pomelo 托管 >>>"
-    public static let end = "# <<< Pomelo 托管 <<<"
-    static let configPrefix = "# pomelo-config: "
+    public static let begin = "# >>> dafeiyu managed >>>"
+    public static let end = "# <<< dafeiyu managed <<<"
+    static let configPrefix = "# dafeiyu-config: "
+    /// 改名前（Pomelo）写的标记：读的时候也认，下次写入时换成新标记
+    static let legacyMarkers = [("# >>> Pomelo 托管 >>>", "# <<< Pomelo 托管 <<<")]
+    static let legacyConfigPrefix = "# pomelo-config: "
 
     public enum Failure: Error, LocalizedError {
         case missingFile(String)
@@ -61,8 +64,9 @@ public enum ManagedEnv {
 
     public static func parse(_ text: String) -> ManagedEnvConfig {
         guard let block = blockRange(in: text) else { return ManagedEnvConfig() }
-        for line in text[block].split(separator: "\n") where line.hasPrefix(configPrefix) {
-            let json = line.dropFirst(configPrefix.count)
+        for line in text[block].split(separator: "\n") {
+            guard let prefix = [configPrefix, legacyConfigPrefix].first(where: { line.hasPrefix($0) }) else { continue }
+            let json = line.dropFirst(prefix.count)
             if let c = try? JSONDecoder().decode(ManagedEnvConfig.self, from: Data(json.utf8)) { return c }
         }
         return ManagedEnvConfig()
@@ -74,8 +78,12 @@ public enum ManagedEnv {
     }
 
     static func blockRange(in text: String) -> Range<String.Index>? {
-        guard let b = text.range(of: begin), let e = text.range(of: end, range: b.upperBound..<text.endIndex) else { return nil }
-        return b.lowerBound..<e.upperBound
+        for (open, close) in [(begin, end)] + legacyMarkers {
+            if let b = text.range(of: open), let e = text.range(of: close, range: b.upperBound..<text.endIndex) {
+                return b.lowerBound..<e.upperBound
+            }
+        }
+        return nil
     }
 
     // MARK: 生成
@@ -87,49 +95,49 @@ public enum ManagedEnv {
         let json = (try? encoder.encode(c)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
         var lines = [
             begin,
-            "# 由 Pomelo 的“开发环境”页生成，请在 Pomelo 里修改（手动改动会被覆盖）；删掉这一整段即可停用。",
+            "# " + L("由大肥鱼管家的“开发环境”页生成，请在大肥鱼管家里修改（手动改动会被覆盖）；删掉这一整段即可停用。"),
             configPrefix + json,
-            "pomelo_path_ensure() {",
+            "dafeiyu_path_ensure() {",
             "  # 把目录放到 PATH 里第一个系统目录（/usr/local/bin、/usr/bin…）前面；已经在它前面就不动，重复的去掉",
             "  [ -d \"$1\" ] || return 0",
-            "  pomelo_rest=\"$PATH:\"; pomelo_out=\"\"; pomelo_done=0",
-            "  while [ -n \"$pomelo_rest\" ]; do",
-            "    pomelo_e=\"${pomelo_rest%%:*}\"; pomelo_rest=\"${pomelo_rest#*:}\"",
-            "    [ -z \"$pomelo_e\" ] && continue",
-            "    if [ \"$pomelo_e\" = \"$1\" ]; then",
-            "      [ \"$pomelo_done\" = 1 ] && continue",
-            "      pomelo_done=1",
+            "  dafeiyu_rest=\"$PATH:\"; dafeiyu_out=\"\"; dafeiyu_done=0",
+            "  while [ -n \"$dafeiyu_rest\" ]; do",
+            "    dafeiyu_e=\"${dafeiyu_rest%%:*}\"; dafeiyu_rest=\"${dafeiyu_rest#*:}\"",
+            "    [ -z \"$dafeiyu_e\" ] && continue",
+            "    if [ \"$dafeiyu_e\" = \"$1\" ]; then",
+            "      [ \"$dafeiyu_done\" = 1 ] && continue",
+            "      dafeiyu_done=1",
             "    else",
-            "      case \"$pomelo_e\" in",
+            "      case \"$dafeiyu_e\" in",
             "        /usr/local/bin|/usr/bin|/bin|/usr/sbin|/sbin|/System/*|/Library/Apple/*|/var/run/*)",
-            "          if [ \"$pomelo_done\" = 0 ]; then pomelo_out=\"${pomelo_out:+$pomelo_out:}$1\"; pomelo_done=1; fi ;;",
+            "          if [ \"$dafeiyu_done\" = 0 ]; then dafeiyu_out=\"${dafeiyu_out:+$dafeiyu_out:}$1\"; dafeiyu_done=1; fi ;;",
             "      esac",
             "    fi",
-            "    pomelo_out=\"${pomelo_out:+$pomelo_out:}$pomelo_e\"",
+            "    dafeiyu_out=\"${dafeiyu_out:+$dafeiyu_out:}$dafeiyu_e\"",
             "  done",
-            "  [ \"$pomelo_done\" = 0 ] && pomelo_out=\"${pomelo_out:+$pomelo_out:}$1\"",
-            "  PATH=\"$pomelo_out\"",
-            "  unset pomelo_rest pomelo_out pomelo_done pomelo_e",
+            "  [ \"$dafeiyu_done\" = 0 ] && dafeiyu_out=\"${dafeiyu_out:+$dafeiyu_out:}$1\"",
+            "  PATH=\"$dafeiyu_out\"",
+            "  unset dafeiyu_rest dafeiyu_out dafeiyu_done dafeiyu_e",
             "}",
         ]
         if c.dedupePath { lines.append("[ -n \"${ZSH_VERSION:-}\" ] && typeset -U path PATH") }
-        // 先放的排在前面：Pomelo 管理的 Node / Go / JDK 优先于 Homebrew 里的同名命令
-        if let node = c.node { lines.append("pomelo_path_ensure \(Shell.quote(Paths.join(root, "node", node, "bin")))") }
-        if let go = c.go { lines.append("pomelo_path_ensure \(Shell.quote(Paths.join(root, "go", go, "bin")))") }
+        // 先放的排在前面：大肥鱼管家管理的 Node / Go / JDK 优先于 Homebrew 里的同名命令
+        if let node = c.node { lines.append("dafeiyu_path_ensure \(Shell.quote(Paths.join(root, "node", node, "bin")))") }
+        if let go = c.go { lines.append("dafeiyu_path_ensure \(Shell.quote(Paths.join(root, "go", go, "bin")))") }
         if let jh = c.javaHome {
             lines.append("export JAVA_HOME=\(Shell.quote(jh))")
-            lines.append("pomelo_path_ensure \"$JAVA_HOME/bin\"")
+            lines.append("dafeiyu_path_ensure \"$JAVA_HOME/bin\"")
         }
         if let ah = c.androidHome {
             lines.append("export ANDROID_HOME=\(Shell.quote(ah))")
-            lines.append("pomelo_path_ensure \"$ANDROID_HOME/platform-tools\"")
+            lines.append("dafeiyu_path_ensure \"$ANDROID_HOME/platform-tools\"")
         }
         if c.homebrewBeforeSystem {
-            lines.append("pomelo_path_ensure \(Shell.quote(Paths.join(homebrewPrefix, "bin")))")
-            lines.append("pomelo_path_ensure \(Shell.quote(Paths.join(homebrewPrefix, "sbin")))")
+            lines.append("dafeiyu_path_ensure \(Shell.quote(Paths.join(homebrewPrefix, "bin")))")
+            lines.append("dafeiyu_path_ensure \(Shell.quote(Paths.join(homebrewPrefix, "sbin")))")
         }
         lines.append("export PATH")
-        lines.append("unset -f pomelo_path_ensure")
+        lines.append("unset -f dafeiyu_path_ensure")
         lines.append(end)
         return lines.joined(separator: "\n")
     }
@@ -161,7 +169,7 @@ public enum ManagedEnv {
 
     // MARK: 写入
 
-    public static var backupDirectory: String { Paths.lib("Application Support/Pomelo/Backups") }
+    public static var backupDirectory: String { Brand.support("Backups") }
 
     /// 备份一个文件（保留最近 30 份），返回备份路径
     @discardableResult
@@ -206,7 +214,7 @@ public enum ManagedEnv {
         let envFile = Paths.join(root, "env.sh")
         if !Paths.exists(envFile) {
             let text = """
-            # 开发环境（由 Pomelo 创建）。可以重复 source。
+            # \(L("开发环境（由大肥鱼管家创建）。可以重复 source。"))
             export DEVTOOLS_HOME=\(Shell.quote(root))
             case ":$PATH:" in
               *":$DEVTOOLS_HOME/bin:"*) ;;
@@ -225,7 +233,7 @@ public enum ManagedEnv {
             if Paths.exists(rc) { try backup(rc) }
             var text = existing
             if !text.isEmpty && !text.hasSuffix("\n") { text += "\n" }
-            text += "\n# Pomelo 开发环境（工具链、默认版本）\n\(line)\n"
+            text += "\n# \(L("大肥鱼管家开发环境（工具链、默认版本）"))\n\(line)\n"
             try text.write(toFile: rc, atomically: true, encoding: .utf8)
             changed.append(rc)
         }

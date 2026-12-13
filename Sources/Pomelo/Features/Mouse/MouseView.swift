@@ -72,16 +72,16 @@ private struct MouseStatusSection: View {
         Section {
             if !m.settings.enabled {
                 StatusRow(symbol: "computermouse", color: Theme.ink3, title: "鼠标增强已关闭",
-                          detail: "打开右上角的开关后，Pomelo 会接管普通鼠标的滚轮和中键、侧键：平滑滚动、按住修饰键横向滚动或缩放、侧键前进后退、按住拖动切换桌面。触控板和妙控鼠标不受影响。")
+                          detail: "打开右上角的开关后，大肥鱼管家会接管普通鼠标的滚轮和中键、侧键：平滑滚动、按住修饰键横向滚动或缩放、侧键前进后退、按住拖动切换桌面。触控板和妙控鼠标不受影响。")
             } else if !m.trusted {
                 StatusRow(symbol: "hand.raised.fill", color: Theme.warn, title: "需要“辅助功能”权限",
-                          detail: "在“系统设置 › 隐私与安全性 › 辅助功能”中打开 Pomelo。如果列表里已经有 Pomelo 并且开着，先关掉再打开一次（重新安装后系统需要重新确认）。授权后自动生效。") {
+                          detail: "在“系统设置 › 隐私与安全性 › 辅助功能”中打开大肥鱼管家。如果列表里已经有大肥鱼管家并且开着，先关掉再打开一次（重新安装后系统需要重新确认）。授权后自动生效。") {
                     Button("打开系统设置") { m.requestAccessibility() }
                     Button("重新检测") { m.update() }
                 }
             } else if m.mmfRunning {
-                StatusRow(symbol: "exclamationmark.triangle.fill", color: Theme.warn, title: "Mac Mouse Fix 正在运行，Pomelo 先暂停",
-                          detail: "两个工具同时接管鼠标会互相干扰。停用 Mac Mouse Fix 后，Pomelo 的鼠标增强会自动开始工作。") {
+                StatusRow(symbol: "exclamationmark.triangle.fill", color: Theme.warn, title: "Mac Mouse Fix 正在运行，大肥鱼管家先暂停",
+                          detail: "两个工具同时接管鼠标会互相干扰。停用 Mac Mouse Fix 后，大肥鱼管家的鼠标增强会自动开始工作。") {
                     Button("停用 Mac Mouse Fix") { m.pauseMacMouseFix() }
                     Button("打开 Mac Mouse Fix") { m.openMacMouseFix() }
                 }
@@ -89,7 +89,7 @@ private struct MouseStatusSection: View {
                 StatusRow(symbol: "checkmark.circle.fill", color: Theme.ok, title: "正在工作", detail: summary(m.settings))
             } else {
                 StatusRow(symbol: "exclamationmark.triangle.fill", color: Theme.warn, title: "没能接管鼠标",
-                          detail: "请确认已在“系统设置 › 隐私与安全性 › 辅助功能”中允许 Pomelo，然后点“重新检测”。") {
+                          detail: "请确认已在“系统设置 › 隐私与安全性 › 辅助功能”中允许大肥鱼管家，然后点“重新检测”。") {
                     Button("重新检测") { m.update() }
                 }
             }
@@ -171,7 +171,7 @@ private struct ImportReportView: View {
                 }
             }
             if !report.skipped.isEmpty && !expanded {
-                Text("有 \(report.skipped.count) 项 Pomelo 暂不支持，已跳过").font(.uiCaption).foregroundStyle(Theme.ink3)
+                Text("有 \(report.skipped.count) 项暂不支持，已跳过").font(.uiCaption).foregroundStyle(Theme.ink3)
             }
         }
     }
@@ -269,7 +269,7 @@ private struct MouseButtonsSection: View {
                     Label(m.capturingButton ? "请在这个窗口里按一下鼠标的中键或侧键…" : "按一下鼠标按键来添加",
                           systemImage: m.capturingButton ? "dot.radiowaves.left.and.right" : "plus")
                 }
-                .help(m.capturingButton ? "点击取消" : "按下后 Pomelo 会识别是哪个按键")
+                .help(m.capturingButton ? "点击取消" : "按下后会识别是哪个按键")
                 Menu("选择按键添加") {
                     ForEach(MouseButtons.customizable, id: \.self) { b in
                         Button(MouseButtons.name(b)) { add(button: b) }

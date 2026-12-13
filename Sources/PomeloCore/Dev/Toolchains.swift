@@ -1,6 +1,6 @@
 import Foundation
 
-// 开发工具链检测：每种语言当前用的是哪个（和终端里一致）、装了哪些版本、从哪来、占多大、能不能由 Pomelo 管理。
+// 开发工具链检测：每种语言当前用的是哪个（和终端里一致）、装了哪些版本、从哪来、占多大、能不能由大肥鱼管家管理。
 // 只读：检测时只运行 `--version` 之类的命令。
 
 public enum ToolKind: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -59,12 +59,20 @@ public enum ToolKind: String, Codable, CaseIterable, Sendable, Identifiable {
 }
 
 public enum ToolSource: String, Codable, Sendable {
-    case pomelo, devEnvironment, uv, rustup, homebrew, system, xcode, installer
+    /// 大肥鱼管家自己装的
+    case dafeiyu
+    case devEnvironment, uv, rustup, homebrew, system, xcode, installer
     case nvm, fnm, volta, mise, asdf, pyenv, rbenv, sdkman, jetbrains, androidSDK, other
+
+    /// 改名前写作 "pomelo"；不认识的来源算 other（不让整个结果解码失败）
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = raw == "pomelo" ? .dafeiyu : (ToolSource(rawValue: raw) ?? .other)
+    }
 
     public var title: String {
         switch self {
-        case .pomelo: return "Pomelo"
+        case .dafeiyu: return L("大肥鱼管家")
         case .devEnvironment: return "开发环境目录"
         case .uv: return "uv"
         case .rustup: return "rustup"
@@ -100,10 +108,10 @@ public struct ToolInstall: Codable, Hashable, Sendable, Identifiable {
     /// 管理器里的默认版本（rustup default）
     public var isDefault = false
     public var size: Int64?
-    /// Pomelo 能卸载（uv、rustup、Pomelo 自己装的、Homebrew、Android SDK 组件）
+    /// 能卸载（uv、rustup、大肥鱼管家自己装的、Homebrew、Android SDK 组件）
     public var removable = false
     public var note: String?
-    /// 管理器里的标识：uv 的 key、rustup 工具链名、Homebrew 包名、Pomelo 目录名
+    /// 管理器里的标识：uv 的 key、rustup 工具链名、Homebrew 包名、大肥鱼管家的目录名
     public var key: String?
 
     public init(version: String, path: String, executable: String? = nil, source: ToolSource, removable: Bool = false,
@@ -144,7 +152,7 @@ public struct Toolchain: Codable, Sendable, Identifiable {
     public var totalSize: Int64 { installs.reduce(0) { $0 + ($1.size ?? 0) } }
 }
 
-/// Pomelo 管理的开发环境目录（和用户自建的 DEVTOOLS_HOME 约定一致）
+/// 大肥鱼管家管理的开发环境目录（和用户自建的 DEVTOOLS_HOME 约定一致）
 public enum DevPaths {
     public static var defaultRoot: String { Paths.lib("Developer/dev-environment") }
     public static func root(_ env: LoginEnvironment) -> String { env.devtoolsHome ?? defaultRoot }
@@ -266,13 +274,13 @@ public struct ToolchainScanner: Sendable {
     func source(for path: String) -> ToolSource {
         let p = path
         if let dt = env.devtoolsHome, p.hasPrefix(dt + "/") {
-            if p.hasPrefix(dt + "/node/") || p.hasPrefix(dt + "/go/") { return .pomelo }
+            if p.hasPrefix(dt + "/node/") || p.hasPrefix(dt + "/go/") { return .dafeiyu }
             if p.hasPrefix(dt + "/python") { return .uv }
             if p.hasPrefix(dt + "/rust") { return .rustup }
             return .devEnvironment
         }
         if p.hasPrefix(Paths.join(DevPaths.defaultRoot, "node") + "/") || p.hasPrefix(Paths.join(DevPaths.defaultRoot, "go") + "/") {
-            return .pomelo
+            return .dafeiyu
         }
         let rules: [(String, ToolSource)] = [
             ("/opt/homebrew/", .homebrew), ("/usr/local/Cellar/", .homebrew), ("/usr/local/opt/", .homebrew),
@@ -308,13 +316,13 @@ public struct ToolchainScanner: Sendable {
         var t = Toolchain(kind: .node)
         t.activePath = env.which("node")
         t.activeVersion = version(t.activePath)
-        t.manager = "Pomelo 安装官方发行包到开发环境目录，默认版本写进托管的 env.sh"
-        let pomeloRoot = DevPaths.nodeRoot(env)
-        for name in children(pomeloRoot) where name.hasPrefix("v") {
-            let exe = Paths.join(pomeloRoot, name, "bin/node")
+        t.manager = L("大肥鱼管家安装官方发行包到开发环境目录，默认版本写进托管的 env.sh")
+        let ownRoot = DevPaths.nodeRoot(env)
+        for name in children(ownRoot) where name.hasPrefix("v") {
+            let exe = Paths.join(ownRoot, name, "bin/node")
             guard Paths.exists(exe) else { continue }
-            t.installs.append(ToolInstall(version: String(name.dropFirst()), path: Paths.join(pomeloRoot, name), executable: exe,
-                                          source: .pomelo, removable: true, key: name))
+            t.installs.append(ToolInstall(version: String(name.dropFirst()), path: Paths.join(ownRoot, name), executable: exe,
+                                          source: .dafeiyu, removable: true, key: name))
         }
         for (formula, v, dir) in brewVersions({ $0 == "node" || $0.hasPrefix("node@") }) {
             t.installs.append(ToolInstall(version: v, path: dir, executable: Paths.join(dir, "bin/node"), source: .homebrew,
@@ -459,16 +467,16 @@ public struct ToolchainScanner: Sendable {
         var t = Toolchain(kind: .go)
         t.activePath = env.which("go")
         t.activeVersion = version(t.activePath, ["version"])
-        t.manager = "Pomelo 安装官方发行包到开发环境目录，默认版本写进托管的 env.sh"
+        t.manager = L("大肥鱼管家安装官方发行包到开发环境目录，默认版本写进托管的 env.sh")
         func goVersion(_ root: String) -> String? {
             let text = (try? String(contentsOfFile: Paths.join(root, "VERSION"), encoding: .utf8)) ?? ""
             let first = text.split(separator: "\n").first.map(String.init) ?? ""
             return first.hasPrefix("go") ? String(first.dropFirst(2)) : nil
         }
-        let pomeloRoot = DevPaths.goRoot(env)
-        for v in children(pomeloRoot) where Paths.exists(Paths.join(pomeloRoot, v, "bin/go")) {
-            t.installs.append(ToolInstall(version: goVersion(Paths.join(pomeloRoot, v)) ?? v, path: Paths.join(pomeloRoot, v),
-                                          executable: Paths.join(pomeloRoot, v, "bin/go"), source: .pomelo, removable: true, key: v))
+        let ownRoot = DevPaths.goRoot(env)
+        for v in children(ownRoot) where Paths.exists(Paths.join(ownRoot, v, "bin/go")) {
+            t.installs.append(ToolInstall(version: goVersion(Paths.join(ownRoot, v)) ?? v, path: Paths.join(ownRoot, v),
+                                          executable: Paths.join(ownRoot, v, "bin/go"), source: .dafeiyu, removable: true, key: v))
         }
         for (formula, v, dir) in brewVersions({ $0 == "go" || $0.hasPrefix("go@") }) {
             let root = Paths.join(dir, "libexec")

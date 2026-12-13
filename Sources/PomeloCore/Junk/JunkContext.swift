@@ -11,7 +11,7 @@ public final class JunkContext: @unchecked Sendable {
     public let ownBundleID: String
 
     public init(catalog: AppCatalog, ignoredPaths: [String] = [], hasFullDiskAccess: Bool,
-                ownBundleID: String = Bundle.main.bundleIdentifier ?? "app.pomelo.cleaner") {
+                ownBundleID: String = Bundle.main.bundleIdentifier ?? Brand.bundleID) {
         self.catalog = catalog
         // 规范化为真实路径，避免 /var 与 /private/var 这类写法差异让忽略规则失效
         self.ignoredPaths = ignoredPaths.map { p in

@@ -17,7 +17,7 @@ public enum MacMouseFixImport {
         public var settings: MouseSettings
         /// 导入了哪些（给用户看）
         public var imported: [String]
-        /// 跳过了哪些（Pomelo 不支持的设置）
+        /// 跳过了哪些（大肥鱼管家不支持的设置）
         public var skipped: [String]
     }
 

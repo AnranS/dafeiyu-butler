@@ -460,7 +460,7 @@ public enum Uninstaller {
 
         if !adminJobs.isEmpty {
             let outcome = AdminRunner.run(commands: adminJobs.map(\.command),
-                                          prompt: "Pomelo 需要管理员权限，把系统目录中的残留文件移到废纸篓。")
+                                          prompt: L("大肥鱼管家需要管理员权限，把系统目录中的残留文件移到废纸篓。"))
             if outcome.cancelled {
                 report.failures.append(.init(path: "管理员权限", reason: "已取消授权，需要管理员权限的残留未处理"))
             } else {

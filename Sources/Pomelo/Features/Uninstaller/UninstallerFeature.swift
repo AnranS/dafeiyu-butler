@@ -90,7 +90,7 @@ final class UninstallerViewModel {
         loadLeftovers()
     }
 
-    /// 外部（如 pomelo://uninstaller?app=…）指定要查看的应用；列表还没加载时先记下来
+    /// 外部（如 dafeiyu://uninstaller?app=…）指定要查看的应用；列表还没加载时先记下来
     private var pendingBundleID: String?
 
     private func entry(bundleID: String) -> AppEntry? {

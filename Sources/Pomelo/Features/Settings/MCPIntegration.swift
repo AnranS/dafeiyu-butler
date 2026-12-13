@@ -3,13 +3,13 @@ import Observation
 import PomeloCore
 import SwiftUI
 
-/// 设置 › 开发 › AI 工具接入：把 Pomelo 的 MCP 服务器（pomelo-cli mcp）加到 Claude Code、Cursor、Codex 等工具
+/// 设置 › 开发 › AI 工具接入：把大肥鱼管家的 MCP 服务器（dafeiyu mcp）加到 Claude Code、Cursor、Codex 等工具
 @MainActor
 @Observable
 final class MCPIntegrationModel {
     struct ClientState: Identifiable {
         let client: MCPClient
-        /// 已经配置了 Pomelo（用户级）
+        /// 已经配置了大肥鱼管家（用户级）
         let connected: Bool
         /// 配置里写的命令（和现在的路径不同时提示）
         let configuredCommand: String?
@@ -27,12 +27,10 @@ final class MCPIntegrationModel {
 
     init(app: AppModel) { self.app = app }
 
-    nonisolated static let serverName = "pomelo"
+    nonisolated static let serverName = Brand.mcpServerName
 
-    /// pomelo-cli 和 App 的可执行文件放在一起（App 里是 Contents/MacOS，开发时是 .build/debug）
-    nonisolated static var cliPath: String {
-        (Bundle.main.executableURL?.deletingLastPathComponent() ?? Bundle.main.bundleURL).appendingPathComponent("pomelo-cli").path
-    }
+    /// 命令行工具：App 里是 Contents/Helpers/dafeiyu，开发时和 App 的可执行文件一起在 .build/debug
+    nonisolated static var cliPath: String { Brand.cliPath }
 
     nonisolated static var serverConfig: [String: Any] { ["command": cliPath, "args": ["mcp"]] }
 
@@ -45,8 +43,8 @@ final class MCPIntegrationModel {
     /// 不能写进其他工具配置的情况（开发版、没拷进“应用程序”被系统隔离运行）
     var installBlocker: String? {
         let bundle = Bundle.main.bundleURL.path
-        if Bundle.main.bundleURL.pathExtension != "app" { return "开发版不能接入：请用安装到“应用程序”里的 Pomelo。" }
-        if bundle.contains("/AppTranslocation/") { return "Pomelo 现在在隔离的临时位置运行，请先把它拖进“应用程序”文件夹再接入。" }
+        if Bundle.main.bundleURL.pathExtension != "app" { return L("开发版不能接入：请用安装到“应用程序”里的大肥鱼管家。") }
+        if bundle.contains("/AppTranslocation/") { return L("大肥鱼管家现在在隔离的临时位置运行，请先把它拖进“应用程序”文件夹再接入。") }
         if !FileManager.default.isExecutableFile(atPath: Self.cliPath) { return "找不到 \(Self.cliPath)。" }
         return nil
     }
@@ -58,7 +56,7 @@ final class MCPIntegrationModel {
             let entries = MCPConfigs.scan()
             let states = MCPConfigs.clients().filter(Self.isInstalled).map { c -> ClientState in
                 let mine = entries.first { e in
-                    e.client == c.id && e.scope == "用户" && (e.name == Self.serverName || (e.command ?? "").hasSuffix("/pomelo-cli"))
+                    e.client == c.id && e.scope == "用户" && Self.isOurs(e)
                 }
                 return ClientState(client: c, connected: mine != nil, configuredCommand: mine?.command)
             }
@@ -67,6 +65,13 @@ final class MCPIntegrationModel {
                 self.loaded = true
             }
         }
+    }
+
+    /// 这条配置是不是大肥鱼管家（包括改名前的 pomelo / pomelo-cli）
+    nonisolated static func isOurs(_ e: MCPServerEntry) -> Bool {
+        let command = e.command ?? ""
+        return e.name == serverName || command.hasSuffix("/\(Brand.cliName)")
+            || (e.name == Brand.legacyMCPServerName && command.hasSuffix("/pomelo-cli"))
     }
 
     /// 装了这个工具（有它的配置目录）
@@ -90,13 +95,13 @@ final class MCPIntegrationModel {
             guard let argv = MCPConfigs.claudeCodeAddCommand(name: Self.serverName, server: server) else { return }
             let env = app.devEnv.env ?? LoginEnvironment.current()
             guard env.which("claude") != nil else {
-                message = "终端里找不到 claude 命令。也可以在终端里运行：claude mcp add-json --scope user pomelo '\(raw)'"
+                message = L("终端里找不到 claude 命令。也可以在终端里运行：\("claude mcp add-json --scope user \(Self.serverName) '\(raw)'")")
                 return
             }
-            tasks.ask("接入 Claude Code", message: "用 Claude Code 自己的命令把 Pomelo 加到用户级配置，所有项目都能用。",
+            tasks.ask("接入 Claude Code", message: L("用 Claude Code 自己的命令把大肥鱼管家加到用户级配置，所有项目都能用。"),
                       detail: argv.map(Shell.quote).joined(separator: " "), button: "接入") { [weak self] in
                 guard let self else { return }
-                self.tasks.run("把 Pomelo 接入 Claude Code", argv: argv, env: env) { ok in
+                self.tasks.run(L("把大肥鱼管家接入 Claude Code"), argv: argv, env: env) { ok in
                     self.message = ok ? "已接入 Claude Code，新开的会话里可以用（/mcp 查看）" : "接入失败，详情见任务输出"
                     self.refresh()
                 }
@@ -140,7 +145,7 @@ final class MCPIntegrationModel {
 
     // MARK: 测试
 
-    /// 真的启动一次 pomelo-cli mcp，握手并列出工具
+    /// 真的启动一次 dafeiyu mcp，握手并列出工具
     func test() {
         testing = true
         testResult = nil
@@ -167,7 +172,7 @@ enum MCPSelfTest {
         process.standardError = FileHandle.nullDevice
         do { try process.run() } catch { return (false, "启动失败：\(error.localizedDescription)") }
         let messages = [
-            #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"pomelo-self-test","version":"1"}}}"#,
+            #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"dafeiyu-self-test","version":"1"}}}"#,
             #"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
             #"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#,
         ]
@@ -216,6 +221,8 @@ struct MCPIntegrationSection: View {
                         if let cmd = c.configuredCommand, cmd != MCPIntegrationModel.cliPath, m.installBlocker == nil {
                             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn)
                                 .help("配置里的路径和现在的不同：\(cmd)")
+                            // 移动过 App 或者从改名前的版本升级上来：重新写一次路径
+                            Button("更新") { m.add(c.client) }
                         }
                     } else {
                         Button("接入") { m.add(c.client) }.disabled(m.installBlocker != nil)
@@ -244,7 +251,7 @@ struct MCPIntegrationSection: View {
         } header: {
             Text("AI 工具接入（MCP）")
         } footer: {
-            FooterNote("Claude Code 用它自己的 claude mcp add-json 命令添加；其他工具直接写它们的配置文件，写之前先备份到 ~/Library/Application Support/Pomelo/Backups。需要改动东西（安装版本、修 PATH、清理、结束进程）时，AI 只会建议命令或让你在 Pomelo 里操作。")
+            FooterNote("Claude Code 用它自己的 claude mcp add-json 命令添加；其他工具直接写它们的配置文件，写之前先备份到 ~/Library/Application Support/Dafeiyu/Backups。需要改动东西（安装版本、修 PATH、清理、结束进程）时，AI 只会建议命令或让你在大肥鱼管家里操作。")
         }
         .onAppear { m.refresh() }
     }

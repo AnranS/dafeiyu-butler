@@ -131,7 +131,7 @@ enum Archive {
 
     /// 解压到一个临时目录里，返回解出来的唯一一个顶层目录
     static func extract(_ file: URL, in parent: String) throws -> String {
-        let tmp = Paths.join(parent, ".pomelo-extract-\(UUID().uuidString.prefix(8))")
+        let tmp = Paths.join(parent, ".dafeiyu-extract-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(atPath: tmp, withIntermediateDirectories: true)
         let r = Shell.run("/usr/bin/tar", ["-xf", file.path, "-C", tmp], timeout: 600)
         guard r.ok else {
@@ -147,7 +147,7 @@ enum Archive {
     }
 
     static var cacheDirectory: String {
-        let dir = Paths.lib("Caches/Pomelo/Downloads")
+        let dir = Brand.cache("Downloads")
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         return dir
     }

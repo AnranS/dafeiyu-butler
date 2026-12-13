@@ -221,7 +221,7 @@ public enum Repos {
 
     // MARK: 缓存
 
-    public static var cacheFile: String { Paths.lib("Application Support/Pomelo/repos.json") }
+    public static var cacheFile: String { Brand.support("repos.json") }
 
     public static func loadCache() -> [RepoInfo] {
         guard let data = FileManager.default.contents(atPath: cacheFile) else { return [] }

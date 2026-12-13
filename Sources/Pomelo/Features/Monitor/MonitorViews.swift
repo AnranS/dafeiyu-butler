@@ -60,7 +60,7 @@ struct MonitorPopover: View {
     private var header: some View {
         HStack(spacing: 8) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 26, height: 26)
-            Text("Pomelo 柚子清理").font(.uiHeadline)
+            Text("大肥鱼管家").font(.uiHeadline)
             Spacer()
             Button { model.mouse.toggleEnabled() } label: {
                 Image(systemName: model.mouse.settings.enabled ? "computermouse.fill" : "computermouse")
@@ -313,7 +313,7 @@ struct MonitorPopover: View {
             Text("已运行 \(uptimeText(s.uptime))")
             Spacer()
             Button("退出") { AppDelegate.quitCompletely() }.controlSize(.small)
-                .help("彻底退出 Pomelo（包括菜单栏监控）")
+                .help("彻底退出大肥鱼管家（包括菜单栏监控）")
         }
         .font(.uiCaption).foregroundStyle(Theme.ink3)
     }

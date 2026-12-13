@@ -225,7 +225,7 @@ public final class JunkCleaner: @unchecked Sendable {
         if !adminJobs.isEmpty && !cancel.isCancelled {
             progress(Progress(title: "等待管理员授权…", fraction: 1, freedBytes: report.freedBytes))
             let outcome = AdminRunner.run(commands: adminJobs.map(\.command),
-                                          prompt: "Pomelo 需要管理员权限来清理系统级文件。")
+                                          prompt: L("大肥鱼管家需要管理员权限来清理系统级文件。"))
             if outcome.cancelled {
                 report.failures.append(.init(path: "管理员权限", reason: "已取消授权，需要管理员权限的项目未清理"))
             } else {

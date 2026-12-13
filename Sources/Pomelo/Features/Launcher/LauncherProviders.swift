@@ -11,7 +11,7 @@ struct LaunchableApp: Sendable {
     let name: String
     let keys: [String]
     let isSystem: Bool
-    /// App Store 装的 iPhone / iPad 应用（Pomelo 的卸载列表里没有它们）
+    /// App Store 装的 iPhone / iPad 应用（大肥鱼管家的卸载列表里没有它们）
     var isWrappediOS = false
 }
 

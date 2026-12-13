@@ -4,7 +4,7 @@ import Carbon.HIToolbox
 import PomeloCore
 import SwiftUI
 
-/// 调试：`Pomelo --args -PomeloLauncherSelfTest <输出目录>`
+/// 调试：`Dafeiyu --args -PomeloLauncherSelfTest <输出目录>`
 /// 只检查搜索、按键和界面，不执行任何操作、不抢键盘焦点（面板放在屏幕外、不设为 key window），结束后退出。
 extension LauncherController {
     func runSelfTest(outDir: String) {

@@ -1,0 +1,9 @@
+/* App name and permission prompts (English) */
+"CFBundleDisplayName" = "Dafeiyu";
+"CFBundleName" = "Dafeiyu";
+"NSHumanReadableCopyright" = "Dafeiyu: Mac cleanup, dev environment and productivity tools";
+"NSAppleEventsUsageDescription" = "Dafeiyu uses Finder to move apps that can't be deleted directly to the Trash and to empty the Trash. Switching dark mode, restarting, shutting down and logging out from the launcher go through System Events.";
+"NSDesktopFolderUsageDescription" = "Dafeiyu scans your Desktop for large files, duplicates and build artifacts.";
+"NSDocumentsFolderUsageDescription" = "Dafeiyu scans your Documents folder for large files, duplicates and build artifacts.";
+"NSDownloadsFolderUsageDescription" = "Dafeiyu scans your Downloads folder for installers, large files and duplicates.";
+"NSRemovableVolumesUsageDescription" = "Dafeiyu needs access to external disks to analyze their space and empty their Trash.";

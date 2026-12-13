@@ -85,9 +85,9 @@ final class EnvironmentModel {
         let file = envFile
         let root = devRoot
         let preview = ManagedEnv.render(next, root: root).split(separator: "\n")
-            .filter { !$0.hasPrefix("  ") && !$0.hasPrefix("pomelo_path_ensure()") && $0 != "}" && !$0.hasPrefix("#") }
+            .filter { !$0.hasPrefix("  ") && !$0.hasPrefix("dafeiyu_path_ensure()") && $0 != "}" && !$0.hasPrefix("#") }
             .joined(separator: "\n")
-        tasks.ask(title, message: "会修改 \(Paths.display(file)) 里 Pomelo 托管的那一段（先自动备份），新打开的终端生效。",
+        tasks.ask(title, message: "会修改 \(Paths.display(file)) 里大肥鱼管家托管的那一段（先自动备份），新打开的终端生效。",
                   detail: next.isEmpty ? "（删除托管段）" : preview, button: "写入") { [weak self] in
             guard let self else { return }
             do {
@@ -129,7 +129,7 @@ final class EnvironmentModel {
             tasks.ask(title, message: admin ? "需要管理员密码，会执行：" : "会执行：", detail: detail, button: "执行") { [weak self] in
                 guard let self else { return }
                 if admin {
-                    self.tasks.runAdmin(title, commands: commands, prompt: "Pomelo 要\(title)") { _ in self.scan(refreshEnv: false) }
+                    self.tasks.runAdmin(title, commands: commands, prompt: L("大肥鱼管家要\(title)")) { _ in self.scan(refreshEnv: false) }
                 } else if let env = self.env {
                     for c in commands { self.tasks.run(title, argv: c, env: env) { _ in self.scan(refreshEnv: false) } }
                 }
@@ -150,7 +150,7 @@ final class EnvironmentModel {
         guard let env else { return }
         let root = DevPaths.defaultRoot
         let rcFiles = ManagedEnv.shellRCFiles(shell: env.shell)
-        tasks.ask("建立开发环境目录", message: "会新建 \(Paths.display(root))（放 Pomelo 安装的 Node、Go 等），并在下面的文件末尾加一行 source（先备份）：",
+        tasks.ask("建立开发环境目录", message: "会新建 \(Paths.display(root))（放大肥鱼管家安装的 Node、Go 等），并在下面的文件末尾加一行 source（先备份）：",
                   detail: rcFiles.map(Paths.display).joined(separator: "\n"), button: "建立") { [weak self] in
             do {
                 let changed = try ManagedEnv.initialize(root: root, shell: env.shell)
@@ -268,8 +268,8 @@ final class EnvironmentModel {
     func setDefault(_ kind: ToolKind, _ install: ToolInstall) {
         guard let env else { return }
         switch (kind, install.source) {
-        case (.node, .pomelo): setDefaultNode(install.key)
-        case (.go, .pomelo): setDefaultGo(install.key)
+        case (.node, .dafeiyu): setDefaultNode(install.key)
+        case (.go, .dafeiyu): setDefaultGo(install.key)
         case (.java, _): setJavaHome(install.path)
         case (.python, .uv):
             tasks.run("默认使用 Python \(install.version)", argv: VersionCommands.uvInstallDefault(install.version), env: env,
@@ -285,7 +285,7 @@ final class EnvironmentModel {
 
     func canSetDefault(_ kind: ToolKind, _ install: ToolInstall) -> Bool {
         switch (kind, install.source) {
-        case (.node, .pomelo), (.go, .pomelo), (.python, .uv), (.rust, .rustup): return true
+        case (.node, .dafeiyu), (.go, .dafeiyu), (.python, .uv), (.rust, .rustup): return true
         case (.java, _): return true
         default: return false
         }
@@ -293,19 +293,19 @@ final class EnvironmentModel {
 
     func isDefault(_ kind: ToolKind, _ install: ToolInstall) -> Bool {
         switch kind {
-        case .node: return install.source == .pomelo && install.key == managed.node
-        case .go: return install.source == .pomelo && install.key == managed.go
+        case .node: return install.source == .dafeiyu && install.key == managed.node
+        case .go: return install.source == .dafeiyu && install.key == managed.go
         case .java: return managed.javaHome == install.path
         default: return install.isDefault
         }
     }
 
-    /// 卸载：Pomelo 装的 / Android 组件移到废纸篓，uv / rustup / Homebrew 用各自的命令
+    /// 卸载：大肥鱼管家装的 / Android 组件移到废纸篓，uv / rustup / Homebrew 用各自的命令
     func uninstall(_ kind: ToolKind, _ install: ToolInstall) {
         guard let env else { return }
         let size = install.size.map { "（\(ByteFormat.string($0))）" } ?? ""
         switch install.source {
-        case .pomelo, .androidSDK:
+        case .dafeiyu, .androidSDK:
             tasks.ask("删除 \(kind.title) \(install.version)", message: "会把这个目录移到废纸篓\(size)，可以恢复：",
                       detail: Paths.display(install.path), button: "移到废纸篓", destructive: true) { [weak self] in
                 guard let self else { return }

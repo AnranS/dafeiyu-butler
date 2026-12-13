@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/icon.png" width="128" alt="Pomelo icon">
+  <img src="docs/assets/icon.png" width="128" alt="Dafeiyu icon">
 </p>
 
-<h1 align="center">Pomelo</h1>
+<h1 align="center">Dafeiyu</h1>
 
 <p align="center">
   A native macOS disk cleaner — cleaning only, conservative by default, explainable and recoverable.<br>
@@ -22,10 +22,12 @@
   <img src="docs/assets/clean-dark.png" width="860" alt="Smart Clean (dark)">
 </p>
 
-Pomelo is written in SwiftUI + AppKit with no third-party dependencies, and runs on Apple Silicon and Intel Macs (macOS 14+).
+Dafeiyu is written in SwiftUI + AppKit with no third-party dependencies, and runs on Apple Silicon and Intel Macs (macOS 14+).
 **On the cleaning side it only cleans disks** — no antivirus, RAM "boosting", privacy wiping or login-item management. Every scan is read-only, and nothing is deleted until you confirm.
 It also ships everyday productivity tools: a launcher, clipboard history, mouse enhancements (smooth scrolling, side buttons and drag gestures) and display brightness control.
 For developers it manages the local dev environment (toolchain overview, PATH health check, installing and switching versions), projects, editor extensions and packages, ports and background services — and exposes them to Claude Code and other AI tools over MCP.
+
+> Since 2.0, **Pomelo** is called **Dafeiyu** (大肥鱼管家, “Big Fat Fish the Butler”); the icon is Dafeiyu, the rice-loving whale maid. Upgrading keeps your settings, system permissions and data (cleaning history, clipboard history, script commands), and old `pomelo://` links still work.
 
 > **Note:** the app interface is currently in Simplified Chinese. Labels in this README are given in English with the Chinese UI text in parentheses where it helps.
 
@@ -53,18 +55,18 @@ See the **[user guide](https://anrans.github.io/pomelo/guide.html?lang=en)** for
 | **Uninstaller** (应用卸载) | Lists apps with size and last-used date, finds every related file by bundle ID, name and Team ID (containers, caches, preferences, launch agents, crash reports…) with a confidence label, supports "clear data only (reset app)", and has a scan for leftovers of already-deleted apps. |
 | **System Monitor** (系统监控) | A menu bar monitor showing network speed / CPU / GPU / memory / temperature / disk (your choice). Clicking it opens a panel with disk & one-click clean, CPU & GPU usage, performance/efficiency cores, memory composition & pressure, temperatures & fan speed, network, top processes and battery. The main window has a full monitor page: history charts, per-core load, GPU renderer/tiler, VRAM and a sortable, searchable process table. |
 | **Project Cleanup** (项目清理) | Finds `node_modules`, `target`, `build`, `.gradle`, `.venv`, `Pods`, `.next`, `DerivedData` and friends in your code folders (only next to a matching marker such as `package.json` or `Cargo.toml`), grouped by git repo; only projects untouched for 30 days are pre-selected. |
-| **Launcher** (启动器) | Global hotkey ⌥Space: search apps (pinyin and initials work), files, system commands and Pomelo's modules, plus clipboard history; for developers also your projects, quick tools (timestamps, JSON, Base64, colors, ports…) and your own script commands. See [Launcher](#launcher) below. |
+| **Launcher** (启动器) | Global hotkey ⌥Space: search apps (pinyin and initials work), files, system commands and Dafeiyu's modules, plus clipboard history; for developers also your projects, quick tools (timestamps, JSON, Base64, colors, ports…) and your own script commands. See [Launcher](#launcher) below. |
 | **Mouse** (鼠标增强) | Makes a regular mouse feel like a trackpad: smooth scrolling (with momentum and trackpad simulation), hold ⇧ / ⌥ / ⌃ / ⌘ for horizontal / precise / fast scrolling and zoom, side buttons for back / forward, drag with a side button to switch Spaces, and custom click / double-click / hold / drag / scroll actions for the middle and side buttons. Imports Mac Mouse Fix settings in one click. See [Mouse](#mouse) below. |
 | **Dev environment** (开发环境) | For Node, Python, Rust, Go, Java, .NET, Ruby, Deno, Bun, Swift / Xcode and the Android SDK: the version your terminal actually uses, every installed version, where it came from and how big it is; a PATH health check (duplicates, missing dirs, Homebrew shadowed by system commands, pip/python mismatch, unregistered JDK…) with one-click fixes; install / switch / remove versions (official Node and Go builds, uv for Python, rustup for Rust) with defaults written to a managed env.sh. See [Dev environment](#dev-environment) below. |
 | **Projects** (项目) | Finds every git repo in your code folders with branch, changes, unpushed commits, tech stack, and whether the versions declared in `.nvmrc`, `.python-version`, `go.mod` etc. are installed; open in VS Code / Cursor / Xcode and friends, open a terminal, run Claude Code, `git fetch` / `pull`. Type a project name in the launcher to open it. See [Projects, quick tools and script commands](#projects-quick-tools-and-script-commands) below. |
 | **Extensions & packages** (扩展与包) | Editor extensions for VS Code, Cursor and friends (compare across editors, install into another one, clean up old versions left after updates); Homebrew (outdated, installed on request vs. dependency, who depends on what, upgrade, uninstall, cleanup); global npm / pnpm / bun / uv / pipx / cargo / go / dotnet packages; MCP servers configured in Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini and Codex, copyable between tools. |
 | **Services & ports** (服务与端口) | Listening ports with the owning process, full command line, project folder and Docker container, with open / stop actions; Docker and colima with containers grouped by compose project; Homebrew services; your LaunchAgents. |
-| **AI tools (MCP)** | `pomelo-cli mcp` is an MCP server: Claude Code, Cursor, Codex, Gemini CLI and other AI tools can query this Mac's dev environment and health check, projects, ports, services and containers, extensions and packages, disk and system status (9 tools, all read-only, secrets masked). One-click setup in Settings › Develop. See [AI tools (MCP)](#ai-tools-mcp) below. |
+| **AI tools (MCP)** | `dafeiyu mcp` is an MCP server: Claude Code, Cursor, Codex, Gemini CLI and other AI tools can query this Mac's dev environment and health check, projects, ports, services and containers, extensions and packages, disk and system status (9 tools, all read-only, secrets masked). One-click setup in Settings › Develop. See [AI tools (MCP)](#ai-tools-mcp) below. |
 | **Displays** (显示器) | Read and adjust brightness and contrast per display: external monitors via DDC/CI (real hardware brightness), built-in and Apple displays via the system, software dimming as a fallback. The keyboard brightness keys work on external monitors; also the menu bar panel, launcher ("亮度 60"), hotkeys and mouse buttons. See [Display brightness](#display-brightness) below. |
 
 ## Safety design
 
-The worst thing a cleaner can do is delete the wrong file. Pomelo is conservative, explainable and recoverable by default:
+The worst thing a cleaner can do is delete the wrong file. Dafeiyu is conservative, explainable and recoverable by default:
 
 - **Tiered selection**: only caches and logs that regenerate automatically are selected by default (*Safe*, 可安全清理). Things that are expensive to download again (simulator runtimes, Gradle dependencies, AI models, JetBrains indexes…) are marked *Caution* (谨慎) and left unselected. Chat media, installers, device backups and Xcode archives are *Personal data* (个人数据): unselected, and **moved to the Trash** by default.
 - **Never touched**: iCloud Drive, CloudKit, Keychain, the Photos library, mail and chat history databases (e.g. Feishu `messages.db`, WeChat `db_storage`), site data such as cookies / Local Storage / IndexedDB, the Yarn Berry global cache, `npx` / `pnpm dlx` caches; anything that belongs to security, device management, VPN, input method, password manager or cloud sync software (e.g. FeiLian, CorpLink, WeType, Defender, OneDrive); Office shared containers.
@@ -73,7 +75,7 @@ The worst thing a cleaner can do is delete the wrong file. Pomelo is conservativ
 - **Administrator rights**: system-level folders are only touched after you confirm, via a one-time system password prompt; only paths that actually failed are retried, and excluded subpaths are never crossed. It uses `find -xdev -delete` (no device crossing, no clearing of "locked" flags) rather than `rm -rf` as root, and moves to Trash with `mv -n` so nothing is ever overwritten.
 - **Trash**: only items that were already in the Trash at scan time are emptied, and that happens first — personal data moved to the Trash in the same run is never emptied along with it.
 - **Uninstalling**: the app and all its leftovers (including in system folders) go to the Trash and can be restored. When two copies share a bundle ID (e.g. Xcode and Xcode-beta), shared data is not pre-selected. Security and device-management software cannot be uninstalled here.
-- **Running apps**: Pomelo asks you to quit browsers, Feishu and the like before cleaning their caches (and can quit them for you).
+- **Running apps**: Dafeiyu asks you to quit browsers, Feishu and the like before cleaning their caches (and can quit them for you).
 - **App bundles are never modified**: no language-file stripping or binary thinning (they break code signatures).
 - **Duplicates / Similar Photos**: git repos and dependency folders are skipped, only photos, videos, documents and installers are auto-selected, and at least one item per group is always kept; every similar photo must be directly similar to the one being kept.
 - **Independent review**: the deletion code went through an independent read-only safety review; all findings were fixed and covered by regression tests (`swift test`, 26 tests, deleting only inside temporary folders).
@@ -86,7 +88,7 @@ Each sample takes about 1–2 ms. The process list is only sampled while the pan
 
 ## Design
 
-The layout follows [UI Moments](https://github.com/guanmo-ai/ui-moments) (MIT): a near-black page with "stage + caption strip" cards. On top of the original monochrome look, Pomelo raises the contrast and adds color — an indigo accent for buttons, switches and progress, fixed colors for CPU, GPU, memory, disk, network, temperature and battery, and safe / caution / danger status colors. Text uses Geist, numbers use Geist Mono, and the easing curve is `cubic-bezier(.16,1,.3,1)`. Several of the original controls were rewritten natively in SwiftUI — no web views, no dependencies:
+The layout follows [UI Moments](https://github.com/guanmo-ai/ui-moments) (MIT): a near-black page with "stage + caption strip" cards. On top of the original monochrome look, Dafeiyu raises the contrast and adds color — an indigo accent for buttons, switches and progress, fixed colors for CPU, GPU, memory, disk, network, temperature and battery, and safe / caution / danger status colors. Text uses Geist, numbers use Geist Mono, and the easing curve is `cubic-bezier(.16,1,.3,1)`. Several of the original controls were rewritten natively in SwiftUI — no web views, no dependencies:
 
 - Breathing orb: the "Scan" button on the home page and indeterminate waiting states
 - Tide progress: scans and cleanups with known progress
@@ -103,10 +105,10 @@ Continuous animations stop when "Reduce motion" is turned on in System Settings.
 
 ## Running in the background and at login
 
-- The close button and ⌘W only hide the window; Pomelo keeps running (the menu bar monitor keeps working). Click the Dock icon or "Open main window" (打开主窗口) in the menu bar panel to bring it back.
+- The close button and ⌘W only hide the window; Dafeiyu keeps running (the menu bar monitor keeps working). Click the Dock icon or "Open main window" (打开主窗口) in the menu bar panel to bring it back.
 - With the menu bar monitor on, Dock › Quit and ⌘Q also just close the main window and Dock icon while the menu bar keeps running. To quit completely, use "Quit" (退出) at the bottom of the menu bar panel or ⌥⌘Q. Shutdown, restart and logout are never blocked.
-- On first launch Pomelo registers itself as a login item (`SMAppService`) and starts silently after login, without opening a window. Turn off "Launch at login" (开机自启) or "Keep running after closing the window" under Settings › General › Launch & Background (启动与后台).
-- The login item is tied to the app's location: after moving `Pomelo.app` to Applications, toggle "Launch at login" off and on again in Settings.
+- On first launch Dafeiyu registers itself as a login item (`SMAppService`) and starts silently after login, without opening a window. Turn off "Launch at login" (开机自启) or "Keep running after closing the window" under Settings › General › Launch & Background (启动与后台).
+- The login item is tied to the app's location: after moving `Dafeiyu.app` to Applications, toggle "Launch at login" off and on again in Settings.
 
 ## Download and install
 
@@ -116,42 +118,42 @@ Continuous animations stop when "Reduce motion" is turned on in System Settings.
 curl -fsSL https://anrans.github.io/pomelo/install.sh | bash
 ```
 
-**Or download the DMG** from [Releases](https://github.com/AnranS/pomelo/releases/latest) and drag Pomelo into Applications. Pomelo isn't signed with a paid Apple Developer ID, so macOS blocks the first launch: open System Settings › Privacy & Security and click "Open Anyway" near the bottom (only once), or run `xattr -dr com.apple.quarantine /Applications/Pomelo.app`.
+**Or download the DMG** from [Releases](https://github.com/AnranS/pomelo/releases/latest) and drag Dafeiyu into Applications. Dafeiyu isn't signed with a paid Apple Developer ID, so macOS blocks the first launch: open System Settings › Privacy & Security and click "Open Anyway" near the bottom (only once), or run `xattr -dr com.apple.quarantine /Applications/Dafeiyu.app`.
 
-> Each release has a different ad-hoc signature, so tick Pomelo under Full Disk Access again after updating. To update, quit Pomelo completely ("Quit" in the menu bar panel or ⌥⌘Q) and run the command above again.
+> Each release has a different ad-hoc signature, so tick Dafeiyu under Full Disk Access again after updating. To update, quit Dafeiyu completely ("Quit" in the menu bar panel or ⌥⌘Q) and run the command above again.
 
-Cutting a release: `./scripts/make_release.sh` produces `Pomelo.dmg`, `Pomelo.zip` and `SHA256SUMS.txt` in `build/release/`; upload them to a GitHub Release (fixed file names keep `releases/latest/download/…` pointing at the newest version).
+Cutting a release: `./scripts/make_release.sh` produces `Dafeiyu.dmg`, `Dafeiyu.zip` and `SHA256SUMS.txt` in `build/release/`; upload them to a GitHub Release (fixed file names keep `releases/latest/download/…` pointing at the newest version).
 
 ## Build from source
 
-Building requires Xcode 26 or later (Pomelo uses the Liquid Glass APIs from the macOS 26 SDK). The resulting app runs on macOS 14 and later, falling back to frosted glass on older systems.
+Building requires Xcode 26 or later (Dafeiyu uses the Liquid Glass APIs from the macOS 26 SDK). The resulting app runs on macOS 14 and later, falling back to frosted glass on older systems.
 
 ```bash
 git clone https://github.com/AnranS/pomelo.git && cd pomelo
-./scripts/build_app.sh                 # builds build/Pomelo.app (native architecture)
+./scripts/build_app.sh                 # builds build/Dafeiyu.app (native architecture)
 UNIVERSAL=1 ./scripts/build_app.sh     # Apple Silicon + Intel universal binary
-open build/Pomelo.app                  # run
-cp -R build/Pomelo.app /Applications/  # install
-./scripts/install_local.sh             # build and replace Pomelo in /Applications (uses a fixed Apple Development signature when available, so permissions survive rebuilds)
+open build/Dafeiyu.app                  # run
+cp -R build/Dafeiyu.app /Applications/  # install
+./scripts/install_local.sh             # build and replace Dafeiyu in /Applications (uses a fixed Apple Development signature when available, so permissions survive rebuilds)
 swift test                             # unit tests (only create/delete files in temporary folders)
 ```
 
-**Grant Full Disk Access on first run**: System Settings › Privacy & Security › Full Disk Access → add Pomelo, then reopen it. Otherwise protected locations such as WeChat, Mail, Safari and the Trash cannot be scanned (since macOS 27, other apps' containers are denied by default).
+**Grant Full Disk Access on first run**: System Settings › Privacy & Security › Full Disk Access → add Dafeiyu, then reopen it. Otherwise protected locations such as WeChat, Mail, Safari and the Trash cannot be scanned (since macOS 27, other apps' containers are denied by default).
 
-> Builds use an ad-hoc signature by default, which changes on every rebuild, so you need to re-tick Pomelo under Full Disk Access after rebuilding.
+> Builds use an ad-hoc signature by default, which changes on every rebuild, so you need to re-tick Dafeiyu under Full Disk Access after rebuilding.
 > With a developer certificate you can sign with a stable identity: `SIGN_IDENTITY="Apple Development: Your Name" ./scripts/build_app.sh`.
 >
-> The icon is generated with `swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets/icon.png`.
+> The icon is generated from the Dafeiyu artwork (`Resources/Icon/dafeiyu.png`) with `swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets`, which also writes the website’s `icon.png`, `icon-256.png` and `favicon.png`.
 
 ## Launcher
 
 Press **⌥Space** anywhere (change it under Settings › Launcher (启动器)) to open a Spotlight / Raycast-style search panel:
 
-- **Apps** — matches pinyin and initials (`wx` or `weixin` finds 微信 WeChat) as well as abbreviations (`vsc`); frequently used items rank first. Open, reveal in Finder, copy path, quit, or uninstall with Pomelo.
+- **Apps** — matches pinyin and initials (`wx` or `weixin` finds 微信 WeChat) as well as abbreviations (`vsc`); frequently used items rank first. Open, reveal in Finder, copy path, quit, or uninstall with Dafeiyu.
 - **Files** — searches your home folder through the Spotlight index (can be turned off in Settings). Open, reveal in Finder, copy path, analyze with Space Lens, or move to Trash.
-- **Pomelo** — free disk space, and every module, either opened directly or opened with a scan started.
+- **Dafeiyu** — free disk space, and every module, either opened directly or opened with a scan started.
 - **System commands** — lock screen, sleep, turn off display, toggle dark mode, show / hide hidden files, empty Trash, eject all disks, quit apps, restart, shut down, log out. Anything that deletes files or closes apps asks first.
-- **Clipboard history** — text, images and files you copy, searchable; ↩ pastes back into the app you came from. Stored only on this Mac (`~/Library/Application Support/Pomelo/Clipboard`, readable only by your user), kept 7 days by default. Password managers and content marked concealed / transient are never recorded. It can have its own hotkey, and can be turned off and cleared in Settings.
+- **Clipboard history** — text, images and files you copy, searchable; ↩ pastes back into the app you came from. Stored only on this Mac (`~/Library/Application Support/Dafeiyu/Clipboard`, readable only by your user), kept 7 days by default. Password managers and content marked concealed / transient are never recorded. It can have its own hotkey, and can be turned off and cleared in Settings.
 
 | Key | Action |
 |---|---|
@@ -162,39 +164,39 @@ Press **⌥Space** anywhere (change it under Settings › Launcher (启动器)) 
 | ⌃X | Move to Trash / delete this clipboard entry |
 | Esc | Clear input → go back → close |
 
-- Pasting directly needs Pomelo to be enabled under System Settings › Privacy & Security › Accessibility. Without it, the entry is copied and you press ⌘V yourself.
+- Pasting directly needs Dafeiyu to be enabled under System Settings › Privacy & Security › Accessibility. Without it, the entry is copied and you press ⌘V yourself.
 - Dark mode, restart, shut down and log out go through System Events; macOS asks for permission the first time.
 - If the hotkey is already taken by another app (Raycast, Alfred, an input method…), Settings tells you so — pick a different one.
 
 ## Mouse
 
-The **Mouse** (鼠标增强) page in the sidebar — off by default, switch it on at the top right. Only the scroll wheel and middle / side buttons of regular mice are handled; **trackpads, Magic Mouse and the left / right buttons are untouched**. Pomelo needs to be enabled under System Settings › Privacy & Security › Accessibility.
+The **Mouse** (鼠标增强) page in the sidebar — off by default, switch it on at the top right. Only the scroll wheel and middle / side buttons of regular mice are handled; **trackpads, Magic Mouse and the left / right buttons are untouched**. Dafeiyu needs to be enabled under System Settings › Privacy & Security › Accessibility.
 
 - **Smooth scrolling**: off / low / regular / high (with momentum); speed system / slow / medium / fast — faster flicks travel further, repeated quick flicks speed up progressively. The total distance always equals the number of wheel ticks; momentum only shapes how it stops. A click stops the glide.
 - **Trackpad simulation**: scroll events carry trackpad phases (began / ended / momentum), so pages rubber-band at the edges.
 - **Hold a modifier while scrolling** (configurable): ⇧ horizontal, ⌥ precise, ⌃ fast (about a screen per tick), ⌘ zoom (a real pinch gesture — smooth zoom in Safari, Preview, Maps, Figma).
-- **Mouse buttons**: button + click / double click / hold / drag / scroll + optional modifiers → action. Actions include back / forward (automatically uses a three-finger swipe, side button or ⌘[ depending on the app), Mission Control, App Exposé, Show Desktop, Space left / right, Launchpad, Notification Center, Spotlight, Look Up, Screenshot, Smart Zoom, middle click, media keys, any keyboard shortcut, and Pomelo's launcher and clipboard history; drag gestures are "Spaces & Mission Control" and "Drag to scroll". "Press a mouse button to add" recognises the button for you.
-- **Coming from Mac Mouse Fix**: on first launch Pomelo reads its settings (read-only) and lists anything unsupported. Running both at once conflicts, so Pomelo pauses while Mac Mouse Fix is running, and the page can disable it in one click.
+- **Mouse buttons**: button + click / double click / hold / drag / scroll + optional modifiers → action. Actions include back / forward (automatically uses a three-finger swipe, side button or ⌘[ depending on the app), Mission Control, App Exposé, Show Desktop, Space left / right, Launchpad, Notification Center, Spotlight, Look Up, Screenshot, Smart Zoom, middle click, media keys, any keyboard shortcut, and Dafeiyu's launcher and clipboard history; drag gestures are "Spaces & Mission Control" and "Drag to scroll". "Press a mouse button to add" recognises the button for you.
+- **Coming from Mac Mouse Fix**: on first launch Dafeiyu reads its settings (read-only) and lists anything unsupported. Running both at once conflicts, so Dafeiyu pauses while Mac Mouse Fix is running, and the page can disable it in one click.
 - Toggle quickly from the top of the menu bar panel or the launcher (search "mouse"); exclude apps such as games or remote desktops.
 
 Under the hood: a `CGEventTap` on its own thread plus a `CADisplayLink` animation synced to the display (one frame every 4.16 ms measured on a 240 Hz display). Scroll distances come from closed-form "constant speed + friction" curves; unit tests cover the scroll physics, trackpad phases, the button state machine and settings import. Feature design inspired by [Mac Mouse Fix](https://github.com/noah-nuebling/mac-mouse-fix); the code is an independent implementation — see [CREDITS.md](CREDITS.md).
 
 ## Dev environment
 
-**Develop › Dev environment** (开发环境, ⌥⌘1). Pomelo first runs your login shell to get the same PATH as your terminal, then inspects each language:
+**Develop › Dev environment** (开发环境, ⌥⌘1). Dafeiyu first runs your login shell to get the same PATH as your terminal, then inspects each language:
 
-- **Overview**: the version and path your terminal uses, every installed version (Pomelo / uv / rustup / Homebrew / system / nvm / pyenv / SDKMAN…) and its disk usage.
+- **Overview**: the version and path your terminal uses, every installed version (Dafeiyu / uv / rustup / Homebrew / system / nvm / pyenv / SDKMAN…) and its disk usage.
 - **Health check**: shell startup time, duplicate or missing PATH entries, Homebrew sitting behind /usr/bin (so python3, pip3 resolve to the old system versions), commands installed more than once, pip3 not matching python3, JAVA_HOME vs java, a Homebrew JDK that /usr/libexec/java_home can't find, missing ANDROID_HOME or Command Line Tools, broken command links, git identity. Fixable items have a button that shows exactly what will change before running.
-- **Managed env.sh**: Pomelo only edits a marked block of env.sh in your dev-environment folder (`DEVTOOLS_HOME`, default `~/Library/Developer/dev-environment`), backing it up first to `~/Library/Application Support/Pomelo/Backups`. PATH dedupe, Homebrew before system dirs, default Node / Go, JAVA_HOME and ANDROID_HOME live there; the block is safe to source repeatedly and is tested under both zsh and bash. After writing, Pomelo re-resolves the login environment to confirm it took effect.
+- **Managed env.sh**: Dafeiyu only edits a marked block of env.sh in your dev-environment folder (`DEVTOOLS_HOME`, default `~/Library/Developer/dev-environment`), backing it up first to `~/Library/Application Support/Dafeiyu/Backups`. PATH dedupe, Homebrew before system dirs, default Node / Go, JAVA_HOME and ANDROID_HOME live there; the block is safe to source repeatedly and is tested under both zsh and bash. After writing, Dafeiyu re-resolves the login environment to confirm it took effect.
 - **Versions**: Node.js and Go from official builds (SHA-256 verified) into the dev-environment folder; Python via uv, Rust via rustup, JDKs via Homebrew. Set as default or remove. Download source: official or China mirrors (npmmirror, golang.google.cn, rsproxy, uv's Python mirror).
-- **CLI**: `pomelo-cli env`, `pomelo-cli doctor` (both with `--json`).
+- **CLI**: `dafeiyu env`, `dafeiyu doctor` (both with `--json`).
 
 ## Extensions & services
 
 - **Extensions & packages** (扩展与包, ⌥⌘3): editor extensions grouped by extension with the version in each editor; install into an editor that lacks it via its CLI; move leftover old versions to the Trash. Homebrew shows outdated packages, on-request vs. dependency and reverse dependencies, with upgrade (one or all), uninstall, `brew cleanup` and `brew autoremove`. Global packages can be upgraded or removed. MCP servers are grouped by name across tools (env and header values are never shown) and can be copied to other tools — via `claude mcp add-json` for Claude Code, or by writing the config file (backed up first) for the others.
 - **Services & ports** (服务与端口, ⌥⌘4): listening ports refresh every 5 seconds (`lsof`), one row per process with its command line and working directory, colima / Docker forwards labelled with the container; open `http://localhost:port` or stop the process. System processes and security / VPN software can't be stopped from here. Containers can be started, stopped, restarted, removed or have their logs shown; colima can be started / stopped; Homebrew services and LaunchAgents can be stopped / started / restarted.
 - Anything that changes something asks first and shows the exact command, then streams its output in the task console.
-- **CLI**: `pomelo-cli extensions`, `pomelo-cli ports`, `pomelo-cli services` (all with `--json`; MCP raw configs are left out of the JSON).
+- **CLI**: `dafeiyu extensions`, `dafeiyu ports`, `dafeiyu services` (all with `--json`; MCP raw configs are left out of the JSON).
 
 ## Projects, quick tools and script commands
 
@@ -206,26 +208,26 @@ Under the hood: a `CGEventTap` on its own thread plus a `CADisplayLink` animatio
   - `0x1F`, `0b1010`, `0o17`: base conversion; `#6366f1`, `rgb(99 102 241)`: the color as HEX / RGB / HSL / SwiftUI / NSColor
   - paste JSON to pretty-print it (⌘↩ for one line); type `json` to format the JSON on the clipboard
   - `:3000`, `port 3000`, `端口 3000`: who is listening on that port; open it in the browser, reveal its folder or stop the process
-- **Script commands**: put scripts in `~/Library/Application Support/Pomelo/Scripts` (Settings › Develop can open the folder and create an example) and they show up in the launcher. Metadata goes in the leading comments, one per line, value to the end of the line:
+- **Script commands**: put scripts in `~/Library/Application Support/Dafeiyu/Scripts` (Settings › Develop can open the folder and create an example) and they show up in the launcher. Metadata goes in the leading comments, one per line, value to the end of the line:
 
   ```bash
   #!/bin/zsh
-  # @pomelo.title Restart local database
-  # @pomelo.subtitle docker compose restart
-  # @pomelo.icon arrow.clockwise
-  # @pomelo.mode silent
-  # @pomelo.argument service
-  # @pomelo.confirm Really restart?
-  # @pomelo.cwd ~/code/my-app
+  # @dafeiyu.title Restart local database
+  # @dafeiyu.subtitle docker compose restart
+  # @dafeiyu.icon arrow.clockwise
+  # @dafeiyu.mode silent
+  # @dafeiyu.argument service
+  # @dafeiyu.confirm Really restart?
+  # @dafeiyu.cwd ~/code/my-app
   docker compose restart "$1"
   ```
 
   `mode`: `silent` shows only the first output line as a notice, `output` streams everything to the task console (default), `terminal` runs it in a terminal window. `argument`: type "title argument" in the launcher. `confirm`: ask before running. `cwd`: working directory (home by default). There's also `keywords` (extra search terms). Scripts run in your login environment (same PATH as your terminal); files with `#!` are executed directly (made executable if needed), others run with `/bin/sh`.
-- **CLI**: `pomelo-cli repos [folders…]` lists repos with their status (with `--json`).
+- **CLI**: `dafeiyu repos [folders…]` lists repos with their status (with `--json`).
 
 ## AI tools (MCP)
 
-`pomelo-cli mcp` serves an [MCP](https://modelcontextprotocol.io) server over stdio, so AI coding tools can learn about this Mac without guessing or running a pile of commands. **Everything is read-only**: it inspects, it never installs, deletes, stops processes or edits configs. Secret-looking parts of command lines, LaunchAgents and MCP configs are masked, and env / header values from other tools' configs are never returned.
+`dafeiyu mcp` serves an [MCP](https://modelcontextprotocol.io) server over stdio, so AI coding tools can learn about this Mac without guessing or running a pile of commands. **Everything is read-only**: it inspects, it never installs, deletes, stops processes or edits configs. Secret-looking parts of command lines, LaunchAgents and MCP configs are masked, and env / header values from other tools' configs are never returned.
 
 | Tool | Returns |
 |---|---|
@@ -244,8 +246,8 @@ Under the hood: a `CGEventTap` on its own thread plus a `CADisplayLink` animatio
 ```json
 {
   "mcpServers": {
-    "pomelo": {
-      "command": "/Applications/Pomelo.app/Contents/MacOS/pomelo-cli",
+    "dafeiyu": {
+      "command": "/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu",
       "args": ["mcp"]
     }
   }
@@ -253,7 +255,7 @@ Under the hood: a `CGEventTap` on its own thread plus a `CADisplayLink` animatio
 ```
 
 ```bash
-claude mcp add-json --scope user pomelo '{"command":"/Applications/Pomelo.app/Contents/MacOS/pomelo-cli","args":["mcp"]}'
+claude mcp add-json --scope user dafeiyu '{"command":"/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu","args":["mcp"]}'
 ```
 
 Protocol versions: 2026-07-28 (stateless, `server/discover`) plus 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05 (`initialize` handshake). Logs go to stderr only; tool calls run in parallel in the background.
@@ -264,41 +266,41 @@ The **Displays** (显示器) page (⌘0) lists every display with its resolution
 
 - **External monitors**: DDC/CI sets the monitor's own hardware brightness (just like its buttons, no loss of quality). On Apple Silicon it talks I2C through IOAVService and pairs each display with its channel by IORegistry path, so two identical monitors never get mixed up. If nothing can be read, enable DDC/CI in the monitor's menu; some monitors lock brightness in HDR mode.
 - **Built-in and Apple displays**: system brightness (same path as the brightness keys).
-- **Neither available** (docks, DisplayLink, external displays on Intel Macs): software dimming — dims only, restored when Pomelo quits.
+- **Neither available** (docks, DisplayLink, external displays on Intel Macs): software dimming — dims only, restored when Dafeiyu quits.
 - **Keyboard brightness keys**: F1 / F2 adjust the external monitor under the pointer (or all displays), ⌥⇧ for fine steps; built-in and Apple displays stay with macOS. Needs Accessibility. Optional hotkeys, and an on-screen level indicator at the top right.
-- **Elsewhere**: the brightness card in the menu bar panel; type "亮度 60" / "亮度 +10" in the launcher; mouse button actions; `pomelo://brightness?set=60` or `?step=-10` (optionally `&display=all` or part of a display name); `pomelo-cli display`, `pomelo-cli brightness 60 [display]`.
+- **Elsewhere**: the brightness card in the menu bar panel; type "亮度 60" / "亮度 +10" in the launcher; mouse button actions; `dafeiyu://brightness?set=60` or `?step=-10` (optionally `&display=all` or part of a display name); `dafeiyu display`, `dafeiyu brightness 60 [display]`.
 
-## `pomelo://` links
+## `dafeiyu://` links
 
-Other tools (Shortcuts, Alfred, Raycast, scripts) can open a Pomelo page or the launcher with a link. Links only open a page or start a scan — **they never delete anything**:
+Other tools (Shortcuts, Alfred, Raycast, scripts) can open a Dafeiyu page or the launcher with a link. Links only open a page or start a scan — **they never delete anything**:
 
 ```bash
-open "pomelo://junk?scan=1"                                # open Smart Clean and start scanning
-open "pomelo://uninstaller?app=com.example.SomeApp"       # select an app in the Uninstaller
-open "pomelo://monitor"                                    # system monitor
-open "pomelo://clipboard"                                  # clipboard history
+open "dafeiyu://junk?scan=1"                                # open Smart Clean and start scanning
+open "dafeiyu://uninstaller?app=com.example.SomeApp"       # select an app in the Uninstaller
+open "dafeiyu://monitor"                                    # system monitor
+open "dafeiyu://clipboard"                                  # clipboard history
 ```
 
-Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup; `pomelo://settings?tab=dev` opens a settings tab (`general` `cleaning` `launcher` `dev` `about`).
+Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup; `dafeiyu://settings?tab=dev` opens a settings tab (`general` `cleaning` `launcher` `dev` `about`).
 
 ## Command line
 
-`pomelo-cli` scans with the same engine and ships inside the app at `Pomelo.app/Contents/MacOS/pomelo-cli`. Apart from `trash`, it **only prints results and never deletes anything**:
+`dafeiyu` scans with the same engine and ships inside the app at `Dafeiyu.app/Contents/Helpers/dafeiyu`. Apart from `trash`, it **only prints results and never deletes anything**:
 
 ```bash
-alias pomelo-cli=/Applications/Pomelo.app/Contents/MacOS/pomelo-cli
-pomelo-cli junk -v        # Smart Clean preview (-v lists every location)
-pomelo-cli tree ~         # largest items in your home folder
-pomelo-cli large ~ 500    # files ≥ 500 MB
-pomelo-cli projects ~     # project build artifacts
-pomelo-cli leftovers com.example.SomeApp
-pomelo-cli disk           # disk capacity
-pomelo-cli trash <path>…  # move to Trash (recoverable; system and protected folders are refused)
+alias dafeiyu=/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu
+dafeiyu junk -v        # Smart Clean preview (-v lists every location)
+dafeiyu tree ~         # largest items in your home folder
+dafeiyu large ~ 500    # files ≥ 500 MB
+dafeiyu projects ~     # project build artifacts
+dafeiyu leftovers com.example.SomeApp
+dafeiyu disk           # disk capacity
+dafeiyu trash <path>…  # move to Trash (recoverable; system and protected folders are refused)
 ```
 
-`pomelo-cli mcp` is the MCP server for AI tools, see [AI tools (MCP)](#ai-tools-mcp) above.
+`dafeiyu mcp` is the MCP server for AI tools, see [AI tools (MCP)](#ai-tools-mcp) above.
 
-Add `--json` for machine-readable output (`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash`). Output carries a `schema` version and fields are only ever added, so scripts and other tools can rely on it. Build from source with `swift build -c release --product pomelo-cli`.
+Add `--json` for machine-readable output (`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash`). Output carries a `schema` version and fields are only ever added, so scripts and other tools can rely on it. Build from source with `swift build -c release --product dafeiyu`.
 
 ## Project layout
 
@@ -316,12 +318,13 @@ Sources/PomeloCore/          UI-independent engine (unit-testable)
   Display/                   display brightness: DDC/CI, system brightness, software dimming, brightness keys
   Dev/                       dev environment: login-shell environment, toolchain detection, health check, managed env.sh, installers, project version files;
                              extensions & packages, MCP configs, ports & services; git repos, quick tools, script commands
-  MCP/                       MCP server (JSON-RPC over stdio, both protocol eras) and Pomelo's read-only tools
+  MCP/                       MCP server (JSON-RPC over stdio, both protocol eras) and Dafeiyu's read-only tools
 Sources/Pomelo/              SwiftUI app (one ViewModel + View per module; Features/Launcher is the launcher, Features/Mouse the mouse page)
 Sources/PomeloCLI/           Command-line tool (bundled with the app; --json for scripts)
 Tests/PomeloCoreTests/       unit tests
 docs/                        website (GitHub Pages), screenshots, competitor research (Chinese)
 scripts/                     packaging and icon generation
+Resources/                   Info.plist, the icon (Icon/dafeiyu.png is the artwork), fonts, Localization/ (app name and UI text in Chinese and English)
 ```
 
 ## Research summary
@@ -333,7 +336,7 @@ The full report (in Chinese) is in [`docs/research.md`](docs/research.md): featu
 - **Pearcleaner**: the strongest uninstall and orphan matching, everything goes to the Trash; but matching is broad and everything is pre-selected, with reported cases of deleting user data.
 - **Mole**: the safety chain worth copying (open-file checks, database -wal/-shm, protection lists, preview identical to execution); deletes permanently with no selection UI.
 - **DaisyDisk / GrandPerspective**: space visualization. **npkill / kondo**: project build artifacts.
-- Big space consumers none of the three open-source tools cover: Feishu's embedded-browser CacheStorage (~30 GB), auto-updater leftovers (ShipIt / Sparkle, GB-scale), old CLI versions. Pomelo has rules for all of them.
+- Big space consumers none of the three open-source tools cover: Feishu's embedded-browser CacheStorage (~30 GB), auto-updater leftovers (ShipIt / Sparkle, GB-scale), old CLI versions. Dafeiyu has rules for all of them.
 
 ## Known limitations
 
@@ -344,6 +347,6 @@ The full report (in Chinese) is in [`docs/research.md`](docs/research.md): featu
 
 ## License
 
-Pomelo is released under the [MIT License](LICENSE). The visual style and several controls are adapted from [UI Moments](https://github.com/guanmo-ai/ui-moments) (MIT); fonts are Geist / Geist Mono (SIL OFL 1.1); the mouse features are inspired by [Mac Mouse Fix](https://github.com/noah-nuebling/mac-mouse-fix) (independent implementation). See [CREDITS.md](CREDITS.md).
+Dafeiyu is released under the [MIT License](LICENSE). The visual style and several controls are adapted from [UI Moments](https://github.com/guanmo-ai/ui-moments) (MIT); fonts are Geist / Geist Mono (SIL OFL 1.1); the mouse features are inspired by [Mac Mouse Fix](https://github.com/noah-nuebling/mac-mouse-fix) (independent implementation). See [CREDITS.md](CREDITS.md).
 
 A cleaner deletes files: review every item before confirming, and keep backups of anything important.

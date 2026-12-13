@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/icon.png" width="128" alt="Pomelo 图标">
+  <img src="docs/assets/icon.png" width="128" alt="大肥鱼管家图标">
 </p>
 
-<h1 align="center">Pomelo 柚子清理</h1>
+<h1 align="center">大肥鱼管家</h1>
 
 <p align="center">
   一个原生 macOS 磁盘清理工具 —— 只做清理，默认保守，可解释、可恢复。<br>
@@ -22,10 +22,12 @@
   <img src="docs/assets/clean-dark.png" width="860" alt="智能清理（深色）">
 </p>
 
-Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片和 Intel（macOS 14+）。
+大肥鱼管家用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片和 Intel（macOS 14+）。
 清理方面**只做磁盘清理**：不做杀毒、内存加速、隐私清理、启动项管理。扫描全部是只读的，删除前一定会让你确认。
 另有启动器、剪贴板历史、鼠标增强（平滑滚动、侧键与拖动手势）和显示器亮度调节等日常效率工具。
 面向开发者，还能管理本机的开发环境（语言版本总览、PATH 体检、安装与切换版本）、项目、编辑器扩展与各种包、端口与后台服务，并通过 MCP 让 Claude Code 等 AI 工具读取这些信息。
+
+> 2.0 起由 **Pomelo 柚子清理** 更名为 **大肥鱼管家**（英文名 Dafeiyu），图标是“爱干饭的鲸鱼女仆”大肥鱼。从旧版本升级时，设置、系统授权和数据（清理记录、剪贴板历史、脚本命令）都会自动沿用，旧的 `pomelo://` 链接也还能用。
 
 ## 截图
 
@@ -49,20 +51,20 @@ Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片
 | **重复文件** | 大小 → 头尾哈希 → 完整 SHA-256 三级比对；识别 APFS 克隆（删了也不释放空间）；跳过 git 仓库、依赖与构建目录、程序库；只对照片 / 视频 / 文档 / 安装包等自动勾选，每组至少保留一份。 |
 | **相似照片** | 用系统 Vision 特征向量在本机分析，找出连拍、重复保存、轻微裁剪的照片，每组保留分辨率最高的一张。 |
 | **应用卸载** | 列出应用大小与上次使用时间；按 bundle id / 名称 / Team ID 找出全部相关文件（容器、缓存、偏好设置、启动项、崩溃报告……），并标注匹配可信度；支持“仅清除数据（重置应用）”；另有“已删除应用的残留”扫描。 |
-| **系统监控** | 类似柠檬的菜单栏监控：菜单栏实时显示网速 / CPU / GPU / 内存 / 温度 / 磁盘（可选），点开是监控面板（磁盘与一键清理、CPU 与 GPU 使用率、性能核 / 能效核、内存构成与压力、温度与风扇转速、网络、占用最高的进程、电池）。主窗口还有完整的“系统监控”页：历史曲线、每个核心的负载、GPU 渲染器 / Tiler、显存、进程表（可排序搜索）。关闭主窗口后 Pomelo 留在菜单栏，可设置登录时启动。 |
+| **系统监控** | 类似柠檬的菜单栏监控：菜单栏实时显示网速 / CPU / GPU / 内存 / 温度 / 磁盘（可选），点开是监控面板（磁盘与一键清理、CPU 与 GPU 使用率、性能核 / 能效核、内存构成与压力、温度与风扇转速、网络、占用最高的进程、电池）。主窗口还有完整的“系统监控”页：历史曲线、每个核心的负载、GPU 渲染器 / Tiler、显存、进程表（可排序搜索）。关闭主窗口后大肥鱼管家留在菜单栏，可设置登录时启动。 |
 | **项目清理** | 找出代码目录里的 `node_modules`、`target`、`build`、`.gradle`、`.venv`、`Pods`、`.next`、`DerivedData` 等（必须有对应的 `package.json` / `Cargo.toml` 等标志文件），按 git 仓库归组，默认只勾选 30 天没动过的项目。 |
-| **启动器** | 全局快捷键 ⌥空格 呼出：搜索应用（支持拼音和首字母）、文件、系统命令和 Pomelo 的各个模块，另有剪贴板历史；开发者用的项目、小工具（时间戳、JSON、Base64、颜色、端口……）和自己写的脚本命令也在这里。详见下方 [启动器](#启动器)。 |
+| **启动器** | 全局快捷键 ⌥空格 呼出：搜索应用（支持拼音和首字母）、文件、系统命令和大肥鱼管家的各个模块，另有剪贴板历史；开发者用的项目、小工具（时间戳、JSON、Base64、颜色、端口……）和自己写的脚本命令也在这里。详见下方 [启动器](#启动器)。 |
 | **鼠标增强** | 让普通鼠标像触控板一样好用：平滑滚动（可带惯性、模拟触控板）、按住 ⇧ / ⌥ / ⌃ / ⌘ 横向 / 精确 / 快速滚动和缩放、侧键前进后退、按住侧键拖动切换桌面，自定义中键和侧键的单击 / 双击 / 长按 / 拖动 / 滚动。可一键导入 Mac Mouse Fix 的设置。详见下方 [鼠标增强](#鼠标增强)。 |
 | **开发环境** | 各语言（Node、Python、Rust、Go、Java、.NET、Ruby、Deno、Bun、Swift / Xcode、Android SDK）当前用的版本、装了哪些、从哪来、占多大；PATH 体检（重复、失效、Homebrew 被系统命令挡住、pip 和 python 不配套、JDK 没注册……）并一键修复；安装 / 切换 / 卸载版本（Node、Go 官方包，Python 用 uv，Rust 用 rustup），默认版本写进托管的 env.sh。详见下方 [开发环境](#开发环境)。 |
 | **项目** | 在项目目录里找出所有 git 仓库：分支、改动、未推送的提交、技术栈，以及 `.nvmrc`、`.python-version`、`go.mod` 等声明的版本本机有没有；用 VS Code / Cursor / Xcode 等打开、在终端打开、运行 Claude Code、`git fetch` / `pull`。启动器里输入项目名直接打开。详见下方 [项目、开发小工具与脚本命令](#项目开发小工具与脚本命令)。 |
 | **扩展与包** | VS Code、Cursor 等编辑器的扩展（两边对比、一键装到另一个编辑器、清理升级后留下的旧版本）；Homebrew（可升级的、自己装的 / 依赖、被谁依赖、升级、卸载、cleanup）；npm / pnpm / bun / uv / pipx / cargo / go / dotnet 全局包；各 AI 工具（Claude Code、Claude Desktop、Cursor、VS Code、Windsurf、Gemini、Codex）配置的 MCP 服务器，可复制到其他工具。 |
 | **服务与端口** | 正在监听的端口：哪个进程、完整命令行、在哪个项目目录里跑的、对应哪个容器，一键打开 / 结束；Docker 与 colima、按 compose 项目分组的容器；Homebrew 服务；用户的后台任务（LaunchAgents）。 |
-| **AI 工具接入（MCP）** | `pomelo-cli mcp` 是一个 MCP 服务器：Claude Code、Cursor、Codex、Gemini CLI 等 AI 工具可以直接查询这台 Mac 的开发环境与体检、项目、端口、服务与容器、扩展与包、磁盘和系统状态（9 个工具，全部只读，密钥打码）。设置 › 开发 里一键接入。详见下方 [AI 工具接入（MCP）](#ai-工具接入mcp)。 |
+| **AI 工具接入（MCP）** | `dafeiyu mcp` 是一个 MCP 服务器：Claude Code、Cursor、Codex、Gemini CLI 等 AI 工具可以直接查询这台 Mac 的开发环境与体检、项目、端口、服务与容器、扩展与包、磁盘和系统状态（9 个工具，全部只读，密钥打码）。设置 › 开发 里一键接入。详见下方 [AI 工具接入（MCP）](#ai-工具接入mcp)。 |
 | **显示器** | 读取和调节每台显示器的亮度、对比度：外接显示器走 DDC/CI 直接调硬件亮度，内建屏和苹果显示器用系统亮度，都不支持时软件调暗；键盘亮度键可以调外接显示器，菜单栏面板、启动器（“亮度 60”）、快捷键、鼠标按键都能调。详见下方 [显示器亮度](#显示器亮度)。 |
 
 ## 安全设计
 
-清理软件最怕删错。Pomelo 的原则是“默认保守、可解释、可恢复”：
+清理软件最怕删错。大肥鱼管家的原则是“默认保守、可解释、可恢复”：
 
 - **分级勾选**：只有能自动重新生成的缓存和日志默认勾选（`可安全清理`）；重新下载代价大的（模拟器运行时、Gradle 依赖、AI 模型、JetBrains 索引……）标为 `谨慎`，默认不勾选；聊天图片视频文件、安装包、设备备份、Xcode 归档等标为 `个人数据`，默认不勾选，并且**默认移到废纸篓**。
 - **永不触碰**：iCloud 云盘、CloudKit、钥匙串、照片图库、邮件和聊天记录数据库（如飞书 `messages.db`、微信 `db_storage`）、Cookies / Local Storage / IndexedDB 等站点数据、Yarn Berry 全局缓存、`npx` / `pnpm dlx` 缓存；安全 / 终端管控 / VPN / 输入法 / 密码管理 / 网盘同步类软件（如飞连、CorpLink、WeType、Defender、OneDrive）的任何数据；Office 共享容器。
@@ -101,10 +103,10 @@ Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片
 
 ## 常驻后台与开机自启
 
-- 点窗口的关闭按钮或按 ⌘W 只是隐藏窗口，Pomelo 继续在后台运行（菜单栏监控照常工作）；点程序坞图标或菜单栏面板里的“打开主窗口”即可恢复。
+- 点窗口的关闭按钮或按 ⌘W 只是隐藏窗口，大肥鱼管家继续在后台运行（菜单栏监控照常工作）；点程序坞图标或菜单栏面板里的“打开主窗口”即可恢复。
 - 开着菜单栏监控时，在程序坞里右键“退出”或按 ⌘Q 也只关掉主界面和程序坞图标，菜单栏继续运行；要彻底退出，用菜单栏面板底部的“退出”或 ⌥⌘Q。关机、重启、注销不受影响。
-- 首次运行会把 Pomelo 注册为登录项（`SMAppService`），开机后静默启动、不弹窗口。可在 设置 › 通用 › 启动与后台 里关闭“开机自启”或“关闭窗口后继续在后台运行”。
-- 登录项绑定的是 App 所在路径：把 `Pomelo.app` 移到“应用程序”文件夹后，请在设置里重新打开一次“开机自启”。
+- 首次运行会把大肥鱼管家注册为登录项（`SMAppService`），开机后静默启动、不弹窗口。可在 设置 › 通用 › 启动与后台 里关闭“开机自启”或“关闭窗口后继续在后台运行”。
+- 登录项绑定的是 App 所在路径：把 `Dafeiyu.app` 移到“应用程序”文件夹后，请在设置里重新打开一次“开机自启”。
 
 ## 下载安装
 
@@ -114,11 +116,11 @@ Pomelo 用 SwiftUI + AppKit 写成，没有第三方依赖，支持 Apple 芯片
 curl -fsSL https://anrans.github.io/pomelo/install.sh | bash
 ```
 
-**或者下载 DMG**：从 [Releases](https://github.com/AnranS/pomelo/releases/latest) 下载 `Pomelo.dmg`，把 Pomelo 拖进“应用程序”。Pomelo 没有付费的 Apple 开发者签名，第一次打开会被系统拦下：到 系统设置 › 隐私与安全性，在页面下方点“仍要打开”即可（只需一次），或在终端执行 `xattr -dr com.apple.quarantine /Applications/Pomelo.app`。
+**或者下载 DMG**：从 [Releases](https://github.com/AnranS/pomelo/releases/latest) 下载 `Dafeiyu.dmg`，把大肥鱼管家拖进“应用程序”。大肥鱼管家没有付费的 Apple 开发者签名，第一次打开会被系统拦下：到 系统设置 › 隐私与安全性，在页面下方点“仍要打开”即可（只需一次），或在终端执行 `xattr -dr com.apple.quarantine /Applications/Dafeiyu.app`。
 
-> 每个新版本的临时签名都不同，更新后需要在“完全磁盘访问权限”里重新勾选一次 Pomelo。更新方法：彻底退出 Pomelo（菜单栏面板“退出”或 ⌥⌘Q），再运行一次上面的命令。
+> 每个新版本的临时签名都不同，更新后需要在“完全磁盘访问权限”里重新勾选一次大肥鱼管家。更新方法：彻底退出大肥鱼管家（菜单栏面板“退出”或 ⌥⌘Q），再运行一次上面的命令。
 
-发布新版本：`./scripts/make_release.sh` 生成 `build/release/` 下的 `Pomelo.dmg`、`Pomelo.zip` 和 `SHA256SUMS.txt`，上传到 GitHub Release 即可（文件名固定，`releases/latest/download/…` 始终指向最新版）。
+发布新版本：`./scripts/make_release.sh` 生成 `build/release/` 下的 `Dafeiyu.dmg`、`Dafeiyu.zip` 和 `SHA256SUMS.txt`，上传到 GitHub Release 即可（文件名固定，`releases/latest/download/…` 始终指向最新版）。
 
 ## 构建与安装
 
@@ -126,30 +128,30 @@ curl -fsSL https://anrans.github.io/pomelo/install.sh | bash
 
 ```bash
 git clone https://github.com/AnranS/pomelo.git && cd pomelo
-./scripts/build_app.sh                 # 生成 build/Pomelo.app（本机架构）
+./scripts/build_app.sh                 # 生成 build/Dafeiyu.app（本机架构）
 UNIVERSAL=1 ./scripts/build_app.sh     # Apple 芯片 + Intel 通用二进制
-open build/Pomelo.app                  # 运行
-cp -R build/Pomelo.app /Applications/  # 安装
-./scripts/install_local.sh             # 构建并替换“应用程序”里的 Pomelo（有开发证书时自动用固定签名，重建后不用重新授权）
+open build/Dafeiyu.app                  # 运行
+cp -R build/Dafeiyu.app /Applications/  # 安装
+./scripts/install_local.sh             # 构建并替换“应用程序”里的大肥鱼管家（有开发证书时自动用固定签名，重建后不用重新授权）
 swift test                             # 单元测试（只在临时目录里创建 / 删除文件）
 ```
 
-**首次运行请授予“完全磁盘访问权限”**：系统设置 › 隐私与安全性 › 完全磁盘访问权限 → 添加 Pomelo，然后重新打开 Pomelo。否则微信、邮件、Safari、废纸篓等受保护目录无法扫描（macOS 27 起其他 App 的容器默认拒绝访问）。
+**首次运行请授予“完全磁盘访问权限”**：系统设置 › 隐私与安全性 › 完全磁盘访问权限 → 添加大肥鱼管家，然后重新打开大肥鱼管家。否则微信、邮件、Safari、废纸篓等受保护目录无法扫描（macOS 27 起其他 App 的容器默认拒绝访问）。
 
 > 默认使用临时签名（ad-hoc），每次重新构建签名都会变化，需要在“完全磁盘访问权限”里重新勾选一次。
 > 有开发者证书的话可以用固定签名：`SIGN_IDENTITY="Apple Development: 你的名字" ./scripts/build_app.sh`。
 >
-> 图标由 `swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets/icon.png` 生成。
+> 图标由 `swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets` 用大肥鱼形象（`Resources/Icon/dafeiyu.png`）生成，同时输出官网用的 `icon.png`、`icon-256.png` 和 `favicon.png`。
 
 ## 启动器
 
 在任何地方按 **⌥空格**（可在 设置 › 启动器 里改）呼出搜索框，类似 Spotlight / Raycast：
 
-- **应用**：支持拼音和首字母（`wx`、`weixin` 都能找到微信）、英文缩写（`vsc`），常用的排在前面；可打开、在访达中显示、复制路径、退出、用 Pomelo 卸载。
+- **应用**：支持拼音和首字母（`wx`、`weixin` 都能找到微信）、英文缩写（`vsc`），常用的排在前面；可打开、在访达中显示、复制路径、退出、用大肥鱼管家卸载。
 - **文件**：用 Spotlight 索引搜索主目录（可在设置里关闭）；可打开、在访达中显示、复制路径、用空间透镜分析、移到废纸篓。
-- **Pomelo**：磁盘余量，直接打开某个模块或打开并开始扫描。
+- **大肥鱼管家**：磁盘余量，直接打开某个模块或打开并开始扫描。
 - **系统命令**：锁定屏幕、睡眠、关闭显示器、切换深浅色、显示 / 隐藏隐藏文件、清空废纸篓、推出所有磁盘、退出应用、重新启动、关机、注销。会删除文件或关闭应用的命令都会先确认。
-- **剪贴板历史**：记录复制过的文字、图片和文件，可搜索，↩ 粘贴回之前的应用。只保存在本机（`~/Library/Application Support/Pomelo/Clipboard`，仅当前用户可读），默认保留 7 天；密码管理器和标记为“机密 / 临时”的内容不会记录。可以单独设一个快捷键，也可以在设置里关闭并清空。
+- **剪贴板历史**：记录复制过的文字、图片和文件，可搜索，↩ 粘贴回之前的应用。只保存在本机（`~/Library/Application Support/Dafeiyu/Clipboard`，仅当前用户可读），默认保留 7 天；密码管理器和标记为“机密 / 临时”的内容不会记录。可以单独设一个快捷键，也可以在设置里关闭并清空。
 
 | 按键 | 作用 |
 |---|---|
@@ -160,19 +162,19 @@ swift test                             # 单元测试（只在临时目录里创
 | ⌃X | 移到废纸篓 / 删除这条剪贴板记录 |
 | Esc | 清空输入 → 返回上一级 → 关闭 |
 
-- 直接粘贴需要在 系统设置 › 隐私与安全性 › 辅助功能 里勾选 Pomelo；没勾选时内容会复制到剪贴板，自己按 ⌘V 即可。
+- 直接粘贴需要在 系统设置 › 隐私与安全性 › 辅助功能 里勾选大肥鱼管家；没勾选时内容会复制到剪贴板，自己按 ⌘V 即可。
 - 切换深浅色、重新启动、关机、注销通过“系统事件”执行，第一次使用时系统会询问是否允许。
 - 快捷键被其他应用（例如 Raycast、Alfred、输入法）占用时，设置页会提示，换一个即可。
 
 ## 鼠标增强
 
-侧边栏 **鼠标增强** 页（默认关闭，右上角打开）。只接管普通鼠标的滚轮和中键 / 侧键，**触控板、妙控鼠标和左右键不受影响**；需要在 系统设置 › 隐私与安全性 › 辅助功能 里勾选 Pomelo。
+侧边栏 **鼠标增强** 页（默认关闭，右上角打开）。只接管普通鼠标的滚轮和中键 / 侧键，**触控板、妙控鼠标和左右键不受影响**；需要在 系统设置 › 隐私与安全性 › 辅助功能 里勾选大肥鱼管家。
 
 - **平滑滚动**：关 / 低 / 标准 / 高（带惯性）；速度 跟随系统 / 慢 / 中 / 快，滚得越快一格走得越远，连续快速拨动会逐步加速。滚动的总距离始终等于滚了几格，惯性只决定怎么停下；点一下鼠标就停。
 - **模拟触控板**：发送和触控板一样带“开始 / 抬起 / 惯性”阶段的事件，页面边缘有回弹。
 - **按住修饰键滚动**（可改）：⇧ 横向、⌥ 精确、⌃ 快速（一格接近一屏）、⌘ 缩放（发送双指捏合手势，Safari、预览、地图、Figma 里可平滑缩放）。
-- **鼠标按键**：按键 + 单击 / 双击 / 长按 / 按住拖动 / 按住滚动 + 可选修饰键 → 动作。动作包括后退 / 前进（按应用自动选择三指轻扫、侧键或 ⌘[）、调度中心、应用程序窗口、显示桌面、左右切换桌面、启动台、通知中心、聚焦搜索、查询、截屏、智能缩放、中键、媒体键、任意快捷键、Pomelo 启动器和剪贴板历史；拖动手势有“切换桌面与调度中心”和“拖动滚动”。点“按一下鼠标按键来添加”可自动识别按键。
-- **从 Mac Mouse Fix 迁移**：第一次打开时自动读取 Mac Mouse Fix 的设置（只读），不支持的项会列出。两者同时运行会冲突，Mac Mouse Fix 运行时 Pomelo 自动暂停，页面上可一键停用它。
+- **鼠标按键**：按键 + 单击 / 双击 / 长按 / 按住拖动 / 按住滚动 + 可选修饰键 → 动作。动作包括后退 / 前进（按应用自动选择三指轻扫、侧键或 ⌘[）、调度中心、应用程序窗口、显示桌面、左右切换桌面、启动台、通知中心、聚焦搜索、查询、截屏、智能缩放、中键、媒体键、任意快捷键、大肥鱼管家启动器和剪贴板历史；拖动手势有“切换桌面与调度中心”和“拖动滚动”。点“按一下鼠标按键来添加”可自动识别按键。
+- **从 Mac Mouse Fix 迁移**：第一次打开时自动读取 Mac Mouse Fix 的设置（只读），不支持的项会列出。两者同时运行会冲突，Mac Mouse Fix 运行时大肥鱼管家自动暂停，页面上可一键停用它。
 - 菜单栏面板顶部和启动器（搜“鼠标增强”）可以快速开关；某些应用（游戏、远程桌面）可以排除。
 
 实现：独立线程上的 `CGEventTap` + 跟显示器刷新同步的 `CADisplayLink` 动画（实测 240 Hz 显示器上每 4.16 ms 一帧）；滚动距离用“匀速 + 摩擦减速”的解析解计算，单元测试覆盖滚动物理、触控板阶段、按键状态机和设置导入。功能设计参考 [Mac Mouse Fix](https://github.com/noah-nuebling/mac-mouse-fix)，代码为独立实现，详见 [CREDITS.md](CREDITS.md)。
@@ -181,18 +183,18 @@ swift test                             # 单元测试（只在临时目录里创
 
 侧边栏 **Develop › 开发环境**（⌥⌘1）。先跑一次你的登录 shell 拿到和终端里一样的 PATH，再检测各语言：
 
-- **总览**：每种语言终端里实际用的版本和路径，所有已装版本（Pomelo / uv / rustup / Homebrew / 系统 / nvm / pyenv / SDKMAN……）、占用空间，可在访达中显示。
+- **总览**：每种语言终端里实际用的版本和路径，所有已装版本（大肥鱼管家 / uv / rustup / Homebrew / 系统 / nvm / pyenv / SDKMAN……）、占用空间，可在访达中显示。
 - **体检**：终端启动耗时、PATH 重复和失效的目录、Homebrew 被 /usr/bin 挡住（例如 python3、pip3 用到系统自带的旧版本）、同名命令装了好几份、pip3 和 python3 不配套、JAVA_HOME 与 java 不一致、系统 java_home 找不到 Homebrew 的 JDK、ANDROID_HOME 缺失、命令行工具没装、失效的命令链接、git 身份。能修的有“修复”按钮，执行前会列出要改的内容或要跑的命令。
-- **托管的 env.sh**：Pomelo 只改开发环境目录（`DEVTOOLS_HOME`，默认 `~/Library/Developer/dev-environment`）里 env.sh 中用标记包起来的那一段，写入前自动备份到 `~/Library/Application Support/Pomelo/Backups`；PATH 去重、Homebrew 挪到系统目录前面、默认 Node / Go、JAVA_HOME、ANDROID_HOME 都在这一段里，可以重复 source，zsh 和 bash 都有测试。写入后会重新解析登录环境核对是否真的生效。
+- **托管的 env.sh**：大肥鱼管家只改开发环境目录（`DEVTOOLS_HOME`，默认 `~/Library/Developer/dev-environment`）里 env.sh 中用标记包起来的那一段，写入前自动备份到 `~/Library/Application Support/Dafeiyu/Backups`；PATH 去重、Homebrew 挪到系统目录前面、默认 Node / Go、JAVA_HOME、ANDROID_HOME 都在这一段里，可以重复 source，zsh 和 bash 都有测试。写入后会重新解析登录环境核对是否真的生效。
 - **版本**：Node.js、Go 下载官方发行包（校验 SHA-256）装到开发环境目录；Python 用 uv，Rust 用 rustup，JDK 用 Homebrew。可设为默认、卸载（移到废纸篓或用对应工具卸载）。下载源可选官方或国内镜像（npmmirror、golang.google.cn、rsproxy、uv 的 Python 镜像）。
-- **命令行**：`pomelo-cli env`、`pomelo-cli doctor`（都支持 `--json`）。
+- **命令行**：`dafeiyu env`、`dafeiyu doctor`（都支持 `--json`）。
 
 ## 扩展与包、服务与端口
 
 - **扩展与包**（⌥⌘3）：编辑器扩展按扩展汇总，看每个编辑器装的版本，缺的一键用该编辑器的命令行装上；升级扩展后残留的旧版本目录可移到废纸篓。Homebrew 列出可升级的包、“自己装的 / 作为依赖”、被谁依赖，单个或全部升级、卸载、`brew cleanup`、`brew autoremove`。全局包支持升级和卸载。MCP 服务器按名字汇总各工具里的配置（环境变量和请求头的值不显示），可以复制到其他工具：Claude Code 用它自己的 `claude mcp add-json`，其他工具直接写配置文件并先备份。
 - **服务与端口**（⌥⌘4）：每 5 秒刷新监听端口（`lsof`），同一进程的多个端口合在一行，显示完整命令行和工作目录，colima / Docker 转发的端口标出容器名；可打开 `http://localhost:端口`、结束进程。系统进程和安全 / VPN 类软件不提供结束。容器可启停、重启、看日志、删除；colima 可启停；Homebrew 服务和 LaunchAgents 可停用 / 启用 / 重启。
 - 所有会改动东西的操作都先确认并显示要执行的命令，执行时在任务控制台里实时输出。
-- **命令行**：`pomelo-cli extensions`、`pomelo-cli ports`、`pomelo-cli services`（都支持 `--json`；JSON 里不包含 MCP 的原始配置）。
+- **命令行**：`dafeiyu extensions`、`dafeiyu ports`、`dafeiyu services`（都支持 `--json`；JSON 里不包含 MCP 的原始配置）。
 
 ## 项目、开发小工具与脚本命令
 
@@ -204,26 +206,26 @@ swift test                             # 单元测试（只在临时目录里创
   - `0x1F`、`0b1010`、`0o17`：进制换算；`#6366f1`、`rgb(99 102 241)`：颜色的 HEX / RGB / HSL / SwiftUI / NSColor 写法
   - 粘贴 JSON 自动格式化（⌘↩ 压缩成一行）；输入 `json` 处理剪贴板里的 JSON
   - `:3000`、`port 3000`、`端口 3000`：谁在监听这个端口，可打开网页、在访达中显示它的目录、结束进程
-- **脚本命令**：把脚本放进 `~/Library/Application Support/Pomelo/Scripts`（设置 › 开发 里可以打开文件夹、新建示例），就会出现在启动器里。在开头的注释里写元数据（每行一个，值写到行尾）：
+- **脚本命令**：把脚本放进 `~/Library/Application Support/Dafeiyu/Scripts`（设置 › 开发 里可以打开文件夹、新建示例），就会出现在启动器里。在开头的注释里写元数据（每行一个，值写到行尾）：
 
   ```bash
   #!/bin/zsh
-  # @pomelo.title 重启本地数据库
-  # @pomelo.subtitle docker compose restart
-  # @pomelo.icon arrow.clockwise
-  # @pomelo.mode silent
-  # @pomelo.argument 服务名
-  # @pomelo.confirm 确定要重启吗？
-  # @pomelo.cwd ~/code/my-app
+  # @dafeiyu.title 重启本地数据库
+  # @dafeiyu.subtitle docker compose restart
+  # @dafeiyu.icon arrow.clockwise
+  # @dafeiyu.mode silent
+  # @dafeiyu.argument 服务名
+  # @dafeiyu.confirm 确定要重启吗？
+  # @dafeiyu.cwd ~/code/my-app
   docker compose restart "$1"
   ```
 
   `mode`：`silent` 只在右上角提示第一行输出，`output` 在任务控制台里显示全部输出（默认），`terminal` 在终端里运行。`argument`：需要参数时在启动器里输入“标题 参数”。`confirm`：运行前先确认。`cwd`：工作目录（默认主目录）。另有 `keywords`（额外的搜索词）。脚本在你的登录环境里运行（PATH 和终端里一样）；有 `#!` 的直接执行（自动补上可执行权限），没有的用 `/bin/sh`。
-- **命令行**：`pomelo-cli repos [目录…]` 列出仓库和状态（支持 `--json`）。
+- **命令行**：`dafeiyu repos [目录…]` 列出仓库和状态（支持 `--json`）。
 
 ## AI 工具接入（MCP）
 
-`pomelo-cli mcp` 在标准输入输出上提供一个 [MCP](https://modelcontextprotocol.io) 服务器，让 AI 编程工具不用猜、也不用跑一堆命令，就能知道这台 Mac 的情况。**全部只读**：只查询，不安装、不删除、不结束进程、不改配置；命令行、LaunchAgents 和 MCP 配置里像密钥的部分会打码，其他工具配置里的环境变量和请求头的值从不返回。
+`dafeiyu mcp` 在标准输入输出上提供一个 [MCP](https://modelcontextprotocol.io) 服务器，让 AI 编程工具不用猜、也不用跑一堆命令，就能知道这台 Mac 的情况。**全部只读**：只查询，不安装、不删除、不结束进程、不改配置；命令行、LaunchAgents 和 MCP 配置里像密钥的部分会打码，其他工具配置里的环境变量和请求头的值从不返回。
 
 | 工具 | 返回什么 |
 |---|---|
@@ -242,8 +244,8 @@ swift test                             # 单元测试（只在临时目录里创
 ```json
 {
   "mcpServers": {
-    "pomelo": {
-      "command": "/Applications/Pomelo.app/Contents/MacOS/pomelo-cli",
+    "dafeiyu": {
+      "command": "/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu",
       "args": ["mcp"]
     }
   }
@@ -251,7 +253,7 @@ swift test                             # 单元测试（只在临时目录里创
 ```
 
 ```bash
-claude mcp add-json --scope user pomelo '{"command":"/Applications/Pomelo.app/Contents/MacOS/pomelo-cli","args":["mcp"]}'
+claude mcp add-json --scope user dafeiyu '{"command":"/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu","args":["mcp"]}'
 ```
 
 协议版本：支持 2026-07-28（无状态，`server/discover`）以及 2025-11-25、2025-06-18、2025-03-26、2024-11-05（`initialize` 握手）。日志只写 stderr，工具调用在后台并行执行。
@@ -262,41 +264,41 @@ claude mcp add-json --scope user pomelo '{"command":"/Applications/Pomelo.app/Co
 
 - **外接显示器**：通过 DDC/CI 直接调显示器的硬件亮度（和按显示器上的按钮一样，不损失画质）。Apple 芯片上经 IOAVService 收发 I2C，按 IORegistry 路径把每台显示器和它的控制通道一一对应，两台同型号的显示器也不会调错。读不到时请在显示器菜单里打开 DDC/CI；HDR 模式下有些显示器会锁定亮度。
 - **内建屏、苹果显示器**：系统亮度（和亮度键同一条路）。
-- **都不支持时**（扩展坞、DisplayLink、Intel Mac 的外接屏）：软件调暗，只能调暗，退出 Pomelo 后自动恢复。
+- **都不支持时**（扩展坞、DisplayLink、Intel Mac 的外接屏）：软件调暗，只能调暗，退出大肥鱼管家后自动恢复。
 - **键盘亮度键**：按 F1 / F2 时调鼠标所在的外接显示器（也可以设成所有显示器），按住 ⌥⇧ 微调；内建屏和苹果显示器仍交给系统。需要“辅助功能”权限。另可设置调亮 / 调暗快捷键，调节时右上角显示亮度。
-- **其他入口**：菜单栏面板的“亮度”卡片；启动器输入“亮度 60”“亮度 +10”；鼠标按键的“调高 / 调低亮度”；`pomelo://brightness?set=60`、`?step=-10`（可加 `&display=all` 或显示器名字）；命令行 `pomelo-cli display`、`pomelo-cli brightness 60 [显示器]`。
+- **其他入口**：菜单栏面板的“亮度”卡片；启动器输入“亮度 60”“亮度 +10”；鼠标按键的“调高 / 调低亮度”；`dafeiyu://brightness?set=60`、`?step=-10`（可加 `&display=all` 或显示器名字）；命令行 `dafeiyu display`、`dafeiyu brightness 60 [显示器]`。
 
-## `pomelo://` 链接
+## `dafeiyu://` 链接
 
-其他工具（快捷指令、Alfred、Raycast、脚本）可以用链接打开 Pomelo 的某个页面或启动器。链接只会打开页面或开始扫描，**从不删除任何东西**：
+其他工具（快捷指令、Alfred、Raycast、脚本）可以用链接打开大肥鱼管家的某个页面或启动器。链接只会打开页面或开始扫描，**从不删除任何东西**：
 
 ```bash
-open "pomelo://junk?scan=1"                                # 打开智能清理并开始扫描
-open "pomelo://uninstaller?app=com.example.SomeApp"       # 在卸载页选中某个应用
-open "pomelo://monitor"                                    # 系统监控
-open "pomelo://clipboard"                                  # 剪贴板历史
+open "dafeiyu://junk?scan=1"                                # 打开智能清理并开始扫描
+open "dafeiyu://uninstaller?app=com.example.SomeApp"       # 在卸载页选中某个应用
+open "dafeiyu://monitor"                                    # 系统监控
+open "dafeiyu://clipboard"                                  # 剪贴板历史
 ```
 
-页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效，`pomelo://settings?tab=dev` 打开设置的某个分页（`general` `cleaning` `launcher` `dev` `about`）。
+页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效，`dafeiyu://settings?tab=dev` 打开设置的某个分页（`general` `cleaning` `launcher` `dev` `about`）。
 
 ## 命令行
 
-`pomelo-cli` 用同一套引擎扫描，随 App 一起安装在 `Pomelo.app/Contents/MacOS/pomelo-cli`。除了 `trash` 以外只输出结果，**不删除任何东西**：
+`dafeiyu` 用同一套引擎扫描，随 App 一起安装在 `Dafeiyu.app/Contents/Helpers/dafeiyu`。除了 `trash` 以外只输出结果，**不删除任何东西**：
 
 ```bash
-alias pomelo-cli=/Applications/Pomelo.app/Contents/MacOS/pomelo-cli
-pomelo-cli junk -v        # 智能清理预览（-v 列出每个位置）
-pomelo-cli tree ~         # 主目录里最大的子项
-pomelo-cli large ~ 500    # ≥500 MB 的文件
-pomelo-cli projects ~     # 项目构建产物
-pomelo-cli leftovers com.example.SomeApp
-pomelo-cli disk           # 磁盘容量
-pomelo-cli trash <路径>…  # 移到废纸篓（可恢复；系统和受保护目录会被拒绝）
+alias dafeiyu=/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu
+dafeiyu junk -v        # 智能清理预览（-v 列出每个位置）
+dafeiyu tree ~         # 主目录里最大的子项
+dafeiyu large ~ 500    # ≥500 MB 的文件
+dafeiyu projects ~     # 项目构建产物
+dafeiyu leftovers com.example.SomeApp
+dafeiyu disk           # 磁盘容量
+dafeiyu trash <路径>…  # 移到废纸篓（可恢复；系统和受保护目录会被拒绝）
 ```
 
-`pomelo-cli mcp` 是给 AI 工具用的 MCP 服务器，见上方 [AI 工具接入（MCP）](#ai-工具接入mcp)。
+`dafeiyu mcp` 是给 AI 工具用的 MCP 服务器，见上方 [AI 工具接入（MCP）](#ai-工具接入mcp)。
 
-加 `--json` 输出机器可读的 JSON（`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash`），带 `schema` 版本号，字段只增不改，方便脚本和其他工具调用。从源码构建：`swift build -c release --product pomelo-cli`。
+加 `--json` 输出机器可读的 JSON（`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash`），带 `schema` 版本号，字段只增不改，方便脚本和其他工具调用。从源码构建：`swift build -c release --product dafeiyu`。
 
 ## 项目结构
 
@@ -314,12 +316,13 @@ Sources/PomeloCore/          与 UI 无关的引擎（可单测）
   Display/                   显示器亮度：DDC/CI、系统亮度、软件调暗，键盘亮度键
   Dev/                       开发环境：登录环境解析、工具链检测、体检、托管 env.sh、版本安装、项目版本声明；
                              扩展与包、MCP 配置、端口与服务；git 仓库、开发小工具、脚本命令
-  MCP/                       MCP 服务器（JSON-RPC over stdio，新旧两代协议）和 Pomelo 提供的只读工具
+  MCP/                       MCP 服务器（JSON-RPC over stdio，新旧两代协议）和大肥鱼管家提供的只读工具
 Sources/Pomelo/              SwiftUI App（每个模块一个 ViewModel + View；Features/Launcher 是启动器，Features/Mouse 是鼠标增强）
 Sources/PomeloCLI/           命令行工具（随 App 打包，--json 供脚本使用）
 Tests/PomeloCoreTests/       单元测试
 docs/                        官网（GitHub Pages）、截图、竞品调研 research.md
 scripts/                     打包脚本、图标生成
+Resources/                   Info.plist、图标（Icon/dafeiyu.png 是原图）、字体、Localization/（中英文 App 名和界面文字）
 ```
 
 ## 调研摘要
@@ -331,7 +334,7 @@ scripts/                     打包脚本、图标生成
 - **Pearcleaner**：卸载与孤儿文件匹配最强，所有删除进废纸篓；但匹配过宽、默认全选，出现过误删用户数据的 issue。
 - **Mole**：安全检查链最值得借鉴（进程占用、数据库 -wal/-shm、保护名单、预览与执行一致）；永久删除、无选择界面。
 - **DaisyDisk / GrandPerspective**：空间可视化。**npkill / kondo**：项目构建产物。
-- 三家开源工具都没有覆盖、但实际很占空间的：飞书内置浏览器的 CacheStorage（~30 GB）、自动更新器残留（ShipIt / Sparkle，GB 级）、旧版 CLI。Pomelo 都做了规则。
+- 三家开源工具都没有覆盖、但实际很占空间的：飞书内置浏览器的 CacheStorage（~30 GB）、自动更新器残留（ShipIt / Sparkle，GB 级）、旧版 CLI。大肥鱼管家都做了规则。
 
 ## 已知限制
 
@@ -342,6 +345,6 @@ scripts/                     打包脚本、图标生成
 
 ## 许可
 
-Pomelo 以 [MIT License](LICENSE) 开源。界面风格与部分控件改写自 [UI Moments](https://github.com/guanmo-ai/ui-moments)（MIT），字体为 Geist / Geist Mono（SIL OFL 1.1），鼠标增强的功能设计参考 [Mac Mouse Fix](https://github.com/noah-nuebling/mac-mouse-fix)（代码为独立实现），详见 [CREDITS.md](CREDITS.md)。
+大肥鱼管家以 [MIT License](LICENSE) 开源。界面风格与部分控件改写自 [UI Moments](https://github.com/guanmo-ai/ui-moments)（MIT），字体为 Geist / Geist Mono（SIL OFL 1.1），鼠标增强的功能设计参考 [Mac Mouse Fix](https://github.com/noah-nuebling/mac-mouse-fix)（代码为独立实现），详见 [CREDITS.md](CREDITS.md)。
 
 清理工具会删除文件：请先看清每一项再确认，重要数据请保留备份。

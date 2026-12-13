@@ -115,7 +115,7 @@ public enum Doctor {
             out.append(DoctorFinding(
                 id: "path-dup", severity: .warning, title: "PATH 里有 \(dups.count) 个目录重复",
                 detail: "同一个目录被加了多次（通常是好几个安装脚本都往配置文件里写了同一行）。不影响使用，但 PATH 变长、排查问题更难。"
-                    + (zsh ? "可以让 Pomelo 在托管配置里打开 zsh 的自动去重。" : ""),
+                    + (zsh ? "可以让大肥鱼管家在托管配置里打开 zsh 的自动去重。" : ""),
                 items: dups.map { d in "\(Paths.display(d))  ×\(entries.filter { $0 == d }.count)" },
                 fix: zsh ? .managed(.dedupePath) : nil))
         }
@@ -141,7 +141,7 @@ public enum Doctor {
         let fix = DoctorFinding.Fix.managed(.homebrewBeforeSystem)
         guard let brewIndex = entries.firstIndex(of: brewBin) else {
             return [DoctorFinding(id: "brew-order", severity: .problem, title: "Homebrew 不在 PATH 里",
-                                  detail: "装了 Homebrew，但终端里找不到它装的命令。可以让 Pomelo 在托管配置里把 \(brewBin) 加到系统目录前面。",
+                                  detail: "装了 Homebrew，但终端里找不到它装的命令。可以让大肥鱼管家在托管配置里把 \(brewBin) 加到系统目录前面。",
                                   fix: fix)]
         }
         guard let systemIndex = entries.firstIndex(where: { systemDirs.contains($0) }), brewIndex > systemIndex else {
@@ -159,7 +159,7 @@ public enum Doctor {
         return [DoctorFinding(
             id: "brew-order", severity: shadowed.isEmpty ? .warning : .problem, title: "Homebrew 排在系统目录后面",
             detail: "\(brewBin) 在 PATH 里排在 /usr/bin 等系统目录之后（通常是通过 /etc/paths.d 加的，而不是 `brew shellenv`），"
-                + "所以同名命令会先用到系统自带的旧版本。可以让 Pomelo 在托管配置里把它挪到系统目录前面（只调整顺序，不改其他目录）。",
+                + "所以同名命令会先用到系统自带的旧版本。可以让大肥鱼管家在托管配置里把它挪到系统目录前面（只调整顺序，不改其他目录）。",
             items: shadowed, fix: fix)]
     }
 

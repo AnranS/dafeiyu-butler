@@ -4,7 +4,7 @@ import Carbon.HIToolbox
 import Observation
 import PomeloCore
 
-/// 剪贴板历史：只保存在本机 ~/Library/Application Support/Pomelo/Clipboard（目录权限 700）。
+/// 剪贴板历史：只保存在本机 ~/Library/Application Support/Dafeiyu/Clipboard（目录权限 700）。
 ///
 /// 不记录：密码管理器等标记为“敏感 / 临时”的内容（org.nspasteboard.ConcealedType 等），
 /// 以及从密码管理器、钥匙串访问里复制的内容。
@@ -86,7 +86,7 @@ final class ClipboardHistory {
 
     init(retentionDays: Int) {
         self.retentionDays = retentionDays
-        directory = URL(fileURLWithPath: Paths.lib("Application Support/Pomelo/Clipboard"))
+        directory = URL(fileURLWithPath: Brand.support("Clipboard"))
         let fm = FileManager.default
         try? fm.createDirectory(at: imagesDir, withIntermediateDirectories: true)
         try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)

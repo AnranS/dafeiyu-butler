@@ -41,7 +41,7 @@ struct DisplayView: View {
                 }
                 DisplayKeysSection()
                 Section {
-                    FootNote("外接显示器通过 DDC/CI 直接调节显示器的硬件亮度（和按显示器上的按钮一样），不会损失画质。读不到时：在显示器的菜单里打开“DDC/CI”；部分显示器在 HDR 模式下会锁定亮度；通过扩展坞、DisplayLink 或部分 HDMI 转接连接时可能不支持，这时 Pomelo 改用软件调暗（只能调暗，退出 Pomelo 后恢复）。内建屏和苹果显示器使用系统亮度。")
+                    FootNote("外接显示器通过 DDC/CI 直接调节显示器的硬件亮度（和按显示器上的按钮一样），不会损失画质。读不到时：在显示器的菜单里打开“DDC/CI”；部分显示器在 HDR 模式下会锁定亮度；通过扩展坞、DisplayLink 或部分 HDMI 转接连接时可能不支持，这时改用软件调暗（只能调暗，退出大肥鱼管家后恢复）。内建屏和苹果显示器使用系统亮度。")
                 } header: {
                     Text("说明")
                 }
@@ -96,7 +96,7 @@ private struct DisplayCard: View {
                           value: item.contrast) { d.setContrast($0, for: dev.id) }
             }
             if dev.method == .software {
-                Label("这台显示器不支持硬件调节，使用软件调暗：只能调暗，退出 Pomelo 后恢复。", systemImage: "info.circle")
+                Label("这台显示器不支持硬件调节，使用软件调暗：只能调暗，退出大肥鱼管家后恢复。", systemImage: "info.circle")
                     .font(.uiCaption).foregroundStyle(Theme.ink3)
             }
         }
@@ -160,7 +160,7 @@ private struct DisplayKeysSection: View {
             if d.keysEnabled && !d.trusted {
                 HStack(spacing: 10) {
                     Image(systemName: "hand.raised.fill").foregroundStyle(Theme.warn)
-                    Text("需要在“系统设置 › 隐私与安全性 › 辅助功能”中允许 Pomelo").font(.uiCallout)
+                    Text("需要在“系统设置 › 隐私与安全性 › 辅助功能”中允许大肥鱼管家").font(.uiCallout)
                     Spacer()
                     Button("打开系统设置") { d.requestAccessibility() }
                     Button("重新检测") { d.updateKeyTap() }

@@ -1,7 +1,7 @@
 import Foundation
 import PomeloCore
 
-/// `pomelo-cli mcp`：stdio 上的 MCP 服务器，给 Claude Code、Cursor、Codex 等 AI 工具查询本机的开发环境（只读）
+/// `dafeiyu mcp`：stdio 上的 MCP 服务器，给 Claude Code、Cursor、Codex 等 AI 工具查询本机的开发环境（只读）
 enum MCPCommand {
     static func run(version: String) -> Never {
         // 协议消息只走原来的 stdout；之后任何其他输出（包括子进程）都改到 stderr，免得弄乱消息流
@@ -16,7 +16,7 @@ enum MCPCommand {
         }
         signal(SIGPIPE, SIG_IGN)
         guard protocolOut >= 0, protocolIn >= 0, let input = fdopen(protocolIn, "r") else {
-            FileHandle.standardError.write("pomelo-cli mcp：无法打开标准输入输出\n".data(using: .utf8)!)
+            FileHandle.standardError.write("dafeiyu mcp：无法打开标准输入输出\n".data(using: .utf8)!)
             exit(1)
         }
 
@@ -55,7 +55,7 @@ enum MCPCommand {
 
     /// App 的设置（项目目录、忽略列表）
     static func settings() -> PomeloMCPSettings {
-        let d = UserDefaults(suiteName: "app.pomelo.cleaner")
+        let d = UserDefaults(suiteName: Brand.bundleID)
         return PomeloMCPSettings(projectRoots: d?.stringArray(forKey: "projectRoots") ?? [Paths.home],
                                  ignoredPaths: d?.stringArray(forKey: "ignoredPaths") ?? [])
     }

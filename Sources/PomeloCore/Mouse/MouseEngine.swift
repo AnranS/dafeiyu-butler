@@ -134,7 +134,7 @@ public final class MouseEngine: @unchecked Sendable {
             guard let self else { ready.signal(); return }
             self.threadMain(box: box, ready: ready)
         }
-        t.name = "Pomelo Mouse"
+        t.name = "Dafeiyu Mouse"
         t.qualityOfService = .userInteractive
         t.start()
         ready.wait()

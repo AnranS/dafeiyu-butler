@@ -1,7 +1,7 @@
 import Foundation
 import PomeloCore
 
-// `pomelo-cli <命令> --json`：给脚本和其他外部工具用的机器可读输出。
+// `dafeiyu <命令> --json`：给脚本和其他外部工具用的机器可读输出。
 // 除 `trash` 外都只读。字段只增不改，schema 版本见 `JSONOut.schema`。
 
 enum JSONOut {
@@ -183,7 +183,7 @@ struct AppsJSON: Encodable {
 
     static func run() {
         let catalog = AppCatalog.load()
-        let apps = AppInventory.uninstallableApps(catalog: catalog, ownBundleID: "app.pomelo.cleaner")
+        let apps = AppInventory.uninstallableApps(catalog: catalog, ownBundleID: Brand.bundleID)
         let sizes = AppInventory.sizes(of: apps)
         let out = apps.map { a -> App in
             let entry = AppEntry(app: a, size: sizes[a.path] ?? 0, lastUsed: AppInventory.lastUsed(a.path))

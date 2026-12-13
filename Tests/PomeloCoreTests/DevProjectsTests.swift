@@ -130,13 +130,13 @@ final class DevProjectsTests: XCTestCase {
     func testScriptMetadata() throws {
         write("scripts/restart-db.sh", """
         #!/bin/zsh
-        # @pomelo.title 重启数据库
-        # @pomelo.subtitle docker compose restart postgres
-        # @pomelo.mode terminal
-        # @pomelo.argument 服务名
-        # @pomelo.confirm 确定？
-        # @pomelo.cwd ~/Desktop/open-lark
-        # @pomelo.keywords db 数据库
+        # @dafeiyu.title 重启数据库
+        # @dafeiyu.subtitle docker compose restart postgres
+        # @dafeiyu.mode terminal
+        # @dafeiyu.argument 服务名
+        # @dafeiyu.confirm 确定？
+        # @dafeiyu.cwd ~/Desktop/open-lark
+        # @dafeiyu.keywords db 数据库
         docker compose restart "$1"
         """)
         write("scripts/plain.py", "print('hi')\n")
@@ -164,13 +164,25 @@ extension DevProjectsTests {
     func testScriptMetadataIgnoresMentionsInProse() {
         let text = """
         #!/bin/zsh
-        # @pomelo.title 真正的标题
-        # 说明：可以写 @pomelo.title 改标题
-        // @pomelo.mode silent
-        # @pomelo.mode terminal
+        # @dafeiyu.title 真正的标题
+        # 说明：可以写 @dafeiyu.title 改标题
+        // @dafeiyu.mode silent
+        # @dafeiyu.mode terminal
         """
         let cmd = ScriptCommands.parse(text, path: "/tmp/x.sh")
         XCTAssertEqual(cmd.title, "真正的标题")
         XCTAssertEqual(cmd.mode, .silent)   // 第一次出现的为准
+    }
+
+    func testScriptMetadataAcceptsLegacyPomeloTags() {
+        let cmd = ScriptCommands.parse("#!/bin/sh\n# @pomelo.title 旧脚本\n# @pomelo.mode terminal\n", path: "/tmp/old.sh")
+        XCTAssertEqual(cmd.title, "旧脚本")
+        XCTAssertEqual(cmd.mode, .terminal)
+    }
+
+    func testToolSourceDecodesLegacyName() throws {
+        let decoded = try JSONDecoder().decode([ToolSource].self, from: Data(#"["pomelo","dafeiyu","uv","something-new"]"#.utf8))
+        XCTAssertEqual(decoded, [.dafeiyu, .dafeiyu, .uv, .other])
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(ToolSource.dafeiyu), as: UTF8.self), #""dafeiyu""#)
     }
 }

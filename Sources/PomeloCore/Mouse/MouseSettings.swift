@@ -240,7 +240,7 @@ public struct MouseAction: Codable, Hashable, Sendable {
         case playPause, nextTrack, previousTrack, volumeUp, volumeDown, mute, brightnessUp, brightnessDown
         /// 自定义键盘快捷键
         case shortcut
-        // Pomelo
+        // 大肥鱼管家
         case launcher, clipboard
         /// 什么也不做（屏蔽这个按键）
         case none
@@ -313,8 +313,8 @@ public struct MouseAction: Codable, Hashable, Sendable {
         case .brightnessUp: return "调高亮度"
         case .brightnessDown: return "调低亮度"
         case .shortcut: return "快捷键 " + (keyLabel ?? "")
-        case .launcher: return "Pomelo 启动器"
-        case .clipboard: return "Pomelo 剪贴板历史"
+        case .launcher: return "启动器"
+        case .clipboard: return "剪贴板历史"
         case .none: return "不做任何事"
         case .dragSpaces: return "切换桌面与调度中心"
         case .dragScroll: return "拖动滚动"
@@ -391,7 +391,7 @@ public struct MouseAction: Codable, Hashable, Sendable {
                 ("系统", [.missionControl, .appWindows, .showDesktop, .spaceLeft, .spaceRight, .launchpad,
                          .notificationCenter, .spotlight, .lookUp, .screenshot]),
                 ("媒体", [.playPause, .nextTrack, .previousTrack, .volumeUp, .volumeDown, .mute, .brightnessUp, .brightnessDown]),
-                ("Pomelo", [.launcher, .clipboard]),
+                ("大肥鱼管家", [.launcher, .clipboard]),
                 ("其他", [.none]),
             ]
         case .drag:

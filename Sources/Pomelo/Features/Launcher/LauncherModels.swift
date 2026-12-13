@@ -13,7 +13,7 @@ enum LauncherMode: Equatable {
 
     var title: String {
         switch self {
-        case .root: return "Pomelo"
+        case .root: return Brand.name
         case .clipboard: return "剪贴板历史"
         case .files: return "搜索文件"
         case .runningApps: return "退出应用"
@@ -123,7 +123,7 @@ final class LauncherUsage {
     private let url: URL
 
     init() {
-        let dir = URL(fileURLWithPath: Paths.lib("Application Support/Pomelo"))
+        let dir = URL(fileURLWithPath: Brand.supportDirectory)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         url = dir.appendingPathComponent("launcher-usage.json")
         if let data = try? Data(contentsOf: url), let r = try? JSONDecoder().decode([String: Record].self, from: data) {

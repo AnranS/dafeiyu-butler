@@ -16,7 +16,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         }
     }
 
-    /// pomelo://settings?tab=dev 用的名字
+    /// dafeiyu://settings?tab=dev 用的名字
     init?(name: String) {
         let aliases: [String: SettingsTab] = ["general": .general, "clean": .cleaning, "cleaning": .cleaning,
                                               "launcher": .launcher, "clipboard": .launcher, "dev": .dev, "develop": .dev,
@@ -85,7 +85,7 @@ private struct GeneralSettingsForm: View {
                         .font(.uiTitle2)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(model.hasFullDiskAccess ? "已获得完全磁盘访问权限" : "未获得完全磁盘访问权限")
-                        Text("用于扫描邮件、Safari、微信等受保护目录。在“系统设置 › 隐私与安全性 › 完全磁盘访问权限”中打开 Pomelo。")
+                        Text("用于扫描邮件、Safari、微信等受保护目录。在“系统设置 › 隐私与安全性 › 完全磁盘访问权限”中打开大肥鱼管家。")
                             .font(.uiCaption).foregroundStyle(Theme.ink3)
                     }
                     Spacer()
@@ -98,7 +98,7 @@ private struct GeneralSettingsForm: View {
                 Toggle(isOn: Binding(get: { prefs.showMenuBarMonitor }, set: { model.setMenuBarMonitor(enabled: $0) })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("在菜单栏显示系统监控")
-                        Text("实时显示网速、CPU、内存、磁盘；点开可查看详情、占用最高的进程，并一键清理。关闭主窗口后 Pomelo 会留在菜单栏。")
+                        Text("实时显示网速、CPU、内存、磁盘；点开可查看详情、占用最高的进程，并一键清理。关闭主窗口后大肥鱼管家会留在菜单栏。")
                             .font(.uiCaption).foregroundStyle(Theme.ink3)
                     }
                 }
@@ -215,9 +215,9 @@ private struct AboutSettingsForm: View {
                 }
             }
             Section("说明") {
-                Text("清理方面，Pomelo 不会修改应用本体（不删除语言文件、不瘦身二进制，避免破坏签名），不会触碰 iCloud 云盘、钥匙串、照片图库、邮件和聊天记录数据库，也不会处理安全软件、VPN、输入法与网盘客户端的数据。")
+                Text("清理方面，大肥鱼管家不会修改应用本体（不删除语言文件、不瘦身二进制，避免破坏签名），不会触碰 iCloud 云盘、钥匙串、照片图库、邮件和聊天记录数据库，也不会处理安全软件、VPN、输入法与网盘客户端的数据。")
                     .font(.uiCallout).foregroundStyle(Theme.ink3)
-                Text("开发工具方面，Pomelo 只改开发环境目录里 env.sh 中标记好的一段（写入前备份），其他配置文件只在你点按钮时改动并先备份；安装、卸载、结束进程等操作都会先显示要执行的命令。")
+                Text("开发工具方面，大肥鱼管家只改开发环境目录里 env.sh 中标记好的一段（写入前备份），其他配置文件只在你点按钮时改动并先备份；安装、卸载、结束进程等操作都会先显示要执行的命令。")
                     .font(.uiCallout).foregroundStyle(Theme.ink3)
                 Text("鼠标增强的功能设计参考了 Mac Mouse Fix，显示器亮度参考了 MonitorControl，代码均为独立实现。")
                     .font(.uiCallout).foregroundStyle(Theme.ink3)
@@ -241,11 +241,11 @@ enum LoginItem {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            return "设置失败：\(error.localizedDescription)。建议先把 Pomelo 拷贝到“应用程序”文件夹再开启。"
+            return L("设置失败：\(error.localizedDescription)。建议先把大肥鱼管家拷贝到“应用程序”文件夹再开启。")
         }
         if on && SMAppService.mainApp.status == .requiresApproval {
             SMAppService.openSystemSettingsLoginItems()
-            return "需要在“系统设置 › 通用 › 登录项”中允许 Pomelo。"
+            return L("需要在“系统设置 › 通用 › 登录项”中允许大肥鱼管家。")
         }
         return nil
     }
@@ -256,6 +256,16 @@ enum LoginItem {
         guard !d.bool(forKey: "launchAtLoginDefaultApplied") else { return }
         d.set(true, forKey: "launchAtLoginDefaultApplied")
         if !isEnabled { set(true) }
+    }
+
+    /// App 换了位置（改名为 Dafeiyu.app、移到“应用程序”）后，系统记的登录项可能还指向旧位置：重新登记一次
+    static func refreshLocationIfMoved() {
+        let d = UserDefaults.standard
+        let path = Bundle.main.bundlePath
+        defer { d.set(path, forKey: "loginItemBundlePath") }
+        guard d.string(forKey: "loginItemBundlePath") != path, isEnabled else { return }
+        try? SMAppService.mainApp.unregister()
+        try? SMAppService.mainApp.register()
     }
 }
 

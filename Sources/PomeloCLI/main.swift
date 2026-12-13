@@ -1,7 +1,7 @@
 import Foundation
 import PomeloCore
 
-// pomelo-cli：预览 / 调试工具。除了 `trash` 命令外只扫描和统计，**不会删除任何文件**。
+// dafeiyu（大肥鱼管家的命令行工具）：预览 / 调试工具。除了 `trash` 命令外只扫描和统计，**不会删除任何文件**。
 // `trash` 只把用户明确指定的路径移到废纸篓（可恢复），并经过和 app 相同的 PathSafety 检查。
 
 // --json 可以放在任意位置；其余参数按位置解析
@@ -9,7 +9,8 @@ let jsonMode = CommandLine.arguments.dropFirst().contains("--json")
 let args = CommandLine.arguments.filter { $0 != "--json" }
 let cmd = args.count > 1 ? args[1] : "help"
 let arg2 = args.count > 2 ? Paths.expand(args[2]) : nil
-let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
+// 在 App 里的位置是 Contents/Helpers/dafeiyu，版本号读所在 App 的 Info.plist
+let version = Brand.version
 
 func pad(_ s: String, _ n: Int) -> String { s.count >= n ? s : s + String(repeating: " ", count: n - s.count) }
 
@@ -21,7 +22,7 @@ func timed<T>(_ label: String, _ body: () -> T) -> T {
 }
 
 let usage = """
-用法：pomelo-cli <命令> [参数]      （除 trash 外只读，不会删除任何文件）
+用法：dafeiyu <命令> [参数]      （除 trash 外只读，不会删除任何文件）
 
   junk [-v]              智能清理预览：列出所有可清理项目（-v 显示每个位置）
   tree [路径]            空间分析：列出目录下最大的子项（默认主目录）
@@ -156,7 +157,7 @@ case "similar":
 
 case "apps":
     let catalog = AppCatalog.load()
-    let apps = AppInventory.uninstallableApps(catalog: catalog, ownBundleID: "app.pomelo.cleaner")
+    let apps = AppInventory.uninstallableApps(catalog: catalog, ownBundleID: Brand.bundleID)
     let sizes = timed("apps") { AppInventory.sizes(of: apps) }
     for a in apps.sorted(by: { (sizes[$0.path] ?? 0) > (sizes[$1.path] ?? 0) }) {
         print("  \(pad(ByteFormat.string(sizes[a.path] ?? 0), 10)) \(a.name)  (\(a.bundleID))\(a.isAppStore ? "  [App Store]" : "")")
@@ -176,7 +177,7 @@ case "leftovers":
 
 case "orphans":
     let catalog = AppCatalog.load()
-    let groups = timed("orphans") { OrphanFinder.find(catalog: catalog, ownBundleID: "app.pomelo.cleaner") }
+    let groups = timed("orphans") { OrphanFinder.find(catalog: catalog, ownBundleID: Brand.bundleID) }
     for g in groups {
         print("  \(pad(ByteFormat.string(g.size), 10)) \(g.displayName) [\(g.identifier)] \(g.confidence.label)")
         for l in g.items { print("        \(pad(ByteFormat.string(l.size), 10)) \(Paths.display(l.path))") }
@@ -220,7 +221,7 @@ case "disk":
     print("\(d.volumeName)  可用 \(ByteFormat.string(d.free)) / 共 \(ByteFormat.string(d.total))（可清除 \(ByteFormat.string(d.purgeable))）")
 
 case "version":
-    print("pomelo-cli \(version)")
+    print("dafeiyu \(version)")
 
 case "monitor-bench":
     let sampler = SystemSampler()

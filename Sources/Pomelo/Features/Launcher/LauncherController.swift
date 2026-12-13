@@ -5,7 +5,7 @@ import Observation
 import PomeloCore
 import SwiftUI
 
-/// 启动器（类似 Raycast）：全局快捷键唤出的浮动搜索框，搜索应用、文件、Pomelo 功能、系统命令和剪贴板历史。
+/// 启动器（类似 Raycast）：全局快捷键唤出的浮动搜索框，搜索应用、文件、大肥鱼管家的功能、系统命令和剪贴板历史。
 @MainActor
 @Observable
 final class LauncherController {
@@ -377,7 +377,7 @@ final class LauncherController {
                 .sorted { usage.bonus($0.id) > usage.bonus($1.id) }.prefix(5)
                 .map { item -> LauncherItem in var copy = item; copy.id = "recent:" + item.id; return copy }
             if !recent.isEmpty { out.append(LauncherSection(id: "recent", title: "最近使用", items: recent)) }
-            out.append(LauncherSection(id: "pomelo", title: "Pomelo", items: pomelo))
+            out.append(LauncherSection(id: "pomelo", title: Brand.name, items: pomelo))
             out.append(LauncherSection(id: "system", title: "系统", items: system))
             return out
         }
@@ -471,7 +471,7 @@ final class LauncherController {
         }
         if !a.isSystem && !a.isWrappediOS && !isProtected && a.bundleID != app.ownBundleID {
             let bid = a.bundleID
-            actions.append(LauncherAction(title: "用 Pomelo 卸载…", symbol: "xmark.app") { [weak self] in
+            actions.append(LauncherAction(title: L("用大肥鱼管家卸载…"), symbol: "xmark.app") { [weak self] in
                 guard let self else { return .none }
                 let outcome = self.openPomelo(.uninstaller)
                 self.app.uninstaller.select(bundleID: bid)
@@ -545,9 +545,9 @@ final class LauncherController {
         return .closeWithHUD("已复制")
     }
 
-    // MARK: Pomelo 功能
+    // MARK: 大肥鱼管家的功能
 
-    /// 打开 Pomelo 主窗口的某个页面，可选开始扫描（扫描都是只读的）
+    /// 打开主窗口的某个页面，可选开始扫描（扫描都是只读的）
     @discardableResult
     func openPomelo(_ section: AppSection, scan: Bool = false) -> LauncherOutcome {
         hide()
@@ -563,7 +563,7 @@ final class LauncherController {
         items.append(LauncherItem(
             id: "cmd:disk", title: "磁盘：可用 \(ByteFormat.string(d.free))",
             subtitle: "\(d.volumeName) · 已用 \(Int((d.usedFraction * 100).rounded()))% · 共 \(ByteFormat.string(d.total))",
-            icon: .symbol("internaldrive", Theme.disk), accessory: "Pomelo",
+            icon: .symbol("internaldrive", Theme.disk), accessory: Brand.name,
             actions: [
                 LauncherAction(title: "用空间透镜分析", symbol: "circle.hexagongrid") { [weak self] in
                     self?.openPomelo(.spaceLens, scan: true) ?? .none
@@ -596,7 +596,7 @@ final class LauncherController {
                 }, at: 0)
             }
             items.append(LauncherItem(id: "cmd:section." + s.rawValue, title: s.title, subtitle: s.subtitle,
-                                      icon: .symbol(s.symbol, Theme.accent), accessory: "Pomelo", actions: actions,
+                                      icon: .symbol(s.symbol, Theme.accent), accessory: Brand.name, actions: actions,
                                       keys: SearchMatcher.keys(for: [s.title, english[s] ?? "", s.subtitle])))
         }
 
@@ -628,7 +628,7 @@ final class LauncherController {
         items.append(LauncherItem(
             id: "cmd:mouse-toggle", title: mouse.settings.enabled ? "关闭鼠标增强" : "打开鼠标增强",
             subtitle: "平滑滚动、侧键和拖动手势 · 当前：\(mouse.statusText)",
-            icon: .symbol("computermouse", Theme.accent), accessory: "Pomelo",
+            icon: .symbol("computermouse", Theme.accent), accessory: Brand.name,
             actions: [
                 LauncherAction(title: mouse.settings.enabled ? "关闭" : "打开", symbol: "power") {
                     mouse.toggleEnabled()
@@ -644,23 +644,23 @@ final class LauncherController {
             let hotkey = app.prefs.clipboardHotKey.map { " · \($0.display)" } ?? ""
             items.append(LauncherItem(
                 id: "cmd:clipboard", title: "剪贴板历史", subtitle: "\(clipboard.entries.count) 条记录\(hotkey)",
-                icon: .symbol("doc.on.clipboard", Theme.purple), accessory: "Pomelo",
+                icon: .symbol("doc.on.clipboard", Theme.purple), accessory: Brand.name,
                 actions: [LauncherAction(title: "打开剪贴板历史", symbol: "doc.on.clipboard") { .push(.clipboard) }],
                 keys: SearchMatcher.keys(for: ["剪贴板历史", "clipboard history", "粘贴板"])))
         }
         items.append(LauncherItem(
-            id: "cmd:settings", title: "Pomelo 设置", subtitle: "启动器快捷键、剪贴板、清理方式", icon: .symbol("gearshape", Theme.ink3),
-            accessory: "Pomelo",
+            id: "cmd:settings", title: L("大肥鱼管家设置"), subtitle: L("启动器快捷键、剪贴板、清理方式"), icon: .symbol("gearshape", Theme.ink3),
+            accessory: Brand.name,
             actions: [LauncherAction(title: "打开设置", symbol: "gearshape") { [weak self] in self?.openPomelo(.settings) ?? .none }],
-            keys: SearchMatcher.keys(for: ["Pomelo 设置", "settings preferences", "偏好设置", "快捷键"])))
+            keys: SearchMatcher.keys(for: ["大肥鱼管家设置", "大肥鱼", "dafeiyu settings preferences", "pomelo", "偏好设置", "快捷键"])))
         items.append(LauncherItem(
-            id: "cmd:quit-pomelo", title: "彻底退出 Pomelo", subtitle: "包括菜单栏监控和启动器", icon: .symbol("power", Theme.ink3),
-            accessory: "Pomelo",
+            id: "cmd:quit-pomelo", title: L("彻底退出大肥鱼管家"), subtitle: L("包括菜单栏监控和启动器"), icon: .symbol("power", Theme.ink3),
+            accessory: Brand.name,
             actions: [LauncherAction(title: "退出", symbol: "power") {
                 AppDelegate.quitCompletely()
                 return .none
             }],
-            keys: SearchMatcher.keys(for: ["彻底退出 Pomelo", "quit pomelo"])))
+            keys: SearchMatcher.keys(for: ["彻底退出大肥鱼管家", "quit dafeiyu", "quit pomelo"])))
         return items
     }
 
@@ -680,7 +680,7 @@ final class LauncherController {
         let scheme = app.prefs.appearanceMode.colorScheme
         func automationFailed(_ ok: Bool, _ msg: String) {
             guard !ok else { return }
-            LauncherHUD.show("需要在“系统设置 › 隐私与安全性 › 自动化”里允许 Pomelo 控制“系统事件”",
+            LauncherHUD.show(L("需要在“系统设置 › 隐私与安全性 › 自动化”里允许大肥鱼管家控制“系统事件”"),
                              symbol: "exclamationmark.triangle.fill", appearance: scheme)
         }
 
@@ -884,7 +884,7 @@ final class LauncherController {
     }
 }
 
-/// 启动器窗口：不激活 Pomelo 本身（其他应用保持在前台），但能接收键盘输入
+/// 启动器窗口：不激活大肥鱼管家本身（其他应用保持在前台），但能接收键盘输入
 final class LauncherPanel: NSPanel {
     var onResignKey: (() -> Void)?
     private let fixedSize: NSSize

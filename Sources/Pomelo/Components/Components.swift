@@ -467,7 +467,7 @@ struct FullDiskAccessBanner: View {
                 SymbolTile(symbol: "lock.shield", size: 34)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("建议开启“完全磁盘访问权限”").font(.geist(13, .semibold))
-                    Text("否则邮件、Safari、微信等受保护目录无法扫描，结果会偏少。点“打开系统设置”后，把访达中选中的 Pomelo 拖进列表并打开开关，再重新打开 Pomelo。")
+                    Text("否则邮件、Safari、微信等受保护目录无法扫描，结果会偏少。点“打开系统设置”后，把访达中选中的大肥鱼管家拖进列表并打开开关，再重新打开大肥鱼管家。")
                         .font(.uiCaption).foregroundStyle(Theme.ink3)
                 }
                 Spacer()

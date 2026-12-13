@@ -75,10 +75,13 @@ struct SidebarView: View {
             HStack(spacing: 10) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 26, height: 26)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Pomelo").font(.geist(15, .semibold)).tracking(-0.4).foregroundStyle(Theme.ink)
-                    Text("柚子清理").font(.geist(11)).foregroundStyle(Theme.ink3)
+                    // “大肥鱼管家”比原来的名字宽：只占一行，放不下时略微缩小，不换行
+                    Text(verbatim: Brand.name).font(.geist(15, .semibold)).tracking(-0.4).foregroundStyle(Theme.ink)
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                    Text(verbatim: Brand.otherName).font(.geist(11)).foregroundStyle(Theme.ink3).lineLimit(1)
                 }
-                Spacer(minLength: 4)
+                .layoutPriority(1)
+                Spacer(minLength: 2)
                 // 主题切换：月亮 / 太阳一键切深浅色，调色盘选主题色
                 ThemeToggleButton()
                 ThemePaletteButton()

@@ -66,7 +66,7 @@ struct DevSettingsForm: View {
             } header: {
                 Text("脚本命令")
             } footer: {
-                FooterNote("这个文件夹里的脚本会出现在启动器里（⌥空格 后输入脚本名）。在脚本开头的注释里写 @pomelo.title、@pomelo.mode（silent 只提示结果 / output 显示输出 / terminal 在终端里运行）、@pomelo.argument（需要参数）、@pomelo.confirm（运行前确认）等，示例脚本里有完整说明。")
+                FooterNote("这个文件夹里的脚本会出现在启动器里（⌥空格 后输入脚本名）。在脚本开头的注释里写 @dafeiyu.title、@dafeiyu.mode（silent 只提示结果 / output 显示输出 / terminal 在终端里运行）、@dafeiyu.argument（需要参数）、@dafeiyu.confirm（运行前确认）等，示例脚本里有完整说明。")
             }
 
             MCPIntegrationSection()
@@ -87,7 +87,7 @@ struct DevSettingsForm: View {
             } header: {
                 Text("开发环境")
             } footer: {
-                FooterNote("安装 Node、Go、Python、Rust 时用的下载源；国内镜像为 npmmirror、golang.google.cn、rsproxy 和 uv 的 Python 镜像。Pomelo 只改开发环境目录里 env.sh 中标记好的一段，写入前自动备份。")
+                FooterNote("安装 Node、Go、Python、Rust 时用的下载源；国内镜像为 npmmirror、golang.google.cn、rsproxy 和 uv 的 Python 镜像。大肥鱼管家只改开发环境目录里 env.sh 中标记好的一段，写入前自动备份。")
             }
         }
         .onAppear {

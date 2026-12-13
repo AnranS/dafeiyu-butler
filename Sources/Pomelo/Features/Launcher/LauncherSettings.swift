@@ -18,7 +18,7 @@ struct LauncherSettingsSections: View {
             })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("启用启动器")
-                    Text("在任何地方按快捷键唤出搜索框：打开应用（支持拼音和首字母）、搜索文件、执行 Pomelo 功能和系统命令、查看剪贴板历史。需要 Pomelo 在后台运行。")
+                    Text("在任何地方按快捷键唤出搜索框：打开应用（支持拼音和首字母）、搜索文件、执行大肥鱼管家的功能和系统命令、查看剪贴板历史。需要大肥鱼管家在后台运行。")
                         .font(.uiCaption).foregroundStyle(Theme.ink3)
                 }
             }
@@ -85,7 +85,7 @@ struct LauncherSettingsSections: View {
                             .foregroundStyle(accessibilityGranted ? Theme.ok : Theme.warn)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(accessibilityGranted ? "可以直接粘贴" : "选中记录后只会复制")
-                            Text("在“系统设置 › 隐私与安全性 › 辅助功能”中允许 Pomelo 后，按 ↩ 会直接粘贴到当前应用。")
+                            Text("在“系统设置 › 隐私与安全性 › 辅助功能”中允许大肥鱼管家后，按 ↩ 会直接粘贴到当前应用。")
                                 .font(.uiCaption).foregroundStyle(Theme.ink3)
                         }
                         Spacer()
