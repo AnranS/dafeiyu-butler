@@ -2,11 +2,12 @@ import AppKit
 import CoreText
 import SwiftUI
 import PomeloCore
+import DafeiyuWidgetUI
 
 // 版式和控件取自 UI Moments（https://github.com/guanmo-ai/ui-moments，MIT）：
 // 卡片“舞台 + 标题条”、Geist / Geist Mono 字体、cubic-bezier(.16,1,.3,1) 缓动。
-// 深色 / 浅色两套令牌（浅色取自原作的 light 主题），并加入一套彩色：
-//   · 主题色（默认靛蓝，可切换）：主按钮、开关、勾选、进度、选中态
+// 深色 / 浅色两套令牌，海蓝色系，取自大肥鱼形象（DafeiyuPalette）：深色是深海，浅色是海雾白 + 深海蓝墨色文字。
+//   · 主题色（默认海蓝，可切换）：主按钮、开关、勾选、进度、选中态
 //   · 指标色：CPU / GPU / 内存 / 磁盘 / 网络 / 温度 / 电池各有固定颜色，所有页面一致
 //   · 语义色：安全绿、注意黄、危险红
 
@@ -32,38 +33,59 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
     }
 }
 
-/// 主题色（强调色）。每种都有深色 / 浅色两档，保证对比度
+/// 主题色（强调色）。都取自大肥鱼形象，每种有深色 / 浅色两档，保证对比度
 enum ThemeAccent: String, CaseIterable, Identifiable {
-    case indigo, pomelo, orange, teal, purple, blue
+    case whale, deepSea, mist, peach, caramel, seaweed
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .indigo: return L("靛蓝")
-        case .pomelo: return L("柚子粉")
-        case .orange: return L("橙")
-        case .teal: return L("青绿")
-        case .purple: return L("紫")
-        case .blue: return L("蓝")
+        case .whale: return L("海蓝")
+        case .deepSea: return L("深海")
+        case .mist: return L("海雾")
+        case .peach: return L("珊瑚")
+        case .caramel: return L("沙滩")
+        case .seaweed: return L("海藻")
         }
     }
-    var color: Color {
+    var pair: DafeiyuPalette.Pair {
         switch self {
-        case .indigo: return Theme.dyn(0x8B93FF, 0x5458E8)
-        case .pomelo: return Theme.dyn(0xFF8A9B, 0xE0456A)
-        case .orange: return Theme.dyn(0xFB923C, 0xEA580C)
-        case .teal: return Theme.dyn(0x2DD4BF, 0x0D9488)
-        case .purple: return Theme.dyn(0xC084FC, 0x9333EA)
-        case .blue: return Theme.dyn(0x60A5FA, 0x2563EB)
+        case .whale: return DafeiyuPalette.whale
+        case .deepSea: return DafeiyuPalette.deepSea
+        case .mist: return DafeiyuPalette.mistBlue
+        case .peach: return DafeiyuPalette.peachy
+        case .caramel: return DafeiyuPalette.caramelPair
+        case .seaweed: return DafeiyuPalette.seaweed
         }
     }
+    var color: Color { Theme.dyn(pair) }
+
+    /// 读偏好里保存的值：2.0 之前的主题色（靛蓝、柚子粉、橙、青绿、紫、蓝）换成最接近的新颜色
+    init(stored: String) {
+        if let a = ThemeAccent(rawValue: stored) {
+            self = a
+            return
+        }
+        switch stored {
+        case "pomelo": self = .peach
+        case "orange": self = .caramel
+        case "teal": self = .seaweed
+        case "purple": self = .deepSea
+        default: self = .whale   // indigo（原来的默认）、blue
+        }
+    }
+
     /// 当前主题色（启动时从偏好读取，切换后整棵视图会刷新）
-    nonisolated(unsafe) static var current: ThemeAccent = .indigo
+    nonisolated(unsafe) static var current: ThemeAccent = .whale
 }
 
 // MARK: - 颜色令牌（深色 / 浅色各一套，随外观自动切换）
 
 enum Theme {
     /// 随外观变化的颜色：深色用 dark，浅色用 light
+    static func dyn(_ pair: DafeiyuPalette.Pair, darkAlpha: CGFloat = 1, lightAlpha: CGFloat = 1) -> Color {
+        dyn(pair.dark, pair.light, darkAlpha: darkAlpha, lightAlpha: lightAlpha)
+    }
+
     static func dyn(_ dark: UInt32, _ light: UInt32, darkAlpha: CGFloat = 1, lightAlpha: CGFloat = 1) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
@@ -76,25 +98,25 @@ enum Theme {
         dyn(0xFFFFFF, 0x000000, darkAlpha: alpha, lightAlpha: alpha * 0.8)
     }
 
-    /// 投影色：浅色下自动变淡
+    /// 投影色：浅色下自动变淡（带一点海蓝）
     static func shade(_ alpha: CGFloat) -> Color {
-        dyn(0x000000, 0x1E1E3C, darkAlpha: alpha, lightAlpha: alpha * 0.32)
+        dyn(DafeiyuPalette.shadow, darkAlpha: alpha, lightAlpha: alpha * 0.32)
     }
 
-    // 页面与表面
-    static let page = dyn(0x0B0B0D, 0xF1F1F4)
-    static let page2 = dyn(0x141418, 0xFFFFFF)        // 卡片底色
-    static let surface = dyn(0x1A1A1F, 0xF6F6F8)      // 卡片“舞台”区
-    static let surface2 = dyn(0x26262C, 0xE8E8EC)     // 按钮悬停
-    static let raised = dyn(0x24242A, 0xFFFFFF)       // 按钮 / 旋钮
-    static let hover = dyn(0x1D1D22, 0xEFEFF2)
+    // 页面与表面：深色是深海，浅色是海雾白
+    static let page = dyn(DafeiyuPalette.page)
+    static let page2 = dyn(DafeiyuPalette.card)          // 卡片底色
+    static let surface = dyn(DafeiyuPalette.surface)     // 卡片“舞台”区
+    static let surface2 = dyn(DafeiyuPalette.surface2)   // 按钮悬停
+    static let raised = dyn(DafeiyuPalette.raised)       // 按钮 / 旋钮
+    static let hover = dyn(DafeiyuPalette.hover)
 
-    // 文字
-    static let ink = dyn(0xFAFAFA, 0x18181B)
-    static let ink2 = dyn(0xD4D4D8, 0x3F3F46)
-    static let ink3 = dyn(0xA6A6AE, 0x6B6B74)
-    static let ink4 = dyn(0xFAFAFA, 0x18181B, darkAlpha: 0.42, lightAlpha: 0.45)
-    static let onInk = dyn(0x0B0B0D, 0xFAFAFA)
+    // 文字：浅色外观用深海蓝墨色
+    static let ink = dyn(DafeiyuPalette.ink)
+    static let ink2 = dyn(DafeiyuPalette.ink2)
+    static let ink3 = dyn(DafeiyuPalette.ink3)
+    static let ink4 = dyn(DafeiyuPalette.ink, darkAlpha: 0.42, lightAlpha: 0.45)
+    static let onInk = dyn(DafeiyuPalette.page)
 
     // 线与轨道
     static let line = overlay(0.11)
@@ -113,8 +135,14 @@ enum Theme {
     static let warn = dyn(0xFBBF24, 0xD97706)
     static let danger = dyn(0xF87171, 0xDC2626)
 
-    // 调色板（深色用 400 档、浅色用 600 档）
-    static let blue = dyn(0x60A5FA, 0x2563EB)
+    // 大肥鱼的颜色：海蓝、海雾、海藻（页面光晕）、珊瑚（AI 用量里的 Claude）
+    static let whale = dyn(DafeiyuPalette.whale)
+    static let mist = dyn(DafeiyuPalette.mistBlue)
+    static let seaweed = dyn(DafeiyuPalette.seaweed)
+    static let peach = dyn(DafeiyuPalette.peachy)
+
+    // 调色板（深色用 400 档、浅色用 600 档；蓝色换成海蓝）
+    static let blue = whale
     static let sky = dyn(0x38BDF8, 0x0284C7)
     static let cyan = dyn(0x22D3EE, 0x0891B2)
     static let teal = dyn(0x2DD4BF, 0x0D9488)

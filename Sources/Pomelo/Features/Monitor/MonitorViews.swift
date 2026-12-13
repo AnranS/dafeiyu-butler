@@ -40,6 +40,7 @@ struct MonitorPopover: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 networkCard(s)
+                if !model.aiUsage.accounts.isEmpty || model.aiUsage.tokens?.tools.isEmpty == false { aiCard }
                 processCard(s)
                 footer(s)
             } else {
@@ -84,6 +85,10 @@ struct MonitorPopover: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Label(s.disk.volumeName, systemImage: "internaldrive").font(.uiCallout.weight(.semibold))
+                    if s.disk.total > 0 {
+                        Text(L("已用 \(Int((100 - Double(s.disk.free) / Double(s.disk.total) * 100).rounded()))%"))
+                            .font(.uiCaption).foregroundStyle(Theme.ink3)
+                    }
                     Spacer()
                     Text("可用 \(ByteFormat.string(s.disk.free))")
                         .font(.uiCallout.weight(.semibold))
@@ -304,6 +309,44 @@ struct MonitorPopover: View {
     }
 
     // MARK: 底部
+
+    // MARK: AI 余量
+
+    /// 最紧张的几个额度窗口 + 今天的 token；点一下打开“AI 用量”
+    private var aiCard: some View {
+        let ai = model.aiUsage
+        let rows = ai.accounts.flatMap { a in a.planWindows.map { (a, $0) } }.sorted { $0.1.usedPercent > $1.1.usedPercent }.prefix(3)
+        return card {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    Label("AI 余量", systemImage: "chart.bar.xaxis").font(.uiCallout.weight(.semibold))
+                    Spacer()
+                    if let t = ai.tokens?.today.total.total {
+                        Text(L("今日 \(TokenFormat.short(t)) token")).font(.uiCaption).foregroundStyle(Theme.ink3)
+                    }
+                }
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
+                    let (a, w) = r
+                    let color = w.usedPercent >= 99.95 ? Theme.danger : w.usedPercent >= AIQuota.warnPercent ? Theme.warn : Theme.accent
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Text(verbatim: "\(a.name) · \(AIQuota.windowTitle(w.minutes))").font(.uiCaption).foregroundStyle(Theme.ink2).lineLimit(1)
+                            Spacer(minLength: 4)
+                            Text(AIQuota.resetText(w.resetsAt)).font(.uiCaption2).foregroundStyle(Theme.ink3).lineLimit(1)
+                            Text(L("剩 \(Int(w.remainingPercent.rounded()))%")).font(.geistMono(11, .semibold)).foregroundStyle(color)
+                        }
+                        MeterBar(fraction: w.usedPercent / 100, color: color)
+                    }
+                }
+                if rows.isEmpty {
+                    Text("没有读到订阅额度：Codex 用过就有，Claude Code 要接入状态栏").font(.uiCaption).foregroundStyle(Theme.ink3)
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { openMain(.aiUsage) }
+        .help("打开“AI 用量”")
+    }
 
     private func footer(_ s: MonitorSnapshot) -> some View {
         HStack(spacing: 10) {

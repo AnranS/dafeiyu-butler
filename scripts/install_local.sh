@@ -49,4 +49,6 @@ VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "${DEST}
 echo "✅ 已安装大肥鱼管家 ${VERSION} 到 ${DEST}（${SIGNED}）"
 if [[ -d "${BACKUP}" ]]; then echo "   旧版本备份在 ${BACKUP}"; fi
 if [[ -d "${OLD_BACKUP}" ]]; then echo "   改名前的 Pomelo.app 移到了 ${OLD_BACKUP}"; fi
+# 登记桌面小组件（App 打开时系统也会登记，这里提前做，小组件库里马上能看到）
+pluginkit -a "$DEST/Contents/PlugIns/DafeiyuWidgets.appex" 2>/dev/null || true
 open "$DEST"

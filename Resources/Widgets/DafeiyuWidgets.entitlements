@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 小组件扩展必须在沙盒里运行 -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- 只能读 App 写的小组件快照（~/Library/Application Support/Dafeiyu/Widgets/），别的都读不到 -->
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
+	<array>
+		<string>/Library/Application Support/Dafeiyu/Widgets/</string>
+	</array>
+</dict>
+</plist>

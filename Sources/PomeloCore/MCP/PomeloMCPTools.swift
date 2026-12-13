@@ -22,7 +22,7 @@ public enum PomeloMCP {
     declared tool versions, running dev servers, build artifacts), listening_ports (what is using a port), dev_services \
     (Homebrew services, Docker/colima containers, LaunchAgents), installed_packages (editor extensions, Homebrew, global packages, \
     MCP servers of other AI tools), disk_overview (free space and what can be safely cleaned), system_status (CPU, memory, \
-    temperatures, top processes). Secrets are masked in command lines and MCP configs. To change something (install or switch \
+    temperatures, top processes), ai_usage (how much of the user's AI coding subscriptions is left and their token consumption). Secrets are masked in command lines and MCP configs. To change something (install or switch \
     versions, fix PATH, clean files, stop processes) suggest the command to the user, or point them to the Dafeiyu app, which \
     shows exactly what will run and asks for confirmation.
     """
@@ -34,7 +34,7 @@ public enum PomeloMCP {
     /// 顺序固定（规范建议 tools/list 的结果稳定，方便客户端缓存）
     public static func tools(settings: @escaping @Sendable () -> PomeloMCPSettings) -> [MCPTool] {
         [devEnvironment, devDoctor, listProjects(settings), projectDetails, listeningPorts, devServices, installedPackages,
-         diskOverview(settings), systemStatus]
+         diskOverview(settings), systemStatus, aiUsage]
     }
 
     // MARK: - dev_environment
@@ -851,6 +851,104 @@ public enum PomeloMCP {
             },
             uptime: uptime >= 86_400 ? "\(uptime / 86_400)d \(uptime % 86_400 / 3600)h" : "\(uptime / 3600)h \(uptime % 3600 / 60)m",
             topByCPU: procs(s.topCPU), topByMemory: procs(s.topMemory)))
+    }
+}
+
+extension PomeloMCP {
+    // MARK: - ai_usage
+
+    struct AIUsageOut: Encodable {
+        struct Window: Encodable {
+            let window: String
+            let model: String?
+            let usedPercent: Double
+            let remainingPercent: Double
+            let resetsAt: Date?
+            let resetsIn: String?
+            /// ahead / behind / on_track（和按时间均匀消耗相比）
+            let pace: String?
+            let expectedPercentNow: Double?
+            let runsOutIn: String?
+        }
+
+        struct Account: Encodable {
+            let name: String
+            let provider: String
+            let plan: String?
+            let sampledAt: Date
+            let sources: [String]
+            let windows: [Window]
+        }
+
+        struct Range: Encodable {
+            let total: Int64
+            let claudeCode: Int64
+            let codex: Int64
+            let input: Int64
+            let output: Int64
+            let cacheWrite: Int64
+            let cacheRead: Int64
+            let requests: Int64
+        }
+
+        struct Model: Encodable {
+            let tool: String
+            let model: String
+            let tokens: Int64
+            let requests: Int64
+        }
+
+        let subscriptions: [Account]
+        let tokensToday: Range
+        let tokensLast7Days: Range
+        let tokensLast30Days: Range
+        let modelsLast7Days: [Model]
+        let note: String
+    }
+
+    static let aiUsage = MCPTool(
+        name: "ai_usage", title: L("AI 用量"),
+        description: """
+        How much of the user's AI coding subscriptions is left on this Mac (Codex, Claude Code, Antigravity via Persona): for each \
+        5-hour / weekly window the used and remaining percent, when it resets, whether usage runs ahead of an even pace, and when it \
+        would run out at the current rate. Also token consumption of Claude Code and Codex today and in the last 7 / 30 days \
+        (input, output, cache write, cache read, requests) and the top models. Read from local files only; no credentials are \
+        read or sent. Use it before starting a long task to check the remaining quota.
+        """,
+        inputSchema: MCPSchema.object()
+    ) { _ in
+        let now = Date()
+        let accounts = AIQuota.collect(now: now)
+        let tokens = AITokenLedger().refresh(now: now)
+        func range(_ s: AITokenSummary.Split) -> AIUsageOut.Range {
+            let t = s.total
+            return AIUsageOut.Range(total: t.total, claudeCode: s.claude.total, codex: s.codex.total, input: t.input, output: t.output,
+                                    cacheWrite: t.cacheWrite, cacheRead: t.cacheRead, requests: t.requests)
+        }
+        func duration(_ secs: TimeInterval) -> String {
+            let m = max(1, Int((secs / 60).rounded(.up)))
+            return m < 60 ? "\(m)m" : m < 1440 ? "\(m / 60)h \(m % 60)m" : "\(m / 1440)d \(m % 1440 / 60)h"
+        }
+        let subs = accounts.map { a in
+            AIUsageOut.Account(
+                name: a.name, provider: a.provider, plan: a.plan, sampledAt: a.sampledAt, sources: a.sources.map(\.rawValue),
+                windows: a.windows.map { w in
+                    let pace = AIQuota.pace(w, now: now)
+                    return AIUsageOut.Window(
+                        window: w.label, model: w.model, usedPercent: (w.usedPercent * 10).rounded() / 10,
+                        remainingPercent: (w.remainingPercent * 10).rounded() / 10, resetsAt: w.resetsAt,
+                        resetsIn: w.resetsAt.map { duration($0.timeIntervalSince(now)) },
+                        pace: pace.map { $0.state == .onTrack ? "on_track" : $0.state.rawValue },
+                        expectedPercentNow: pace.map { ($0.expected * 10).rounded() / 10 },
+                        runsOutIn: AIQuota.projectedExhaustion(w, now: now).map { duration($0.timeIntervalSince(now)) })
+                })
+        }
+        return try .json(AIUsageOut(
+            subscriptions: subs, tokensToday: range(tokens.today), tokensLast7Days: range(tokens.week), tokensLast30Days: range(tokens.month),
+            modelsLast7Days: tokens.modelsWeek.prefix(10).map { .init(tool: $0.tool.rawValue, model: $0.model, tokens: $0.counts.total, requests: $0.counts.requests) },
+            note: subs.isEmpty
+                ? "No subscription quota found. Codex writes it into its session logs once used; Claude Code only passes it to a status line command (set it to `dafeiyu statusline`). API-key or gateway logins have no subscription quota."
+                : "Codex numbers update only while Codex is used; sampledAt says how old they are."))
     }
 }
 

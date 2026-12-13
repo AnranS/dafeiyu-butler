@@ -29,6 +29,8 @@ For developers it manages the local dev environment (toolchain overview, PATH he
 
 > Since 2.0, **Pomelo** is called **Dafeiyu** (大肥鱼管家, “Big Fat Fish the Butler”); the icon is Dafeiyu, the rice-loving whale maid. Upgrading keeps your settings, system permissions and data (cleaning history, clipboard history, script commands), and old `pomelo://` links still work.
 
+> **New in 2.1:** **AI usage** (how much of your Codex, Claude Code and other subscriptions' 5-hour / weekly limits is left and when they reset, plus daily token usage) and **desktop widgets** (AI Quota, Tokens Today, Mac Status); the colors are now Dafeiyu's sea-blue palette; the menu bar disk item can show the used percentage.
+
 > **Languages:** the app speaks English and Simplified Chinese. It follows your macOS language by default; switch any time in Settings › General › Language (语言) — the command-line tool and the MCP server follow the same setting. (When upgrading from Pomelo 1.x, which was Chinese-only, the app stays in Chinese until you pick a language.) Labels in this README sometimes give the Chinese UI text in parentheses.
 
 ## Screenshots
@@ -38,7 +40,13 @@ For developers it manages the local dev environment (toolchain overview, PATH he
 | <img src="docs/assets/monitor-dark-en.png" alt="System monitor, dark"> | <img src="docs/assets/monitor-light-en.png" alt="System monitor, light"> |
 | <img src="docs/assets/clean-light-en.png" alt="Smart Clean, light"> | Live menu bar monitor:<br><br><img src="docs/assets/menubar.png" width="320" alt="Menu bar monitor"> |
 
-> The screenshots use the default indigo accent and the purple accent; switch accents with the palette button in the sidebar.
+Desktop widgets (sample data):
+
+| Dark | Light |
+|---|---|
+| <img src="docs/assets/widgets-dark-en.png" alt="Desktop widgets, dark"> | <img src="docs/assets/widgets-light-en.png" alt="Desktop widgets, light"> |
+
+> The screenshots use the default sea-blue accent; switch accents with the palette button in the sidebar.
 
 ## Features
 
@@ -53,7 +61,7 @@ See the **[user guide](https://anrans.github.io/pomelo/guide.html?lang=en)** for
 | **Duplicates** (重复文件) | Three-stage comparison: size → head/tail hash → full SHA-256. Recognizes APFS clones (deleting them frees nothing), skips git repos, dependency/build folders and libraries, auto-selects only photos/videos/documents/installers, and always keeps at least one copy per group. |
 | **Similar Photos** (相似照片) | On-device analysis with Vision feature prints finds bursts, re-saves and slight crops, keeping the highest-resolution photo in each group. |
 | **Uninstaller** (应用卸载) | Lists apps with size and last-used date, finds every related file by bundle ID, name and Team ID (containers, caches, preferences, launch agents, crash reports…) with a confidence label, supports "clear data only (reset app)", and has a scan for leftovers of already-deleted apps. |
-| **System Monitor** (系统监控) | A menu bar monitor showing network speed / CPU / GPU / memory / temperature / disk (your choice). Clicking it opens a panel with disk & one-click clean, CPU & GPU usage, performance/efficiency cores, memory composition & pressure, temperatures & fan speed, network, top processes and battery. The main window has a full monitor page: history charts, per-core load, GPU renderer/tiler, VRAM and a sortable, searchable process table. |
+| **System Monitor** (系统监控) | A menu bar monitor showing network speed / CPU / GPU / memory / temperature / free disk space or used percentage (your choice). Clicking it opens a panel with disk & one-click clean, CPU & GPU usage, performance/efficiency cores, memory composition & pressure, temperatures & fan speed, network, top processes and battery. The main window has a full monitor page: history charts, per-core load, GPU renderer/tiler, VRAM and a sortable, searchable process table. |
 | **Project Cleanup** (项目清理) | Finds `node_modules`, `target`, `build`, `.gradle`, `.venv`, `Pods`, `.next`, `DerivedData` and friends in your code folders (only next to a matching marker such as `package.json` or `Cargo.toml`), grouped by git repo; only projects untouched for 30 days are pre-selected. |
 | **Launcher** (启动器) | Global hotkey ⌥Space: search apps (pinyin and initials work), files, system commands and Dafeiyu's modules, plus clipboard history; for developers also your projects, quick tools (timestamps, JSON, Base64, colors, ports…) and your own script commands. See [Launcher](#launcher) below. |
 | **Mouse** (鼠标增强) | Makes a regular mouse feel like a trackpad: smooth scrolling (with momentum and trackpad simulation), hold ⇧ / ⌥ / ⌃ / ⌘ for horizontal / precise / fast scrolling and zoom, side buttons for back / forward, drag with a side button to switch Spaces, and custom click / double-click / hold / drag / scroll actions for the middle and side buttons. Imports Mac Mouse Fix settings in one click. See [Mouse](#mouse) below. |
@@ -61,7 +69,9 @@ See the **[user guide](https://anrans.github.io/pomelo/guide.html?lang=en)** for
 | **Projects** (项目) | Finds every git repo in your code folders with branch, changes, unpushed commits, tech stack, and whether the versions declared in `.nvmrc`, `.python-version`, `go.mod` etc. are installed; open in VS Code / Cursor / Xcode and friends, open a terminal, run Claude Code, `git fetch` / `pull`. Type a project name in the launcher to open it. See [Projects, quick tools and script commands](#projects-quick-tools-and-script-commands) below. |
 | **Extensions & packages** (扩展与包) | Editor extensions for VS Code, Cursor and friends (compare across editors, install into another one, clean up old versions left after updates); Homebrew (outdated, installed on request vs. dependency, who depends on what, upgrade, uninstall, cleanup); global npm / pnpm / bun / uv / pipx / cargo / go / dotnet packages; MCP servers configured in Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini and Codex, copyable between tools. |
 | **Services & ports** (服务与端口) | Listening ports with the owning process, full command line, project folder and Docker container, with open / stop actions; Docker and colima with containers grouped by compose project; Homebrew services; your LaunchAgents. |
-| **AI tools (MCP)** | `dafeiyu mcp` is an MCP server: Claude Code, Cursor, Codex, Gemini CLI and other AI tools can query this Mac's dev environment and health check, projects, ports, services and containers, extensions and packages, disk and system status (9 tools, all read-only, secrets masked). One-click setup in Settings › Develop. See [AI tools (MCP)](#ai-tools-mcp) below. |
+| **AI tools (MCP)** | `dafeiyu mcp` is an MCP server: Claude Code, Cursor, Codex, Gemini CLI and other AI tools can query this Mac's dev environment and health check, projects, ports, services and containers, extensions and packages, disk and system status (10 tools, all read-only, secrets masked). One-click setup in Settings › Develop. See [AI tools (MCP)](#ai-tools-mcp) below. |
+| **AI Usage** (AI 用量) | How much of your Codex, Claude Code and other subscriptions' 5-hour / weekly limits is left and when they reset, whether you're ahead of pace and when you'd run out at this rate; tokens used by Claude Code and Codex today / in 7 / 30 days, split by model and input / output / cache. Reads local files only, never login credentials. See [AI usage](#ai-usage) below. |
+| **Desktop widgets** | Three WidgetKit widgets (small and medium): AI Quota, Tokens Today, Mac Status. See [Desktop widgets](#desktop-widgets) below. |
 | **Displays** (显示器) | Read and adjust brightness and contrast per display: external monitors via DDC/CI (real hardware brightness), built-in and Apple displays via the system, software dimming as a fallback. The keyboard brightness keys work on external monitors; also the menu bar panel, launcher ("亮度 60"), hotkeys and mouse buttons. See [Display brightness](#display-brightness) below. |
 
 ## Safety design
@@ -88,7 +98,7 @@ Each sample takes about 1–2 ms. The process list is only sampled while the pan
 
 ## Design
 
-The layout follows [UI Moments](https://github.com/guanmo-ai/ui-moments) (MIT): a near-black page with "stage + caption strip" cards. On top of the original monochrome look, Dafeiyu raises the contrast and adds color — an indigo accent for buttons, switches and progress, fixed colors for CPU, GPU, memory, disk, network, temperature and battery, and safe / caution / danger status colors. Text uses Geist, numbers use Geist Mono, and the easing curve is `cubic-bezier(.16,1,.3,1)`. Several of the original controls were rewritten natively in SwiftUI — no web views, no dependencies:
+The layout follows [UI Moments](https://github.com/guanmo-ai/ui-moments) (MIT): a near-black page with "stage + caption strip" cards. On top of the original monochrome look, Dafeiyu raises the contrast and adds color — colors taken from Dafeiyu's sea-blue palette (deep sea in dark mode, sea mist in light mode; the app and the widgets share `Sources/DafeiyuWidgetUI/Palette.swift`), a sea-blue accent for buttons, switches and progress, fixed colors for CPU, GPU, memory, disk, network, temperature and battery, and safe / caution / danger status colors. Text uses Geist, numbers use Geist Mono, and the easing curve is `cubic-bezier(.16,1,.3,1)`. Several of the original controls were rewritten natively in SwiftUI — no web views, no dependencies:
 
 - Breathing orb: the "Scan" button on the home page and indeterminate waiting states
 - Tide progress: scans and cleanups with known progress
@@ -99,7 +109,7 @@ The layout follows [UI Moments](https://github.com/guanmo-ai/ui-moments) (MIT): 
 
 **Liquid Glass**: the window shows a blurred desktop with soft colored glows behind it; the sidebar, cards, bottom action bar and menu bar panel are glass panels, and the primary buttons and scan orb are tinted glass. macOS 26 and later use the system Liquid Glass (`glassEffect`); older systems fall back to frosted materials.
 
-**Themes**: the moon/sun button at the top of the sidebar switches dark and light; the palette button chooses the appearance (system / dark / light) and accent (indigo, pomelo pink, orange, teal, purple, blue). The same options live under Settings › General › Appearance.
+**Themes**: the moon/sun button at the top of the sidebar switches dark and light; the palette button chooses the appearance (system / dark / light) and accent (sea blue, deep sea, sea mist, coral, sand, seaweed). The same options live under Settings › General › Appearance.
 
 Continuous animations stop when "Reduce motion" is turned on in System Settings. See [CREDITS.md](CREDITS.md) for sources and licenses.
 
@@ -242,6 +252,7 @@ Under the hood: a `CGEventTap` on its own thread plus a `CADisplayLink` animatio
 | `installed_packages` | Editor extensions, Homebrew, global packages, MCP servers configured in other AI tools |
 | `disk_overview` | Free space and what Smart Clean can reclaim (by category), optionally project build artifacts |
 | `system_status` | CPU, GPU, memory pressure, temperatures, network and disk throughput, battery, top processes |
+| `ai_usage` | AI subscription quota: used / remaining, reset time, pace and time to run out for each window; tokens today / 7 / 30 days, top models over 7 days |
 
 **Setup**: Settings › Develop › AI tools (MCP) lists the tools it detects with a "Connect" button — Claude Code via its own `claude mcp add-json --scope user`; Cursor, VS Code, Windsurf, Claude Desktop and Gemini CLI by writing their MCP config file, Codex by appending to `~/.codex/config.toml`, always with a backup first. "Test" actually launches the server, handshakes and lists the tools. Manual setup:
 
@@ -261,6 +272,29 @@ claude mcp add-json --scope user dafeiyu '{"command":"/Applications/Dafeiyu.app/
 ```
 
 Protocol versions: 2026-07-28 (stateless, `server/discover`) plus 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05 (`initialize` handshake). Logs go to stderr only; tool calls run in parallel in the background.
+
+## AI usage
+
+The **AI Usage** page in the sidebar (⌥⌘5, `dafeiyu://ai`) has two parts:
+
+- **Subscription quota**: how much of each account's 5-hour / weekly limits is left and when they reset. Usage is compared with an even pace over the window ("ahead of pace / behind pace / on pace"), with a warning when you'll run out before the reset at the current rate. The logic follows Persona's approach:
+  - **Codex**: its session logs (`~/.codex/sessions`) include the limits, so they show up once you've used Codex.
+  - **Claude Code**: it only passes the limits to its "status line command". Set `statusLine` in `~/.claude/settings.json` to `dafeiyu statusline` (the page has a copy button). It saves only the limits to `~/Library/Application Support/Dafeiyu/AIUsage/claude.json` and prints one line, "model · folder · 5h 23% · 7d 41%". If you already have a status line command, use `dafeiyu statusline -- your original command`. There are no subscription limits with an API key or a third-party gateway. Dafeiyu never edits settings.json itself.
+  - **Persona**: if Persona is installed, its `~/.persona/usage/windows.json` is read too.
+  - Windows of one account are merged by "window length + reset time" (Codex sessions running at the same time can report the same window's reset up to ten-odd minutes apart, so Codex allows up to 20 minutes). Samples older than 3 days and windows past their reset are hidden, and an account name that is an email is replaced by the service name.
+- **Token usage**: tokens used by Claude Code (`~/.claude/projects`) and Codex (`~/.codex/sessions`) today / in the last 7 / 30 days, split by tool, model and input / output / cache write / cache read, with hourly and daily bar charts. Streamed duplicate lines and old messages copied into resumed sessions count once. The first read goes through several GB of logs (10–20 seconds); after that only new content is read. Totals are kept in `~/Library/Application Support/Dafeiyu/AIUsage` (numbers only, no conversation content).
+
+No login credentials are read or sent (no `~/.codex/auth.json`, no Keychain, no quota API calls). The menu bar panel has an "AI Quota" card; on the command line there's `dafeiyu ai` (with `--json`); over MCP, the `ai_usage` tool.
+
+## Desktop widgets
+
+Right-click the desktop or Notification Center › "Edit Widgets…" and search for "Dafeiyu". All three widgets come in small and medium sizes, and clicking one opens the matching page:
+
+- **AI Quota**: how much of the tightest limit is left and when it resets (the medium size lists the top three)
+- **Tokens Today**: today's Claude Code and Codex tokens, plus a 7-day bar chart
+- **Mac Status**: free disk space, memory, CPU, and how much Smart Clean's last scan can free
+
+Widgets run in the system sandbox and can only read the snapshot Dafeiyu writes to `~/Library/Application Support/Dafeiyu/Widgets/snapshot.json` (no emails or other account details); disk and memory are read live. While Dafeiyu runs it refreshes the snapshot every 10 minutes, and the widgets use the app's language. With an ad-hoc signed build the system may not load the widgets; `install_local.sh` signs with the Apple Development certificate from your keychain when there is one.
 
 ## Display brightness
 
@@ -283,7 +317,7 @@ open "dafeiyu://monitor"                                    # system monitor
 open "dafeiyu://clipboard"                                  # clipboard history
 ```
 
-Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup; `dafeiyu://settings?tab=dev` opens a settings tab (`general` `cleaning` `launcher` `dev` `about`).
+Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services` `ai`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup; `dafeiyu://settings?tab=dev` opens a settings tab (`general` `cleaning` `launcher` `dev` `about`).
 
 ## Command line
 
@@ -298,11 +332,13 @@ dafeiyu projects ~     # project build artifacts
 dafeiyu leftovers com.example.SomeApp
 dafeiyu disk           # disk capacity
 dafeiyu trash <path>…  # move to Trash (recoverable; system and protected folders are refused)
+dafeiyu ai             # AI usage: subscription quota left, token usage
+dafeiyu statusline     # Claude Code status line command: saves subscription limits, prints one status line (put your original command after --)
 ```
 
 `dafeiyu mcp` is the MCP server for AI tools, see [AI tools (MCP)](#ai-tools-mcp) above.
 
-Add `--json` for machine-readable output (`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash`). Output carries a `schema` version and fields are only ever added, so scripts and other tools can rely on it. Build from source with `swift build -c release --product dafeiyu`.
+Add `--json` for machine-readable output (`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash` `ai`). Output carries a `schema` version and fields are only ever added, so scripts and other tools can rely on it. Build from source with `swift build -c release --product dafeiyu`.
 
 ## Project layout
 
@@ -321,12 +357,15 @@ Sources/PomeloCore/          UI-independent engine (unit-testable)
   Dev/                       dev environment: login-shell environment, toolchain detection, health check, managed env.sh, installers, project version files;
                              extensions & packages, MCP configs, ports & services; git repos, quick tools, script commands
   MCP/                       MCP server (JSON-RPC over stdio, both protocol eras) and Dafeiyu's read-only tools
+  AI/                        AI usage: subscription quota (Codex session logs, Claude Code status line, Persona), token ledger (incremental log reading)
+Sources/DafeiyuWidgetUI/     Shared by the app and the widgets: Dafeiyu palette, widget views, snapshot format
+Sources/DafeiyuWidgets/      Desktop widget extension (WidgetKit, sandboxed)
 Sources/Pomelo/              SwiftUI app (one ViewModel + View per module; Features/Launcher is the launcher, Features/Mouse the mouse page)
 Sources/PomeloCLI/           Command-line tool (bundled with the app; --json for scripts)
 Tests/PomeloCoreTests/       unit tests
 docs/                        website (GitHub Pages), screenshots, competitor research (Chinese)
 scripts/                     packaging, icon generation, UI translation check (l10n.py), website screenshots
-Resources/                   Info.plist, the icon (Icon/dafeiyu.png is the artwork), fonts, Localization/ (app name and UI text in Chinese and English)
+Resources/                   Info.plist, the icon (Icon/dafeiyu.png is the artwork), fonts, Localization/ (app name and UI text in Chinese and English), Widgets/ (widget Info.plist, entitlements and images)
 ```
 
 ## Research summary

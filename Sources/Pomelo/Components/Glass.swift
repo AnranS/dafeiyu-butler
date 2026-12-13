@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 // 液态玻璃（Liquid Glass）：
-//   · 窗口底：透出桌面（behind-window 模糊）+ 深色压暗 + 几团柔和的彩色光晕，给玻璃“可折射的东西”
+//   · 窗口底：透出桌面（behind-window 模糊）+ 深色压暗 + 几团柔和的彩色光晕（海蓝、海雾、海藻，大肥鱼的海蓝色系），给玻璃“可折射的东西”
 //   · 侧边栏、卡片、底部操作栏、菜单栏面板：玻璃面板
 //   · 主按钮、扫描球：可交互的彩色玻璃
 // macOS 26+ 用系统的 glassEffect；更早的系统退回到毛玻璃材质 + 高光描边，外观接近。
@@ -43,9 +43,10 @@ struct GlassBackdrop: View {
                 GeometryReader { g in
                     let w = g.size.width, h = g.size.height
                     ZStack {
+                        // 大肥鱼的海蓝色系：主题色（默认海蓝）、鲸鱼发夹的海雾、海藻
                         glow(Theme.accent, size: max(w, h) * 0.55).position(x: w * 0.18, y: h * 0.12)
-                        glow(Theme.purple, size: max(w, h) * 0.45).position(x: w * 0.92, y: h * 0.30)
-                        glow(Theme.teal, size: max(w, h) * 0.50).position(x: w * 0.55, y: h * 1.02)
+                        glow(Theme.mist, size: max(w, h) * 0.45).position(x: w * 0.92, y: h * 0.30)
+                        glow(Theme.seaweed, size: max(w, h) * 0.50, strength: 0.6).position(x: w * 0.55, y: h * 1.02)
                     }
                 }
                 .allowsHitTesting(false)
@@ -54,9 +55,9 @@ struct GlassBackdrop: View {
         .ignoresSafeArea()
     }
 
-    private func glow(_ color: Color, size: CGFloat) -> some View {
+    private func glow(_ color: Color, size: CGFloat, strength: Double = 1) -> some View {
         Circle()
-            .fill(RadialGradient(colors: [color.opacity(scheme == .dark ? 0.30 : 0.20), color.opacity(0)], center: .center,
+            .fill(RadialGradient(colors: [color.opacity((scheme == .dark ? 0.30 : 0.20) * strength), color.opacity(0)], center: .center,
                                  startRadius: 0, endRadius: size / 2))
             .frame(width: size, height: size)
     }

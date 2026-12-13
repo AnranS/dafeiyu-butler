@@ -584,6 +584,7 @@ final class LauncherController {
             .repos: "Projects repos git 项目 仓库",  // l10n:keep 搜索关键词
             .extensions: "Extensions packages homebrew brew npm MCP vscode cursor 扩展 插件 包",  // l10n:keep 搜索关键词
             .services: "Services ports docker containers 端口 服务 容器",  // l10n:keep 搜索关键词
+            .aiUsage: "AI usage tokens quota limits Claude Codex 用量 额度 余量 token 消耗",  // l10n:keep 搜索关键词
         ]
         let scannable: Set<AppSection> = [.junk, .spaceLens, .largeFiles, .projects]
         for s in AppSection.allCases where s != .settings {

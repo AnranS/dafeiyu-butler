@@ -29,6 +29,8 @@
 
 > 2.0 起由 **Pomelo 柚子清理** 更名为 **大肥鱼管家**（英文名 Dafeiyu），图标是“爱干饭的鲸鱼女仆”大肥鱼。从旧版本升级时，设置、系统授权和数据（清理记录、剪贴板历史、脚本命令）都会自动沿用，旧的 `pomelo://` 链接也还能用。
 
+> 2.1 新增 **AI 用量**（Codex、Claude Code 等订阅的 5 小时 / 每周额度还剩多少、什么时候重置，以及每天的 token 消耗）和 **桌面小组件**（AI 余量、今日 Token、电脑状态）；配色换成大肥鱼的海蓝色系；菜单栏的磁盘可以显示已用百分比。
+
 > 界面支持**简体中文和 English**：默认跟随系统语言，可在“设置 › 通用 › 语言”里随时切换，命令行工具和 MCP 服务器也跟着这个设置。从 1.x 升级的用户默认保持中文。
 
 ## 截图
@@ -38,7 +40,13 @@
 | <img src="docs/assets/monitor-dark.png" alt="系统监控 深色"> | <img src="docs/assets/monitor-light.png" alt="系统监控 浅色"> |
 | <img src="docs/assets/clean-light.png" alt="智能清理 浅色"> | 菜单栏实时监控：<br><br><img src="docs/assets/menubar.png" width="320" alt="菜单栏监控"> |
 
-> 截图中的主题色分别为默认的靛蓝和紫色，可在侧边栏的调色盘按钮里切换。
+桌面小组件（示例数据）：
+
+| 深色 | 浅色 |
+|---|---|
+| <img src="docs/assets/widgets-dark.png" alt="桌面小组件 深色"> | <img src="docs/assets/widgets-light.png" alt="桌面小组件 浅色"> |
+
+> 截图用的是默认的海蓝主题色，可在侧边栏的调色盘按钮里切换。
 
 ## 功能
 
@@ -53,7 +61,7 @@
 | **重复文件** | 大小 → 头尾哈希 → 完整 SHA-256 三级比对；识别 APFS 克隆（删了也不释放空间）；跳过 git 仓库、依赖与构建目录、程序库；只对照片 / 视频 / 文档 / 安装包等自动勾选，每组至少保留一份。 |
 | **相似照片** | 用系统 Vision 特征向量在本机分析，找出连拍、重复保存、轻微裁剪的照片，每组保留分辨率最高的一张。 |
 | **应用卸载** | 列出应用大小与上次使用时间；按 bundle id / 名称 / Team ID 找出全部相关文件（容器、缓存、偏好设置、启动项、崩溃报告……），并标注匹配可信度；支持“仅清除数据（重置应用）”；另有“已删除应用的残留”扫描。 |
-| **系统监控** | 类似柠檬的菜单栏监控：菜单栏实时显示网速 / CPU / GPU / 内存 / 温度 / 磁盘（可选），点开是监控面板（磁盘与一键清理、CPU 与 GPU 使用率、性能核 / 能效核、内存构成与压力、温度与风扇转速、网络、占用最高的进程、电池）。主窗口还有完整的“系统监控”页：历史曲线、每个核心的负载、GPU 渲染器 / Tiler、显存、进程表（可排序搜索）。关闭主窗口后大肥鱼管家留在菜单栏，可设置登录时启动。 |
+| **系统监控** | 类似柠檬的菜单栏监控：菜单栏实时显示网速 / CPU / GPU / 内存 / 温度 / 磁盘可用空间或已用百分比（可选），点开是监控面板（磁盘与一键清理、CPU 与 GPU 使用率、性能核 / 能效核、内存构成与压力、温度与风扇转速、网络、占用最高的进程、电池）。主窗口还有完整的“系统监控”页：历史曲线、每个核心的负载、GPU 渲染器 / Tiler、显存、进程表（可排序搜索）。关闭主窗口后大肥鱼管家留在菜单栏，可设置登录时启动。 |
 | **项目清理** | 找出代码目录里的 `node_modules`、`target`、`build`、`.gradle`、`.venv`、`Pods`、`.next`、`DerivedData` 等（必须有对应的 `package.json` / `Cargo.toml` 等标志文件），按 git 仓库归组，默认只勾选 30 天没动过的项目。 |
 | **启动器** | 全局快捷键 ⌥空格 呼出：搜索应用（支持拼音和首字母）、文件、系统命令和大肥鱼管家的各个模块，另有剪贴板历史；开发者用的项目、小工具（时间戳、JSON、Base64、颜色、端口……）和自己写的脚本命令也在这里。详见下方 [启动器](#启动器)。 |
 | **鼠标增强** | 让普通鼠标像触控板一样好用：平滑滚动（可带惯性、模拟触控板）、按住 ⇧ / ⌥ / ⌃ / ⌘ 横向 / 精确 / 快速滚动和缩放、侧键前进后退、按住侧键拖动切换桌面，自定义中键和侧键的单击 / 双击 / 长按 / 拖动 / 滚动。可一键导入 Mac Mouse Fix 的设置。详见下方 [鼠标增强](#鼠标增强)。 |
@@ -61,7 +69,9 @@
 | **项目** | 在项目目录里找出所有 git 仓库：分支、改动、未推送的提交、技术栈，以及 `.nvmrc`、`.python-version`、`go.mod` 等声明的版本本机有没有；用 VS Code / Cursor / Xcode 等打开、在终端打开、运行 Claude Code、`git fetch` / `pull`。启动器里输入项目名直接打开。详见下方 [项目、开发小工具与脚本命令](#项目开发小工具与脚本命令)。 |
 | **扩展与包** | VS Code、Cursor 等编辑器的扩展（两边对比、一键装到另一个编辑器、清理升级后留下的旧版本）；Homebrew（可升级的、自己装的 / 依赖、被谁依赖、升级、卸载、cleanup）；npm / pnpm / bun / uv / pipx / cargo / go / dotnet 全局包；各 AI 工具（Claude Code、Claude Desktop、Cursor、VS Code、Windsurf、Gemini、Codex）配置的 MCP 服务器，可复制到其他工具。 |
 | **服务与端口** | 正在监听的端口：哪个进程、完整命令行、在哪个项目目录里跑的、对应哪个容器，一键打开 / 结束；Docker 与 colima、按 compose 项目分组的容器；Homebrew 服务；用户的后台任务（LaunchAgents）。 |
-| **AI 工具接入（MCP）** | `dafeiyu mcp` 是一个 MCP 服务器：Claude Code、Cursor、Codex、Gemini CLI 等 AI 工具可以直接查询这台 Mac 的开发环境与体检、项目、端口、服务与容器、扩展与包、磁盘和系统状态（9 个工具，全部只读，密钥打码）。设置 › 开发 里一键接入。详见下方 [AI 工具接入（MCP）](#ai-工具接入mcp)。 |
+| **AI 工具接入（MCP）** | `dafeiyu mcp` 是一个 MCP 服务器：Claude Code、Cursor、Codex、Gemini CLI 等 AI 工具可以直接查询这台 Mac 的开发环境与体检、项目、端口、服务与容器、扩展与包、磁盘和系统状态（10 个工具，全部只读，密钥打码）。设置 › 开发 里一键接入。详见下方 [AI 工具接入（MCP）](#ai-工具接入mcp)。 |
+| **AI 用量** | Codex、Claude Code 等订阅的 5 小时 / 每周额度还剩多少、什么时候重置，用得偏快还是偏慢、照现在的速度什么时候用完；Claude Code、Codex 今天 / 7 天 / 30 天用了多少 token，按模型和输入 / 输出 / 缓存拆开。只读本机文件，不读登录凭据。详见下方 [AI 用量](#ai-用量)。 |
+| **桌面小组件** | 三个 WidgetKit 小组件（小、中两种尺寸）：AI 余量、今日 Token、电脑状态。详见下方 [桌面小组件](#桌面小组件)。 |
 | **显示器** | 读取和调节每台显示器的亮度、对比度：外接显示器走 DDC/CI 直接调硬件亮度，内建屏和苹果显示器用系统亮度，都不支持时软件调暗；键盘亮度键可以调外接显示器，菜单栏面板、启动器（“亮度 60”）、快捷键、鼠标按键都能调。详见下方 [显示器亮度](#显示器亮度)。 |
 
 ## 安全设计
@@ -88,7 +98,7 @@
 
 ## 视觉效果
 
-界面版式取自 [UI Moments · 界面图鉴](https://github.com/guanmo-ai/ui-moments)（MIT）：近黑页面，卡片采用“舞台 + 标题条”结构；在原作单色的基础上提高了对比度，并加了一套颜色——靛蓝强调色用于按钮、开关和进度，CPU、GPU、内存、磁盘、网络、温度、电池各有固定颜色，另有安全、注意、危险三种状态色。正文用 Geist、数字用 Geist Mono，缓动曲线为 `cubic-bezier(.16,1,.3,1)`。原作的几个控件已用 SwiftUI 重写，不嵌网页、不加依赖：
+界面版式取自 [UI Moments · 界面图鉴](https://github.com/guanmo-ai/ui-moments)（MIT）：近黑页面，卡片采用“舞台 + 标题条”结构；在原作单色的基础上提高了对比度，并加了一套颜色——配色取自大肥鱼形象的海蓝色系（深色外观是深海，浅色外观是海雾白，App 和桌面小组件共用 `Sources/DafeiyuWidgetUI/Palette.swift`），海蓝强调色用于按钮、开关和进度，CPU、GPU、内存、磁盘、网络、温度、电池各有固定颜色，另有安全、注意、危险三种状态色。正文用 Geist、数字用 Geist Mono，缓动曲线为 `cubic-bezier(.16,1,.3,1)`。原作的几个控件已用 SwiftUI 重写，不嵌网页、不加依赖：
 
 - 呼吸球：首页“扫描”按钮，以及没有进度时的等待状态
 - 潮汐进度：有进度的扫描 / 清理
@@ -99,7 +109,7 @@
 
 **液态玻璃**：窗口底透出模糊后的桌面，并铺几团柔和的彩色光晕；侧边栏、卡片、底部操作栏、菜单栏面板都是玻璃面板，主按钮和扫描球是彩色玻璃。macOS 26 及以上使用系统的 Liquid Glass（`glassEffect`），更早的系统退回到毛玻璃材质。
 
-**主题切换**：侧边栏顶部的月亮 / 太阳按钮一键切换深色和浅色，调色盘按钮可选外观（跟随系统 / 深色 / 浅色）和主题色（靛蓝、柚子粉、橙、青绿、紫、蓝）。设置页的“外观”分区里也能改。
+**主题切换**：侧边栏顶部的月亮 / 太阳按钮一键切换深色和浅色，调色盘按钮可选外观（跟随系统 / 深色 / 浅色）和主题色（海蓝、深海、海雾、珊瑚、沙滩、海藻）。设置页的“外观”分区里也能改。
 
 开启系统“减弱动态效果”后，持续动画会自动关闭。来源与许可见 [CREDITS.md](CREDITS.md)。
 
@@ -242,6 +252,7 @@ swift test                             # 单元测试（只在临时目录里创
 | `installed_packages` | 编辑器扩展、Homebrew、全局包、各 AI 工具配置的 MCP 服务器 |
 | `disk_overview` | 磁盘余量，智能清理能清出多少（按类别），可选项目构建产物 |
 | `system_status` | CPU、GPU、内存压力、温度、网络和磁盘读写、电池、占用最高的进程 |
+| `ai_usage` | AI 订阅还剩多少：每个窗口已用 / 剩余、重置时间、节奏、照现在的速度多久用完；今天 / 7 天 / 30 天的 token 消耗，近 7 天按模型 |
 
 **接入**：设置 › 开发 › AI 工具接入，检测到的工具旁边点“接入”——Claude Code 用它自己的 `claude mcp add-json --scope user` 命令；Cursor、VS Code、Windsurf、Claude Desktop、Gemini CLI 写它们的 MCP 配置文件，Codex 写 `~/.codex/config.toml`，写之前都先备份。“测试”会真的启动一次服务器握手并列出工具。手动配置：
 
@@ -261,6 +272,29 @@ claude mcp add-json --scope user dafeiyu '{"command":"/Applications/Dafeiyu.app/
 ```
 
 协议版本：支持 2026-07-28（无状态，`server/discover`）以及 2025-11-25、2025-06-18、2025-03-26、2024-11-05（`initialize` 握手）。日志只写 stderr，工具调用在后台并行执行。
+
+## AI 用量
+
+侧边栏 **AI 用量** 页（⌥⌘5，`dafeiyu://ai`）分两块：
+
+- **订阅余量**：每个账号的 5 小时 / 每周额度还剩多少、什么时候重置；按时间均匀消耗来比，标出“用得偏快 / 偏慢 / 节奏正常”，照现在的速度会在重置前用完时提醒。算法参考本机 Persona 的做法：
+  - **Codex**：会话记录（`~/.codex/sessions`）里自带额度，用过一次就有。
+  - **Claude Code**：额度只交给“状态栏命令”。把 `~/.claude/settings.json` 的 `statusLine` 设成 `dafeiyu statusline`（页面里可以一键复制），它只把额度存到 `~/Library/Application Support/Dafeiyu/AIUsage/claude.json`，再显示一行“模型 · 目录 · 5h 23% · 7d 41%”；已经有状态栏命令的，写成 `dafeiyu statusline -- 原来的命令`。用 API Key 或第三方网关登录时没有订阅额度。大肥鱼管家不会自己改 settings.json。
+  - **Persona**：装了 Persona 时，也读它汇总的 `~/.persona/usage/windows.json`。
+  - 同一账号按“窗口长度 + 重置时间”合并（Codex 同时开着几个会话时，同一窗口的重置时间会差十几分钟，所以 Codex 放宽到 20 分钟以内）；超过 3 天的样本、已过重置时间的窗口不显示；账号名是邮箱时只显示服务名。
+- **Token 消耗**：Claude Code（`~/.claude/projects`）和 Codex（`~/.codex/sessions`）今天 / 近 7 天 / 近 30 天用了多少 token，按工具、模型、输入 / 输出 / 缓存写入 / 缓存读取拆开，并画出每小时 / 每天的柱状图。流式输出的重复行、续聊复制过来的旧消息只算一次。第一次要把几 GB 的记录读一遍（十几秒），之后只读新增的部分；统计结果存在 `~/Library/Application Support/Dafeiyu/AIUsage`（只有数字，没有对话内容）。
+
+不读、也不发送任何登录凭据（不读 `~/.codex/auth.json`、钥匙串，不调用额度接口）。菜单栏面板里有“AI 余量”卡片；命令行 `dafeiyu ai`（加 `--json`）；MCP 工具 `ai_usage`。
+
+## 桌面小组件
+
+在桌面或通知中心点右键 › “编辑小组件…”，搜索“大肥鱼”。三个小组件都有小、中两种尺寸，点一下打开对应的页面：
+
+- **AI 余量**：最紧张的额度还剩多少、什么时候重置（中号列出前三个）
+- **今日 Token**：今天 Claude Code、Codex 各用了多少，近 7 天的柱状图
+- **电脑状态**：磁盘可用空间、内存、CPU，智能清理上次扫描能清出多少
+
+小组件在系统沙盒里运行，只能读大肥鱼管家写的快照 `~/Library/Application Support/Dafeiyu/Widgets/snapshot.json`（不含邮箱等账号信息），磁盘和内存自己实时读。大肥鱼管家运行时每 10 分钟更新一次快照，语言跟随 App 的设置。临时签名（ad-hoc）的构建，系统可能不加载小组件；`install_local.sh` 会自动使用钥匙串里的 Apple Development 证书签名。
 
 ## 显示器亮度
 
@@ -283,7 +317,7 @@ open "dafeiyu://monitor"                                    # 系统监控
 open "dafeiyu://clipboard"                                  # 剪贴板历史
 ```
 
-页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效，`dafeiyu://settings?tab=dev` 打开设置的某个分页（`general` `cleaning` `launcher` `dev` `about`）。
+页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services` `ai`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效，`dafeiyu://settings?tab=dev` 打开设置的某个分页（`general` `cleaning` `launcher` `dev` `about`）。
 
 ## 命令行
 
@@ -298,11 +332,13 @@ dafeiyu projects ~     # 项目构建产物
 dafeiyu leftovers com.example.SomeApp
 dafeiyu disk           # 磁盘容量
 dafeiyu trash <路径>…  # 移到废纸篓（可恢复；系统和受保护目录会被拒绝）
+dafeiyu ai             # AI 用量：订阅还剩多少、token 消耗
+dafeiyu statusline     # 给 Claude Code 当状态栏命令：存下订阅额度，显示一行状态（-- 后面接原来的命令）
 ```
 
 `dafeiyu mcp` 是给 AI 工具用的 MCP 服务器，见上方 [AI 工具接入（MCP）](#ai-工具接入mcp)。
 
-加 `--json` 输出机器可读的 JSON（`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash`），带 `schema` 版本号，字段只增不改，方便脚本和其他工具调用。从源码构建：`swift build -c release --product dafeiyu`。
+加 `--json` 输出机器可读的 JSON（`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash` `ai`），带 `schema` 版本号，字段只增不改，方便脚本和其他工具调用。从源码构建：`swift build -c release --product dafeiyu`。
 
 ## 项目结构
 
@@ -321,12 +357,15 @@ Sources/PomeloCore/          与 UI 无关的引擎（可单测）
   Dev/                       开发环境：登录环境解析、工具链检测、体检、托管 env.sh、版本安装、项目版本声明；
                              扩展与包、MCP 配置、端口与服务；git 仓库、开发小工具、脚本命令
   MCP/                       MCP 服务器（JSON-RPC over stdio，新旧两代协议）和大肥鱼管家提供的只读工具
+  AI/                        AI 用量：订阅额度（Codex 会话记录、Claude Code 状态栏、Persona）、token 账本（增量读取会话记录）
+Sources/DafeiyuWidgetUI/     App 和桌面小组件共用：大肥鱼配色、小组件界面、快照格式
+Sources/DafeiyuWidgets/      桌面小组件扩展（WidgetKit，沙盒）
 Sources/Pomelo/              SwiftUI App（每个模块一个 ViewModel + View；Features/Launcher 是启动器，Features/Mouse 是鼠标增强）
 Sources/PomeloCLI/           命令行工具（随 App 打包，--json 供脚本使用）
 Tests/PomeloCoreTests/       单元测试
 docs/                        官网（GitHub Pages）、截图、竞品调研 research.md
 scripts/                     打包脚本、图标生成、界面翻译检查（l10n.py）、官网截图
-Resources/                   Info.plist、图标（Icon/dafeiyu.png 是原图）、字体、Localization/（中英文 App 名和界面文字）
+Resources/                   Info.plist、图标（Icon/dafeiyu.png 是原图）、字体、Localization/（中英文 App 名和界面文字）、Widgets/（小组件的 Info.plist、权限和图片）
 ```
 
 ## 调研摘要

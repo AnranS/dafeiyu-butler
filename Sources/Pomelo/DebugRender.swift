@@ -2,6 +2,7 @@
 import AppKit
 import PomeloCore
 import SwiftUI
+import DafeiyuWidgetUI
 
 extension AppModel {
     /// 调试：在屏幕外的窗口里渲染页面，保存成 PNG 后退出（只读，不改任何设置）
@@ -59,6 +60,13 @@ extension AppModel {
                 services.refresh()
                 for _ in 0..<100 where !services.loaded { await wait(0.1) }
             }
+            if pages.contains("aiUsage") || pages.contains("widgets") {
+                aiUsage.checkClaudeSetup()
+                aiUsage.refresh(force: true)
+                await wait(0.2)
+                for _ in 0..<600 where aiUsage.scanning { await wait(0.1) }
+                log("ai: \(aiUsage.accounts.count) accounts, today \(aiUsage.tokens?.today.total.total ?? -1) tokens")
+            }
             log("displays: \(display.items.map { "\($0.device.name) \($0.device.method.rawValue) \($0.brightness.map { Int($0) } ?? -1)%" })")
             mouse.update()
             for page in pages.isEmpty ? ["mouse"] : pages {
@@ -66,7 +74,13 @@ extension AppModel {
                 case "popover":
                     monitor.beginDetail()
                     for _ in 0..<3 { monitor.tick(); await wait(0.8) }
-                    await shot("popover", view: MonitorPopover().environment(self).background(Theme.page), size: NSSize(width: 380, height: 1000))
+                    // 和菜单栏里一样加上 momentsAppearance（默认文字颜色、配色方案），深浅各一张
+                    for dark in [true, false] {
+                        await shot(dark ? "popover" : "popover-light",
+                                   view: MonitorPopover().environment(self).background(Theme.page)
+                                       .momentsAppearance(dark ? .dark : .light),
+                                   size: NSSize(width: 380, height: 1080), dark: dark)
+                    }
                 case "site":
                     // 官网 / README 截图：1240×930 窗口（侧栏能完整显示）的智能清理和系统监控，深浅各一张；
                     // 圆角、红绿灯和缩小到 1800 宽由 scripts/site_screenshots.swift 处理
@@ -83,6 +97,18 @@ extension AppModel {
                                            .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 28) },
                                        size: NSSize(width: 1240, height: 930), dark: dark)
                         }
+                    }
+                case "widgets", "widgets-sample":
+                    // 桌面小组件：widgets 用本机数据，widgets-sample 用示例数据（文档截图，不含个人数据）
+                    monitor.beginDetail()
+                    for _ in 0..<3 { monitor.tick(); await wait(0.6) }
+                    let lang = L10n.isEnglish ? "en" : "zh-Hans"
+                    let snap = page == "widgets" ? widgets.make() : WidgetSamples.sample(lang: lang)
+                    let live = page == "widgets" ? WidgetSystemProbe.read() : nil
+                    for dark in [true, false] {
+                        await shot("\(page)-\(dark ? "dark" : "light")",
+                                   view: WidgetBoard(snapshot: snap, live: live).environment(\.colorScheme, dark ? .dark : .light),
+                                   size: NSSize(width: 640, height: 640), dark: dark)
                     }
                 case "mouse-enabled":
                     section = .mouse
@@ -106,6 +132,34 @@ extension AppModel {
             }
             exit(0)
         }
+    }
+}
+
+/// 小组件预览板：三个小组件的小号和中号，放在像桌面的背景上
+struct WidgetBoard: View {
+    let snapshot: WidgetSnapshot
+    let live: WidgetSnapshot.SystemInfo?
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 20) {
+                WidgetFrame(.small) { AIQuotaWidgetView(snapshot: snapshot, size: .small) }
+                WidgetFrame(.medium) { AIQuotaWidgetView(snapshot: snapshot, size: .medium) }
+            }
+            HStack(spacing: 20) {
+                WidgetFrame(.small) { TokensWidgetView(snapshot: snapshot, size: .small) }
+                WidgetFrame(.medium) { TokensWidgetView(snapshot: snapshot, size: .medium) }
+            }
+            HStack(spacing: 20) {
+                WidgetFrame(.small) { SystemWidgetView(snapshot: snapshot, live: live, size: .small) }
+                WidgetFrame(.medium) { SystemWidgetView(snapshot: snapshot, live: live, size: .medium) }
+            }
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(LinearGradient(colors: scheme == .dark ? [Color(hex: 0x1B2546), Color(hex: 0x0B0E17)] : [Color(hex: 0xBFD4F2), Color(hex: 0xF3E6D3)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing))
     }
 }
 

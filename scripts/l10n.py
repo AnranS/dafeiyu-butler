@@ -215,7 +215,7 @@ def collect():
             before, after = src[ls:lit.start].rstrip(), src[lit.end:le if le >= 0 else len(src)].lstrip()
             line_text = lines[lit.line - 1]
             where = f'{f.relative_to(ROOT)}:{lit.line}'
-            if re.search(r'\b(L|LKey)\($', before):
+            if re.search(r'\b(L|LKey|WL)\($', before):
                 keys.setdefault(lit.key(), where)
                 continue
             if re.match(r'^\s*(?:(?:public|private|fileprivate|internal|indirect)\s+)*case\b', line_text):

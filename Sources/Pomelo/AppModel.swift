@@ -4,7 +4,7 @@ import PomeloCore
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, display, environment, repos, extensions, services, settings
+    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, display, environment, repos, extensions, services, aiUsage, settings
 
     var id: String { rawValue }
 
@@ -25,6 +25,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .repos: return LKey("项目")
         case .extensions: return LKey("扩展与包")
         case .services: return LKey("服务与端口")
+        case .aiUsage: return LKey("AI 用量")
         case .settings: return LKey("设置")
         }
     }
@@ -47,6 +48,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .repos: return L("本机的 git 仓库：分支、改动、技术栈，一键用编辑器 / 终端 / Claude Code 打开")
         case .extensions: return L("编辑器扩展、Homebrew、全局包、AI 工具的 MCP 服务器")
         case .services: return L("正在监听的端口、容器、Homebrew 服务、后台任务")
+        case .aiUsage: return L("订阅额度还剩多少、什么时候重置，Claude Code 和 Codex 用了多少 token")
         case .settings: return L("外观、权限、清理方式、启动器、开发工具")
         }
     }
@@ -67,6 +69,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .repos: return "folder.badge.gearshape"
         case .extensions: return "puzzlepiece.extension"
         case .services: return "network"
+        case .aiUsage: return "chart.bar.xaxis"
         case .settings: return "gearshape"
         }
     }
@@ -74,7 +77,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     /// ⌘1…⌘0 给原来的模块，开发工具用 ⌥⌘1…
     var shortcutModifiers: EventModifiers {
         switch self {
-        case .environment, .repos, .extensions, .services: return [.command, .option]
+        case .environment, .repos, .extensions, .services, .aiUsage: return [.command, .option]
         default: return .command
         }
     }
@@ -95,6 +98,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .repos: return "2"
         case .extensions: return "3"
         case .services: return "4"
+        case .aiUsage: return "5"
         case .settings: return ","
         }
     }
@@ -155,6 +159,10 @@ final class AppModel {
     @ObservationIgnored lazy var extensions = ExtensionsModel(app: self)
     /// 服务与端口
     @ObservationIgnored lazy var services = ServicesModel(app: self)
+    /// AI 用量：订阅余量、token 消耗（后台每 5 分钟更新，给菜单栏面板和桌面小组件）
+    @ObservationIgnored lazy var aiUsage = AIUsageModel(app: self)
+    /// 桌面小组件的数据快照
+    @ObservationIgnored lazy var widgets = WidgetBridge(app: self)
 
     @ObservationIgnored private var timer: Timer?
 
@@ -184,6 +192,8 @@ final class AppModel {
         launcher.start()
         display.start()
         mouse.start()
+        aiUsage.start()
+        widgets.start()
         handleLaunchArguments()
         _ = await loadCatalog()
     }
@@ -278,6 +288,7 @@ final class AppModel {
         case .repos: repos.scan()
         case .extensions: extensions.reloadAll()
         case .services: services.refresh()
+        case .aiUsage: aiUsage.refresh(force: true)
         }
     }
 
@@ -402,6 +413,7 @@ final class AppModel {
             "repos": .repos, "projects-list": .repos, "git": .repos,
             "extensions": .extensions, "packages": .extensions, "mcp": .extensions,
             "services": .services, "ports": .services,
+            "ai": .aiUsage, "ai-usage": .aiUsage, "usage": .aiUsage, "tokens": .aiUsage, "quota": .aiUsage,
         ]
         let query = Dictionary(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
             .map { ($0.name, $0.value ?? "") } ?? [], uniquingKeysWith: { a, _ in a })
@@ -549,7 +561,7 @@ final class Preferences {
     var accent: String {
         didSet {
             d.set(accent, forKey: "accent")
-            ThemeAccent.current = ThemeAccent(rawValue: accent) ?? .indigo
+            ThemeAccent.current = ThemeAccent(stored: accent)
         }
     }
 
@@ -559,7 +571,7 @@ final class Preferences {
     }
 
     var themeAccent: ThemeAccent {
-        get { ThemeAccent(rawValue: accent) ?? .indigo }
+        get { ThemeAccent(stored: accent) }
         set { accent = newValue.rawValue }
     }
 
@@ -573,13 +585,13 @@ final class Preferences {
             "monitorInterval": 2.0,
             "appearance": "dark",
             "keepRunningInBackground": true,
-            "accent": "indigo",
+            "accent": "whale",
             "launcherEnabled": true,
             "launcherSearchFiles": true,
             "clipboardEnabled": true,
             "clipboardRetentionDays": 7,
         ])
-        let savedAccent = d.string(forKey: "accent") ?? "indigo"
+        let savedAccent = d.string(forKey: "accent") ?? "whale"
         appearance = d.string(forKey: "appearance") ?? "dark"
         keepRunningInBackground = d.bool(forKey: "keepRunningInBackground")
         launcherEnabled = d.bool(forKey: "launcherEnabled")
@@ -589,7 +601,7 @@ final class Preferences {
         clipboardRetentionDays = d.integer(forKey: "clipboardRetentionDays")
         clipboardHotKey = KeyCombo.load("clipboardHotKey", default: nil)
         accent = savedAccent
-        ThemeAccent.current = ThemeAccent(rawValue: savedAccent) ?? .indigo
+        ThemeAccent.current = ThemeAccent(stored: savedAccent)
         showMenuBarMonitor = d.bool(forKey: "showMenuBarMonitor")
         menuBarItems = d.stringArray(forKey: "menuBarItems") ?? ["network", "memory"]
         monitorInterval = d.double(forKey: "monitorInterval")

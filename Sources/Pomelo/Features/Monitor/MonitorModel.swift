@@ -5,7 +5,7 @@ import SwiftUI
 
 /// 菜单栏上可以显示的指标
 enum MenuBarItem: String, CaseIterable, Identifiable {
-    case network, cpu, gpu, memory, temperature, disk
+    case network, cpu, gpu, memory, temperature, disk, diskUsed
 
     var id: String { rawValue }
 
@@ -17,6 +17,7 @@ enum MenuBarItem: String, CaseIterable, Identifiable {
         case .memory: return L("内存")
         case .temperature: return L("温度")
         case .disk: return L("磁盘可用空间")
+        case .diskUsed: return L("磁盘已用百分比")
         }
     }
 }
@@ -153,6 +154,8 @@ struct MenuBarLabelContent: View {
                     twoLine(L("内存"), percent(snapshot?.memory.usedFraction))
                 case .disk:
                     twoLine(L("磁盘"), snapshot.map { compactBytes($0.disk.free) } ?? "--")
+                case .diskUsed:
+                    twoLine(L("磁盘"), percent(snapshot.flatMap { $0.disk.total > 0 ? 1 - Double($0.disk.free) / Double($0.disk.total) : nil }))
                 }
             }
         }

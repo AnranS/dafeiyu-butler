@@ -16,6 +16,8 @@ enum ExtraCommands {
       mcp                    MCP 服务器（stdio）：让 Claude Code、Cursor 等 AI 工具只读地查询开发环境、项目、端口、服务、磁盘
       display                显示器列表：调节方式、亮度、对比度
       brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）
+      ai                     AI 用量：订阅额度还剩多少（Codex、Claude Code……）、什么时候重置，今天 / 7 天 / 30 天的 token 消耗
+      statusline [-- 命令]   Claude Code 的状态栏命令：把订阅额度存给大肥鱼管家，显示一行状态；-- 后面接原来的状态栏命令
     """)
 
     /// 处理了返回 true
@@ -37,6 +39,10 @@ enum ExtraCommands {
             display(json: json)
         case "brightness":
             brightness(args: Array(args.dropFirst(2)), json: json)
+        case "ai", "usage":
+            ai(json: json)
+        case "statusline":
+            statusLine(args: Array(CommandLine.arguments.dropFirst(2)))
         default:
             return false
         }
@@ -305,5 +311,82 @@ enum ExtraCommands {
             }
         }
         if json { JSONOut.emit(DisplayJSON(ddcAvailable: DisplayBrightnessService.ddcAvailable, displays: displayItems(service))) }
+    }
+
+    // MARK: AI 用量
+
+    static func ai(json: Bool) {
+        let accounts = AIQuota.collect()
+        let tokens = AITokenLedger().refresh()
+        if json {
+            struct J: Encodable {
+                let schema = JSONOut.schema
+                let accounts: [AIQuotaAccount]
+                let tokens: AITokenSummary
+            }
+            JSONOut.emit(J(accounts: accounts, tokens: tokens))
+            return
+        }
+        print(L("订阅余量"))
+        if accounts.isEmpty {
+            print("  " + L("没有读到。Codex 用过一次就会有；Claude Code 要把状态栏命令设成 dafeiyu statusline。"))
+        }
+        let now = Date()
+        for a in accounts {
+            let plan = a.plan.map { a.name.lowercased().contains($0.lowercased()) ? "" : " (\($0))" } ?? ""
+            print("  \(a.name)\(plan)  · \(AIQuota.ageText(a.sampledAt, now: now))")
+            for w in a.windows {
+                var line = "    \(pad(AIQuota.windowTitle(w.minutes) + (w.model.map { " · \($0)" } ?? ""), 18)) "
+                line += L("剩 \(Int(w.remainingPercent.rounded()))%") + "  " + AIQuota.resetText(w.resetsAt, now: now)
+                if let pace = AIQuota.pace(w, now: now), pace.state == .ahead { line += "  " + L("用得偏快") }
+                if let at = AIQuota.projectedExhaustion(w, now: now) {
+                    line += "  " + L("照现在的速度，约 \(AIQuota.durationText(at.timeIntervalSince(now)))后用完（重置之前）")
+                }
+                print(line)
+            }
+        }
+        print("")
+        print(L("Token 消耗") + "  (Claude Code / Codex)")
+        for (title, split) in [(L("今天"), tokens.today), (L("近 7 天"), tokens.week), (L("近 30 天"), tokens.month)] {
+            let t = split.total
+            print("  \(pad(title, 10)) \(pad(TokenFormat.short(t.total), 12)) Claude \(pad(TokenFormat.short(split.claude.total), 10)) Codex \(pad(TokenFormat.short(split.codex.total), 10)) "
+                  + L("输出 \(TokenFormat.short(t.output)) · 缓存读 \(TokenFormat.short(t.cacheRead))"))
+        }
+        let top = tokens.modelsWeek.prefix(6)
+        if !top.isEmpty {
+            print("")
+            print(L("近 7 天按模型"))
+            for r in top {
+                print("  \(pad(TokenFormat.modelName(r.model), 22)) \(pad(TokenFormat.short(r.counts.total), 12)) " + L("\(TokenFormat.grouped(r.counts.requests)) 次"))
+            }
+        }
+    }
+
+    /// Claude Code 的状态栏命令：stdin 是状态栏输入（JSON）。存下 rate_limits，再输出一行；
+    /// `statusline -- 原来的命令` 时把同样的输入交给原来的命令，输出它的结果
+    static func statusLine(args: [String]) {
+        let input = FileHandle.standardInput.readDataToEndOfFile()
+        var name: String?
+        if let i = args.firstIndex(of: "--name"), i + 1 < args.count { name = args[i + 1] }
+        ClaudeStatusLine.save(input, name: name)
+        if let dash = args.firstIndex(of: "--"), dash + 1 < args.count {
+            let command = args[(dash + 1)...].joined(separator: " ")
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/bin/sh")
+            p.arguments = ["-c", command]
+            let stdin = Pipe()
+            p.standardInput = stdin
+            do {
+                try p.run()
+                stdin.fileHandleForWriting.write(input)
+                try? stdin.fileHandleForWriting.close()
+                p.waitUntilExit()
+                exit(p.terminationStatus)
+            } catch {
+                print(ClaudeStatusLine.line(input))
+                return
+            }
+        }
+        print(ClaudeStatusLine.line(input))
     }
 }
