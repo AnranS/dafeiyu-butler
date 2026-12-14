@@ -415,13 +415,27 @@ enum ExtraCommands {
     static func ai(json: Bool) {
         let accounts = AIQuota.collect()
         let tokens = AITokenLedger().refresh()
+        let prices = AIPricing.table()
+        let costs = [tokens.modelsToday, tokens.modelsWeek, tokens.modelsMonth].map { AIPricing.estimate($0, table: prices) }
         if json {
+            struct Cost: Encodable {
+                let today: Double
+                let last7Days: Double
+                let last30Days: Double
+                let unpricedModels: [String]
+                let pricesUpdated = AIPricing.updated
+            }
             struct J: Encodable {
                 let schema = JSONOut.schema
                 let accounts: [AIQuotaAccount]
                 let tokens: AITokenSummary
+                /// 按 API 标准价折算（美元）
+                let apiCostEstimateUSD: Cost
             }
-            JSONOut.emit(J(accounts: accounts, tokens: tokens))
+            let round = { (v: Double) in (v * 100).rounded() / 100 }
+            JSONOut.emit(J(accounts: accounts, tokens: tokens, apiCostEstimateUSD: Cost(
+                today: round(costs[0].total), last7Days: round(costs[1].total), last30Days: round(costs[2].total),
+                unpricedModels: Array(Set(costs[2].unpriced)).sorted())))
             return
         }
         print(L("订阅余量"))
@@ -449,14 +463,31 @@ enum ExtraCommands {
             print("  \(pad(title, 10)) \(pad(TokenFormat.short(t.total), 12)) Claude \(pad(TokenFormat.short(split.claude.total), 10)) Codex \(pad(TokenFormat.short(split.codex.total), 10)) "
                   + L("输出 \(TokenFormat.short(t.output)) · 缓存读 \(TokenFormat.short(t.cacheRead))"))
         }
+        print("  " + L("按 API 标准价折算：今天 \(CostFormat.usd(costs[0].total)) · 近 7 天 \(CostFormat.usd(costs[1].total)) · 近 30 天 \(CostFormat.usd(costs[2].total))"))
+        let unpriced = Array(Set(costs[2].unpriced)).sorted()
+        if !unpriced.isEmpty {
+            print("  " + L("没有价格、没算进去的模型：\(unpriced.joined(separator: ", "))"))
+        }
         let top = tokens.modelsWeek.prefix(6)
         if !top.isEmpty {
             print("")
             print(L("近 7 天按模型"))
             for r in top {
-                print("  \(pad(TokenFormat.modelName(r.model), 22)) \(pad(TokenFormat.short(r.counts.total), 12)) " + L("\(TokenFormat.grouped(r.counts.requests)) 次"))
+                print("  \(pad(TokenFormat.modelName(r.model), 22)) \(pad(TokenFormat.short(r.counts.total), 12)) "
+                      + pad(costs[1].byModel[r.id].map(CostFormat.usd) ?? "—", 10) + L("\(TokenFormat.grouped(r.counts.requests)) 次"))
             }
         }
+        let projects = tokens.projectsWeek.prefix(8)
+        if !projects.isEmpty {
+            print("")
+            print(L("近 7 天按项目"))
+            for p in projects {
+                let name = p.path.isEmpty ? L("（没读到项目目录）") : Paths.display(p.path)
+                print("  \(pad(name, 40)) \(pad(TokenFormat.short(p.total), 12)) " + CostFormat.usd(p.cost))
+            }
+        }
+        print("")
+        print(L("费用按官方 API 标准价（价格表 \(AIPricing.updated)）折算，订阅用户实际不按这个付费；缓存写入按 5 分钟缓存价。可以在 \(Paths.display(AIPricing.overridesPath)) 里补充或修改价格。"))
     }
 
     /// Claude Code 的状态栏命令：stdin 是状态栏输入（JSON）。存下 rate_limits，再输出一行；

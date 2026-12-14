@@ -903,6 +903,14 @@ extension PomeloMCP {
         let tokensLast7Days: Range
         let tokensLast30Days: Range
         let modelsLast7Days: [Model]
+        /// 按 API 标准价折算（美元），订阅实际不按这个收费
+        struct Cost: Encodable {
+            let today: Double
+            let last7Days: Double
+            let last30Days: Double
+            let unpricedModels: [String]
+        }
+        let apiCostEstimateUSD: Cost
         let note: String
     }
 
@@ -912,7 +920,8 @@ extension PomeloMCP {
         How much of the user's AI coding subscriptions is left on this Mac (Codex, Claude Code, Antigravity via Persona): for each \
         5-hour / weekly window the used and remaining percent, when it resets, whether usage runs ahead of an even pace, and when it \
         would run out at the current rate. Also token consumption of Claude Code and Codex today and in the last 7 / 30 days \
-        (input, output, cache write, cache read, requests) and the top models. Read from local files only; no credentials are \
+        (input, output, cache write, cache read, requests) and the top models, plus what that usage would cost at the public API \
+        list prices (an estimate; subscriptions are not billed this way). Read from local files only; no credentials are \
         read or sent. Use it before starting a long task to check the remaining quota.
         """,
         inputSchema: MCPSchema.object()
@@ -943,9 +952,14 @@ extension PomeloMCP {
                         runsOutIn: AIQuota.projectedExhaustion(w, now: now).map { duration($0.timeIntervalSince(now)) })
                 })
         }
+        let prices = AIPricing.table()
+        let costs = [tokens.modelsToday, tokens.modelsWeek, tokens.modelsMonth].map { AIPricing.estimate($0, table: prices) }
+        let cents = { (v: Double) in (v * 100).rounded() / 100 }
         return try .json(AIUsageOut(
             subscriptions: subs, tokensToday: range(tokens.today), tokensLast7Days: range(tokens.week), tokensLast30Days: range(tokens.month),
             modelsLast7Days: tokens.modelsWeek.prefix(10).map { .init(tool: $0.tool.rawValue, model: $0.model, tokens: $0.counts.total, requests: $0.counts.requests) },
+            apiCostEstimateUSD: .init(today: cents(costs[0].total), last7Days: cents(costs[1].total), last30Days: cents(costs[2].total),
+                                      unpricedModels: Array(Set(costs[2].unpriced)).sorted()),
             note: subs.isEmpty
                 ? "No subscription quota found. Codex writes it into its session logs once used; Claude Code only passes it to a status line command (set it to `dafeiyu statusline`). API-key or gateway logins have no subscription quota."
                 : "Codex numbers update only while Codex is used; sampledAt says how old they are."))

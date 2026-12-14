@@ -108,6 +108,28 @@ public struct AITokenSummary: Codable, Sendable {
     public var modelsToday: [ModelRow] = []
     public var modelsWeek: [ModelRow] = []
     public var modelsMonth: [ModelRow] = []
+
+    /// 一个项目（会话启动时的工作目录）用了多少
+    public struct ProjectRow: Codable, Sendable, Identifiable {
+        /// 项目目录；空字符串表示没读到
+        public var path: String
+        public var claude: TokenCounts
+        public var codex: TokenCounts
+        /// 按 API 标准价折算（没有价格的模型不算）
+        public var cost: Double
+        public var total: Int64 { claude.total + codex.total }
+        public var id: String { path }
+        /// 文件夹名；主目录显示 ~
+        public var name: String {
+            if path.isEmpty { return "" }
+            if path == NSHomeDirectory() { return "~" }
+            return (path as NSString).lastPathComponent
+        }
+    }
+
+    public var projectsToday: [ProjectRow] = []
+    public var projectsWeek: [ProjectRow] = []
+    public var projectsMonth: [ProjectRow] = []
     /// 找到了哪些工具的记录
     public var tools: [AITool] = []
     /// 跟踪的记录文件数
@@ -138,6 +160,9 @@ public final class AITokenLedger: @unchecked Sendable {
     public let horizonDays: Int
     private let lock = NSLock()
 
+    /// 要读的超过这么多字节时分两段读（先读最近 36 小时的文件）
+    var twoPhaseBytes: Int64 = 256 << 20
+
     public init(directory: String = Brand.support("AIUsage"), roots: Roots = .standard, horizonDays: Int = 62) {
         self.directory = directory
         self.roots = roots
@@ -147,8 +172,10 @@ public final class AITokenLedger: @unchecked Sendable {
     var statePath: String { Paths.join(directory, "ledger.json") }
     var ownersPath: String { Paths.join(directory, "owners.bin") }
 
-    /// 读新增的记录、更新账本，返回汇总。第一次要读全部记录（几 GB 时十几秒），progress 报告 0…1
-    public func refresh(now: Date = Date(), calendar: Calendar = .current, progress: ((Double) -> Void)? = nil) -> AITokenSummary {
+    /// 读新增的记录、更新账本，返回汇总。第一次要读全部记录（几 GB 时十几秒），progress 报告 0…1；
+    /// 要读的很多时先读最近 36 小时改过的文件，读完先用 partial 交出一份汇总（今天的数字已经完整），再读更早的
+    public func refresh(now: Date = Date(), calendar: Calendar = .current, progress: ((Double) -> Void)? = nil,
+                        partial: ((AITokenSummary) -> Void)? = nil) -> AITokenSummary {
         lock.lock()
         defer { lock.unlock() }
         try? FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
@@ -164,7 +191,8 @@ public final class AITokenLedger: @unchecked Sendable {
         var state = loadState()
         var owners = loadOwners()
         let horizon = Int32((now.timeIntervalSince1970 - Double(horizonDays) * 86_400) / 3600)
-        let changed = update(&state, owners: &owners, now: now, horizonHour: horizon, progress: progress)
+        let changed = update(&state, owners: &owners, now: now, horizonHour: horizon, progress: progress,
+                             phase1: partial.map { cb in { cb(Self.summarize($0, now: now, calendar: calendar)) } })
         if changed {
             save(state, owners: owners)
         }
@@ -208,6 +236,8 @@ public final class AITokenLedger: @unchecked Sendable {
         var hasRecords = false
         /// 老版本 Codex：token_count 差值（文件里没有 token_usage_record 时才用）
         var fallback: [Bucket] = []
+        /// 会话启动时的工作目录（项目）；"" 表示读过但没找到
+        var project: String?
     }
 
     struct State: Codable {
@@ -294,7 +324,7 @@ public final class AITokenLedger: @unchecked Sendable {
 
     /// 返回账本有没有变
     func update(_ state: inout State, owners: inout [UInt64: UInt32], now: Date, horizonHour: Int32,
-                progress: ((Double) -> Void)?) -> Bool {
+                progress: ((Double) -> Void)?, phase1: ((State) -> Void)? = nil) -> Bool {
         var changed = false
         let found = candidates(now: now)
         let foundPaths = Set(found.map(\.path))
@@ -334,23 +364,39 @@ public final class AITokenLedger: @unchecked Sendable {
             state.files[path]?.gone = true
             changed = true
         }
-        // 读新内容
+        // 项目：只读文件开头（老账本里的文件第一次补上）
+        for c in found where state.files[c.path]?.project == nil {
+            state.files[c.path]?.project = Self.projectDirectory(path: c.path, tool: c.tool)
+            changed = true
+        }
+        // 读新内容。要读的很多（第一次）时先读最近 36 小时的文件，读完先交出一份汇总
         let totalBytes = max(1, todo.reduce(Int64(0)) { $0 + $1.1 })
         var doneBytes: Int64 = 0
         var lastReport = Date.distantPast
-        for (c, bytes) in todo {
-            guard var f = state.files[c.path] else { continue }
-            scan(path: c.path, file: &f, owners: &owners, horizonHour: horizonHour) { read in
-                guard let progress else { return }
-                let now = Date()
-                if now.timeIntervalSince(lastReport) > 0.2 {
-                    lastReport = now
-                    progress(Double(doneBytes + read) / Double(totalBytes))
-                }
+        var phases = [todo]
+        if phase1 != nil, totalBytes > twoPhaseBytes {
+            let recentCutoff = now.addingTimeInterval(-36 * 3600)
+            let recent = todo.filter { $0.0.modified >= recentCutoff }
+            if !recent.isEmpty && recent.count < todo.count {
+                phases = [recent, todo.filter { $0.0.modified < recentCutoff }]
             }
-            state.files[c.path] = f
-            doneBytes += bytes
-            changed = true
+        }
+        for (i, list) in phases.enumerated() {
+            if i == 1 { phase1?(state) }
+            for (c, bytes) in list {
+                guard var f = state.files[c.path] else { continue }
+                scan(path: c.path, file: &f, owners: &owners, horizonHour: horizonHour) { read in
+                    guard let progress else { return }
+                    let now = Date()
+                    if now.timeIntervalSince(lastReport) > 0.2 {
+                        lastReport = now
+                        progress(Double(doneBytes + read) / Double(totalBytes))
+                    }
+                }
+                state.files[c.path] = f
+                doneBytes += bytes
+                changed = true
+            }
         }
         progress?(1)
         // 清理：过期的桶；已经不存在、也没有桶的文件
@@ -374,6 +420,30 @@ public final class AITokenLedger: @unchecked Sendable {
     static func forget(_ id: UInt32, owners: inout [UInt64: UInt32]) {
         let keys = owners.compactMap { $0.value == id ? $0.key : nil }
         for k in keys { owners[k] = nil }
+    }
+
+    // MARK: 项目
+
+    /// 会话的项目目录：Codex 看开头的 session_meta，Claude Code 看第一条带 cwd 的记录。最多读开头 256 KB，找不到返回 ""
+    static func projectDirectory(path: String, tool: AITool) -> String {
+        guard let fh = FileHandle(forReadingAtPath: path) else { return "" }
+        defer { try? fh.close() }
+        var data = Data()
+        var start = 0
+        while data.count < 256 << 10, let chunk = try? fh.read(upToCount: 16 << 10), !chunk.isEmpty {
+            data.append(chunk)
+            // 只看完整的行
+            while let nl = data[start...].firstIndex(of: 0x0A) {
+                let line = data[start..<nl]
+                start = nl + 1
+                let marker = tool == .codex ? Data("\"session_meta\"".utf8) : Data("\"cwd\"".utf8)
+                guard line.range(of: marker) != nil,
+                      let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any] else { continue }
+                let cwd = tool == .codex ? (obj["payload"] as? [String: Any])?["cwd"] as? String : obj["cwd"] as? String
+                if let cwd, !cwd.isEmpty { return cwd }
+            }
+        }
+        return ""
     }
 
     // MARK: 读一个文件
@@ -557,9 +627,14 @@ public final class AITokenLedger: @unchecked Sendable {
         var models: [[String: TokenCounts]] = [[:], [:], [:]]   // 今天、7 天、30 天，key 是 "tool/model"
         var tools = Set<AITool>()
         var dayCache: [Int32: Int] = [:]   // 小时 → 第几天（0 是 29 天前，29 是今天，-1 是更早）
+        // 项目：今天、7 天、30 天
+        var projects: [[String: AITokenSummary.ProjectRow]] = [[:], [:], [:]]
+        let prices = AIPricing.table()
+        var priceCache: [String: ModelPrice?] = [:]
         for f in state.files.values {
             tools.insert(f.tool)
             let buckets = f.tool == .codex && !f.hasRecords ? f.fallback : f.buckets
+            let project = f.project ?? ""
             for b in buckets {
                 let index: Int
                 if let i = dayCache[b.h] {
@@ -572,6 +647,20 @@ public final class AITokenLedger: @unchecked Sendable {
                 guard index >= 0 else { continue }
                 let total = b.c.total
                 if f.tool == .claude { daily[index].0 += total } else { daily[index].1 += total }
+                let price: ModelPrice?
+                if let cached = priceCache[b.m] {
+                    price = cached
+                } else {
+                    price = AIPricing.price(for: b.m, in: prices)
+                    priceCache[b.m] = price
+                }
+                let cost = price.map { AIPricing.cost(b.c, $0) } ?? 0
+                for r in (index == 29 ? [0, 1, 2] : index >= 23 ? [1, 2] : [2]) {
+                    var row = projects[r][project] ?? AITokenSummary.ProjectRow(path: project, claude: TokenCounts(), codex: TokenCounts(), cost: 0)
+                    if f.tool == .claude { row.claude += b.c } else { row.codex += b.c }
+                    row.cost += cost
+                    projects[r][project] = row
+                }
                 let key = f.tool.rawValue + "/" + b.m
                 models[2][key, default: TokenCounts()] += b.c
                 s.month[f.tool] += b.c
@@ -601,6 +690,12 @@ public final class AITokenLedger: @unchecked Sendable {
         s.modelsToday = rows(models[0])
         s.modelsWeek = rows(models[1])
         s.modelsMonth = rows(models[2])
+        func projectRows(_ m: [String: AITokenSummary.ProjectRow]) -> [AITokenSummary.ProjectRow] {
+            m.values.filter { $0.total > 0 }.sorted { ($0.total, $1.path) > ($1.total, $0.path) }
+        }
+        s.projectsToday = projectRows(projects[0])
+        s.projectsWeek = projectRows(projects[1])
+        s.projectsMonth = projectRows(projects[2])
         s.tools = AITool.allCases.filter { tools.contains($0) }
         s.files = state.files.count
         return s

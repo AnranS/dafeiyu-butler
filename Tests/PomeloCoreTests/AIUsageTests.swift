@@ -337,3 +337,117 @@ final class VersionCompareTests: XCTestCase {
         XCTAssertTrue(VersionCompare.isNewer("3", than: "2.99.99"))
     }
 }
+
+final class AIPricingAndProjectTests: XCTestCase {
+    var tmp: String!
+
+    override func setUp() {
+        tmp = Paths.join(NSTemporaryDirectory(), "dafeiyu-price-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(atPath: tmp, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(atPath: tmp)
+    }
+
+    func write(_ path: String, _ lines: [String], modified: Date? = nil) {
+        try? FileManager.default.createDirectory(atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: path, contents: Data((lines.joined(separator: "\n") + "\n").utf8))
+        if let modified { try? FileManager.default.setAttributes([.modificationDate: modified], ofItemAtPath: path) }
+    }
+
+    var utc: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }
+
+    func assistant(_ id: String, ts: String, model: String = "claude-opus-5-5", output: Int = 1000) -> String {
+        #"{"type":"assistant","message":{"id":"\#(id)","model":"\#(model)","usage":{"input_tokens":10,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000,"output_tokens":\#(output)}},"requestId":"r-\#(id)","timestamp":"\#(ts)"}"#
+    }
+
+    func testPriceLookup() {
+        let t = AIPricing.builtIn
+        XCTAssertEqual(AIPricing.price(for: "claude-opus-5-5", in: t), ModelPrice(input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2))
+        XCTAssertEqual(AIPricing.price(for: "us.anthropic.claude-opus-5-5", in: t)?.input, 4)
+        XCTAssertEqual(AIPricing.price(for: "claude-opus-4-6[1m]", in: t)?.input, 5)
+        XCTAssertEqual(AIPricing.price(for: "claude-haiku-4-5-20251001", in: t)?.input, 1)
+        XCTAssertEqual(AIPricing.price(for: "claude-fable-5-2", in: t)?.cacheWrite, 10)
+        XCTAssertNil(AIPricing.price(for: "claude-opus-5-6", in: t), "没收录的新版本不能按旧版本算")
+        XCTAssertNil(AIPricing.price(for: "codex-auto-review", in: t))
+        XCTAssertEqual(AIPricing.price(for: "gpt-6.3-astra", in: t), ModelPrice(input: 8, output: 40, cacheWrite: 8, cacheRead: 0.4))
+        XCTAssertEqual(AIPricing.price(for: "gpt-6.1-sol-2026-10-01", in: t)?.input, 2)
+    }
+
+    func testCostAndEstimate() {
+        let m = TokenCounts(input: 1_000_000, output: 1_000_000, cacheWrite: 1_000_000, cacheRead: 1_000_000, requests: 3)
+        XCTAssertEqual(AIPricing.cost(m, AIPricing.builtIn["claude-opus-5-5"]!), 4 + 20 + 5 + 0.2, accuracy: 1e-9)
+        let rows = [
+            AITokenSummary.ModelRow(tool: .claude, model: "claude-opus-5-5", counts: m),
+            AITokenSummary.ModelRow(tool: .codex, model: "gpt-6.2-sol", counts: TokenCounts(input: 2_000_000, output: 0, cacheWrite: 0, cacheRead: 0, requests: 1)),
+            AITokenSummary.ModelRow(tool: .codex, model: "codex-auto-review", counts: TokenCounts(input: 500, output: 0, cacheWrite: 0, cacheRead: 0, requests: 1)),
+        ]
+        let e = AIPricing.estimate(rows, table: AIPricing.builtIn)
+        XCTAssertEqual(e.claude, 29.2, accuracy: 1e-9)
+        XCTAssertEqual(e.codex, 4, accuracy: 1e-9)
+        XCTAssertEqual(e.total, 33.2, accuracy: 1e-9)
+        XCTAssertEqual(e.unpriced, ["codex-auto-review"])
+        XCTAssertEqual(e.unpricedTokens, 500)
+        XCTAssertNil(e.byModel["codex/codex-auto-review"])
+        XCTAssertEqual(CostFormat.usd(0), "$0")
+        XCTAssertEqual(CostFormat.usd(0.004), "<$0.01")
+        XCTAssertEqual(CostFormat.usd(12.5), "$12.50")
+        XCTAssertEqual(CostFormat.usd(123.4), "$123")
+        XCTAssertEqual(CostFormat.usd(1234.5), "$1,235")
+    }
+
+    func testProjectsFromSessionWorkingDirectory() {
+        let now = AITime.parse("2026-12-13T20:00:00Z")!
+        // Claude Code：开头几行没有 cwd，第一条带 cwd 的记录就是项目
+        write(Paths.join(tmp, "claude/-Users-x-proj-a/s1.jsonl"), [
+            #"{"type":"summary","summary":"hello","leafUuid":"l"}"#,
+            #"{"type":"user","cwd":"/Users/x/proj-a","message":{"role":"user","content":"hi"},"timestamp":"2026-12-13T10:00:00Z"}"#,
+            assistant("m1", ts: "2026-12-13T10:00:01Z"),
+        ])
+        // 没有 cwd 的记录：项目记为空
+        write(Paths.join(tmp, "claude/-Users-x-other/s2.jsonl"), [assistant("m2", ts: "2026-12-13T11:00:00Z", output: 10)])
+        // Codex：session_meta 里的 cwd
+        write(Paths.join(tmp, "codex/2026/12/13/rollout-1.jsonl"), [
+            #"{"timestamp":"2026-12-13T09:00:00Z","type":"session_meta","payload":{"id":"s","cwd":"/Users/x/proj-b","originator":"codex_cli_rs"}}"#,
+            #"{"timestamp":"2026-12-13T09:00:01Z","type":"token_usage_record","payload":{"response_id":"r1","model":"gpt-6.3-astra","usage":{"input_tokens":1000000,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":0,"total_tokens":1000000}}}"#,
+        ])
+        let ledger = AITokenLedger(directory: Paths.join(tmp, "ledger"),
+                                   roots: .init(claude: [Paths.join(tmp, "claude")], codex: [Paths.join(tmp, "codex")]))
+        let s = ledger.refresh(now: now, calendar: utc)
+        let byPath = Dictionary(uniqueKeysWithValues: s.projectsToday.map { ($0.path, $0) })
+        XCTAssertEqual(Set(byPath.keys), ["/Users/x/proj-a", "/Users/x/proj-b", ""])
+        XCTAssertEqual(byPath["/Users/x/proj-a"]?.claude.total, 10 + 1000 + 100 + 1000)
+        XCTAssertEqual(byPath["/Users/x/proj-a"]?.name, "proj-a")
+        XCTAssertEqual(byPath["/Users/x/proj-b"]?.codex.input, 1_000_000)
+        XCTAssertEqual(byPath["/Users/x/proj-b"]?.cost ?? 0, 8, accuracy: 1e-9)
+        XCTAssertEqual(byPath[""]?.name, "")
+        XCTAssertEqual(s.projectsToday.first?.path, "/Users/x/proj-b", "按用量从多到少")
+        // 7 天、30 天里也有
+        XCTAssertEqual(s.projectsMonth.count, 3)
+    }
+
+    func testFirstReadShowsRecentFilesFirst() {
+        let now = AITime.parse("2026-12-13T20:00:00Z")!
+        write(Paths.join(tmp, "claude/p/old.jsonl"), [assistant("old", ts: "2026-12-10T10:00:00Z")], modified: now.addingTimeInterval(-3 * 86_400))
+        write(Paths.join(tmp, "claude/p/new.jsonl"), [assistant("new", ts: "2026-12-13T10:00:00Z")], modified: now.addingTimeInterval(-3600))
+        let ledger = AITokenLedger(directory: Paths.join(tmp, "ledger"), roots: .init(claude: [Paths.join(tmp, "claude")], codex: []))
+        ledger.twoPhaseBytes = 1
+        var early: AITokenSummary?
+        let final = ledger.refresh(now: now, calendar: utc, partial: { early = $0 })
+        XCTAssertNotNil(early)
+        XCTAssertEqual(early?.today.claude.requests, 1)
+        XCTAssertEqual(early?.week.claude.requests, 1, "先交出的汇总里还没有旧文件")
+        XCTAssertEqual(final.week.claude.requests, 2)
+        XCTAssertEqual(final.today.claude.requests, 1)
+        // 不是第一次（要读的很少）时不分两段
+        var again: AITokenSummary?
+        ledger.twoPhaseBytes = 256 << 20
+        _ = ledger.refresh(now: now, calendar: utc, partial: { again = $0 })
+        XCTAssertNil(again)
+    }
+}

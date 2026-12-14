@@ -510,6 +510,7 @@
 "停用 Mac Mouse Fix" = "Disable Mac Mouse Fix";
 "像在触控板上用两指一样拖动页面" = "Drag the page as if using two fingers on a trackpad";
 "充电中" = "Charging";
+"先显示了最近 36 小时的记录，正在读更早的… %@%%" = "Showing the last 36 hours first; reading older records… %@%%";
 "先比较大小，再比较文件头尾，最后逐字节校验（SHA-256），不会误判。\n识别 APFS 克隆副本——它们本来就共享空间，删除并不能腾出空间。" = "Compares sizes first, then the start and end of each file, and finally every byte (SHA-256), so there are no false matches.\nRecognizes APFS clones — they already share space, so deleting them doesn't free any.";
 "光盘映像，可能是虚拟机系统镜像" = "Disc image, possibly an OS image for a virtual machine";
 "全不选" = "Deselect All";
@@ -1036,6 +1037,10 @@
 "拖动时固定指针" = "Lock pointer while dragging";
 "拖动滚动" = "Drag to Scroll";
 "拷贝路径" = "Copy Path";
+"按 API 价格折算" = "At API prices";
+"按 API 标准价折算" = "At standard API prices";
+"按 API 标准价折算：今天 %@ · 近 7 天 %@ · 近 30 天 %@" = "At standard API prices: today %@ · 7 days %@ · 30 days %@";
+"按 Anthropic、OpenAI 的 API 标准价折算，订阅实际不按这个收费" = "Estimated at Anthropic's and OpenAI's standard API prices; subscriptions aren't billed this way";
 "按 Esc 取消，⌫ 清除" = "Press Esc to cancel, ⌫ to clear";
 "按一下鼠标按键来添加" = "Press a Mouse Button to Add";
 "按上次使用" = "By Last Used";
@@ -1056,6 +1061,7 @@
 "按模型" = "By Model";
 "按键" = "Button";
 "按键 %@" = "Button %@";
+"按项目" = "By Project";
 "排除%@处" = "%@ excluded";
 "接入" = "Connect";
 "接入 %@" = "Connect to %@";
@@ -1246,6 +1252,8 @@
 "沙盒容器" = "Sandbox containers";
 "沙盒应用缓存" = "Sandboxed app caches";
 "没有亮度键的键盘可以设置快捷键；鼠标按键也可以在“鼠标增强”里设成调高 / 调低亮度。" = "Keyboards without brightness keys can use hotkeys; mouse buttons can also be set to Brightness Up / Down in “Mouse”.";
+"没有价格、没算进去的模型：%@" = "Models without a price (not included): %@";
+"没有价格、没算进去：%@" = "No price, not included: %@";
 "没有匹配“%@”的记录" = "No entries match “%@”";
 "没有发现可以清理的文件。" = "No files to clean were found.";
 "没有发现残留" = "No leftovers found";
@@ -1286,12 +1294,14 @@
 "没有读到。Codex 用过一次就会有；Claude Code 要把状态栏命令设成 dafeiyu statusline。" = "None found. Codex has them after one use; for Claude Code, set its status line command to dafeiyu statusline.";
 "没有读到订阅额度：Codex 用过就有，Claude Code 要接入状态栏" = "No subscription limits found yet: Codex has them once you use it; Claude Code needs its status line connected";
 "没有输出" = "No output";
+"没有这个模型的价格" = "No price for this model";
 "没有风扇（被动散热）" = "No fans (passive cooling)";
 "没法在这块磁盘上创建测试文件（%@）。可能是只读磁盘，或者大肥鱼管家没有访问它的权限。" = "Couldn't create a test file on this disk (%@). The disk may be read-only, or Dafeiyu may not have access to it.";
 "没能停用 Mac Mouse Fix（%@）。请打开 Mac Mouse Fix，在“通用”里关闭“启用 Mac Mouse Fix”。" = "Couldn't disable Mac Mouse Fix (%@). Open Mac Mouse Fix and turn off “Enable Mac Mouse Fix” under “General”.";
 "没能接管鼠标" = "Couldn't take over the mouse";
 "没能移到废纸篓：%@" = "Couldn't move to the Trash: %@";
 "没能结束：%@" = "Couldn't stop: %@";
+"没读到项目目录" = "Unknown project";
 "注意" = "Warning";
 "注销" = "Log Out";
 "浅色" = "Light";
@@ -1594,6 +1604,8 @@
 "谨慎" = "Caution";
 "豆包" = "Doubao";
 "负载 " = "Load ";
+"费用按 Anthropic、OpenAI 官网的 API 标准价折算（价格表 %@），订阅用户实际不按这个付费；缓存写入按 5 分钟缓存价。要补充或修改价格，编辑 %@。项目按会话启动时的工作目录统计。" = "Costs are estimated at Anthropic's and OpenAI's published standard API prices (price list %@); subscriptions aren't actually billed this way. Cache writes use the 5-minute cache price. To add or change prices, edit %@. Projects are grouped by the working directory each session started in.";
+"费用按官方 API 标准价（价格表 %@）折算，订阅用户实际不按这个付费；缓存写入按 5 分钟缓存价。可以在 %@ 里补充或修改价格。" = "Costs are estimated at the official standard API prices (price list %@); subscriptions aren't actually billed this way. Cache writes use the 5-minute cache price. You can add or change prices in %@.";
 "超过 0.5 秒能感觉到。常见原因：nvm、conda 的初始化脚本，或 oh-my-zsh 插件太多。" = "Anything over 0.5 seconds is noticeable. Common causes: nvm or conda init scripts, or too many oh-my-zsh plugins.";
 "超过 3 天未修改 · %@" = "Not modified for over 3 days · %@";
 "超过 3 天的临时文件、未完成的下载" = "Temporary files older than 3 days, incomplete downloads";
@@ -1619,6 +1631,7 @@
 "近 7 天" = "Last 7 Days";
 "近 7 天 %@" = "Last 7 days %@";
 "近 7 天按模型" = "Last 7 days by model";
+"近 7 天按项目" = "By project, last 7 days";
 "近期使用的设备调试符号" = "Recently used device debug symbols";
 "近期活跃" = "Recently active";
 "返回（Esc）" = "Back (Esc)";
@@ -1766,6 +1779,7 @@
 "（忙时延迟 %@ 毫秒）" = " (%@ ms under load)";
 "（找不到）" = "(not found)";
 "（更新包缓存）" = " (update cache)";
+"（没读到项目目录）" = "(unknown project)";
 "（空白文本）" = "(Blank text)";
 "（需要管理员密码）" = " (requires administrator password)";
 "，" = ", ";

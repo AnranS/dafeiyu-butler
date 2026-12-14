@@ -26,6 +26,7 @@ struct AIUsageView: View {
                     QuotaSection()
                     TokenSection()
                     FooterNote(L("只读本机文件：Codex 的会话记录、Claude Code 状态栏存下的额度、Persona 汇总的额度（装了 Persona 时），以及 Claude Code、Codex 会话记录里的用量数字。不读、也不发送任何登录凭据，不保存对话内容。额度的算法参考 Persona：同一账号按“窗口长度 + 重置时间”合并，节奏按时间均匀消耗来比。"))
+                    FooterNote(L("费用按 Anthropic、OpenAI 官网的 API 标准价折算（价格表 \(AIPricing.updated)），订阅用户实际不按这个付费；缓存写入按 5 分钟缓存价。要补充或修改价格，编辑 \(Paths.display(AIPricing.overridesPath))。项目按会话启动时的工作目录统计。"))
                 }
                 .padding(24)
             }
@@ -276,10 +277,21 @@ private struct TokenSection: View {
                         .font(.uiCallout).foregroundStyle(Theme.ink3)
                         .padding(16).frame(maxWidth: .infinity, alignment: .leading).studioCard()
                 } else {
-                    StatTiles(split: split)
+                    if m.partial {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text(L("先显示了最近 36 小时的记录，正在读更早的… \(Int(((m.progress ?? 0) * 100).rounded()))%"))
+                                .font(.uiCaption).foregroundStyle(Theme.ink2)
+                        }
+                    }
+                    let estimate = m.estimate
+                    StatTiles(split: split, estimate: estimate)
                     CompositionCard(counts: split.total)
                     ChartCard(points: m.points, hourly: m.range == .today)
-                    ModelsCard(rows: m.models)
+                    HStack(alignment: .top, spacing: 14) {
+                        ModelsCard(rows: m.models, estimate: estimate)
+                        ProjectsCard(rows: m.projects)
+                    }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 10) {
@@ -297,12 +309,24 @@ private struct TokenSection: View {
 
 private struct StatTiles: View {
     let split: AITokenSummary.Split
+    let estimate: AIPricing.Estimate
 
     var body: some View {
         HStack(spacing: 14) {
             tile(L("合计"), split.total, color: Theme.ink)
             tile("Claude Code", split.claude, color: Theme.peach)
             tile("Codex", split.codex, color: Theme.whale)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("按 API 价格折算").font(.uiCaption).foregroundStyle(Theme.ink3)
+                Text(CostFormat.usd(estimate.total)).font(.geistMono(22, .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                Text("Claude \(CostFormat.usd(estimate.claude)) · Codex \(CostFormat.usd(estimate.codex))")
+                    .font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1).minimumScaleFactor(0.85)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .studioCard()
+            .help(estimate.unpriced.isEmpty ? L("按 Anthropic、OpenAI 的 API 标准价折算，订阅实际不按这个收费")
+                  : L("没有价格、没算进去：\(estimate.unpriced.joined(separator: ", "))"))
             VStack(alignment: .leading, spacing: 6) {
                 Text("模型调用").font(.uiCaption).foregroundStyle(Theme.ink3)
                 Text(TokenFormat.grouped(split.total.requests)).font(.geistMono(22, .semibold)).lineLimit(1).minimumScaleFactor(0.6)
@@ -442,6 +466,7 @@ private struct ChartCard: View {
 
 private struct ModelsCard: View {
     let rows: [AITokenSummary.ModelRow]
+    let estimate: AIPricing.Estimate
 
     var body: some View {
         let total = max(1, rows.reduce(Int64(0)) { $0 + $1.counts.total })
@@ -463,13 +488,61 @@ private struct ModelsCard: View {
                     }
                     .frame(height: 6)
                     Text(TokenFormat.short(r.counts.total)).font(.geistMono(12, .medium)).foregroundStyle(Theme.ink2)
-                        .frame(width: 84, alignment: .trailing)
-                    Text(L("\(TokenFormat.grouped(r.counts.requests)) 次")).font(.uiCaption).foregroundStyle(Theme.ink3)
-                        .frame(width: 70, alignment: .trailing)
+                        .frame(width: 64, alignment: .trailing)
+                    Text(estimate.byModel[r.id].map(CostFormat.usd) ?? "—").font(.geistMono(11.5)).foregroundStyle(Theme.ink3)
+                        .frame(width: 64, alignment: .trailing)
+                        .help(estimate.byModel[r.id] == nil ? L("没有这个模型的价格") : L("按 API 标准价折算"))
                 }
             }
         }
         .padding(16)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .studioCard()
+    }
+}
+
+/// 按项目（会话启动时的工作目录）
+private struct ProjectsCard: View {
+    let rows: [AITokenSummary.ProjectRow]
+
+    var body: some View {
+        let total = max(1, rows.reduce(Int64(0)) { $0 + $1.total })
+        VStack(alignment: .leading, spacing: 10) {
+            Text("按项目").font(.geist(13, .semibold))
+            if rows.isEmpty {
+                Text("这段时间没有用过。").font(.uiCallout).foregroundStyle(Theme.ink3)
+            }
+            ForEach(rows.prefix(8)) { r in
+                HStack(spacing: 10) {
+                    Image(systemName: "folder").font(.system(size: 11)).foregroundStyle(Theme.ink3)
+                    Text(verbatim: r.name.isEmpty ? L("没读到项目目录") : r.name).font(.geist(12.5, .medium)).lineLimit(1)
+                        .frame(width: 130, alignment: .leading)
+                        .help(r.path.isEmpty ? "" : Paths.display(r.path))
+                    GeometryReader { g in
+                        HStack(spacing: 0) {
+                            Capsule().fill(Theme.peach.opacity(0.75))
+                                .frame(width: g.size.width * CGFloat(Double(r.claude.total) / Double(total)))
+                            Capsule().fill(Theme.whale.opacity(0.75))
+                                .frame(width: g.size.width * CGFloat(Double(r.codex.total) / Double(total)))
+                        }
+                        .frame(maxHeight: .infinity)
+                    }
+                    .frame(height: 6)
+                    Text(TokenFormat.short(r.total)).font(.geistMono(12, .medium)).foregroundStyle(Theme.ink2)
+                        .frame(width: 64, alignment: .trailing)
+                    Text(CostFormat.usd(r.cost)).font(.geistMono(11.5)).foregroundStyle(Theme.ink3)
+                        .frame(width: 64, alignment: .trailing)
+                }
+                .contentShape(Rectangle())
+                .contextMenu {
+                    if !r.path.isEmpty {
+                        Button(L("在访达中显示")) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: r.path)]) }
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .studioCard()
     }
 }

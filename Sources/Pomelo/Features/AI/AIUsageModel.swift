@@ -13,6 +13,8 @@ final class AIUsageModel {
     private(set) var scanning = false
     /// 第一次读全部会话记录时的进度 0…1
     private(set) var progress: Double?
+    /// 第一次读记录时先显示的只是最近 36 小时的（更早的还在读）
+    private(set) var partial = false
     private(set) var claudeStatusLine: ClaudeSetup = .unknown
     var range: TokenRange = .today
     var notice: String?
@@ -89,11 +91,20 @@ final class AIUsageModel {
         Task.detached(priority: force ? .userInitiated : .utility) {
             let accounts = AIQuota.collect()
             await MainActor.run { self.setAccounts(accounts) }
-            let summary = ledger.refresh { p in
+            let summary = ledger.refresh(progress: { p in
                 Task { @MainActor in self.progress = p < 1 ? p : nil }
-            }
+            }, partial: { early in
+                Task { @MainActor in
+                    // 没有旧账本时才先显示（有旧账本时旧的 7 天 / 30 天数字比这份更完整）
+                    if self.tokens == nil {
+                        self.tokens = early
+                        self.partial = true
+                    }
+                }
+            })
             await MainActor.run {
                 self.tokens = summary
+                self.partial = false
                 self.progress = nil
                 self.scanning = false
                 self.app.widgets.update()
@@ -131,6 +142,18 @@ final class AIUsageModel {
         case .month: return t.modelsMonth
         }
     }
+
+    var projects: [AITokenSummary.ProjectRow] {
+        guard let t = tokens else { return [] }
+        switch range {
+        case .today: return t.projectsToday
+        case .week: return t.projectsWeek
+        case .month: return t.projectsMonth
+        }
+    }
+
+    /// 当前范围按 API 标准价折算的费用
+    var estimate: AIPricing.Estimate { AIPricing.estimate(models) }
 
     var points: [AITokenSummary.Point] {
         guard let t = tokens else { return [] }
