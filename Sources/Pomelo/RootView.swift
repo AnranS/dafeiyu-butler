@@ -77,10 +77,10 @@ struct SidebarView: View {
             HStack(spacing: 10) {
                 SidebarMascot()
                 VStack(alignment: .leading, spacing: 1) {
-                    // “大肥鱼管家”比原来的名字宽：只占一行，放不下时略微缩小，不换行
-                    Text(verbatim: Brand.name).font(.geist(15, .semibold)).tracking(-0.4).foregroundStyle(Theme.ink)
+                    // App 名字跟着形象主题（大肥鱼管家 / 奶蛙管家）：只占一行，放不下时略微缩小，不换行
+                    Text(verbatim: ThemeSkin.current.appName).font(.geist(15, .semibold)).tracking(-0.4).foregroundStyle(Theme.ink)
                         .lineLimit(1).minimumScaleFactor(0.75)
-                    Text(verbatim: Brand.otherName).font(.geist(11)).foregroundStyle(Theme.ink3).lineLimit(1)
+                    Text(verbatim: ThemeSkin.current.appOtherName).font(.geist(11)).foregroundStyle(Theme.ink3).lineLimit(1)
                 }
                 .layoutPriority(1)
                 Spacer(minLength: 2)

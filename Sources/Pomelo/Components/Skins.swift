@@ -52,6 +52,26 @@ enum ThemeSkin: String, CaseIterable, Identifiable {
         }
     }
 
+    /// 界面里显示的 App 名字：侧边栏、菜单栏面板、退出菜单、启动器、主窗口标题……
+    /// 系统设置、访达、程序坞里的名字是 App 包自带的“大肥鱼管家”（改不了），所以引导去系统设置授权的文字不跟着换
+    var appName: String {
+        switch self {
+        case .dafeiyu: return Brand.name
+        case .naiwa: return L10n.isEnglish ? Self.naiwaEnglishName : Self.naiwaChineseName
+        }
+    }
+
+    /// 另一种语言的名字（侧边栏标题下面那一行）
+    var appOtherName: String {
+        switch self {
+        case .dafeiyu: return Brand.otherName
+        case .naiwa: return L10n.isEnglish ? Self.naiwaChineseName : Self.naiwaEnglishName
+        }
+    }
+
+    static let naiwaChineseName = "奶蛙管家"  // l10n:keep
+    static let naiwaEnglishName = "Naiwa"
+
     /// 窗口底的不透明度：大肥鱼是“深海里的玻璃”，多透一点桌面；
     /// 奶蛙学奶节图标那种干净的奶节黑 / 奶油白底，压得更实，桌面颜色不往上泛
     func backdropDim(_ dim: Double) -> Double {

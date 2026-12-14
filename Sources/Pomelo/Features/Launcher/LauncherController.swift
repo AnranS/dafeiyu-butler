@@ -377,7 +377,7 @@ final class LauncherController {
                 .sorted { usage.bonus($0.id) > usage.bonus($1.id) }.prefix(5)
                 .map { item -> LauncherItem in var copy = item; copy.id = "recent:" + item.id; return copy }
             if !recent.isEmpty { out.append(LauncherSection(id: "recent", title: L("最近使用"), items: recent)) }
-            out.append(LauncherSection(id: "pomelo", title: Brand.name, items: pomelo))
+            out.append(LauncherSection(id: "pomelo", title: ThemeSkin.current.appName, items: pomelo))
             out.append(LauncherSection(id: "system", title: L("系统"), items: system))
             return out
         }
@@ -493,7 +493,7 @@ final class LauncherController {
         }
         if !a.isSystem && !a.isWrappediOS && !isProtected && a.bundleID != app.ownBundleID {
             let bid = a.bundleID
-            actions.append(LauncherAction(title: L("用大肥鱼管家卸载…"), symbol: "xmark.app") { [weak self] in
+            actions.append(LauncherAction(title: L("用\(ThemeSkin.current.appName)卸载…"), symbol: "xmark.app") { [weak self] in
                 guard let self else { return .none }
                 let outcome = self.openPomelo(.uninstaller)
                 self.app.uninstaller.select(bundleID: bid)
@@ -585,7 +585,7 @@ final class LauncherController {
         items.append(LauncherItem(
             id: "cmd:disk", title: L("磁盘：可用 \(ByteFormat.string(d.free))"),
             subtitle: L("\(d.volumeName) · 已用 \(Int((d.usedFraction * 100).rounded()))% · 共 \(ByteFormat.string(d.total))"),
-            icon: .symbol("internaldrive", Theme.disk), accessory: Brand.name,
+            icon: .symbol("internaldrive", Theme.disk), accessory: ThemeSkin.current.appName,
             actions: [
                 LauncherAction(title: L("用空间透镜分析"), symbol: "circle.hexagongrid") { [weak self] in
                     self?.openPomelo(.spaceLens, scan: true) ?? .none
@@ -636,7 +636,7 @@ final class LauncherController {
                 ], at: 0)
             }
             items.append(LauncherItem(id: "cmd:section." + s.rawValue, title: s.title, subtitle: s.subtitle,
-                                      icon: .symbol(s.symbol, Theme.accent), accessory: Brand.name, actions: actions,
+                                      icon: .symbol(s.symbol, Theme.accent), accessory: ThemeSkin.current.appName, actions: actions,
                                       keys: SearchMatcher.keys(for: [s.title, english[s] ?? "", s.subtitle])))
         }
 
@@ -668,7 +668,7 @@ final class LauncherController {
         items.append(LauncherItem(
             id: "cmd:mouse-toggle", title: mouse.settings.enabled ? L("关闭鼠标增强") : L("打开鼠标增强"),
             subtitle: L("平滑滚动、侧键和拖动手势 · 当前：\(mouse.statusText)"),
-            icon: .symbol("computermouse", Theme.accent), accessory: Brand.name,
+            icon: .symbol("computermouse", Theme.accent), accessory: ThemeSkin.current.appName,
             actions: [
                 LauncherAction(title: mouse.settings.enabled ? L("关闭鼠标增强") : L("打开鼠标增强"), symbol: "power") {
                     mouse.toggleEnabled()
@@ -684,23 +684,23 @@ final class LauncherController {
             let hotkey = app.prefs.clipboardHotKey.map { " · \($0.display)" } ?? ""
             items.append(LauncherItem(
                 id: "cmd:clipboard", title: L("剪贴板历史"), subtitle: L("\(clipboard.entries.count) 条记录\(hotkey)"),
-                icon: .symbol("doc.on.clipboard", Theme.purple), accessory: Brand.name,
+                icon: .symbol("doc.on.clipboard", Theme.purple), accessory: ThemeSkin.current.appName,
                 actions: [LauncherAction(title: L("打开剪贴板历史"), symbol: "doc.on.clipboard") { .push(.clipboard) }],
                 keys: SearchMatcher.keys(for: ["剪贴板历史", "clipboard history", "粘贴板"])))  // l10n:keep 搜索关键词
         }
         items.append(LauncherItem(
-            id: "cmd:settings", title: L("大肥鱼管家设置"), subtitle: L("启动器快捷键、剪贴板、清理方式"), icon: .symbol("gearshape", Theme.ink3),
-            accessory: Brand.name,
+            id: "cmd:settings", title: L("\(ThemeSkin.current.appName)设置"), subtitle: L("启动器快捷键、剪贴板、清理方式"), icon: .symbol("gearshape", Theme.ink3),
+            accessory: ThemeSkin.current.appName,
             actions: [LauncherAction(title: L("打开设置"), symbol: "gearshape") { [weak self] in self?.openPomelo(.settings) ?? .none }],
-            keys: SearchMatcher.keys(for: ["大肥鱼管家设置", "大肥鱼", "dafeiyu settings preferences", "pomelo", "偏好设置", "快捷键"])))  // l10n:keep 搜索关键词
+            keys: SearchMatcher.keys(for: ["大肥鱼管家设置", "大肥鱼", "奶蛙管家设置", "奶蛙", "dafeiyu settings preferences", "naiwa", "pomelo", "偏好设置", "快捷键"])))  // l10n:keep 搜索关键词
         items.append(LauncherItem(
-            id: "cmd:quit-pomelo", title: L("彻底退出大肥鱼管家"), subtitle: L("包括菜单栏监控和启动器"), icon: .symbol("power", Theme.ink3),
-            accessory: Brand.name,
+            id: "cmd:quit-pomelo", title: L("彻底退出\(ThemeSkin.current.appName)"), subtitle: L("包括菜单栏监控和启动器"), icon: .symbol("power", Theme.ink3),
+            accessory: ThemeSkin.current.appName,
             actions: [LauncherAction(title: L("退出"), symbol: "power") {
                 AppDelegate.quitCompletely()
                 return .none
             }],
-            keys: SearchMatcher.keys(for: ["彻底退出大肥鱼管家", "quit dafeiyu", "quit pomelo"])))  // l10n:keep 搜索关键词
+            keys: SearchMatcher.keys(for: ["彻底退出大肥鱼管家", "彻底退出奶蛙管家", "quit dafeiyu", "quit naiwa", "quit pomelo"])))  // l10n:keep 搜索关键词
         return items
     }
 

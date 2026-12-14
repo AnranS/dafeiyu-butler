@@ -314,7 +314,7 @@ private struct LauncherFooter: View {
 
     private var context: String {
         switch launcher.mode {
-        case .root: return Brand.name
+        case .root: return ThemeSkin.current.appName
         case .clipboard: return L("\(launcher.clipboard.entries.count) 条 · 只保存在本机")
         case .files: return L("Spotlight 索引 · 主目录")
         case .runningApps: return L("安全软件、VPN 等不会出现在这里")

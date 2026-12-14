@@ -96,7 +96,7 @@ struct MonitorPopover: View {
     private var header: some View {
         HStack(spacing: 8) {
             MascotView(size: 26, mood: mascotMood, celebrate: model.history.entries.first?.id)
-            Text("大肥鱼管家").font(.uiHeadline)
+            Text(verbatim: ThemeSkin.current.appName).font(.uiHeadline)
             Spacer()
             // macOS 26+ 三个按钮都是液态玻璃，挨得近时会融在一起
             GlassGroup(spacing: 6) {
@@ -408,7 +408,7 @@ struct MonitorPopover: View {
             Text("已运行 \(uptimeText(s.uptime))")
             Spacer()
             Button("退出") { AppDelegate.quitCompletely() }.controlSize(.small)
-                .help("彻底退出大肥鱼管家（包括菜单栏监控）")
+                .help(L("彻底退出\(ThemeSkin.current.appName)（包括菜单栏监控）"))
         }
         .font(.uiCaption).foregroundStyle(Theme.ink3)
     }

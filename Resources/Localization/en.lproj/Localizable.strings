@@ -141,8 +141,10 @@
 "%@%@ · 备份于 %@" = "%@%@ · Backed up %@";
 "%@。下面的检测按常见目录推测，可能不准。" = "%@. The checks below are guesses based on common folders and may be inaccurate.";
 "%@天前" = "older than %@ days";
+"%@已累计为你释放 %@" = "%@ has freed %@ for you in total";
 "%@已被其他应用占用" = "%@ is already in use by another app";
 "%@已被系统或其他应用（例如 Raycast、Alfred、输入法）占用，请换一个。" = "%@ is already used by the system or another app (such as Raycast, Alfred or an input method). Choose a different one.";
+"%@设置" = "%@ Settings";
 "%@（%@ 行）" = "%@ (%@ lines)";
 "%@（pid %@，端口 %@）" = "%@ (pid %@, port %@)";
 "%@（可用 %@）" = "%@ (%@ available)";
@@ -773,13 +775,11 @@
 "大肥鱼热得冒汗：CPU 温度或占用很高" = "Dafeiyu is sweating: CPU temperature or usage is high";
 "大肥鱼管家" = "Dafeiyu";
 "大肥鱼管家安装官方发行包到开发环境目录，默认版本写进托管的 env.sh" = "Dafeiyu installs official builds into the dev environment folder; the default version is written to the managed env.sh";
-"大肥鱼管家已累计为你释放 %@" = "Dafeiyu has freed %@ for you in total";
 "大肥鱼管家开发环境（工具链、默认版本）" = "Dafeiyu dev environment (toolchains, default versions)";
 "大肥鱼管家托管" = "Managed by Dafeiyu";
 "大肥鱼管家现在在隔离的临时位置运行，请先把它拖进“应用程序”文件夹再接入。" = "Dafeiyu is running from an isolated temporary location. Drag it into the “Applications” folder first, then connect.";
 "大肥鱼管家装的 Node.js、Go 等放在 %@，默认版本写进其中的 env.sh，并在 shell 配置文件里 source 它。不需要管理员权限，随时可以删掉。" = "Node.js, Go and other tools Dafeiyu installs go in %@. Default versions are written to the env.sh inside it, which your shell config files source. No administrator privileges needed, and you can delete it anytime.";
 "大肥鱼管家要%@" = "Dafeiyu wants to make changes: %@";
-"大肥鱼管家设置" = "Dafeiyu Settings";
 "大肥鱼管家需要管理员权限来清理系统级文件。" = "Dafeiyu needs administrator privileges to clean system-level files.";
 "大肥鱼管家需要管理员权限，把系统目录中的残留文件移到废纸篓。" = "Dafeiyu needs administrator privileges to move leftover files in system folders to the Trash.";
 "大部分可重新生成，但部分较早的缩略图可能无法再加载" = "Most of it regenerates, but some older thumbnails may no longer load";
@@ -969,8 +969,8 @@
 "当前时间戳（秒）· %@" = "Current timestamp (seconds) · %@";
 "形象主题" = "Character theme";
 "彻底卸载应用及其残留" = "Fully uninstall apps and their leftovers";
-"彻底退出大肥鱼管家" = "Quit Dafeiyu Completely";
-"彻底退出大肥鱼管家（包括菜单栏监控）" = "Quit Dafeiyu completely (including the menu bar monitor)";
+"彻底退出%@" = "Quit %@ Completely";
+"彻底退出%@（包括菜单栏监控）" = "Quit %@ completely (including the menu bar monitor)";
 "很可能" = "Likely";
 "微信 3.x 的 MessageTemp" = "WeChat 3.x MessageTemp";
 "微信 图片缓存" = "WeChat image cache";
@@ -1412,8 +1412,8 @@
 "用 Claude Code 自己的命令把大肥鱼管家加到用户级配置，所有项目都能用。" = "Adds Dafeiyu to your user-level config with Claude Code's own command, so it's available in all projects.";
 "用 Claude Code 自己的命令添加到用户级配置（命令里含原始配置，可能有密钥，所以这里不显示）。" = "Adds it to your user-level config with Claude Code's own command (the command contains the raw config, which may include secrets, so it isn't shown here).";
 "用 Homebrew 安装 %@" = "Install %@ with Homebrew";
+"用%@卸载…" = "Uninstall with %@…";
 "用于扫描邮件、Safari、微信等受保护目录。在“系统设置 › 隐私与安全性 › 完全磁盘访问权限”中打开大肥鱼管家。" = "Needed to scan protected folders such as Mail, Safari and WeChat. Turn on Dafeiyu in “System Settings › Privacy & Security › Full Disk Access”.";
-"用大肥鱼管家卸载…" = "Uninstall with Dafeiyu…";
 "用得偏快" = "Ahead of pace";
 "用得偏慢" = "Behind pace";
 "用户 %@ · 系统 %@" = "User %@ · Sys %@";
@@ -1696,8 +1696,8 @@
 "连接正常：%@ 个工具，协议 %@" = "Connection OK: %@ tools, protocol %@";
 "退出" = "Quit";
 "退出 %@" = "Quit %@";
+"退出%@" = "Quit %@";
 "退出主界面（菜单栏继续运行）" = "Close Main Window (Menu Bar Keeps Running)";
-"退出大肥鱼管家" = "Quit Dafeiyu";
 "退出应用" = "Quit Apps";
 "退出应用…" = "Quit Apps…";
 "选中记录后只会复制" = "Choosing an entry only copies it";

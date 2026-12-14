@@ -90,7 +90,7 @@ struct JunkIdleView: View {
                     .frame(maxWidth: 760, alignment: .leading)
 
                     if model.history.totalFreed > 0 {
-                        Text("大肥鱼管家已累计为你释放 \(ByteFormat.string(model.history.totalFreed))")
+                        Text(verbatim: L("\(ThemeSkin.current.appName)已累计为你释放 \(ByteFormat.string(model.history.totalFreed))"))
                             .font(.uiCallout).foregroundStyle(Theme.ink3)
                     }
                 }

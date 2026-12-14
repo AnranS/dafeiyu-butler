@@ -244,7 +244,7 @@ extension AppModel {
                                 NaiwaArt(size: 26, pose: .laugh)
                                 NaiwaArt(size: 26, pose: .angry)
                                 SkinAvatar(skin: .dafeiyu, size: 26)
-                                Text(verbatim: Brand.name).font(.uiTitle3).foregroundStyle(Theme.ink)
+                                Text(verbatim: ThemeSkin.current.appName).font(.uiTitle3).foregroundStyle(Theme.ink)
                             }
                             SkinPicker(selection: .constant(.naiwa))
                             AccentSwatches(skin: .naiwa, selection: .constant(.naiYellow))

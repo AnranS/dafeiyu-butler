@@ -328,7 +328,7 @@ struct MascotView: View {
         case (.dafeiyu, .hot): return L("大肥鱼热得冒汗：CPU 温度或占用很高")
         case (.naiwa, .eating): return L("奶蛙笑着干饭（扫描 / 清理中）")
         case (.naiwa, .hot): return L("奶蛙切换愤怒模式：CPU 温度或占用很高")
-        default: return Brand.name
+        default: return skin.appName
         }
     }
 

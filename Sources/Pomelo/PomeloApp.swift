@@ -18,7 +18,7 @@ struct PomeloApp: App {
     }
 
     var body: some Scene {
-        WindowGroup(Text(verbatim: Brand.name), id: "main") {
+        WindowGroup(Text(verbatim: model.prefs.themeSkin.appName), id: "main") {
             // 主窗口隐藏 1 分钟后拆掉界面释放内存和显存，再打开时重建（页面数据都在模型里）。
             // 用 ZStack 包一层：换内容时外层不变，下面的 .task 不会重跑
             ZStack {
@@ -44,10 +44,10 @@ struct PomeloApp: App {
                 if model.prefs.showMenuBarMonitor && model.prefs.keepRunningInBackground {
                     Button("退出主界面（菜单栏继续运行）") { NSApp.terminate(nil) }
                         .keyboardShortcut("q")
-                    Button(L("彻底退出大肥鱼管家")) { AppDelegate.quitCompletely() }
+                    Button(L("彻底退出\(model.prefs.themeSkin.appName)")) { AppDelegate.quitCompletely() }
                         .keyboardShortcut("q", modifiers: [.command, .option])
                 } else {
-                    Button(L("退出大肥鱼管家")) { AppDelegate.quitCompletely() }
+                    Button(L("退出\(model.prefs.themeSkin.appName)")) { AppDelegate.quitCompletely() }
                         .keyboardShortcut("q")
                 }
             }

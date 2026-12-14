@@ -13,7 +13,7 @@ enum LauncherMode: Equatable {
 
     var title: String {
         switch self {
-        case .root: return Brand.name
+        case .root: return ThemeSkin.current.appName
         case .clipboard: return L("剪贴板历史")
         case .files: return L("搜索文件")
         case .runningApps: return L("退出应用")
