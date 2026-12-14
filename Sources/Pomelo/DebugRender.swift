@@ -224,6 +224,10 @@ extension AppModel {
                     // 切换形象主题，影响后面的页面（测试包的偏好，渲染完就删）
                     prefs.skin = String(page.dropFirst("skin-".count))
                     log("skin \(prefs.skin), accent \(prefs.accent)")
+                case _ where page.hasPrefix("accent-"):
+                    // 切换主题色（比如 accent-frog），影响后面的页面
+                    prefs.accent = String(page.dropFirst("accent-".count))
+                    log("skin \(prefs.skin), accent \(prefs.accent)")
                 case "naiwa-faces":
                     // 奶蛙头像的三种样子 + 形象主题 / 主题色选择器，深浅各一张
                     let saved = prefs.skin

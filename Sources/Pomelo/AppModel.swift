@@ -679,7 +679,15 @@ final class Preferences {
             "autoCleanEnabled": false,
             "autoCleanInterval": "weekly",
         ])
-        let savedAccent = d.string(forKey: "accent") ?? "whale"
+        var savedAccent = d.string(forKey: "accent") ?? "whale"
+        // 奶蛙配色改成奶节黑 + 奶条黄后，上一版默认的“蛙绿”（frog）还留在偏好里，打开会是一片绿；
+        // 只在第一次升级时把奶蛙的主题色换成新的默认（奶条黄），之后用户自己选的照常记住
+        if d.integer(forKey: "naiwaPaletteVersion") < 2 {
+            d.set(2, forKey: "naiwaPaletteVersion")
+            let naiwaDefault = ThemeSkin.naiwa.defaultAccent.rawValue
+            if d.string(forKey: "accent.naiwa") != nil { d.set(naiwaDefault, forKey: "accent.naiwa") }
+            if d.string(forKey: "skin") == ThemeSkin.naiwa.rawValue { savedAccent = naiwaDefault }
+        }
         appearance = d.string(forKey: "appearance") ?? "dark"
         keepRunningInBackground = d.bool(forKey: "keepRunningInBackground")
         launcherEnabled = d.bool(forKey: "launcherEnabled")
