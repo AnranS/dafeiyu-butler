@@ -81,12 +81,16 @@ private struct GeneralSettingsForm: View {
         @Bindable var prefs = model.prefs
         Form {
             Section("外观") {
+                LabeledContent("形象主题") {
+                    SkinPicker(selection: Binding(get: { prefs.themeSkin }, set: { prefs.themeSkin = $0 }))
+                }
                 LabeledContent("外观") {
                     LeafTabs(options: AppearanceMode.allCases.map { ($0, $0.title) },
                              selection: Binding(get: { prefs.appearanceMode }, set: { prefs.appearanceMode = $0 }))
                 }
                 LabeledContent("主题色") {
-                    AccentSwatches(selection: Binding(get: { prefs.themeAccent }, set: { prefs.themeAccent = $0 }))
+                    AccentSwatches(skin: prefs.themeSkin,
+                                   selection: Binding(get: { prefs.themeAccent }, set: { prefs.themeAccent = $0 }))
                 }
                 LanguageSetting()
             }

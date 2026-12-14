@@ -6,9 +6,9 @@ import SwiftUI
 
 extension Color {
     /// 页面画布 #0B0B0C
-    static let studioCanvas = Theme.page
+    static var studioCanvas: Color { Theme.page }
     /// 卡片底色 #111113
-    static let studioCard = Theme.page2
+    static var studioCard: Color { Theme.page2 }
 }
 
 private struct StudioCard: ViewModifier {

@@ -81,3 +81,64 @@ public extension Color {
         self.init(dfyHex: scheme == .dark ? pair.dark : pair.light, alpha: alpha)
     }
 }
+
+// 奶蛙配色：奶黄的胖青蛙（奶黄身子、奶白肚皮、浅绿大眼睛、棕色手脚、粉舌头）。
+//   深色外观是夜里的荷塘（墨绿底、奶白字），浅色外观是奶白（奶油底、深橄榄棕字）。
+//   形象主题选“奶蛙”时 App 用这一套（见 Skins.swift）。
+
+public enum NaiwaPalette {
+    // MARK: 形象原色
+
+    /// 奶黄：身子
+    public static let butter: UInt32 = 0xF1DE95
+    /// 奶黄的暗部
+    public static let butterShade: UInt32 = 0xD8BC6A
+    /// 奶白：肚皮
+    public static let milk: UInt32 = 0xFBF4DA
+    /// 蛙眼绿：虹膜
+    public static let eye: UInt32 = 0xA9D57F
+    /// 虹膜的外圈
+    public static let eyeRim: UInt32 = 0x6F9F4A
+    /// 瞳孔、嘴
+    public static let pupil: UInt32 = 0x1E1A12
+    /// 手脚的棕色
+    public static let limb: UInt32 = 0x76603D
+    /// 粉舌头
+    public static let tongue: UInt32 = 0xF08BA1
+
+    // MARK: 主题色（深色外观亮一点、浅色外观深一点，白字放在上面也看得清）
+
+    /// 蛙绿（默认）
+    public static let frog = DafeiyuPalette.Pair(0xA6DA7C, 0x4A8A2A)
+    /// 奶黄
+    public static let butterPair = DafeiyuPalette.Pair(0xF2D67A, 0xA27510)
+    /// 粉舌
+    public static let tonguePair = DafeiyuPalette.Pair(0xF59AB0, 0xC4466B)
+    /// 荷叶
+    public static let lotus = DafeiyuPalette.Pair(0x74D3A4, 0x14805A)
+    /// 池水
+    public static let pond = DafeiyuPalette.Pair(0x80C8E6, 0x1F7AA3)
+    /// 泥巴
+    public static let mud = DafeiyuPalette.Pair(0xD6B88C, 0x8A6234)
+    /// 荷叶（背景里漂着的叶子、头像的底）
+    public static let leaf = DafeiyuPalette.Pair(0x3E6334, 0x8CC56A)
+    public static let leafDeep = DafeiyuPalette.Pair(0x253D20, 0x5E9A46)
+    /// 荷叶的叶脉（深色外观比叶子亮，浅色外观比叶子深）
+    public static let vein = DafeiyuPalette.Pair(0x7DB65A, 0x5E9A46)
+
+    // MARK: 底色与文字
+
+    /// 页面底色：深色是夜里的荷塘，浅色是奶白
+    public static let page = DafeiyuPalette.Pair(0x0C110B, 0xF9F4E2)
+    public static let card = DafeiyuPalette.Pair(0x131A11, 0xFFFDF4)
+    public static let surface = DafeiyuPalette.Pair(0x182116, 0xF5EFDB)
+    public static let surface2 = DafeiyuPalette.Pair(0x232E1F, 0xEAE2C5)
+    public static let raised = DafeiyuPalette.Pair(0x1F291B, 0xFFFFFF)
+    public static let hover = DafeiyuPalette.Pair(0x1A2317, 0xF0E9D1)
+    /// 文字：深色外观用奶白，浅色外观用深橄榄棕，不用纯黑
+    public static let ink = DafeiyuPalette.Pair(0xF6F0D6, 0x2D2915)
+    public static let ink2 = DafeiyuPalette.Pair(0xDAD6B6, 0x4B452E)
+    public static let ink3 = DafeiyuPalette.Pair(0xA4A68A, 0x7B7457)
+    /// 投影：浅色外观带一点暖棕
+    public static let shadow = DafeiyuPalette.Pair(0x000000, 0x4A3A10)
+}

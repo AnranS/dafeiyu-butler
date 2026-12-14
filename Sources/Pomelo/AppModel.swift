@@ -636,6 +636,27 @@ final class Preferences {
         set { accent = newValue.rawValue }
     }
 
+    /// 形象主题：dafeiyu / naiwa。每个主题记住自己上次用的主题色，切回来时还原
+    var skin: String {
+        didSet {
+            guard skin != oldValue else { return }
+            d.set(skin, forKey: "skin")
+            d.set(accent, forKey: "accent." + oldValue)
+            let s = themeSkin
+            ThemeSkin.current = s
+            let remembered = ThemeAccent(rawValue: d.string(forKey: "accent." + s.rawValue) ?? "")
+            accent = (remembered.flatMap { s.accents.contains($0) ? $0 : nil } ?? s.defaultAccent).rawValue
+        }
+    }
+
+    var themeSkin: ThemeSkin {
+        get { ThemeSkin(rawValue: skin) ?? .dafeiyu }
+        set { skin = newValue.rawValue }
+    }
+
+    /// 换形象主题或主题色后，用它当视图的 id，让整棵视图重新取色
+    var themeID: String { skin + "." + accent }
+
     init() {
         d.register(defaults: [
             "trashUserData": true,
@@ -647,6 +668,7 @@ final class Preferences {
             "appearance": "dark",
             "keepRunningInBackground": true,
             "accent": "whale",
+            "skin": "dafeiyu",
             "launcherEnabled": true,
             "launcherSearchFiles": true,
             "clipboardEnabled": true,
@@ -666,8 +688,13 @@ final class Preferences {
         clipboardEnabled = d.bool(forKey: "clipboardEnabled")
         clipboardRetentionDays = d.integer(forKey: "clipboardRetentionDays")
         clipboardHotKey = KeyCombo.load("clipboardHotKey", default: nil)
-        accent = savedAccent
-        ThemeAccent.current = ThemeAccent(stored: savedAccent)
+        // 形象主题先定下来；存的主题色不属于这个主题时（比如手动改过偏好）换成它的默认色
+        let savedSkin = ThemeSkin(rawValue: d.string(forKey: "skin") ?? "") ?? .dafeiyu
+        skin = savedSkin.rawValue
+        ThemeSkin.current = savedSkin
+        let validAccent = savedSkin.accents.contains(ThemeAccent(stored: savedAccent)) ? savedAccent : savedSkin.defaultAccent.rawValue
+        accent = validAccent
+        ThemeAccent.current = ThemeAccent(stored: validAccent)
         showMenuBarMonitor = d.bool(forKey: "showMenuBarMonitor")
         // 2.1 开发版里的“磁盘已用百分比”改成“剩余百分比”
         menuBarItems = (d.stringArray(forKey: "menuBarItems") ?? ["network", "memory"]).map { $0 == "diskUsed" ? "diskPercent" : $0 }

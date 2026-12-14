@@ -6,8 +6,9 @@ import DafeiyuWidgetUI
 
 // 版式和控件取自 UI Moments（https://github.com/guanmo-ai/ui-moments，MIT）：
 // 卡片“舞台 + 标题条”、Geist / Geist Mono 字体、cubic-bezier(.16,1,.3,1) 缓动。
-// 深色 / 浅色两套令牌，海蓝色系，取自大肥鱼形象（DafeiyuPalette）：深色是深海，浅色是海雾白 + 深海蓝墨色文字。
-//   · 主题色（默认海蓝，可切换）：主按钮、开关、勾选、进度、选中态
+// 深色 / 浅色两套令牌，底色和文字跟着形象主题（Skins.swift）：大肥鱼是海蓝色系（DafeiyuPalette，深海 / 海雾白），
+//   奶蛙是奶黄色系（NaiwaPalette，夜荷塘 / 奶白）。
+//   · 主题色（每个形象主题一组，可切换）：主按钮、开关、勾选、进度、选中态
 //   · 指标色：CPU / GPU / 内存 / 磁盘 / 网络 / 温度 / 电池各有固定颜色，所有页面一致
 //   · 语义色：安全绿、注意黄、危险红
 
@@ -33,9 +34,11 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
     }
 }
 
-/// 主题色（强调色）。都取自大肥鱼形象，每种有深色 / 浅色两档，保证对比度
+/// 主题色（强调色），每种有深色 / 浅色两档，保证对比度。每个形象主题有自己的一组（ThemeSkin.accents）：
+/// 大肥鱼取自大肥鱼形象（海蓝……海藻），奶蛙取自奶蛙（蛙绿……泥巴）
 enum ThemeAccent: String, CaseIterable, Identifiable {
     case whale, deepSea, mist, peach, caramel, seaweed
+    case frog, butter, tongue, lotus, pond, mud
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -45,6 +48,12 @@ enum ThemeAccent: String, CaseIterable, Identifiable {
         case .peach: return L("珊瑚")
         case .caramel: return L("沙滩")
         case .seaweed: return L("海藻")
+        case .frog: return L("蛙绿")
+        case .butter: return L("奶黄")
+        case .tongue: return L("粉舌")
+        case .lotus: return L("荷叶")
+        case .pond: return L("池水")
+        case .mud: return L("泥巴")
         }
     }
     var pair: DafeiyuPalette.Pair {
@@ -55,9 +64,17 @@ enum ThemeAccent: String, CaseIterable, Identifiable {
         case .peach: return DafeiyuPalette.peachy
         case .caramel: return DafeiyuPalette.caramelPair
         case .seaweed: return DafeiyuPalette.seaweed
+        case .frog: return NaiwaPalette.frog
+        case .butter: return NaiwaPalette.butterPair
+        case .tongue: return NaiwaPalette.tonguePair
+        case .lotus: return NaiwaPalette.lotus
+        case .pond: return NaiwaPalette.pond
+        case .mud: return NaiwaPalette.mud
         }
     }
-    var color: Color { Theme.dyn(pair) }
+    /// 每种颜色只建一次（同一个颜色对象，SwiftUI 比较时不会当成变了）
+    private static let colors: [ThemeAccent: Color] = Dictionary(uniqueKeysWithValues: allCases.map { ($0, Theme.dyn($0.pair)) })
+    var color: Color { Self.colors[self] ?? Theme.dyn(pair) }
 
     /// 读偏好里保存的值：2.0 之前的主题色（靛蓝、柚子粉、橙、青绿、紫、蓝）换成最接近的新颜色
     init(stored: String) {
@@ -98,25 +115,28 @@ enum Theme {
         dyn(0xFFFFFF, 0x000000, darkAlpha: alpha, lightAlpha: alpha * 0.8)
     }
 
-    /// 投影色：浅色下自动变淡（带一点海蓝）
+    /// 投影色：浅色下自动变淡（大肥鱼带一点海蓝，奶蛙带一点暖棕）
     static func shade(_ alpha: CGFloat) -> Color {
-        dyn(DafeiyuPalette.shadow, darkAlpha: alpha, lightAlpha: alpha * 0.32)
+        dyn(ThemeSkin.current.palette.shadow, darkAlpha: alpha, lightAlpha: alpha * 0.32)
     }
 
-    // 页面与表面：深色是深海，浅色是海雾白
-    static let page = dyn(DafeiyuPalette.page)
-    static let page2 = dyn(DafeiyuPalette.card)          // 卡片底色
-    static let surface = dyn(DafeiyuPalette.surface)     // 卡片“舞台”区
-    static let surface2 = dyn(DafeiyuPalette.surface2)   // 按钮悬停
-    static let raised = dyn(DafeiyuPalette.raised)       // 按钮 / 旋钮
-    static let hover = dyn(DafeiyuPalette.hover)
+    /// 当前形象主题的底色和文字（换主题时整棵视图按新的 id 重建，重新取这里的值）
+    private static var skin: SkinTokens { ThemeSkin.current.tokens }
 
-    // 文字：浅色外观用深海蓝墨色
-    static let ink = dyn(DafeiyuPalette.ink)
-    static let ink2 = dyn(DafeiyuPalette.ink2)
-    static let ink3 = dyn(DafeiyuPalette.ink3)
-    static let ink4 = dyn(DafeiyuPalette.ink, darkAlpha: 0.42, lightAlpha: 0.45)
-    static let onInk = dyn(DafeiyuPalette.page)
+    // 页面与表面：大肥鱼是深海 / 海雾白，奶蛙是夜荷塘 / 奶白
+    static var page: Color { skin.page }
+    static var page2: Color { skin.page2 }          // 卡片底色
+    static var surface: Color { skin.surface }      // 卡片“舞台”区
+    static var surface2: Color { skin.surface2 }    // 按钮悬停
+    static var raised: Color { skin.raised }        // 按钮 / 旋钮
+    static var hover: Color { skin.hover }
+
+    // 文字：浅色外观用深海蓝墨色 / 深橄榄棕
+    static var ink: Color { skin.ink }
+    static var ink2: Color { skin.ink2 }
+    static var ink3: Color { skin.ink3 }
+    static var ink4: Color { skin.ink4 }
+    static var onInk: Color { skin.page }
 
     // 线与轨道
     static let line = overlay(0.11)
@@ -168,11 +188,11 @@ enum Theme {
     static let fan = sky
 
     // 旧名字（保持现有页面代码可用）
-    static let raisedHover = surface2
+    static var raisedHover: Color { surface2 }
     static let hairline = line
-    static let textPrimary = ink
-    static let textSecondary = ink3
-    static let textTertiary = ink4
+    static var textPrimary: Color { ink }
+    static var textSecondary: Color { ink3 }
+    static var textTertiary: Color { ink4 }
 
     /// 多系列图表 / 占比条的颜色
     static let series: [Color] = [green, amber, pink, blue]

@@ -191,7 +191,7 @@ extension AppModel {
                             log("saved \(dark ? "deepsea" : "deepsea-light").png")
                         }
                     }
-                    // 开销：同一个屏幕外窗口，先放静止的背景和大肥鱼，再换成会动的，各跑 4 秒，比较本进程用掉的 CPU 时间
+                    // 开销：同一个屏幕外窗口，先放静止的背景和头像，再换成会动的，各跑 5 秒，比较本进程用掉的 CPU 时间
                     func cpuSeconds() -> Double {
                         var u = rusage()
                         getrusage(RUSAGE_SELF, &u)
@@ -201,12 +201,12 @@ extension AppModel {
                         let scene = ZStack(alignment: .topLeading) {
                             VisualEffectBackground()
                             Theme.page.opacity(0.5)
-                            DeepSeaLayer(dark: true, animated: animated)
+                            AmbientLayer(dark: true, animated: animated)   // 跟着当前形象主题（先用 skin-naiwa 切到奶蛙就测荷塘）
                             Group {
                                 if animated {
                                     MascotView(size: 26, mood: .idle)
-                                } else if let img = DafeiyuArt.image("dafeiyu-avatar") {
-                                    Image(nsImage: img).resizable().frame(width: 26, height: 26)
+                                } else {
+                                    SkinAvatar(skin: ThemeSkin.current, size: 26)
                                 }
                             }
                             .padding(14)
@@ -220,6 +220,73 @@ extension AppModel {
                         let used = cpuSeconds() - t0
                         log("cpu \(animated ? "animated" : "static"): \(String(format: "%.1f", used / 5 * 100))% of one core")
                     }
+                case "skin-naiwa", "skin-dafeiyu":
+                    // 切换形象主题，影响后面的页面（测试包的偏好，渲染完就删）
+                    prefs.skin = String(page.dropFirst("skin-".count))
+                    log("skin \(prefs.skin), accent \(prefs.accent)")
+                case "naiwa-faces":
+                    // 奶蛙头像的几种状态 + 形象主题 / 主题色选择器，深浅各一张
+                    let saved = prefs.skin
+                    prefs.skin = "naiwa"
+                    for dark in [true, false] {
+                        let view = VStack(alignment: .leading, spacing: 18) {
+                            HStack(spacing: 18) {
+                                NaiwaFace(size: 120)
+                                NaiwaFace(size: 120, blink: true)
+                                NaiwaFace(size: 120, sleepy: true)
+                                NaiwaFace(size: 120, tongue: 1)
+                            }
+                            HStack(spacing: 14) {
+                                NaiwaFace(size: 26)
+                                NaiwaFace(size: 26, tongue: 1)
+                                SkinAvatar(skin: .dafeiyu, size: 26)
+                                Text(verbatim: Brand.name).font(.uiTitle3).foregroundStyle(Theme.ink)
+                            }
+                            SkinPicker(selection: .constant(.naiwa))
+                            AccentSwatches(skin: .naiwa, selection: .constant(.frog))
+                            HStack(spacing: 10) {
+                                Text(verbatim: "Aa 文字").foregroundStyle(Theme.ink)
+                                Text(verbatim: "次要").foregroundStyle(Theme.ink2)
+                                Text(verbatim: "说明").foregroundStyle(Theme.ink3)
+                                Button("智能清理") {}.buttonStyle(StudioButtonStyle(kind: .primary))
+                                Button("取消") {}.buttonStyle(StudioButtonStyle(kind: .secondary))
+                            }
+                        }
+                        .padding(24)
+                        .background(Theme.page)
+                        .momentsAppearance(dark ? .dark : .light)
+                        await shot(dark ? "naiwa-faces" : "naiwa-faces-light", view: view, size: NSSize(width: 620, height: 400), dark: dark)
+                    }
+                    prefs.skin = saved
+                case "pond":
+                    // 荷塘背景：开着动画放 2.5 秒，再把图层树当前那一帧（presentation）画出来，能看到水波和萤火虫
+                    let saved = prefs.skin
+                    prefs.skin = "naiwa"
+                    for dark in [true, false] {
+                        let v = PondView(frame: NSRect(x: 0, y: 0, width: 380, height: 640))
+                        let glows = resolvedColors(ThemeSkin.naiwa.glows, dark: dark)
+                        let leaf = resolvedColors([Theme.dyn(NaiwaPalette.leaf), Theme.dyn(NaiwaPalette.vein)], dark: dark)
+                        let page = resolvedColors([Theme.page], dark: dark)[0]
+                        window.setContentSize(NSSize(width: 380, height: 640))
+                        window.contentView = v
+                        window.orderFrontRegardless()
+                        v.configure(.init(glows: glows, leaf: leaf[0], vein: leaf[1], dark: dark, animated: true))
+                        v.layout()
+                        await wait(2.5)
+                        guard let ctx = CGContext(data: nil, width: 760, height: 1280, bitsPerComponent: 8, bytesPerRow: 0,
+                                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { continue }
+                        ctx.setFillColor(page)
+                        ctx.fill(CGRect(x: 0, y: 0, width: 760, height: 1280))
+                        ctx.scaleBy(x: 2, y: 2)
+                        (v.layer?.presentation() ?? v.layer)?.render(in: ctx)
+                        if let img = ctx.makeImage(),
+                           let png = NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:]) {
+                            try? png.write(to: URL(fileURLWithPath: Paths.join(outDir, dark ? "pond.png" : "pond-light.png")))
+                            log("saved \(dark ? "pond" : "pond-light").png")
+                        }
+                    }
+                    prefs.skin = saved
                 case "mouse-enabled":
                     section = .mouse
                     mouse.debugPreview(enabled: true)

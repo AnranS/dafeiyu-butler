@@ -4,9 +4,9 @@ import PomeloCore
 import QuartzCore
 import SwiftUI
 
-// 让界面“活”起来的几样效果，全部沿用大肥鱼的深海 / 海蓝配色（Theme），不另起一套风格：
-//   · DeepSeaLayer     深海氛围：缓慢漂移的光晕、水面斜照下来的光线、偶尔上浮的气泡（窗口和菜单栏面板的底）
-//   · MascotView       会动的大肥鱼：平时轻轻浮动，扫描 / 清理时干饭，CPU 很烫时冒汗，清理完冒一串气泡
+// 让界面“活”起来的几样效果，跟着当前形象主题（ThemeSkin）的配色走，不另起一套风格：
+//   · AmbientLayer     背景氛围（窗口和菜单栏面板的底）：大肥鱼是深海（DeepSeaLayer），奶蛙是荷塘（PondLayer，Naiwa.swift）
+//   · MascotView       会动的头像：平时轻轻浮动，扫描 / 清理时干饭，CPU 很烫时冒汗，清理完庆祝一下
 //   · rollingNumber    数字变化时逐位滚动
 //   · Theme.fill       进度条、圆环用的同色渐变
 // 持续动画在打开“减弱动态效果”时一律静止；背景动画交给 Core Animation（在系统渲染进程里跑），并把帧率压到 15fps 左右。
@@ -40,7 +40,88 @@ extension Theme {
     }
 }
 
-// MARK: - 深海氛围背景
+// MARK: - 背景氛围
+
+/// 当前形象主题的背景氛围：大肥鱼是深海，奶蛙是荷塘
+struct AmbientLayer: View {
+    var dark: Bool
+    var animated: Bool
+
+    var body: some View {
+        switch ThemeSkin.current {
+        case .dafeiyu: DeepSeaLayer(dark: dark, animated: animated)
+        case .naiwa: PondLayer(dark: dark, animated: animated)
+        }
+    }
+}
+
+/// 按深浅外观把动态颜色取成具体的 CGColor（Core Animation 图层不认动态颜色）
+@MainActor func resolvedColors(_ colors: [Color], dark: Bool) -> [CGColor] {
+    let appearance = NSAppearance(named: dark ? .darkAqua : .aqua) ?? NSAppearance.currentDrawing()
+    var out: [CGColor] = []
+    appearance.performAsCurrentDrawingAppearance {
+        out = colors.map { NSColor($0).cgColor }
+    }
+    return out
+}
+
+/// 两种背景共用的光晕：几团径向渐变，沿小圈慢慢漂移、轻微呼吸，每团的周期都不一样
+enum AmbientGlow {
+    typealias Spec = (x: CGFloat, y: CGFloat, size: CGFloat, strength: CGFloat)
+
+    static func layout(_ layers: [CAGradientLayer], specs: [Spec], colors: [CGColor], alpha: CGFloat,
+                       animated: Bool, in bounds: CGSize) {
+        let w = bounds.width, h = bounds.height
+        for (i, g) in layers.enumerated() {
+            let s = specs[i]
+            let size = max(w, h) * s.size
+            let color = colors[min(i, colors.count - 1)]
+            g.colors = [color.copy(alpha: alpha * s.strength) ?? color, color.copy(alpha: 0) ?? color]
+            g.bounds = CGRect(x: 0, y: 0, width: size, height: size)
+            // 图层坐标原点在左下，所以 y 要翻过来
+            g.position = CGPoint(x: w * s.x, y: h * (1 - s.y))
+            g.removeAllAnimations()
+            guard animated else { continue }
+            let ax = w * 0.06, ay = h * 0.05
+            let p = g.position
+            let drift = CAKeyframeAnimation(keyPath: "position")
+            drift.values = [p, CGPoint(x: p.x + ax, y: p.y - ay * 0.6), CGPoint(x: p.x + ax * 0.3, y: p.y + ay),
+                            CGPoint(x: p.x - ax, y: p.y + ay * 0.2), p].map { NSValue(point: $0) }
+            drift.calculationMode = .cubic
+            drift.duration = 26 + Double(i) * 7
+            drift.repeatCount = .infinity
+            g.add(slowAnimation(drift), forKey: "drift")
+            let breathe = CABasicAnimation(keyPath: "transform.scale")
+            breathe.fromValue = 0.92
+            breathe.toValue = 1.08
+            breathe.duration = 15 + Double(i) * 4
+            breathe.autoreverses = true
+            breathe.repeatCount = .infinity
+            breathe.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            g.add(slowAnimation(breathe), forKey: "breathe")
+        }
+    }
+
+    static func makeLayers(_ n: Int, in root: CALayer) -> [CAGradientLayer] {
+        (0..<n).map { _ in
+            let g = CAGradientLayer()
+            g.type = .radial
+            g.startPoint = CGPoint(x: 0.5, y: 0.5)
+            g.endPoint = CGPoint(x: 1, y: 1)
+            root.addSublayer(g)
+            return g
+        }
+    }
+}
+
+/// 慢动作不需要 60 / 120fps：压低帧率，省电
+func slowAnimation<A: CAAnimation>(_ a: A, maxFPS: Float = 15) -> A {
+    a.preferredFrameRateRange = CAFrameRateRange(minimum: 8, maximum: maxFPS, preferred: maxFPS)
+    a.isRemovedOnCompletion = false
+    return a
+}
+
+// MARK: - 深海（大肥鱼）
 
 /// 深海氛围：三团缓慢漂移、呼吸的光晕，几道从水面斜照下来的光线，几个慢慢上浮的气泡。
 struct DeepSeaLayer: NSViewRepresentable {
@@ -50,15 +131,8 @@ struct DeepSeaLayer: NSViewRepresentable {
     func makeNSView(context: Context) -> DeepSeaView { DeepSeaView() }
 
     func updateNSView(_ v: DeepSeaView, context: Context) {
-        // 主题色是动态颜色：按当前深浅外观取出具体的值
-        let appearance = NSAppearance(named: dark ? .darkAqua : .aqua) ?? NSAppearance.currentDrawing()
-        var glows: [CGColor] = []
-        var ray = CGColor(gray: 1, alpha: 0)
-        appearance.performAsCurrentDrawingAppearance {
-            glows = [Theme.accent, Theme.mist, Theme.seaweed].map { NSColor($0).cgColor }
-            ray = NSColor.white.cgColor
-        }
-        v.configure(.init(glows: glows, ray: ray, dark: dark, animated: animated))
+        let glows = resolvedColors(ThemeSkin.dafeiyu.glows, dark: dark)
+        v.configure(.init(glows: glows, ray: CGColor(gray: 1, alpha: 1), dark: dark, animated: animated))
     }
 }
 
@@ -71,7 +145,7 @@ final class DeepSeaView: NSView {
     }
 
     /// 光晕：相对位置（左上为原点）、相对大小、强度
-    private static let glowSpecs: [(x: CGFloat, y: CGFloat, size: CGFloat, strength: CGFloat)] = [
+    private static let glowSpecs: [AmbientGlow.Spec] = [
         (0.18, 0.12, 0.55, 1), (0.92, 0.30, 0.45, 1), (0.55, 1.02, 0.50, 0.6),
     ]
     /// 光线：从顶部哪里照下来、宽度、倾斜角度
@@ -84,7 +158,7 @@ final class DeepSeaView: NSView {
         (0.78, 6, 23, 0.65), (0.90, 3, 18, 0.95), (0.35, 4.5, 25, 0.2),
     ]
 
-    private let glowLayers = DeepSeaView.glowSpecs.map { _ in CAGradientLayer() }
+    private var glowLayers: [CAGradientLayer] = []
     private let rayLayers = DeepSeaView.raySpecs.map { _ in CAGradientLayer() }
     private let bubbleLayers = DeepSeaView.bubbleSpecs.map { _ in CALayer() }
     private var config: Config?
@@ -96,7 +170,7 @@ final class DeepSeaView: NSView {
         root.masksToBounds = true
         layer = root
         wantsLayer = true
-        for g in glowLayers { g.type = .radial; g.startPoint = CGPoint(x: 0.5, y: 0.5); g.endPoint = CGPoint(x: 1, y: 1); root.addSublayer(g) }
+        glowLayers = AmbientGlow.makeLayers(Self.glowSpecs.count, in: root)
         for r in rayLayers {
             r.anchorPoint = CGPoint(x: 0.5, y: 1)
             // 光束两侧柔和地淡出，不是硬边的斜条
@@ -140,37 +214,8 @@ final class DeepSeaView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
 
-        // 光晕（图层坐标原点在左下，所以 y 要翻过来）
-        for (i, g) in glowLayers.enumerated() {
-            let s = Self.glowSpecs[i]
-            let size = max(w, h) * s.size
-            let alpha = (c.dark ? 0.30 : 0.20) * s.strength
-            let color = c.glows[min(i, c.glows.count - 1)]
-            g.colors = [color.copy(alpha: alpha) ?? color, color.copy(alpha: 0) ?? color]
-            g.bounds = CGRect(x: 0, y: 0, width: size, height: size)
-            g.position = CGPoint(x: w * s.x, y: h * (1 - s.y))
-            g.removeAllAnimations()
-            if c.animated {
-                // 沿一个小圈慢慢漂移，同时轻微呼吸；三团的周期都不一样，看起来不会同步
-                let ax = w * 0.06, ay = h * 0.05
-                let p = g.position
-                let drift = CAKeyframeAnimation(keyPath: "position")
-                drift.values = [p, CGPoint(x: p.x + ax, y: p.y - ay * 0.6), CGPoint(x: p.x + ax * 0.3, y: p.y + ay),
-                                CGPoint(x: p.x - ax, y: p.y + ay * 0.2), p].map { NSValue(point: $0) }
-                drift.calculationMode = .cubic
-                drift.duration = 26 + Double(i) * 7
-                drift.repeatCount = .infinity
-                g.add(slow(drift), forKey: "drift")
-                let breathe = CABasicAnimation(keyPath: "transform.scale")
-                breathe.fromValue = 0.92
-                breathe.toValue = 1.08
-                breathe.duration = 15 + Double(i) * 4
-                breathe.autoreverses = true
-                breathe.repeatCount = .infinity
-                breathe.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-                g.add(slow(breathe), forKey: "breathe")
-            }
-        }
+        AmbientGlow.layout(glowLayers, specs: Self.glowSpecs, colors: c.glows, alpha: c.dark ? 0.30 : 0.20,
+                           animated: c.animated, in: bounds.size)
 
         // 光线：从顶部斜照下来，越往下越淡，亮度缓慢起伏
         for (i, r) in rayLayers.enumerated() {
@@ -196,7 +241,7 @@ final class DeepSeaView: NSView {
                 shimmer.repeatCount = .infinity
                 shimmer.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
                 shimmer.beginTime = CACurrentMediaTime() - Double(i) * 4
-                r.add(slow(shimmer), forKey: "shimmer")
+                r.add(slowAnimation(shimmer), forKey: "shimmer")
             }
         }
 
@@ -227,51 +272,35 @@ final class DeepSeaView: NSView {
             group.duration = s.duration
             group.repeatCount = .infinity
             group.beginTime = CACurrentMediaTime() - s.duration * s.phase   // 一打开就有几个在半路上
-            b.add(slow(group, maxFPS: 24), forKey: "rise")
+            b.add(slowAnimation(group, maxFPS: 24), forKey: "rise")
         }
         CATransaction.commit()
     }
-
-    /// 慢动作不需要 60 / 120fps：压低帧率，省电
-    private func slow<A: CAAnimation>(_ a: A, maxFPS: Float = 15) -> A {
-        a.preferredFrameRateRange = CAFrameRateRange(minimum: 8, maximum: maxFPS, preferred: maxFPS)
-        a.isRemovedOnCompletion = false
-        return a
-    }
 }
 
-// MARK: - 会动的大肥鱼
+// MARK: - 会动的头像
 
-/// 大肥鱼：平时在水里轻轻浮动；扫描 / 清理时换成干饭图“嚼嚼嚼”；CPU 很烫时冒汗；
-/// 每当有一次新的清理记录（任何模块），冒一串气泡庆祝。
+/// 当前形象主题的头像：
+///   · 大肥鱼：平时在水里轻轻浮动；扫描 / 清理时换成干饭图“嚼嚼嚼”；CPU 很烫时冒汗；清理完冒一串气泡
+///   · 奶蛙：平时浮动、隔几秒眨一下眼；扫描 / 清理时吐舌头干饭；CPU 很烫时半眯眼冒汗；清理完冒爱心
+/// 每当有一次新的清理记录（任何模块）就庆祝一下。
 struct MascotView: View {
     enum Mood: Equatable { case idle, eating, hot }
 
     var size: CGFloat = 26
     var mood: Mood = .idle
-    /// 变化时冒一串气泡（传最新一条清理记录的 id）
+    /// 变化时庆祝一下（传最新一条清理记录的 id）
     var celebrate: UUID? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let still = reduceMotion
-        let face = art
-            .resizable()
-            .interpolation(.high)
-            .scaledToFit()
-            .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
+        let skin = ThemeSkin.current
         Group {
-            if still {
-                face
-            } else if mood == .eating {
-                // 干饭：一压一弹
-                bob(face.phaseAnimator([false, true]) { c, squash in
-                    c.scaleEffect(x: squash ? 1.06 : 1, y: squash ? 0.93 : 1, anchor: .bottom)
-                } animation: { _ in .easeInOut(duration: 0.26) })
-            } else {
-                bob(face)
+            switch skin {
+            case .dafeiyu: dafeiyu(still: still)
+            case .naiwa: naiwa(still: still)
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -286,8 +315,60 @@ struct MascotView: View {
                     .transition(.opacity)
             }
         }
-        .overlay(alignment: .top) { CelebrationBubbles(size: size, trigger: celebrate, enabled: !still) }
-        .help(mood == .eating ? L("大肥鱼正在干饭（扫描 / 清理中）") : mood == .hot ? L("大肥鱼热得冒汗：CPU 温度或占用很高") : Brand.name)
+        .overlay(alignment: .top) {
+            CelebrationBurst(size: size, trigger: celebrate, enabled: !still, hearts: skin == .naiwa)
+        }
+        .help(help(skin))
+    }
+
+    private func help(_ skin: ThemeSkin) -> String {
+        switch (skin, mood) {
+        case (.dafeiyu, .eating): return L("大肥鱼正在干饭（扫描 / 清理中）")
+        case (.dafeiyu, .hot): return L("大肥鱼热得冒汗：CPU 温度或占用很高")
+        case (.naiwa, .eating): return L("奶蛙正在吐舌头干饭（扫描 / 清理中）")
+        case (.naiwa, .hot): return L("奶蛙热得眯起了眼：CPU 温度或占用很高")
+        default: return Brand.name
+        }
+    }
+
+    // MARK: 大肥鱼
+
+    @ViewBuilder private func dafeiyu(still: Bool) -> some View {
+        let face = SkinAvatar.dafeiyuImage(mood == .eating ? "dafeiyu-meal" : "dafeiyu-avatar")
+            .resizable()
+            .interpolation(.high)
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
+        if still {
+            face
+        } else if mood == .eating {
+            // 干饭：一压一弹
+            bob(face.phaseAnimator([false, true]) { c, squash in
+                c.scaleEffect(x: squash ? 1.06 : 1, y: squash ? 0.93 : 1, anchor: .bottom)
+            } animation: { _ in .easeInOut(duration: 0.26) })
+        } else {
+            bob(face)
+        }
+    }
+
+    // MARK: 奶蛙
+
+    @ViewBuilder private func naiwa(still: Bool) -> some View {
+        let hot = mood == .hot
+        if still {
+            NaiwaFace(size: size, sleepy: hot)
+        } else if mood == .eating {
+            // 干饭：舌头“嗖”地伸出去再收回来
+            bob(PhaseAnimator([false, true]) { out in
+                NaiwaFace(size: size, tongue: out ? 1 : 0)
+            } animation: { out in out ? .easeOut(duration: 0.14) : .easeIn(duration: 0.2).delay(0.18) })
+        } else {
+            // 平时：隔几秒眨一下眼
+            bob(PhaseAnimator([false, true]) { closed in
+                NaiwaFace(size: size, blink: closed, sleepy: hot)
+            } animation: { closed in closed ? .easeIn(duration: 0.07).delay(3.4) : .easeOut(duration: 0.12) })
+        }
     }
 
     /// 平时：上下浮动、轻轻摆头
@@ -296,19 +377,14 @@ struct MascotView: View {
             c.offset(y: up ? -size * 0.05 : size * 0.05).rotationEffect(.degrees(up ? 3 : -3))
         } animation: { _ in .easeInOut(duration: 2.6) }
     }
-
-    private var art: Image {
-        let name = mood == .eating ? "dafeiyu-meal" : "dafeiyu-avatar"
-        if let img = DafeiyuArt.image(name) ?? DafeiyuArt.image("dafeiyu-avatar") { return Image(nsImage: img) }
-        return Image(nsImage: NSApp.applicationIconImage)
-    }
 }
 
-/// 清理完成时从大肥鱼头顶冒出的一串气泡
-private struct CelebrationBubbles: View {
+/// 清理完成时从头像头顶冒出的一串气泡（奶蛙是一串爱心）
+private struct CelebrationBurst: View {
     let size: CGFloat
     let trigger: UUID?
     let enabled: Bool
+    var hearts = false
 
     private struct Burst { var rise: CGFloat = 0; var opacity: Double = 0 }
     private static let specs: [(dx: CGFloat, d: CGFloat, delay: CGFloat)] = [
@@ -321,12 +397,20 @@ private struct CelebrationBubbles: View {
                 ZStack {
                     ForEach(Array(Self.specs.enumerated()), id: \.offset) { _, s in
                         let t = max(0, min(1, (v.rise - s.delay) / (1 - s.delay)))
-                        Circle()
-                            .strokeBorder(Theme.mist, lineWidth: 1)
-                            .background(Circle().fill(Theme.mist.opacity(0.15)))
-                            .frame(width: size * s.d, height: size * s.d)
-                            .offset(x: size * s.dx + sin(t * 6) * size * 0.05, y: -t * size * 1.3)
-                            .opacity(v.opacity * (t > 0 ? 1 : 0))
+                        Group {
+                            if hearts {
+                                Image(systemName: "heart.fill")
+                                    .font(.system(size: size * s.d * 1.1))
+                                    .foregroundStyle(Color(dfyHex: NaiwaPalette.tongue))
+                            } else {
+                                Circle()
+                                    .strokeBorder(Theme.mist, lineWidth: 1)
+                                    .background(Circle().fill(Theme.mist.opacity(0.15)))
+                                    .frame(width: size * s.d, height: size * s.d)
+                            }
+                        }
+                        .offset(x: size * s.dx + sin(t * 6) * size * 0.05, y: -t * size * 1.3)
+                        .opacity(v.opacity * (t > 0 ? 1 : 0))
                     }
                 }
                 .allowsHitTesting(false)

@@ -767,6 +767,7 @@
 "大小未知" = "Size unknown";
 "大文件" = "Large Files";
 "大约 10 秒；测试文件越大，结果越接近持续读写的速度。" = "Takes about 10 seconds. A larger test file gives results closer to sustained speed.";
+"大肥鱼" = "Dafeiyu";
 "大肥鱼已帮你清理 %@" = "Dafeiyu has cleaned up %@ for you";
 "大肥鱼正在干饭（扫描 / 清理中）" = "Dafeiyu is having a meal (scanning / cleaning)";
 "大肥鱼热得冒汗：CPU 温度或占用很高" = "Dafeiyu is sweating: CPU temperature or usage is high";
@@ -785,6 +786,10 @@
 "失败  %@：%@" = "Failed  %@: %@";
 "失败（退出码 %@）· 用时 %@" = "Failed (exit code %@) · took %@";
 "失败：%@" = "Failed: %@";
+"奶蛙" = "Milk Frog";
+"奶蛙正在吐舌头干饭（扫描 / 清理中）" = "Milk Frog is snapping up a meal (scanning / cleaning)";
+"奶蛙热得眯起了眼：CPU 温度或占用很高" = "Milk Frog is squinting from the heat: CPU temperature or usage is high";
+"奶黄" = "Butter";
 "好" = "OK";
 "媒体" = "Media";
 "存在多个相同版本 (%@ %@) 的运行时" = "Multiple runtimes of the same version (%@ %@) are installed";
@@ -960,6 +965,7 @@
 "当前" = "Active";
 "当前 %@%%" = "Currently %@%%";
 "当前时间戳（秒）· %@" = "Current timestamp (seconds) · %@";
+"形象主题" = "Character theme";
 "彻底卸载应用及其残留" = "Fully uninstall apps and their leftovers";
 "彻底退出大肥鱼管家" = "Quit Dafeiyu Completely";
 "彻底退出大肥鱼管家（包括菜单栏监控）" = "Quit Dafeiyu completely (including the menu bar monitor)";
@@ -1264,6 +1270,7 @@
 "每次打开终端都要等这么久。常见原因：~/.%@rc 里加载了 nvm、conda、oh-my-zsh 插件等。可以用 `%@ -i -c exit` 配合 zprof 找出慢的那一行。" = "You wait this long every time you open a terminal. Common causes: nvm, conda or oh-my-zsh plugins loaded in ~/.%@rc. Run `%@ -i -c exit` with zprof to find the slow line.";
 "每组至少需要保留一个文件" = "Each group must keep at least one file";
 "毫秒" = "Milliseconds";
+"池水" = "Pond";
 "沙滩" = "Sand";
 "沙盒容器" = "Sandbox containers";
 "沙盒应用缓存" = "Sandboxed app caches";
@@ -1320,6 +1327,7 @@
 "没能移到废纸篓：%@" = "Couldn't move to the Trash: %@";
 "没能结束：%@" = "Couldn't stop: %@";
 "没读到项目目录" = "Unknown project";
+"泥巴" = "Mud";
 "注意" = "Warning";
 "注销" = "Log Out";
 "浅色" = "Light";
@@ -1480,6 +1488,7 @@
 "管理员命令执行失败" = "Administrator command failed";
 "管理员权限" = "Administrator privileges";
 "类型" = "Kind";
+"粉舌" = "Tongue Pink";
 "粘贴" = "Paste";
 "粘贴到 %@" = "Paste into %@";
 "精确滚动" = "Precise scrolling";
@@ -1563,8 +1572,10 @@
 "自己装的" = "On Request";
 "自由线程版" = "Free-threaded build";
 "节奏正常" = "On pace";
+"荷叶" = "Lily Pad";
 "菜单栏显示" = "Show in menu bar";
 "菜单栏监控" = "Menu Bar Monitor";
+"蛙绿" = "Frog Green";
 "蜂窝网络" = "Cellular";
 "被 %@%@ 依赖" = "Required by %@%@";
 "被压缩" = "Compressed";

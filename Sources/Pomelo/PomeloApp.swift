@@ -24,7 +24,7 @@ struct PomeloApp: App {
             ZStack {
                 if model.mainContentAlive {
                     RootView()
-                        .id(model.prefs.accent)   // 换主题色后整棵视图重新取色
+                        .id(model.prefs.themeID)   // 换形象主题或主题色后整棵视图重新取色
                 } else {
                     Color.clear
                 }
@@ -63,9 +63,9 @@ struct PomeloApp: App {
         MenuBarExtra(isInserted: Binding(get: { model.prefs.showMenuBarMonitor },
                                          set: { model.setMenuBarMonitor(enabled: $0) })) {
             MonitorPopover()
-                .id(model.prefs.accent)
                 .environment(model)
                 .background(GlassBackdrop(dim: 0.5))
+                .id(model.prefs.themeID)   // 背景也要跟着换（深海 / 荷塘），所以 id 加在背景外面
                 .momentsAppearance(model.prefs.appearanceMode.colorScheme)
         } label: {
             MenuBarIcon(monitor: model.monitor)

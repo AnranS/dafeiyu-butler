@@ -36,7 +36,7 @@ struct LauncherView: View {
         .frame(width: LauncherController.size.width, height: LauncherController.size.height)
         .clipped()
         .ignoresSafeArea()
-        .id(model.prefs.accent)
+        .id(model.prefs.themeID)
         .momentsAppearance(model.prefs.appearanceMode.colorScheme)
     }
 }
