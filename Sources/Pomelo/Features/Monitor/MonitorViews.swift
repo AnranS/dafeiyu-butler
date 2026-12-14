@@ -2,15 +2,17 @@ import AppKit
 import PomeloCore
 import SwiftUI
 
-/// 菜单栏图标：显示选中的指标；一个都没选时显示一个小图标
+/// 菜单栏图标：左边是形象头像（彩色，可在设置里关掉），右边是选中的指标。
+/// 菜单栏标签只显示一张图（放两张只出来第一张），所以头像和字由 MonitorModel 画在同一张图里
 struct MenuBarIcon: View {
     let monitor: MonitorModel
+    let prefs: Preferences
 
     var body: some View {
         if let img = monitor.menuBarImage {
             Image(nsImage: img)
         } else {
-            Image(systemName: "gauge.with.dots.needle.33percent")
+            Image(nsImage: SkinMenuBarAvatar.image(prefs.themeSkin))
         }
     }
 }
@@ -98,9 +100,19 @@ struct MonitorPopover: View {
             MascotView(size: 26, mood: mascotMood, celebrate: model.history.entries.first?.id)
             Text(verbatim: ThemeSkin.current.appName).font(.uiHeadline)
             Spacer()
-            // macOS 26+ 三个按钮都是液态玻璃，挨得近时会融在一起
+            // macOS 26+ 几个按钮都是液态玻璃，挨得近时会融在一起
             GlassGroup(spacing: 6) {
                 HStack(spacing: 6) {
+                    // 收起 / 展开菜单栏上的数字（收起后只留头像）
+                    Button {
+                        model.prefs.menuBarCollapsed.toggle()
+                        model.monitor.renderMenuBar()
+                    } label: {
+                        Image(systemName: model.prefs.menuBarCollapsed ? "chevron.left.2" : "chevron.right.2")
+                            .foregroundStyle(Theme.ink3)
+                    }
+                    .buttonStyle(IconCircleButtonStyle())
+                    .help(model.prefs.menuBarCollapsed ? L("展开菜单栏上的数字") : L("收起菜单栏上的数字，只留头像"))
                     Button { model.mouse.toggleEnabled() } label: {
                         Image(systemName: model.mouse.settings.enabled ? "computermouse.fill" : "computermouse")
                             .foregroundStyle(model.mouse.running ? Theme.accent : Theme.ink3)

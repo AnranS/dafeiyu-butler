@@ -118,20 +118,47 @@ final class MonitorModel {
     }
 
     /// 上次画的内容：没变就不重画
-    @ObservationIgnored private var lastColumns: [MenuBarColumn] = []
-    @ObservationIgnored private var lastGlyph: ThemeSkin?
+    private struct RenderKey: Equatable {
+        var columns: [MenuBarColumn]
+        var avatar: ThemeSkin?
+        var dark: Bool
+    }
+    @ObservationIgnored private var lastKey: RenderKey?
+    /// 盯着菜单栏按钮所在窗口的深浅（菜单栏跟着系统外观、macOS 26 起还跟着壁纸变深变浅）
+    @ObservationIgnored private var appearanceObservation: NSKeyValueObservation?
+    @ObservationIgnored private weak var observedBar: NSWindow?
 
-    /// 用 AppKit 在 CPU 上画菜单栏的小字。
+    /// 用 AppKit 在 CPU 上画菜单栏的图（左边形象头像，右边几列小字）。
     /// 不用 SwiftUI 的 ImageRenderer：在 App 里它走 GPU（RenderBox），每 2 秒画一次会一直占着 270 MB 左右的显存池
     func renderMenuBar() {
         let items = prefs.menuBarItems.compactMap(MenuBarItem.init(rawValue:))
-        let columns = items.isEmpty ? [] : MenuBarColumn.make(snapshot: snapshot, items: items, aiRemaining: aiRemaining())
-        // 小图标：设置里关掉了、但一项数字都没选时也留着，不然菜单栏上什么都没有、点不到
-        let glyph: ThemeSkin? = prefs.menuBarMascot || columns.isEmpty ? prefs.themeSkin : nil
-        guard columns != lastColumns || glyph != lastGlyph || menuBarImage == nil else { return }
-        lastColumns = columns
-        lastGlyph = glyph
-        menuBarImage = MenuBarLabelImage.make(columns, glyph: glyph)
+        // 收起时只留头像，不显示数字
+        let columns = items.isEmpty || prefs.menuBarCollapsed ? [] : MenuBarColumn.make(snapshot: snapshot, items: items, aiRemaining: aiRemaining())
+        // 头像：设置里关掉了、但一项数字都没选（或收起了）时也留着，不然菜单栏上什么都没有、点不到
+        let avatar: ThemeSkin? = prefs.menuBarMascot || columns.isEmpty ? prefs.themeSkin : nil
+        // 彩色头像（奶蛙）才需要自己判断菜单栏深浅；线条头像（大肥鱼）和数字一起当模板图，系统自己着色
+        let needsInk = avatar.map { !SkinMenuBarAvatar.image($0).isTemplate } ?? false
+        let key = RenderKey(columns: columns, avatar: avatar, dark: needsInk ? menuBarIsDark() : false)
+        guard key != lastKey || menuBarImage == nil else { return }
+        lastKey = key
+        menuBarImage = MenuBarLabelImage.make(columns, avatar: avatar.map { SkinMenuBarAvatar.image($0) }, dark: key.dark)
+    }
+
+    /// 菜单栏现在是深色还是浅色：看本 App 状态栏按钮所在窗口的外观（变了就重画）；找不到就看系统外观
+    private func menuBarIsDark() -> Bool {
+        let bar = NSApp.windows.first {
+            String(describing: type(of: $0)).contains("StatusBarWindow") && $0.isVisible && $0.screen != nil && $0.frame.minY >= 0
+        }
+        if let bar {
+            if observedBar !== bar {
+                observedBar = bar
+                appearanceObservation = bar.observe(\.effectiveAppearance) { [weak self] _, _ in
+                    DispatchQueue.main.async { MainActor.assumeIsolated { self?.renderMenuBar() } }
+                }
+            }
+            return bar.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        }
+        return UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark"
     }
 }
 
@@ -177,14 +204,17 @@ struct MenuBarColumn: Equatable {
     }
 }
 
-/// 把几列小字画成菜单栏用的模板图（高 22pt，列间距 7pt；网速列宽 54pt、右对齐，其他列至少 28pt、居中）。
-/// glyph 不为空时最左边先画形象主题的小图标（SkinGlyph，18pt，和数字隔 4pt）
+/// 把几列小字画成菜单栏用的图（高 22pt，列间距 7pt；网速列宽 54pt、右对齐，其他列至少 28pt、居中）。
+/// 没有头像或头像是线条画（模板图）时整张是模板图，系统按菜单栏深浅着色；头像是彩色的（奶蛙）时整张图不能当模板图，
+/// 字的颜色按菜单栏深浅自己选（dark：深色菜单栏用白字）。菜单栏标签只认一张图，所以头像和字画在同一张里
 enum MenuBarLabelImage {
     static let height: CGFloat = 22
     static let spacing: CGFloat = 7
-    static let glyphGap: CGFloat = 4
+    static let avatarGap: CGFloat = 5
 
-    static func make(_ columns: [MenuBarColumn], glyph: ThemeSkin? = nil) -> NSImage {
+    static func make(_ columns: [MenuBarColumn], avatar: NSImage? = nil, dark: Bool = false) -> NSImage {
+        let template = avatar?.isTemplate ?? true
+        let ink: NSColor = template ? .black : (dark ? .white : NSColor.black.withAlphaComponent(0.85))
         let value = NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .semibold)
         let label = labelFont()
         struct Laid {
@@ -194,20 +224,18 @@ enum MenuBarLabelImage {
             let alignRight: Bool
         }
         let laid = columns.map { c -> Laid in
-            let top = NSAttributedString(string: c.top, attributes: [.font: c.isNetwork ? value : label, .foregroundColor: NSColor.black])
-            let bottom = NSAttributedString(string: c.bottom, attributes: [.font: value, .foregroundColor: NSColor.black])
+            let top = NSAttributedString(string: c.top, attributes: [.font: c.isNetwork ? value : label, .foregroundColor: ink])
+            let bottom = NSAttributedString(string: c.bottom, attributes: [.font: value, .foregroundColor: ink])
             let width = c.isNetwork ? 54 : max(28, ceil(max(top.size().width, bottom.size().width)))
             return Laid(top: top, bottom: bottom, width: width, alignRight: c.isNetwork)
         }
-        let lead: CGFloat = glyph == nil ? 0 : SkinGlyph.size + (laid.isEmpty ? 0 : glyphGap)
+        let lead: CGFloat = avatar.map { $0.size.width + (laid.isEmpty ? 0 : avatarGap) } ?? 0
         let total = lead + laid.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(0, laid.count - 1))
         let image = NSImage(size: NSSize(width: max(1, total), height: height), flipped: true) { _ in
-            // 先画图标（里面会用清除混合挖眼睛，后画的文字不受影响）
-            if let glyph, let ctx = NSGraphicsContext.current?.cgContext {
-                ctx.saveGState()
-                ctx.translateBy(x: 0, y: (height - SkinGlyph.size) / 2)
-                SkinGlyph.draw(glyph, in: ctx)
-                ctx.restoreGState()
+            if let avatar {
+                let s = avatar.size
+                avatar.draw(in: NSRect(x: 0, y: ((height - s.height) / 2).rounded(), width: s.width, height: s.height),
+                            from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
             }
             var x: CGFloat = lead
             for l in laid {
@@ -223,7 +251,7 @@ enum MenuBarLabelImage {
             }
             return true
         }
-        image.isTemplate = true
+        image.isTemplate = template
         return image
     }
 

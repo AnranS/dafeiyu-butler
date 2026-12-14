@@ -24,7 +24,7 @@
 
 Dafeiyu is written in SwiftUI + AppKit with no third-party dependencies, and runs on Apple Silicon and Intel Macs (macOS 14+).
 **On the cleaning side it only cleans disks** — no antivirus, RAM "boosting", privacy wiping or login-item management. Every scan is read-only, and nothing is deleted until you confirm.
-It also ships everyday productivity tools: a launcher, clipboard history, mouse enhancements (smooth scrolling, side buttons and drag gestures) and display brightness control.
+It also ships everyday productivity tools: a launcher, clipboard history, mouse enhancements (smooth scrolling, side buttons and drag gestures), display brightness control and wallpapers.
 For developers it manages the local dev environment (toolchain overview, PATH health check, installing and switching versions), projects, editor extensions and packages, ports and background services — and exposes them to Claude Code and other AI tools over MCP.
 
 > Since 2.0, **Pomelo** is called **Dafeiyu** (大肥鱼管家, “Big Fat Fish the Butler”); the icon is Dafeiyu, the rice-loving whale maid. Upgrading keeps your settings, system permissions and data (cleaning history, clipboard history, script commands), and old `pomelo://` links still work.
@@ -76,6 +76,7 @@ See the **[user guide](https://anrans.github.io/dafeiyu-butler/guide.html?lang=e
 | **Desktop widgets** | Four WidgetKit widgets (small and medium): AI Quota, Tokens Today, Mac Status, Develop (ports and uncommitted projects). See [Desktop widgets](#desktop-widgets) below. |
 | **Speed Test** (测速) | Disk: writes a temporary file on the chosen disk and measures sequential and 4K random read/write (bypassing the system cache, with writes timed until they really reach the disk; the file is deleted right after). Network: macOS's built-in `networkQuality` measures download, upload, responsiveness (RPM) and idle latency. The last 20 results are kept. See [Speed test](#speed-test) below. |
 | **Displays** (显示器) | Read and adjust brightness and contrast per display: external monitors via DDC/CI (real hardware brightness), built-in and Apple displays via the system, software dimming as a fallback. The keyboard brightness keys work on external monitors; also the menu bar panel, launcher ("亮度 60"), hotkeys and mouse buttons. See [Display brightness](#display-brightness) below. |
+| **Wallpaper** (壁纸) | Bing daily images, Unsplash photos, Wikimedia Picture of the Day, and theme wallpapers drawn on your Mac in the two theme palettes. Hover a thumbnail to set it as your desktop, per display if you have several; change automatically every hour or day (optionally only from favorites); hide the notch behind a black strip; save to Pictures. See [Wallpaper](#wallpaper) below. |
 
 ## Safety design
 
@@ -327,6 +328,17 @@ The **Displays** (显示器) page (⌘0) lists every display with its resolution
 - **Keyboard brightness keys**: F1 / F2 adjust the external monitor under the pointer (or all displays), ⌥⇧ for fine steps; built-in and Apple displays stay with macOS. Needs Accessibility. Optional hotkeys, and an on-screen level indicator at the top right.
 - **Elsewhere**: the brightness card in the menu bar panel; type "亮度 60" / "亮度 +10" in the launcher; mouse button actions; `dafeiyu://brightness?set=60` or `?step=-10` (optionally `&display=all` or part of a display name); `dafeiyu display`, `dafeiyu brightness 60 [display]`.
 
+## Wallpaper
+
+The **Wallpaper** (壁纸) page (⌥⌘7, `dafeiyu://wallpaper`, add `?next=1` to change right away). The feature set is inspired by the macOS wallpaper app Pap.er; the code is an independent implementation.
+
+- **Sources**: Bing daily images (last two weeks, 3840×2160, only images Bing marks as wallpaper-usable); Photos (Unsplash photos via Lorem Picsum, landscape images 3000 px wide or more); Wiki Daily (Wikimedia Commons Picture of the Day, 30 days per page, landscape only); Theme (Deep Sea / Sea Mist / Naijie Night / Cream, drawn locally at your screen resolution; "Shuffle the bubbles" redraws them).
+- **Set as desktop**: hover a thumbnail and click "Set as wallpaper"; with several displays you can pick one. macOS only changes the current desktop (Space); when you switch to another desktop that still shows a wallpaper set here, it's synced to the latest one, and wallpapers you set elsewhere are left alone.
+- **Auto-change**: every hour or day from the chosen source (daily Bing uses that day's image); no downloads in Low Power Mode. Optionally switch to the matching theme wallpaper when the theme or light/dark appearance changes.
+- **Notch**: optionally draw a black strip as tall as the menu bar across the top so the notch disappears.
+- **Favorites and recent**: heart to favorite; "Recent" lists wallpapers you set; save to `~/Pictures/Dafeiyu`, reveal in Finder, open the source page.
+- Wallpapers you set are stored in `~/Library/Application Support/Dafeiyu/Wallpapers` (up to 24 kept besides favorites); thumbnails are cached in `~/Library/Caches/Dafeiyu/Wallpapers`. The network is used only while the page is open or auto-change is on, and requests carry no personal information. Image credits are in [CREDITS.md](CREDITS.md). In the launcher, type "换一张壁纸" (next wallpaper).
+
 ## `dafeiyu://` links
 
 Other tools (Shortcuts, Alfred, Raycast, scripts) can open a Dafeiyu page or the launcher with a link. Links only open a page or start a scan — **they never delete anything**:
@@ -338,7 +350,7 @@ open "dafeiyu://monitor"                                    # system monitor
 open "dafeiyu://clipboard"                                  # clipboard history
 ```
 
-Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services` `ai` `speedtest`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup; `dafeiyu://settings?tab=dev` opens a settings tab (`general` `cleaning` `launcher` `dev` `about`).
+Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services` `ai` `speedtest` `wallpaper`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup; `dafeiyu://settings?tab=dev` opens a settings tab (`general` `cleaning` `launcher` `dev` `about`).
 
 ## Command line
 
@@ -376,6 +388,7 @@ Sources/PomeloCore/          UI-independent engine (unit-testable)
   Launcher/                  launcher search matching (pinyin, initials, abbreviations)
   Mouse/                     mouse enhancements: event tap and button state machine, scroll physics, synthesized gestures, Mac Mouse Fix import
   Display/                   display brightness: DDC/CI, system brightness, software dimming, brightness keys
+  Wallpaper/                 wallpaper: Bing / Lorem Picsum / Wikimedia Commons parsing, favorites, history and local files
   Dev/                       dev environment: login-shell environment, toolchain detection, health check, managed env.sh, installers, project version files;
                              extensions & packages, MCP configs, ports & services; git repos, quick tools, script commands
   MCP/                       MCP server (JSON-RPC over stdio, both protocol eras) and Dafeiyu's read-only tools
@@ -407,6 +420,7 @@ The full report (in Chinese) is in [`docs/research.md`](docs/research.md): featu
 - Docker Desktop's virtual disk doesn't shrink immediately after a prune.
 - Administrator operations use the system password prompt (`osascript`); there is no resident privileged helper.
 - When Space Lens scans a whole disk, folders it can't read (system data, other users) are counted as "not measured".
+- The system API only changes the wallpaper of the current desktop (Space); other desktops are synced when you switch to them.
 
 ## License
 

@@ -60,7 +60,7 @@ struct PomeloApp: App {
         }
 
         // 菜单栏监控（类似柠檬的状态栏）
-        MenuBarExtra(isInserted: Binding(get: { model.prefs.showMenuBarMonitor },
+        MenuBarExtra(isInserted: Binding(get: { model.prefs.showMenuBarMonitor && AppDelegate.wantsMenuBarItem },
                                          set: { model.setMenuBarMonitor(enabled: $0) })) {
             MonitorPopover()
                 .environment(model)
@@ -68,9 +68,13 @@ struct PomeloApp: App {
                 .id(model.prefs.themeID)   // 背景也要跟着换（深海 / 奶节氛围），所以 id 加在背景外面
                 .momentsAppearance(model.prefs.appearanceMode.colorScheme)
         } label: {
-            MenuBarIcon(monitor: model.monitor)
+            MenuBarIcon(monitor: model.monitor, prefs: model.prefs)
                 // 换形象主题后菜单栏的小图标马上跟着换，不用等下一次采样
-                .onChange(of: model.prefs.skin) { model.monitor.renderMenuBar() }
+                .onChange(of: model.prefs.skin) {
+                    model.monitor.renderMenuBar()
+                    model.wallpaper.themeChanged()   // 开着“跟着形象主题换”时换上对应的主题壁纸
+                }
+                .onChange(of: model.prefs.appearance) { model.wallpaper.themeChanged() }
         }
         .menuBarExtraStyle(.window)
     }
@@ -86,6 +90,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// 调试自检：像登录项一样在后台启动，不弹主窗口、不抢焦点
     static var isBackgroundTest: Bool { CommandLine.arguments.contains("-PomeloBackgroundTest") }
+    /// 调试截图时临时起的预览版不在菜单栏放图标（不然菜单栏上会多出一个），只有截菜单栏的 menubar-live 页要
+    static var wantsMenuBarItem: Bool {
+        let args = CommandLine.arguments
+        return !args.contains("-PomeloRenderPages") || args.contains("menubar-live")
+    }
 
     /// pomelo:// 链接。自己注册 Apple Event 处理，避免 SwiftUI 为外部链接另开一个窗口
     nonisolated(unsafe) static var urlHandler: ((URL) -> Void)?

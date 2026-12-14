@@ -4,7 +4,7 @@ import PomeloCore
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, display, speedTest, environment, repos, extensions, services, aiUsage, settings
+    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, display, speedTest, wallpaper, environment, repos, extensions, services, aiUsage, settings
 
     var id: String { rawValue }
 
@@ -22,6 +22,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .mouse: return LKey("鼠标增强")
         case .display: return LKey("显示器")
         case .speedTest: return LKey("测速")
+        case .wallpaper: return LKey("壁纸")
         case .environment: return LKey("开发环境")
         case .repos: return LKey("项目")
         case .extensions: return LKey("扩展与包")
@@ -46,6 +47,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .mouse: return L("平滑滚动、侧键前进后退、按住拖动切换桌面")
         case .display: return L("外接显示器的硬件亮度、对比度，键盘亮度键")
         case .speedTest: return L("磁盘读写速度、网速和网络响应能力")
+        case .wallpaper: return L("必应每日一图、Unsplash 摄影、维基每日图片和主题壁纸，一键设为桌面、定时自动换")
         case .environment: return L("各语言的版本、PATH 体检，安装和切换默认版本")
         case .repos: return L("本机的 git 仓库：分支、改动、技术栈，一键用编辑器 / 终端 / Claude Code 打开")
         case .extensions: return L("编辑器扩展、Homebrew、全局包、AI 工具的 MCP 服务器")
@@ -68,6 +70,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .mouse: return "computermouse"
         case .display: return "sun.max"
         case .speedTest: return "speedometer"
+        case .wallpaper: return "photo.on.rectangle.angled"
         case .environment: return "terminal"
         case .repos: return "folder.badge.gearshape"
         case .extensions: return "puzzlepiece.extension"
@@ -80,7 +83,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     /// ⌘1…⌘0 给原来的模块，开发工具用 ⌥⌘1…
     var shortcutModifiers: EventModifiers {
         switch self {
-        case .environment, .repos, .extensions, .services, .aiUsage, .speedTest: return [.command, .option]
+        case .environment, .repos, .extensions, .services, .aiUsage, .speedTest, .wallpaper: return [.command, .option]
         default: return .command
         }
     }
@@ -103,6 +106,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .services: return "4"
         case .aiUsage: return "5"
         case .speedTest: return "6"
+        case .wallpaper: return "7"
         case .settings: return ","
         }
     }
@@ -176,6 +180,7 @@ final class AppModel {
     @ObservationIgnored lazy var updates = UpdateChecker(app: self)
     /// 测速：磁盘读写、网速
     @ObservationIgnored lazy var speedTest = SpeedTestModel(app: self)
+    @ObservationIgnored lazy var wallpaper = WallpaperModel(app: self)
     /// 定时自动清理（默认关闭）
     @ObservationIgnored lazy var autoCleaner = AutoCleaner(app: self)
 
@@ -213,6 +218,7 @@ final class AppModel {
         widgets.start()
         updates.start()
         autoCleaner.start()
+        wallpaper.start()
         handleLaunchArguments()
         _ = await loadCatalog()
     }
@@ -302,7 +308,7 @@ final class AppModel {
         case .similarPhotos: similar.scan()
         case .uninstaller: uninstaller.loadApps()
         case .projects: projects.scan()
-        case .monitor, .mouse, .display, .settings, .speedTest: break
+        case .monitor, .mouse, .display, .settings, .speedTest, .wallpaper: break
         case .environment: devEnv.scan()
         case .repos: repos.scan()
         case .extensions: extensions.reloadAll()
@@ -449,6 +455,7 @@ final class AppModel {
             "services": .services, "ports": .services,
             "ai": .aiUsage, "ai-usage": .aiUsage, "usage": .aiUsage, "tokens": .aiUsage, "quota": .aiUsage,
             "speedtest": .speedTest, "speed-test": .speedTest, "speed": .speedTest,
+            "wallpaper": .wallpaper, "wallpapers": .wallpaper,
         ]
         let query = Dictionary(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
             .map { ($0.name, $0.value ?? "") } ?? [], uniquingKeysWith: { a, _ in a })
@@ -464,6 +471,10 @@ final class AppModel {
         if section == .speedTest, let what = query["run"] {
             speedTest.appear()
             speedTest.run(what)
+        }
+        // dafeiyu://wallpaper?next=1 换一张（来源同“自动换”的设置）
+        if section == .wallpaper, query["next"] != nil {
+            wallpaper.next()
         }
         defer {
             if ProcessInfo.processInfo.arguments.contains("-PomeloDebugURL") {
@@ -605,7 +616,16 @@ final class Preferences {
     var projectRoots: [String] { didSet { d.set(projectRoots, forKey: "projectRoots") } }
     var showMenuBarMonitor: Bool { didSet { d.set(showMenuBarMonitor, forKey: "showMenuBarMonitor") } }
     var menuBarItems: [String] { didSet { d.set(menuBarItems, forKey: "menuBarItems") } }
-    /// 菜单栏数字左边显示形象主题的小图标（胖鱼 / 奶蛙）
+    /// 壁纸：自动换的频率（off / hourly / daily）和来源（bing / picsum / commons / theme / favorites）
+    var wallpaperAuto: String { didSet { d.set(wallpaperAuto, forKey: "wallpaperAuto") } }
+    var wallpaperAutoSource: String { didSet { d.set(wallpaperAutoSource, forKey: "wallpaperAutoSource") } }
+    /// 换形象主题 / 深浅外观时，跟着换上对应的主题壁纸
+    var wallpaperFollowSkin: Bool { didSet { d.set(wallpaperFollowSkin, forKey: "wallpaperFollowSkin") } }
+    /// 刘海屏顶部画一条黑边，把刘海藏进菜单栏
+    var wallpaperHideNotch: Bool { didSet { d.set(wallpaperHideNotch, forKey: "wallpaperHideNotch") } }
+    /// 菜单栏收起：只显示头像，不显示数字（点开面板里的按钮切换）
+    var menuBarCollapsed: Bool { didSet { d.set(menuBarCollapsed, forKey: "menuBarCollapsed") } }
+    /// 菜单栏数字左边显示形象主题的小头像（大肥鱼线条画 / 奶蛙）
     var menuBarMascot: Bool { didSet { d.set(menuBarMascot, forKey: "menuBarMascot") } }
     var monitorInterval: Double { didSet { d.set(monitorInterval, forKey: "monitorInterval") } }
     /// 点关闭按钮后常驻后台（不退出）
@@ -668,6 +688,11 @@ final class Preferences {
             "showMenuBarMonitor": true,
             "menuBarItems": ["network", "memory"],
             "menuBarMascot": true,
+            "menuBarCollapsed": false,
+            "wallpaperAuto": "off",
+            "wallpaperAutoSource": "bing",
+            "wallpaperFollowSkin": false,
+            "wallpaperHideNotch": false,
             "monitorInterval": 2.0,
             "appearance": "dark",
             "keepRunningInBackground": true,
@@ -711,6 +736,11 @@ final class Preferences {
         // 2.1 开发版里的“磁盘已用百分比”改成“剩余百分比”
         menuBarItems = (d.stringArray(forKey: "menuBarItems") ?? ["network", "memory"]).map { $0 == "diskUsed" ? "diskPercent" : $0 }
         menuBarMascot = d.bool(forKey: "menuBarMascot")
+        menuBarCollapsed = d.bool(forKey: "menuBarCollapsed")
+        wallpaperAuto = d.string(forKey: "wallpaperAuto") ?? "off"
+        wallpaperAutoSource = d.string(forKey: "wallpaperAutoSource") ?? "bing"
+        wallpaperFollowSkin = d.bool(forKey: "wallpaperFollowSkin")
+        wallpaperHideNotch = d.bool(forKey: "wallpaperHideNotch")
         notifyAIQuota = d.bool(forKey: "notifyAIQuota")
         notifyLowDisk = d.bool(forKey: "notifyLowDisk")
         autoCheckUpdates = d.bool(forKey: "autoCheckUpdates")

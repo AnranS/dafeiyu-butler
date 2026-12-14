@@ -425,6 +425,7 @@
 "不显示隐藏文件" = "Hide Hidden Files";
 "不用" = "None";
 "不能结束这个进程" = "This process can't be stopped";
+"不自动换" = "Off";
 "不限时间" = "Any Time";
 "两个工具同时接管鼠标会互相干扰。停用 Mac Mouse Fix 后，大肥鱼管家的鼠标增强会自动开始工作。" = "Two tools controlling the mouse at the same time interfere with each other. Once Mac Mouse Fix is disabled, Dafeiyu's mouse enhancements start working automatically.";
 "个人数据" = "Personal data";
@@ -442,6 +443,8 @@
 "主目录" = "Home Folder";
 "主目录中的配置" = "Config in home folder";
 "主题" = "Theme";
+"主题壁纸" = "Theme";
+"主题壁纸生成失败" = "Couldn't generate the theme wallpaper";
 "主题色" = "Accent color";
 "也可以在 Telegram 的“数据与存储”中管理" = "You can also manage it in Telegram's “Data and Storage” settings";
 "二进制" = "Binary";
@@ -491,6 +494,7 @@
 "使用 CDN 源时通常不再需要 master 仓库" = "The master repo usually isn't needed when you use the CDN source";
 "使用 Spotlight 索引搜索主目录中的文件名，不会额外建立索引。" = "Searches file names in your home folder using the Spotlight index, without building an extra index.";
 "使用 Spotlight 索引，搜索主目录中的文件" = "Searches files in your home folder using the Spotlight index";
+"使用中" = "In use";
 "使用指南" = "User Guide";
 "使用电池" = "On battery";
 "使用系统内置的 Vision 图像特征在本机分析，找出连拍、重复保存、轻微裁剪的照片，\n每组自动保留分辨率最高的一张。照片图库（Photos Library）不在扫描范围内，请在“照片”App 中管理。" = "Analyzes images on this Mac using the system's built-in Vision feature prints to find bursts, repeated saves and slightly cropped photos,\nautomatically keeping the highest-resolution one in each group. The Photos Library isn't scanned; manage it in the Photos app.";
@@ -499,6 +503,8 @@
 "依赖" = "Dependency";
 "侧键 4" = "Side 4";
 "侧键 5" = "Side 5";
+"保存到“图片”" = "Save to Pictures";
+"保存失败：%@" = "Couldn't save: %@";
 "保留" = "Keep";
 "保留应用，删除它的缓存、设置与数据（相当于重置）" = "Keep the app but delete its caches, settings and data (like a reset)";
 "保留最新修改的" = "Keep Last Modified";
@@ -562,6 +568,7 @@
 "写入失败：%@" = "Couldn't write: %@";
 "准备中…" = "Preparing…";
 "几乎相同" = "Nearly Identical";
+"出处" = "Source";
 "分析主目录" = "Analyze Home Folder";
 "分析整个磁盘" = "Analyze Entire Disk";
 "切换到浅色" = "Switch to light mode";
@@ -606,6 +613,8 @@
 "剪贴板历史" = "Clipboard History";
 "加到 %@" = "Add to %@";
 "加到 Claude Code" = "Add to Claude Code";
+"加载失败：%@" = "Couldn't load: %@";
+"加载更多" = "Load more";
 "动作" = "Action";
 "勾选不活跃项目" = "Select Inactive Projects";
 "勾选所选文件" = "Check Selected Files";
@@ -635,6 +644,7 @@
 "压缩包" = "Archive";
 "压缩包结构不对" = "Unexpected archive structure";
 "压缩成一行" = "Minified";
+"原图下载失败" = "Couldn't download the full-size image";
 "原生模块头文件与 Electron 二进制" = "Native module headers and Electron binaries";
 "参数" = "an argument";
 "参数：%@" = "Argument: %@";
@@ -644,6 +654,7 @@
 "取不到版本列表：%@" = "Couldn't fetch versions: %@";
 "取消" = "Cancel";
 "取消勾选所选文件" = "Uncheck Selected Files";
+"取消收藏" = "Remove from favorites";
 "受保护" = "Protected";
 "受保护的系统或用户目录" = "Protected system or user folder";
 "另有 %@ 个额度窗口" = "+%@ more windows";
@@ -738,14 +749,17 @@
 "在浏览器打开 http://localhost:%lld" = "Open http://localhost:%lld in your browser";
 "在终端里运行" = "Run in terminal";
 "在终端里运行 Claude Code" = "Run Claude Code in a Terminal";
+"在缩略图上点爱心收藏，自动换可以只在收藏里轮换" = "Tap the heart on a thumbnail to favorite it; auto-change can rotate through favorites only";
 "在菜单栏显示" = "Show in menu bar";
 "在菜单栏显示系统监控" = "Show System Monitor in the menu bar";
 "在访达中显示" = "Show in Finder";
 "在访达中显示 %@" = "Show %@ in Finder";
 "在访达中显示所属应用" = "Show App in Finder";
 "在这些应用里不接管滚轮" = "Don't take over the scroll wheel in these apps";
+"在这里设过的壁纸会列在这里" = "Wallpapers you set here will show up here";
 "在邮件中打开附件时生成的临时副本" = "Temporary copies created when you open attachments in Mail";
 "墨滴开关" = "Ink switch";
+"壁纸" = "Wallpaper";
 "复制" = "Copy";
 "复制 %@：%@" = "Copy %@: %@";
 "复制 JSON 配置" = "Copy JSON Config";
@@ -788,6 +802,8 @@
 "失败：%@" = "Failed: %@";
 "奶条黄" = "Naitiao Yellow";
 "奶橙" = "Milk Orange";
+"奶油" = "Cream";
+"奶节夜" = "Naijie Night";
 "奶蛙" = "Milk Frog";
 "奶蛙切换愤怒模式：CPU 温度或占用很高" = "Milk Frog switched to angry mode: CPU temperature or usage is high";
 "奶蛙笑着干饭（扫描 / 清理中）" = "Milk Frog is laughing through a meal (scanning / cleaning)";
@@ -828,6 +844,7 @@
 "将扫描以下位置，按安全程度自动勾选：" = "Scans the following locations and pre-selects items by safety level:";
 "局域网可访问" = "LAN accessible";
 "展开" = "Expand";
+"展开菜单栏上的数字" = "Show the numbers in the menu bar";
 "崩溃报告" = "Crash reports";
 "工作树" = "Worktree";
 "工具" = "Tool";
@@ -883,6 +900,7 @@
 "已接入 Claude Code，新开的会话里可以用（/mcp 查看）" = "Connected to Claude Code. Available in new sessions (check with /mcp)";
 "已接电源" = "Plugged in";
 "已推出 %@ 个磁盘" = "Ejected %@ disks";
+"已收藏" = "Favorited";
 "已是最新版本" = "You're up to date";
 "已暂停" = "Paused";
 "已清理 %@" = "%@ cleaned up";
@@ -984,6 +1002,9 @@
 "微信服务器只保留聊天图片约 5 天，删除后较早的图片通常无法再查看" = "WeChat servers keep chat images for only about 5 days, so older images usually can't be viewed again once deleted";
 "微信服务器只保留聊天视频约 5 天，删除后较早的视频通常无法再查看" = "WeChat servers keep chat videos for only about 5 days, so older videos usually can't be viewed again once deleted";
 "微信（旧版）聊天图片、视频与文件" = "WeChat (legacy) chat images, videos & files";
+"必应每日" = "Bing Daily";
+"必应每日一图、Unsplash 摄影、维基每日图片和主题壁纸，一键设为桌面、定时自动换" = "Bing daily images, Unsplash photos, Wikimedia Picture of the Day and theme wallpapers — set with one click, change on a schedule";
+"必应每日一图来自必应首页（必应注明这些图只能用作壁纸），版权归各摄影师和图片社；摄影来自 Unsplash（经 Lorem Picsum 提供，Unsplash 许可），点出处可以看作者主页；维基每日图片来自维基共享资源，每张图的作者和许可证不同，出处页有完整署名。主题壁纸用两套形象主题的配色在本机画，不联网。设过的壁纸存在 ~/Library/Application Support/Dafeiyu/Wallpapers（不在收藏里的最多留 24 张），缩略图缓存在 ~/Library/Caches/Dafeiyu/Wallpapers。系统只给当前这个桌面（空间）换壁纸：切到别的桌面时，那里如果还是这里设过的壁纸，会同步成最新的一张，你在别处单独设的壁纸不会被改。只在打开这一页或开了自动换时联网，请求里不带任何个人信息。" = "Bing daily images come from the Bing homepage (Bing states they may be used as wallpaper only); copyright belongs to the photographers and agencies. Photos come from Unsplash (via Lorem Picsum, Unsplash License) — open the source to see the author's page. Wiki Daily comes from Wikimedia Commons; each image has its own author and license, with full attribution on its source page. Theme wallpapers are drawn on this Mac in the two theme palettes, with no network. Wallpapers you set are stored in ~/Library/Application Support/Dafeiyu/Wallpapers (up to 24 kept besides favorites), and thumbnails are cached in ~/Library/Caches/Dafeiyu/Wallpapers. macOS only changes the wallpaper of the current desktop (Space): when you switch to another desktop that still shows a wallpaper set here, it's synced to the latest one; wallpapers you set elsewhere are left alone. The network is used only while this page is open or auto-change is on, and requests carry no personal information.";
 "忙时延迟 %@ 毫秒" = "%@ ms latency under load";
 "快" = "Fast";
 "快捷键" = "Hotkey";
@@ -1023,6 +1044,7 @@
 "打开主窗口" = "Open Main Window";
 "打开主页" = "Open Homepage";
 "打开仓库网页" = "Open Repo Web Page";
+"打开出处" = "Open source";
 "打开剪贴板历史" = "Open Clipboard History";
 "打开右上角的开关后，大肥鱼管家会接管普通鼠标的滚轮和中键、侧键：平滑滚动、按住修饰键横向滚动或缩放、侧键前进后退、按住拖动切换桌面。触控板和妙控鼠标不受影响。" = "Once you turn on the switch at the top right, Dafeiyu takes over the scroll wheel and the middle and side buttons of regular mice: smooth scrolling, horizontal scrolling or zoom while holding a modifier, side buttons for back / forward, and dragging with a button held to switch Spaces. Trackpads and Magic Mouse are not affected.";
 "打开启动器" = "Open Launcher";
@@ -1085,6 +1107,10 @@
 "按键" = "Button";
 "按键 %@" = "Button %@";
 "按项目" = "By Project";
+"换一张" = "Next";
+"换一张壁纸" = "Next wallpaper";
+"换一组气泡的位置" = "Shuffle the bubbles";
+"换形象主题或深浅外观时，跟着换上对应的主题壁纸" = "Switch to the matching theme wallpaper when the theme or light/dark appearance changes";
 "排除%@处" = "%@ excluded";
 "接入" = "Connect";
 "接入 %@" = "Connect to %@";
@@ -1102,13 +1128,17 @@
 "搜索正在运行的应用…" = "Search running apps…";
 "搜索进程名或 PID" = "Search process name or PID";
 "搜索项目、路径、分支、技术栈" = "Search name, path, branch, stack";
+"摄影" = "Photos";
 "播放 / 暂停" = "Play / Pause";
 "操作" = "Actions";
 "操作不被允许（可能受系统保护，或需要完全磁盘访问权限 / 管理员权限）" = "Operation not permitted (it may be protected by macOS, or need Full Disk Access / administrator privileges)";
 "收到的工作文件本身，请确认已另存" = "These are the received work files themselves; make sure you've saved them elsewhere";
 "收到的文件本身，请确认已另存" = "These are the received files themselves; make sure you've saved them elsewhere";
+"收藏" = "Favorites";
+"收藏里还没有壁纸" = "No favorite wallpapers yet";
 "收起" = "Collapse";
 "收起正常项" = "Hide Passed";
+"收起菜单栏上的数字，只留头像" = "Collapse the menu bar numbers and keep only the avatar";
 "散热%@" = "Thermal: %@";
 "散热状态：%@" = "Thermal state: %@";
 "数值" = "Value";
@@ -1164,6 +1194,7 @@
 "更早" = "Earlier";
 "最亮" = "Maximum Brightness";
 "最小" = "Min";
+"最近" = "Recent";
 "最近使用" = "Recently Used";
 "最近打开" = "Last Opened";
 "最近活动" = "Last Active";
@@ -1180,6 +1211,7 @@
 "有线" = "Wired";
 "服务与容器" = "Services & Containers";
 "服务与端口" = "Services & Ports";
+"服务器没有正常返回" = "The server didn't respond properly";
 "未保存的内容会丢失。" = "Unsaved changes will be lost.";
 "未保存的内容可能会丢失。" = "Unsaved changes may be lost.";
 "未加载" = "Not loaded";
@@ -1226,11 +1258,13 @@
 "正在分析“%@”…" = "Analyzing “%@”…";
 "正在分析图片…" = "Analyzing images…";
 "正在分析图片（%@/%@）" = "Analyzing images (%@/%@)";
+"正在加载…" = "Loading…";
 "正在卸载…" = "Uninstalling…";
 "正在工作" = "Running";
 "正在执行…" = "Running…";
 "正在扫描可清理的文件…" = "Scanning for files to clean…";
 "正在找 git 仓库…" = "Looking for git repos…";
+"正在换壁纸…" = "Changing wallpaper…";
 "正在搜索…" = "Searching…";
 "正在查找图片：%@" = "Searching for images: %@";
 "正在查找大于 %@ MB 的文件…" = "Looking for files larger than %@ MB…";
@@ -1271,6 +1305,7 @@
 "每个核心的使用率（青色：能效核，蓝色：性能核）" = "Usage per core (cyan: efficiency cores, blue: performance cores)";
 "每周" = "Weekly";
 "每天" = "Daily";
+"每小时" = "Hourly";
 "每次打开终端都要等这么久。常见原因：~/.%@rc 里加载了 nvm、conda、oh-my-zsh 插件等。可以用 `%@ -i -c exit` 配合 zprof 找出慢的那一行。" = "You wait this long every time you open a terminal. Common causes: nvm, conda or oh-my-zsh plugins loaded in ~/.%@rc. Run `%@ -i -c exit` with zprof to find the slow line.";
 "每组至少需要保留一个文件" = "Each group must keep at least one file";
 "毫秒" = "Milliseconds";
@@ -1306,6 +1341,7 @@
 "没有找到常用的编辑器（VS Code、Cursor、Zed、Xcode、JetBrains 系列…）" = "No common editors found (VS Code, Cursor, Zed, Xcode, JetBrains IDEs…)";
 "没有找到应用：%@" = "App not found: %@";
 "没有找到显示器：%@" = "Display not found: %@";
+"没有拿到图片，稍后再试" = "Couldn't get any images. Try again later.";
 "没有拿到结果" = "No result was returned";
 "没有按键规则" = "No button rules";
 "没有按键规则：中键和侧键保持原样。" = "No button rules: the middle and side buttons work as usual.";
@@ -1329,6 +1365,7 @@
 "没能接管鼠标" = "Couldn't take over the mouse";
 "没能移到废纸篓：%@" = "Couldn't move to the Trash: %@";
 "没能结束：%@" = "Couldn't stop: %@";
+"没能设为壁纸：%@" = "Couldn't set wallpaper: %@";
 "没读到项目目录" = "Unknown project";
 "注意" = "Warning";
 "注销" = "Log Out";
@@ -1407,6 +1444,7 @@
 "现在" = "Now";
 "现在清理一次" = "Clean Now";
 "现在用的是别的状态栏命令" = "Another status line command is in use";
+"现在的壁纸" = "Current wallpaper";
 "珊瑚" = "Coral";
 "用 %@ 打开" = "Open in %@";
 "用 API Key 或第三方网关登录时，Claude Code 没有订阅额度，状态栏输入里也没有这一项。" = "When Claude Code signs in with an API key or a third-party gateway, it has no subscription limits, and the status line input doesn’t include them.";
@@ -1497,6 +1535,7 @@
 "系列" = "Series";
 "系统" = "System";
 "系统临时文件" = "System temporary files";
+"系统壁纸" = "System wallpaper";
 "系统外观" = "System appearance";
 "系统快捷功能 #%@" = "System Shortcut #%@";
 "系统找不到已安装的 JDK" = "macOS can't find your installed JDK";
@@ -1525,6 +1564,7 @@
 "结束进程" = "Stop Process";
 "结果" = "Results";
 "继续按住以确认" = "Keep holding to confirm";
+"维基每日" = "Wiki Daily";
 "缓存" = "Caches";
 "缓存、日志、浏览器、聊天软件、开发工具" = "Caches, logs, browsers, chat apps, developer tools";
 "缓存与日志会被直接删除，应用需要时会自动重新生成" = "Caches and logs will be deleted permanently, and apps regenerate them automatically when needed";
@@ -1566,6 +1606,7 @@
 "脚本命令" = "Script Commands";
 "自动化测试浏览器内核" = "Browser engines for automated testing";
 "自动化测试用的浏览器内核，删除后需重新安装" = "Browser engines for automated testing; they need to be reinstalled after deletion";
+"自动换" = "Auto-change";
 "自动更新后遗留的 %@ 个旧版本（保留当前与最新版本）" = "%@ old versions left after auto-updates (the current and latest versions are kept)";
 "自动检查更新" = "Check for updates automatically";
 "自动清理" = "Scheduled Cleanup";
@@ -1595,7 +1636,9 @@
 "记录会从本机删除，无法恢复。" = "Entries will be deleted from this Mac and can't be recovered.";
 "记录剪贴板历史" = "Record clipboard history";
 "记录有几 GB 时要十几秒；之后只读新增的部分。" = "With several GB of logs this takes 10–20 seconds; after that only new content is read.";
+"设为壁纸" = "Set as wallpaper";
 "设为默认" = "Set as Default";
+"设到" = "Set on";
 "设置" = "Settings";
 "设置 ANDROID_HOME" = "Set ANDROID_HOME";
 "设置失败：%@。建议先把大肥鱼管家拷贝到“应用程序”文件夹再开启。" = "Couldn't change the setting: %@. Copy Dafeiyu to the Applications folder first, then turn it on.";
@@ -1689,6 +1732,7 @@
 "这些目录会被直接删除（不进废纸篓）。构建产物下次编译时会自动生成；node_modules、虚拟环境、Pods 等需要重新执行安装命令。" = "These folders will be deleted permanently (not moved to the Trash). Build artifacts are regenerated the next time you build; node_modules, virtual environments, Pods and the like need their install commands run again.";
 "这台 Mac 没有 networkQuality（macOS 12 起自带）" = "This Mac doesn't have networkQuality (built in since macOS 12)";
 "这台显示器不支持硬件调节，使用软件调暗：只能调暗，退出大肥鱼管家后恢复。" = "This display doesn't support hardware control, so software dimming is used: it can only dim, and brightness is restored when Dafeiyu quits.";
+"这张没有原图地址" = "This image has no full-size URL";
 "这是安全 / 管控 / 网络类软件，直接删除可能残留系统扩展或违反公司 IT 策略。请使用它自带的卸载程序，或联系 IT。" = "This is security / device management / network software. Deleting it directly may leave system extensions behind or violate company IT policy. Use its own uninstaller, or contact IT.";
 "这段时间没有用过。" = "Not used in this period.";
 "这组数字写下的时间。Codex 只在用的时候更新，没在用时数字停在最后一次。" = "When these numbers were recorded. Codex only updates them while in use; when idle they stay at the last values.";
@@ -1757,6 +1801,7 @@
 "键盘快捷键…" = "Keyboard Shortcut…";
 "长按" = "Hold";
 "问题" = "Problem";
+"隐藏刘海：刘海屏顶部画一条黑边，刘海藏进菜单栏（下次换壁纸时生效）" = "Hide notch: draw a black strip across the top of notched displays so the notch blends into the menu bar (takes effect on the next change)";
 "隐藏未能清理的项目" = "Hide Items That Couldn't Be Cleaned";
 "需管理员" = "Needs admin";
 "需要“辅助功能”权限" = "Needs “Accessibility” permission";

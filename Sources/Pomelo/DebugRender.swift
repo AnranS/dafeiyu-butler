@@ -114,6 +114,47 @@ extension AppModel {
                                    view: WidgetBoard(snapshot: snap, live: live).environment(\.colorScheme, dark ? .dark : .light),
                                    size: NSSize(width: 640, height: 830), dark: dark)
                     }
+                case "menubar-live":
+                    // 菜单栏上真正显示出来的样子：只截本 App 自己的状态栏按钮窗口（不碰菜单栏上别的东西），大肥鱼、奶蛙各一张
+                    for skin in ["dafeiyu", "naiwa"] {
+                        prefs.skin = skin
+                        monitor.renderMenuBar()
+                        await wait(1.5)
+                        let bars = NSApp.windows.filter { String(describing: type(of: $0)).contains("StatusBarWindow") && $0.isVisible }
+                        log("status windows: \(bars.count) \(bars.map { NSStringFromRect($0.frame) })")
+                        for (i, w) in bars.enumerated() {
+                            guard let v = w.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { continue }
+                            v.cacheDisplay(in: v.bounds, to: rep)
+                            let url = URL(fileURLWithPath: outDir).appendingPathComponent("menubar-live-\(skin)-\(i).png")
+                            try? rep.representation(using: .png, properties: [:])?.write(to: url)
+                            log("saved \(url.lastPathComponent)")
+                        }
+                    }
+                case "wallpaper":
+                    // 壁纸页：真的去拉必应 / 维基的列表（公开图片），但不读本机现在的壁纸
+                    wallpaper.hideDesktop = true
+                    section = .wallpaper
+                    for tab in [WallpaperModel.Tab.bing, .commons, .theme] {
+                        wallpaper.select(tab)
+                        wallpaper.appear()
+                        for _ in 0..<40 where wallpaper.items(for: tab).isEmpty || tab.source.map({ wallpaper.loading.contains($0) }) == true {
+                            await wait(0.5)
+                        }
+                        await shot("wallpaper-\(tab.rawValue)", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                        // 第一次截图时缩略图还在下载，再等一会儿重截
+                        await wait(3)
+                        await shot("wallpaper-\(tab.rawValue)", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    }
+                    await shot("wallpaper-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                case "wallpaper-themes":
+                    // 四张主题壁纸（1440×900 出图，缩到一半拼在一起）
+                    let images = ThemeWallpaper.allCases.compactMap { $0.render(pixelSize: CGSize(width: 1440, height: 900)) }
+                    let board = Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                        GridRow { ForEach(0..<2, id: \.self) { i in Image(decorative: images[i], scale: 2) } }
+                        GridRow { ForEach(2..<4, id: \.self) { i in Image(decorative: images[i], scale: 2) } }
+                    }
+                    .padding(8).background(Color.gray)
+                    await shot("wallpaper-themes", view: board, size: NSSize(width: 1464, height: 924), dark: true)
                 case "app-icon":
                     // 奶蛙的程序坞图标（512 / 128 / 64 / 32）和两种菜单栏小图标，放在深浅两种底上
                     let board = HStack(spacing: 0) {
@@ -124,8 +165,10 @@ extension AppModel {
                                 Image(nsImage: SkinAppIcon.naiwa).resizable().frame(width: 32, height: 32)
                                 Image(nsImage: SkinAppIcon.naiwa).resizable().frame(width: 16, height: 16)
                                 ForEach(ThemeSkin.allCases) { skin in
-                                    Image(nsImage: MenuBarLabelImage.make([MenuBarColumn(top: "↑ 12K", bottom: "↓ 3.4M", isNetwork: true)], glyph: skin))
-                                        .renderingMode(.template).foregroundStyle(dark ? Color.white : Color.black)
+                                    Image(nsImage: MenuBarLabelImage.make([MenuBarColumn(top: "↑ 12K", bottom: "↓ 3.4M", isNetwork: true)],
+                                                                          avatar: SkinMenuBarAvatar.image(skin), dark: dark))
+                                        // 模板图（大肥鱼线条画）跟菜单栏一样按底色着色
+                                        .foregroundStyle(dark ? Color.white : Color.black)
                                 }
                             }
                             .padding(24)
@@ -139,7 +182,7 @@ extension AppModel {
                     for _ in 0..<3 { monitor.tick(); await wait(0.6) }
                     let items = MenuBarItem.allCases
                     let cols = MenuBarColumn.make(snapshot: monitor.snapshot, items: items, aiRemaining: 37)
-                    let appkit = MenuBarLabelImage.make(cols, glyph: ThemeSkin.current)
+                    let appkit = MenuBarLabelImage.make(cols, avatar: SkinMenuBarAvatar.image(ThemeSkin.current), dark: false)
                     let board = VStack(alignment: .leading, spacing: 8) {
                         MenuBarLabelContent(snapshot: monitor.snapshot, items: items, aiRemaining: 37)
                         Image(nsImage: appkit)
