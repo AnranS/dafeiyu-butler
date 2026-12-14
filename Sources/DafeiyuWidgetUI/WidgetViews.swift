@@ -376,6 +376,102 @@ public struct TokensWidgetView: View {
 
 // MARK: - 电脑状态
 
+/// 开发：正在监听的端口、有未提交改动的项目
+public struct DevWidgetView: View {
+    let snapshot: WidgetSnapshot?
+    let size: WidgetSize
+    @Environment(\.colorScheme) private var scheme
+
+    public init(snapshot: WidgetSnapshot?, size: WidgetSize) {
+        self.snapshot = snapshot
+        self.size = size
+    }
+
+    var lang: WidgetLanguage { WidgetLanguage(snapshot: snapshot?.lang) }
+
+    public var body: some View {
+        let t = WidgetTheme(scheme)
+        VStack(alignment: .leading, spacing: 0) {
+            WidgetHeader(title: WL("开发", lang), trailing: snapshot?.dev.map { WidgetFormat.clock($0.updatedAt) }, theme: t)
+            Spacer(minLength: 6)
+            if let d = snapshot?.dev {
+                if size == .small {
+                    small(d, t)
+                } else {
+                    HStack(alignment: .top, spacing: 14) {
+                        Link(destination: URL(string: "dafeiyu://services")!) { portsColumn(d, t) }
+                        Link(destination: URL(string: "dafeiyu://repos")!) { reposColumn(d, t) }
+                    }
+                }
+            } else {
+                Text(verbatim: WL("打开大肥鱼管家后显示正在监听的端口和没提交的项目", lang))
+                    .font(.system(size: 11)).foregroundStyle(t.ink3).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .environment(\.locale, lang.locale)
+    }
+
+    func small(_ d: WidgetSnapshot.DevInfo, _ t: WidgetTheme) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            count(d.portCount, WL("个端口在监听", lang), t.accent, t)
+            count(d.dirtyCount, WL("个项目没提交", lang), d.dirtyCount > 0 ? t.peach : t.ok, t)
+            if let p = d.ports.first {
+                Text(verbatim: ":\(p.port) \(p.project ?? p.process)").font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundStyle(t.ink3).lineLimit(1)
+            }
+        }
+    }
+
+    func count(_ n: Int, _ label: String, _ color: Color, _ t: WidgetTheme) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(verbatim: "\(n)").font(.system(size: 24, weight: .bold, design: .rounded)).foregroundStyle(color)
+            Text(verbatim: label).font(.system(size: 10.5, weight: .medium)).foregroundStyle(t.ink2).lineLimit(1).minimumScaleFactor(0.8)
+        }
+    }
+
+    func portsColumn(_ d: WidgetSnapshot.DevInfo, _ t: WidgetTheme) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            columnTitle(WL("端口 \(d.portCount)", lang), t)
+            if d.ports.isEmpty {
+                Text(verbatim: WL("没有在监听的端口", lang)).font(.system(size: 10.5)).foregroundStyle(t.ink3)
+            }
+            ForEach(d.ports.prefix(4)) { p in
+                HStack(spacing: 5) {
+                    Text(verbatim: "\(p.port)").font(.system(size: 11, weight: .semibold, design: .monospaced)).foregroundStyle(t.accent)
+                        .frame(width: 38, alignment: .leading)
+                    Text(verbatim: p.project ?? p.process).font(.system(size: 10.5)).foregroundStyle(t.ink2).lineLimit(1)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    func reposColumn(_ d: WidgetSnapshot.DevInfo, _ t: WidgetTheme) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            columnTitle(WL("没提交 \(d.dirtyCount)", lang), t)
+            if d.dirtyRepos.isEmpty {
+                Text(verbatim: WL("\(d.repoCount) 个项目都提交了", lang)).font(.system(size: 10.5)).foregroundStyle(t.ok)
+            }
+            ForEach(d.dirtyRepos.prefix(4)) { r in
+                HStack(spacing: 5) {
+                    Text(verbatim: r.name).font(.system(size: 10.5)).foregroundStyle(t.ink2).lineLimit(1)
+                    Spacer(minLength: 2)
+                    Text(verbatim: "\(r.changed)").font(.system(size: 10.5, weight: .semibold, design: .monospaced)).foregroundStyle(t.peach)
+                    if r.ahead > 0 {
+                        Text(verbatim: "↑\(r.ahead)").font(.system(size: 9.5, weight: .medium, design: .monospaced)).foregroundStyle(t.ink3)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    func columnTitle(_ s: String, _ t: WidgetTheme) -> some View {
+        Text(verbatim: s).font(.system(size: 10, weight: .semibold)).foregroundStyle(t.ink3).textCase(.uppercase)
+    }
+}
+
 public struct SystemWidgetView: View {
     let snapshot: WidgetSnapshot?
     let live: WidgetSnapshot.SystemInfo?

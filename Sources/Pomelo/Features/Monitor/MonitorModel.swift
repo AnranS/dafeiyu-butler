@@ -117,18 +117,114 @@ final class MonitorModel {
         renderMenuBar()
     }
 
+    /// 上次画的内容：没变就不重画
+    @ObservationIgnored private var lastColumns: [MenuBarColumn] = []
+
+    /// 用 AppKit 在 CPU 上画菜单栏的小字。
+    /// 不用 SwiftUI 的 ImageRenderer：在 App 里它走 GPU（RenderBox），每 2 秒画一次会一直占着 270 MB 左右的显存池
     func renderMenuBar() {
         let items = prefs.menuBarItems.compactMap(MenuBarItem.init(rawValue:))
         guard !items.isEmpty else {
             menuBarImage = nil
+            lastColumns = []
             return
         }
-        let renderer = ImageRenderer(content: MenuBarLabelContent(snapshot: snapshot, items: items, aiRemaining: aiRemaining()))
-        renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
-        if let img = renderer.nsImage {
-            img.isTemplate = true
-            menuBarImage = img
+        let columns = MenuBarColumn.make(snapshot: snapshot, items: items, aiRemaining: aiRemaining())
+        guard columns != lastColumns || menuBarImage == nil else { return }
+        lastColumns = columns
+        menuBarImage = MenuBarLabelImage.make(columns)
+    }
+}
+
+/// 菜单栏上的一列：上下两行小字
+struct MenuBarColumn: Equatable {
+    var top: String
+    var bottom: String
+    /// 网速那一列：两行都是数字、右对齐、固定宽度
+    var isNetwork = false
+
+    static func make(snapshot: MonitorSnapshot?, items: [MenuBarItem], aiRemaining: Double?) -> [MenuBarColumn] {
+        func percent(_ v: Double?) -> String {
+            guard let v else { return "--" }
+            return "\(Int((v * 100).rounded()))%"
         }
+        func compactBytes(_ b: Int64) -> String {
+            let gb = Double(b) / 1e9
+            return gb >= 100 ? String(format: "%.0fG", gb) : String(format: "%.1fG", gb)
+        }
+        return items.map { item in
+            switch item {
+            case .network:
+                return MenuBarColumn(top: "↑ " + SpeedFormat.compact(snapshot?.network.upload ?? 0),
+                                     bottom: "↓ " + SpeedFormat.compact(snapshot?.network.download ?? 0), isNetwork: true)
+            case .cpu:
+                return MenuBarColumn(top: "CPU", bottom: percent(snapshot?.cpu.total))
+            case .gpu:
+                return MenuBarColumn(top: "GPU", bottom: percent(snapshot?.gpu?.utilization))
+            case .temperature:
+                return MenuBarColumn(top: L("温度"), bottom: snapshot?.sensors.cpu.map { "\(Int($0.rounded()))°" } ?? "--")
+            case .memory:
+                return MenuBarColumn(top: L("内存"), bottom: percent(snapshot?.memory.usedFraction))
+            case .disk:
+                return MenuBarColumn(top: L("磁盘"), bottom: snapshot.map { compactBytes($0.disk.free) } ?? "--")
+            case .diskPercent:
+                return MenuBarColumn(top: L("磁盘"), bottom: percent(snapshot.flatMap {
+                    $0.disk.total > 0 ? Double($0.disk.free) / Double($0.disk.total) : nil
+                }))
+            case .aiQuota:
+                return MenuBarColumn(top: "AI", bottom: aiRemaining.map { "\(Int($0.rounded()))%" } ?? "--")
+            }
+        }
+    }
+}
+
+/// 把几列小字画成菜单栏用的模板图（高 22pt，列间距 7pt；网速列宽 54pt、右对齐，其他列至少 28pt、居中）
+enum MenuBarLabelImage {
+    static let height: CGFloat = 22
+    static let spacing: CGFloat = 7
+
+    static func make(_ columns: [MenuBarColumn]) -> NSImage {
+        let value = NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .semibold)
+        let label = labelFont()
+        struct Laid {
+            let top: NSAttributedString
+            let bottom: NSAttributedString
+            let width: CGFloat
+            let alignRight: Bool
+        }
+        let laid = columns.map { c -> Laid in
+            let top = NSAttributedString(string: c.top, attributes: [.font: c.isNetwork ? value : label, .foregroundColor: NSColor.black])
+            let bottom = NSAttributedString(string: c.bottom, attributes: [.font: value, .foregroundColor: NSColor.black])
+            let width = c.isNetwork ? 54 : max(28, ceil(max(top.size().width, bottom.size().width)))
+            return Laid(top: top, bottom: bottom, width: width, alignRight: c.isNetwork)
+        }
+        let total = laid.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(0, laid.count - 1))
+        let image = NSImage(size: NSSize(width: max(1, total), height: height), flipped: true) { _ in
+            var x: CGFloat = 0
+            for l in laid {
+                let s1 = l.top.size(), s2 = l.bottom.size()
+                // 两行叠在一起往里收 1pt，整体垂直居中
+                var y = ((height - (s1.height + s2.height - 1)) / 2).rounded()
+                for (text, size) in [(l.top, s1), (l.bottom, s2)] {
+                    let dx = l.alignRight ? l.width - size.width : ((l.width - size.width) / 2).rounded()
+                    text.draw(at: NSPoint(x: x + dx, y: y))
+                    y += size.height - 1
+                }
+                x += l.width + spacing
+            }
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
+    /// 上面一行的小标签：Geist 8pt（没注册上就用系统字体）
+    private static func labelFont() -> NSFont {
+        if PomeloFonts.available {
+            let d = NSFontDescriptor(fontAttributes: [.family: "Geist", .traits: [NSFontDescriptor.TraitKey.weight: NSFont.Weight.medium]])
+            if let f = NSFont(descriptor: d, size: 8), f.familyName == "Geist" { return f }
+        }
+        return NSFont.systemFont(ofSize: 8, weight: .medium)
     }
 }
 
@@ -141,28 +237,19 @@ struct MenuBarLabelContent: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            ForEach(items) { item in
-                switch item {
-                case .network:
+            ForEach(Array(MenuBarColumn.make(snapshot: snapshot, items: items, aiRemaining: aiRemaining).enumerated()), id: \.offset) { _, c in
+                if c.isNetwork {
                     VStack(alignment: .trailing, spacing: -1) {
-                        Text("↑ " + SpeedFormat.compact(snapshot?.network.upload ?? 0))
-                        Text("↓ " + SpeedFormat.compact(snapshot?.network.download ?? 0))
+                        Text(verbatim: c.top)
+                        Text(verbatim: c.bottom)
                     }
                     .frame(width: 54, alignment: .trailing)
-                case .cpu:
-                    twoLine("CPU", percent(snapshot?.cpu.total))
-                case .gpu:
-                    twoLine("GPU", percent(snapshot?.gpu?.utilization))
-                case .temperature:
-                    twoLine(L("温度"), snapshot?.sensors.cpu.map { "\(Int($0.rounded()))°" } ?? "--")
-                case .memory:
-                    twoLine(L("内存"), percent(snapshot?.memory.usedFraction))
-                case .disk:
-                    twoLine(L("磁盘"), snapshot.map { compactBytes($0.disk.free) } ?? "--")
-                case .diskPercent:
-                    twoLine(L("磁盘"), percent(snapshot.flatMap { $0.disk.total > 0 ? Double($0.disk.free) / Double($0.disk.total) : nil }))
-                case .aiQuota:
-                    twoLine("AI", aiRemaining.map { "\(Int($0.rounded()))%" } ?? "--")
+                } else {
+                    VStack(spacing: -1) {
+                        Text(verbatim: c.top).font(.geist(8, .medium))
+                        Text(verbatim: c.bottom)
+                    }
+                    .frame(minWidth: 28)
                 }
             }
         }
@@ -170,23 +257,5 @@ struct MenuBarLabelContent: View {
         .foregroundStyle(.black)
         .frame(height: 22)
         .fixedSize()
-    }
-
-    private func twoLine(_ label: String, _ value: String) -> some View {
-        VStack(spacing: -1) {
-            Text(label).font(.geist(8, .medium))
-            Text(value)
-        }
-        .frame(minWidth: 28)
-    }
-
-    private func percent(_ v: Double?) -> String {
-        guard let v else { return "--" }
-        return "\(Int((v * 100).rounded()))%"
-    }
-
-    private func compactBytes(_ b: Int64) -> String {
-        let gb = Double(b) / 1e9
-        return gb >= 100 ? String(format: "%.0fG", gb) : String(format: "%.1fG", gb)
     }
 }

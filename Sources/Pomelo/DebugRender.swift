@@ -109,8 +109,58 @@ extension AppModel {
                     for dark in [true, false] {
                         await shot("\(page)-\(dark ? "dark" : "light")",
                                    view: WidgetBoard(snapshot: snap, live: live).environment(\.colorScheme, dark ? .dark : .light),
-                                   size: NSSize(width: 640, height: 640), dark: dark)
+                                   size: NSSize(width: 640, height: 830), dark: dark)
                     }
+                case "menubar":
+                    // 菜单栏小字：上面是 SwiftUI 版，下面是 AppKit 画的（实际用的），放大 2 倍对比
+                    monitor.beginDetail()
+                    for _ in 0..<3 { monitor.tick(); await wait(0.6) }
+                    let items = MenuBarItem.allCases
+                    let cols = MenuBarColumn.make(snapshot: monitor.snapshot, items: items, aiRemaining: 37)
+                    let appkit = MenuBarLabelImage.make(cols)
+                    let board = VStack(alignment: .leading, spacing: 8) {
+                        MenuBarLabelContent(snapshot: monitor.snapshot, items: items, aiRemaining: 37)
+                        Image(nsImage: appkit)
+                    }
+                    .padding(8)
+                    .background(Color.white)
+                    .scaleEffect(3, anchor: .topLeading)
+                    .frame(width: (appkit.size.width + 16) * 3, height: (22 * 2 + 24) * 3, alignment: .topLeading)
+                    await shot("menubar", view: board, size: NSSize(width: (appkit.size.width + 16) * 3, height: (22 * 2 + 24) * 3), dark: false)
+                case "memory-teardown":
+                    // 量一下主窗口拆掉界面能省多少：和正式窗口一样的 ZStack，翻几个页面后量一次，拆掉后再量
+                    window.setContentSize(NSSize(width: 1240, height: 780))
+                    window.contentView = NSHostingView(rootView: TeardownProbe().environment(self).frame(width: 1240, height: 780))
+                    window.orderFrontRegardless()
+                    @MainActor func report(_ label: String) {
+                        let p = Process()
+                        p.executableURL = URL(fileURLWithPath: "/usr/bin/footprint")
+                        p.arguments = ["-p", "\(getpid())"]
+                        let pipe = Pipe()
+                        p.standardOutput = pipe
+                        try? p.run()
+                        p.waitUntilExit()
+                        let out = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+                        let graphics = out.split(separator: "\n").filter { $0.contains("(graphics)") || $0.contains("CoreAnimation") }
+                            .map { $0.split(separator: " ", omittingEmptySubsequences: true).prefix(2).joined(separator: " ") }
+                        log("\(label): footprint \(Self.footprintMB()) MB, graphics/CA dirty \(graphics)")
+                    }
+                    for s in [AppSection.junk, .monitor, .speedTest, .settings, .repos, .junk] {
+                        section = s
+                        await wait(1.5)
+                    }
+                    await wait(5)
+                    report("alive")
+                    window.orderOut(nil)
+                    await wait(5)
+                    report("hidden")
+                    mainContentAlive = false
+                    await wait(5)
+                    report("torn down")
+                    mainContentAlive = true
+                    window.orderFrontRegardless()
+                    await wait(5)
+                    report("rebuilt")
                 case "mouse-enabled":
                     section = .mouse
                     mouse.debugPreview(enabled: true)
@@ -136,6 +186,30 @@ extension AppModel {
     }
 }
 
+extension AppModel {
+    /// 本进程占用的内存（和活动监视器的“内存”一致）
+    nonisolated static func footprintMB() -> Int {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let kr = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        return kr == KERN_SUCCESS ? Int(info.phys_footprint / 1_048_576) : -1
+    }
+}
+
+/// 和正式主窗口一样：mainContentAlive 为 false 时拆掉界面
+private struct TeardownProbe: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        ZStack {
+            if model.mainContentAlive { RootView() } else { Color.clear }
+        }
+    }
+}
+
 /// 小组件预览板：三个小组件的小号和中号，放在像桌面的背景上
 struct WidgetBoard: View {
     let snapshot: WidgetSnapshot
@@ -155,6 +229,10 @@ struct WidgetBoard: View {
             HStack(spacing: 20) {
                 WidgetFrame(.small) { SystemWidgetView(snapshot: snapshot, live: live, size: .small) }
                 WidgetFrame(.medium) { SystemWidgetView(snapshot: snapshot, live: live, size: .medium) }
+            }
+            HStack(spacing: 20) {
+                WidgetFrame(.small) { DevWidgetView(snapshot: snapshot, size: .small) }
+                WidgetFrame(.medium) { DevWidgetView(snapshot: snapshot, size: .medium) }
             }
         }
         .padding(28)

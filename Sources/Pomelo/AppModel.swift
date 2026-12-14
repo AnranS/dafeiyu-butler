@@ -127,6 +127,9 @@ final class AppModel {
     @ObservationIgnored weak var mainWindow: NSWindow?
     /// 主窗口是否显示（关闭后常驻后台时为 false；监控页据此暂停进程采样）
     var mainWindowVisible = true
+    /// 主窗口的界面还在不在：隐藏 1 分钟后拆掉，释放内存和显存
+    var mainContentAlive = true
+    @ObservationIgnored private var teardownWork: DispatchWorkItem?
     @ObservationIgnored private lazy var closeInterceptor = WindowCloseInterceptor(model: self)
     @ObservationIgnored private var keyMonitor: Any?
     /// 作为登录项启动：只出现在菜单栏，不弹主窗口
@@ -173,6 +176,8 @@ final class AppModel {
     @ObservationIgnored lazy var updates = UpdateChecker(app: self)
     /// 测速：磁盘读写、网速
     @ObservationIgnored lazy var speedTest = SpeedTestModel(app: self)
+    /// 定时自动清理（默认关闭）
+    @ObservationIgnored lazy var autoCleaner = AutoCleaner(app: self)
 
     @ObservationIgnored private var timer: Timer?
 
@@ -207,6 +212,7 @@ final class AppModel {
         aiUsage.start()
         widgets.start()
         updates.start()
+        autoCleaner.start()
         handleLaunchArguments()
         _ = await loadCatalog()
     }
@@ -392,9 +398,23 @@ final class AppModel {
         guard prefs.keepRunningInBackground else { w.close(); return }
         w.orderOut(nil)
         mainWindowVisible = false
+        scheduleContentTeardown()
         if prefs.showMenuBarMonitor {
             DispatchQueue.main.async { NSApp.setActivationPolicy(.accessory) }
         }
+    }
+
+    /// 窗口隐藏 1 分钟后还没再打开，就拆掉界面（再打开时重建）
+    private func scheduleContentTeardown() {
+        teardownWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, !self.mainWindowVisible, self.mainContentAlive else { return }
+                self.mainContentAlive = false
+            }
+        }
+        teardownWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60, execute: work)
     }
 
     /// 处理 dafeiyu:// 链接（改名前的 pomelo:// 同样处理）（快捷指令、Alfred、脚本等外部工具使用）。只做打开页面、开始只读扫描、选中应用这类无害操作，
@@ -510,6 +530,7 @@ final class AppModel {
             w.orderOut(nil)
         }
         mainWindowVisible = false
+        scheduleContentTeardown()
         DispatchQueue.main.async { NSApp.setActivationPolicy(.accessory) }
         return true
     }
@@ -519,6 +540,8 @@ final class AppModel {
     func revealMainWindow() -> Bool {
         guard let w = mainWindow else { return false }
         NSApp.setActivationPolicy(.regular)
+        teardownWork?.cancel()
+        if !mainContentAlive { mainContentAlive = true }
         mainWindowVisible = true
         if w.isMiniaturized { w.deminiaturize(nil) }
         w.makeKeyAndOrderFront(nil)
@@ -562,6 +585,18 @@ final class Preferences {
     var notifyLowDisk: Bool { didSet { d.set(notifyLowDisk, forKey: "notifyLowDisk") } }
     /// 自动检查更新
     var autoCheckUpdates: Bool { didSet { d.set(autoCheckUpdates, forKey: "autoCheckUpdates") } }
+    /// 定时自动清理（默认关闭）：daily / weekly
+    var autoCleanEnabled: Bool { didSet { d.set(autoCleanEnabled, forKey: "autoCleanEnabled") } }
+    var autoCleanInterval: String { didSet { d.set(autoCleanInterval, forKey: "autoCleanInterval") } }
+    /// 上次自动清理的时间、释放的空间、清理的条目数
+    var autoCleanLastDate: Date? { didSet { d.set(autoCleanLastDate, forKey: "autoCleanLastDate") } }
+    var autoCleanLastFreed: Int64 { didSet { d.set(autoCleanLastFreed, forKey: "autoCleanLastFreed") } }
+    var autoCleanLastItems: Int { didSet { d.set(autoCleanLastItems, forKey: "autoCleanLastItems") } }
+
+    var autoCleanIntervalValue: AutoClean.Interval {
+        get { AutoClean.Interval(rawValue: autoCleanInterval) ?? .weekly }
+        set { autoCleanInterval = newValue.rawValue }
+    }
     var quitAppsBeforeCleaning: Bool { didSet { d.set(quitAppsBeforeCleaning, forKey: "quitAppsBeforeCleaning") } }
     var ignoredPaths: [String] { didSet { d.set(ignoredPaths, forKey: "ignoredPaths") } }
     var largeFileMinMB: Int { didSet { d.set(largeFileMinMB, forKey: "largeFileMinMB") } }
@@ -619,6 +654,8 @@ final class Preferences {
             "notifyAIQuota": true,
             "notifyLowDisk": true,
             "autoCheckUpdates": true,
+            "autoCleanEnabled": false,
+            "autoCleanInterval": "weekly",
         ])
         let savedAccent = d.string(forKey: "accent") ?? "whale"
         appearance = d.string(forKey: "appearance") ?? "dark"
@@ -637,6 +674,11 @@ final class Preferences {
         notifyAIQuota = d.bool(forKey: "notifyAIQuota")
         notifyLowDisk = d.bool(forKey: "notifyLowDisk")
         autoCheckUpdates = d.bool(forKey: "autoCheckUpdates")
+        autoCleanEnabled = d.bool(forKey: "autoCleanEnabled")
+        autoCleanInterval = d.string(forKey: "autoCleanInterval") ?? "weekly"
+        autoCleanLastDate = d.object(forKey: "autoCleanLastDate") as? Date
+        autoCleanLastFreed = Int64(d.integer(forKey: "autoCleanLastFreed"))
+        autoCleanLastItems = d.integer(forKey: "autoCleanLastItems")
         monitorInterval = d.double(forKey: "monitorInterval")
         trashUserData = d.bool(forKey: "trashUserData")
         quitAppsBeforeCleaning = d.bool(forKey: "quitAppsBeforeCleaning")

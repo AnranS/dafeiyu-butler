@@ -19,8 +19,16 @@ struct PomeloApp: App {
 
     var body: some Scene {
         WindowGroup(Text(verbatim: Brand.name), id: "main") {
-            RootView()
-                .id(model.prefs.accent)   // 换主题色后整棵视图重新取色
+            // 主窗口隐藏 1 分钟后拆掉界面释放内存和显存，再打开时重建（页面数据都在模型里）。
+            // 用 ZStack 包一层：换内容时外层不变，下面的 .task 不会重跑
+            ZStack {
+                if model.mainContentAlive {
+                    RootView()
+                        .id(model.prefs.accent)   // 换主题色后整棵视图重新取色
+                } else {
+                    Color.clear
+                }
+            }
                 .environment(model)
                 .frame(minWidth: 1080, minHeight: 680)
                 .background(WindowAccessor { window in

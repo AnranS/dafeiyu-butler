@@ -12,12 +12,63 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var updatedAt: Date
     public var system: SystemInfo?
     public var ai: AIInfo?
+    /// 开发：正在监听的端口、有未提交改动的项目（只有桌面上放了“开发”小组件时才有）
+    public var dev: DevInfo?
 
-    public init(lang: String, updatedAt: Date, system: SystemInfo? = nil, ai: AIInfo? = nil) {
+    public init(lang: String, updatedAt: Date, system: SystemInfo? = nil, ai: AIInfo? = nil, dev: DevInfo? = nil) {
         self.lang = lang
         self.updatedAt = updatedAt
         self.system = system
         self.ai = ai
+        self.dev = dev
+    }
+
+    public struct DevInfo: Codable, Sendable, Equatable {
+        public struct Port: Codable, Sendable, Equatable, Identifiable {
+            public var port: Int
+            public var process: String
+            /// 工作目录的文件夹名（看得出是哪个项目）
+            public var project: String?
+            public var id: Int { port }
+
+            public init(port: Int, process: String, project: String? = nil) {
+                self.port = port
+                self.process = process
+                self.project = project
+            }
+        }
+
+        public struct Repo: Codable, Sendable, Equatable, Identifiable {
+            public var name: String
+            /// 改动 + 未跟踪的文件数
+            public var changed: Int
+            /// 还没推送的提交
+            public var ahead: Int
+            public var id: String { name }
+
+            public init(name: String, changed: Int, ahead: Int = 0) {
+                self.name = name
+                self.changed = changed
+                self.ahead = ahead
+            }
+        }
+
+        public var ports: [Port]
+        public var portCount: Int
+        public var dirtyRepos: [Repo]
+        public var dirtyCount: Int
+        /// 一共有几个项目（git 仓库）
+        public var repoCount: Int
+        public var updatedAt: Date
+
+        public init(ports: [Port], portCount: Int, dirtyRepos: [Repo], dirtyCount: Int, repoCount: Int, updatedAt: Date) {
+            self.ports = ports
+            self.portCount = portCount
+            self.dirtyRepos = dirtyRepos
+            self.dirtyCount = dirtyCount
+            self.repoCount = repoCount
+            self.updatedAt = updatedAt
+        }
     }
 
     public struct SystemInfo: Codable, Sendable, Equatable {

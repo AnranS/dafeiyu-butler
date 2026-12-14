@@ -11,6 +11,10 @@ final class WidgetBridge {
     private var timer: Timer?
     private var last: WidgetSnapshot?
     private var lastReload = Date.distantPast
+    /// “开发”小组件的数据（后台算好放在这里）
+    private var dev: WidgetSnapshot.DevInfo?
+    private var devBusy = false
+    private var devAt = Date.distantPast
 
     init(app: AppModel) { self.app = app }
 
@@ -22,6 +26,7 @@ final class WidgetBridge {
     }
 
     func update() {
+        refreshDevIfNeeded()
         let snapshot = make()
         // 只比较内容（更新时间不算）
         var compare = snapshot
@@ -64,6 +69,59 @@ final class WidgetBridge {
             let step = sys.memoryTotal / 100
             if step > 0 { sys.memoryUsed = sys.memoryUsed / step * step }
         }
-        return WidgetSnapshot(lang: L10n.isEnglish ? "en" : "zh-Hans", updatedAt: Date(), system: sys, ai: aiInfo)
+        return WidgetSnapshot(lang: L10n.isEnglish ? "en" : "zh-Hans", updatedAt: Date(), system: sys, ai: aiInfo, dev: dev)
+    }
+
+    /// 只有桌面上放了“开发”小组件时才算（要跑 lsof 和 git status），最多 10 分钟一次
+    private func refreshDevIfNeeded() {
+        guard !devBusy, Date().timeIntervalSince(devAt) > 590 else { return }
+        devBusy = true
+        WidgetCenter.shared.getCurrentConfigurations { [weak self] result in
+            let installed = (try? result.get())?.contains { $0.kind == "DafeiyuDev" } ?? false
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    guard installed else {
+                        self.devBusy = false
+                        self.devAt = Date()
+                        if self.dev != nil { self.dev = nil }
+                        return
+                    }
+                    self.computeDev()
+                }
+            }
+        }
+    }
+
+    private func computeDev() {
+        // 项目列表用“项目”页的缓存（没扫过就是空的），按最近活动取前 40 个查状态
+        let repos = app.repos.repos.sorted { ($0.lastActivity ?? .distantPast) > ($1.lastActivity ?? .distantPast) }
+        let env = app.devEnv.env
+        Task { @MainActor [weak self] in
+            let info = await Task.detached(priority: .utility) { Self.gatherDev(repos: repos, env: env) }.value
+            guard let self else { return }
+            self.dev = info
+            self.devBusy = false
+            self.devAt = Date()
+            self.update()
+        }
+    }
+
+    nonisolated private static func gatherDev(repos: [RepoInfo], env: LoginEnvironment?) -> WidgetSnapshot.DevInfo {
+        var seen = Set<Int>()
+        let ports = Ports.listening(enrich: true).sorted { $0.port < $1.port }.compactMap { p -> WidgetSnapshot.DevInfo.Port? in
+            guard seen.insert(p.port).inserted else { return nil }
+            let project = p.cwd.flatMap { $0 == "/" || $0 == NSHomeDirectory() ? nil : ($0 as NSString).lastPathComponent }
+            return .init(port: p.port, process: p.process, project: project)
+        }
+        let top = Array(repos.prefix(40))
+        let statuses = top.isEmpty ? [:] : Repos.statuses(top.map(\.path), env: env ?? LoginEnvironment.current())
+        let dirty = top.compactMap { r -> WidgetSnapshot.DevInfo.Repo? in
+            guard let st = statuses[r.path], !st.isClean else { return nil }
+            return .init(name: r.name, changed: st.changed + st.untracked, ahead: st.ahead)
+        }
+        return WidgetSnapshot.DevInfo(ports: Array(ports.prefix(8)), portCount: ports.count,
+                                      dirtyRepos: Array(dirty.prefix(8)), dirtyCount: dirty.count,
+                                      repoCount: repos.count, updatedAt: Date())
     }
 }

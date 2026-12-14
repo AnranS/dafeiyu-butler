@@ -29,7 +29,9 @@
 
 > 2.0 起由 **Pomelo 柚子清理** 更名为 **大肥鱼管家**（英文名 Dafeiyu），图标是“爱干饭的鲸鱼女仆”大肥鱼。从旧版本升级时，设置、系统授权和数据（清理记录、剪贴板历史、脚本命令）都会自动沿用，旧的 `pomelo://` 链接也还能用。
 
-> 2.1 新增 **AI 用量**（Codex、Claude Code 等订阅的 5 小时 / 每周额度还剩多少、什么时候重置，以及每天的 token 消耗）和 **桌面小组件**（AI 余量、今日 Token、电脑状态）；配色换成大肥鱼的海蓝色系；菜单栏的磁盘可以显示已用百分比。
+> 2.1 新增 **AI 用量**（Codex、Claude Code 等订阅的 5 小时 / 每周额度还剩多少、什么时候重置，以及每天的 token 消耗）和 **桌面小组件**（AI 余量、今日 Token、电脑状态）；配色换成大肥鱼的海蓝色系；菜单栏的磁盘可以显示剩余百分比。
+
+> 2.2 新增 **测速**（磁盘顺序 / 4K 随机读写，网速、网络响应能力和延迟）、**系统通知**（AI 额度快用完、用完、用得太快、已重置，磁盘空间不足）、**检查更新**和**定时自动清理**（默认关闭，只清安全的缓存和日志）；AI 用量可以**按 API 价格折算费用**、**按项目统计**，第一次读取先显示最近的记录；菜单栏可以显示 **AI 余量**；新增 **开发** 桌面小组件（正在监听的端口、没提交的项目）；浅色模式的主按钮更清楚；内存占用大幅下降：菜单栏的小字改在 CPU 上画，不再一直占着约 270 MB 显存，主窗口关掉 1 分钟后也会释放界面（后台常驻约 70 MB，之前在 170～440 MB 之间来回跳）。
 
 > 界面支持**简体中文和 English**：默认跟随系统语言，可在“设置 › 通用 › 语言”里随时切换，命令行工具和 MCP 服务器也跟着这个设置。从 1.x 升级的用户默认保持中文。
 
@@ -61,7 +63,7 @@
 | **重复文件** | 大小 → 头尾哈希 → 完整 SHA-256 三级比对；识别 APFS 克隆（删了也不释放空间）；跳过 git 仓库、依赖与构建目录、程序库；只对照片 / 视频 / 文档 / 安装包等自动勾选，每组至少保留一份。 |
 | **相似照片** | 用系统 Vision 特征向量在本机分析，找出连拍、重复保存、轻微裁剪的照片，每组保留分辨率最高的一张。 |
 | **应用卸载** | 列出应用大小与上次使用时间；按 bundle id / 名称 / Team ID 找出全部相关文件（容器、缓存、偏好设置、启动项、崩溃报告……），并标注匹配可信度；支持“仅清除数据（重置应用）”；另有“已删除应用的残留”扫描。 |
-| **系统监控** | 类似柠檬的菜单栏监控：菜单栏实时显示网速 / CPU / GPU / 内存 / 温度 / 磁盘可用空间或已用百分比（可选），点开是监控面板（磁盘与一键清理、CPU 与 GPU 使用率、性能核 / 能效核、内存构成与压力、温度与风扇转速、网络、占用最高的进程、电池）。主窗口还有完整的“系统监控”页：历史曲线、每个核心的负载、GPU 渲染器 / Tiler、显存、进程表（可排序搜索）。关闭主窗口后大肥鱼管家留在菜单栏，可设置登录时启动。 |
+| **系统监控** | 类似柠檬的菜单栏监控：菜单栏实时显示网速 / CPU / GPU / 内存 / 温度 / 磁盘可用空间或剩余百分比 / AI 余量（可选），点开是监控面板（磁盘与一键清理、CPU 与 GPU 使用率、性能核 / 能效核、内存构成与压力、温度与风扇转速、网络、占用最高的进程、电池）。主窗口还有完整的“系统监控”页：历史曲线、每个核心的负载、GPU 渲染器 / Tiler、显存、进程表（可排序搜索）。关闭主窗口后大肥鱼管家留在菜单栏，可设置登录时启动。 |
 | **项目清理** | 找出代码目录里的 `node_modules`、`target`、`build`、`.gradle`、`.venv`、`Pods`、`.next`、`DerivedData` 等（必须有对应的 `package.json` / `Cargo.toml` 等标志文件），按 git 仓库归组，默认只勾选 30 天没动过的项目。 |
 | **启动器** | 全局快捷键 ⌥空格 呼出：搜索应用（支持拼音和首字母）、文件、系统命令和大肥鱼管家的各个模块，另有剪贴板历史；开发者用的项目、小工具（时间戳、JSON、Base64、颜色、端口……）和自己写的脚本命令也在这里。详见下方 [启动器](#启动器)。 |
 | **鼠标增强** | 让普通鼠标像触控板一样好用：平滑滚动（可带惯性、模拟触控板）、按住 ⇧ / ⌥ / ⌃ / ⌘ 横向 / 精确 / 快速滚动和缩放、侧键前进后退、按住侧键拖动切换桌面，自定义中键和侧键的单击 / 双击 / 长按 / 拖动 / 滚动。可一键导入 Mac Mouse Fix 的设置。详见下方 [鼠标增强](#鼠标增强)。 |
@@ -70,8 +72,9 @@
 | **扩展与包** | VS Code、Cursor 等编辑器的扩展（两边对比、一键装到另一个编辑器、清理升级后留下的旧版本）；Homebrew（可升级的、自己装的 / 依赖、被谁依赖、升级、卸载、cleanup）；npm / pnpm / bun / uv / pipx / cargo / go / dotnet 全局包；各 AI 工具（Claude Code、Claude Desktop、Cursor、VS Code、Windsurf、Gemini、Codex）配置的 MCP 服务器，可复制到其他工具。 |
 | **服务与端口** | 正在监听的端口：哪个进程、完整命令行、在哪个项目目录里跑的、对应哪个容器，一键打开 / 结束；Docker 与 colima、按 compose 项目分组的容器；Homebrew 服务；用户的后台任务（LaunchAgents）。 |
 | **AI 工具接入（MCP）** | `dafeiyu mcp` 是一个 MCP 服务器：Claude Code、Cursor、Codex、Gemini CLI 等 AI 工具可以直接查询这台 Mac 的开发环境与体检、项目、端口、服务与容器、扩展与包、磁盘和系统状态（10 个工具，全部只读，密钥打码）。设置 › 开发 里一键接入。详见下方 [AI 工具接入（MCP）](#ai-工具接入mcp)。 |
-| **AI 用量** | Codex、Claude Code 等订阅的 5 小时 / 每周额度还剩多少、什么时候重置，用得偏快还是偏慢、照现在的速度什么时候用完；Claude Code、Codex 今天 / 7 天 / 30 天用了多少 token，按模型和输入 / 输出 / 缓存拆开。只读本机文件，不读登录凭据。详见下方 [AI 用量](#ai-用量)。 |
-| **桌面小组件** | 三个 WidgetKit 小组件（小、中两种尺寸）：AI 余量、今日 Token、电脑状态。详见下方 [桌面小组件](#桌面小组件)。 |
+| **AI 用量** | Codex、Claude Code 等订阅的 5 小时 / 每周额度还剩多少、什么时候重置，用得偏快还是偏慢、照现在的速度什么时候用完；Claude Code、Codex 今天 / 7 天 / 30 天用了多少 token，按模型和输入 / 输出 / 缓存拆开，按 API 价格折算成美元，按项目统计。额度快用完、用完时发通知。只读本机文件，不读登录凭据。详见下方 [AI 用量](#ai-用量)。 |
+| **桌面小组件** | 四个 WidgetKit 小组件（小、中两种尺寸）：AI 余量、今日 Token、电脑状态、开发（端口和没提交的项目）。详见下方 [桌面小组件](#桌面小组件)。 |
+| **测速** | 磁盘：在所选磁盘上写一个临时文件，测顺序读写和 4K 随机读写（绕过系统缓存，写入计时包含真正落盘，测完立刻删除）；网络：用 macOS 自带的 `networkQuality` 测下载、上传、响应能力（RPM）和空闲延迟。保留最近 20 次结果。详见下方 [测速](#测速)。 |
 | **显示器** | 读取和调节每台显示器的亮度、对比度：外接显示器走 DDC/CI 直接调硬件亮度，内建屏和苹果显示器用系统亮度，都不支持时软件调暗；键盘亮度键可以调外接显示器，菜单栏面板、启动器（“亮度 60”）、快捷键、鼠标按键都能调。详见下方 [显示器亮度](#显示器亮度)。 |
 
 ## 安全设计
@@ -282,19 +285,37 @@ claude mcp add-json --scope user dafeiyu '{"command":"/Applications/Dafeiyu.app/
   - **Claude Code**：额度只交给“状态栏命令”。把 `~/.claude/settings.json` 的 `statusLine` 设成 `dafeiyu statusline`（页面里可以一键复制），它只把额度存到 `~/Library/Application Support/Dafeiyu/AIUsage/claude.json`，再显示一行“模型 · 目录 · 5h 23% · 7d 41%”；已经有状态栏命令的，写成 `dafeiyu statusline -- 原来的命令`。用 API Key 或第三方网关登录时没有订阅额度。大肥鱼管家不会自己改 settings.json。
   - **Persona**：装了 Persona 时，也读它汇总的 `~/.persona/usage/windows.json`。
   - 同一账号按“窗口长度 + 重置时间”合并（Codex 同时开着几个会话时，同一窗口的重置时间会差十几分钟，所以 Codex 放宽到 20 分钟以内）；超过 3 天的样本、已过重置时间的窗口不显示；账号名是邮箱时只显示服务名。
-- **Token 消耗**：Claude Code（`~/.claude/projects`）和 Codex（`~/.codex/sessions`）今天 / 近 7 天 / 近 30 天用了多少 token，按工具、模型、输入 / 输出 / 缓存写入 / 缓存读取拆开，并画出每小时 / 每天的柱状图。流式输出的重复行、续聊复制过来的旧消息只算一次。第一次要把几 GB 的记录读一遍（十几秒），之后只读新增的部分；统计结果存在 `~/Library/Application Support/Dafeiyu/AIUsage`（只有数字，没有对话内容）。
+- **Token 消耗**：Claude Code（`~/.claude/projects`）和 Codex（`~/.codex/sessions`）今天 / 近 7 天 / 近 30 天用了多少 token，按工具、模型、输入 / 输出 / 缓存写入 / 缓存读取拆开，并画出每小时 / 每天的柱状图。流式输出的重复行、续聊复制过来的旧消息只算一次。第一次要把几 GB 的记录读一遍（十几秒），会先读最近 36 小时的记录、先显示今天的数字，再在后台读完其余的；之后只读新增的部分。统计结果存在 `~/Library/Application Support/Dafeiyu/AIUsage`（只有数字，没有对话内容）。
+- **按 API 价格折算**：按各模型公开的 API 价格（美元 / 100 万 token，输入、输出、缓存写入、缓存读取分开算）折算成美元，只是参考，订阅用户实际不按这个付费。内置价格表在 `Sources/PomeloCore/AI/AIPricing.swift`（更新于 2026-12-14），可以用 `~/Library/Application Support/Dafeiyu/AIUsage/prices.json` 覆盖或补充：`{"模型 id": {"input": 3, "output": 15, "cacheWrite": 3.75, "cacheRead": 0.3}}`。没有价格的模型单独列出，不计入总数。
+- **按项目**：每个会话按开始时的工作目录归到项目，列出近 7 天每个项目用了多少 token、折算多少钱，右键可以在访达中显示。
+- **通知**：额度用到 80%、用完、照现在的速度会在重置前用完、已经重置时各提醒一次（设置 › 通用 › 通知里可以关）。
 
-不读、也不发送任何登录凭据（不读 `~/.codex/auth.json`、钥匙串，不调用额度接口）。菜单栏面板里有“AI 余量”卡片；命令行 `dafeiyu ai`（加 `--json`）；MCP 工具 `ai_usage`。
+不读、也不发送任何登录凭据（不读 `~/.codex/auth.json`、钥匙串，不调用额度接口）。菜单栏面板里有“AI 余量”卡片，菜单栏上也可以显示 AI 余量；启动器输入“额度”“用量”直接看；命令行 `dafeiyu ai`（加 `--json`）；MCP 工具 `ai_usage`（含折算费用，不含项目路径）。
 
 ## 桌面小组件
 
-在桌面或通知中心点右键 › “编辑小组件…”，搜索“大肥鱼”。三个小组件都有小、中两种尺寸，点一下打开对应的页面：
+在桌面或通知中心点右键 › “编辑小组件…”，搜索“大肥鱼”。四个小组件都有小、中两种尺寸，点一下打开对应的页面：
 
 - **AI 余量**：最紧张的额度还剩多少、什么时候重置（中号列出前三个）
 - **今日 Token**：今天 Claude Code、Codex 各用了多少，近 7 天的柱状图
 - **电脑状态**：磁盘可用空间、内存、CPU，智能清理上次扫描能清出多少
+- **开发**：正在监听的端口（是哪个项目在跑）、有没提交改动的项目。只在桌面上放了这个小组件时才去查，最多 10 分钟一次；项目来自“项目”页扫描过的仓库（按最近活动取前 40 个）
 
 小组件在系统沙盒里运行，只能读大肥鱼管家写的快照 `~/Library/Application Support/Dafeiyu/Widgets/snapshot.json`（不含邮箱等账号信息），磁盘和内存自己实时读。大肥鱼管家运行时每 10 分钟更新一次快照，语言跟随 App 的设置。临时签名（ad-hoc）的构建，系统可能不加载小组件；`install_local.sh` 会自动使用钥匙串里的 Apple Development 证书签名。
+
+## 测速
+
+侧边栏 **测速** 页（⌥⌘6，`dafeiyu://speedtest`，加 `?run=disk`、`net` 或 `all` 直接开始）：
+
+- **磁盘**：选一块磁盘和测试文件大小（256 MB / 1 GB / 4 GB），在上面写一个临时文件（启动盘写在系统的临时文件夹里），测顺序写入、顺序读取（8 MB 块，取几轮里最好的一轮）和 4K 随机写入、读取（队列深度 1，各 3 秒）。读写都绕过系统缓存（`F_NOCACHE`），写入的计时包含真正落盘（`F_FULLFSYNC`）；测完立刻删除，上次没删掉的也会先清掉。剩余空间不够“文件大小 + 2 GB（或总容量的 5%）”时不测。测试期间这块磁盘会很忙。
+- **网络**：用 macOS 自带的 `networkQuality` 连接苹果的测速服务器，同时测下载和上传，最长 20 秒，会用掉几百 MB 到几 GB 流量（按流量计费的网络慎用）。响应能力是网络忙的时候每分钟能完成多少次往返（RPM），越高越不卡：1000 以上为高，300 到 1000 为中，300 以下为低。
+- 最近 20 次结果存在 `~/Library/Application Support/Dafeiyu/SpeedTest/history.json`。启动器里输入“测网速”“测磁盘速度”；命令行 `dafeiyu speedtest`。
+
+## 通知、检查更新与定时自动清理
+
+- **通知**：AI 额度（见上方）；磁盘剩余空间少于 20 GB 或 10% 时提醒，一天最多一次，点通知打开智能清理并开始扫描。设置 › 通用 › 通知里可以分别关掉。
+- **检查更新**：打开后 1 分钟、之后每 6 小时看一次 GitHub 上最新发布的版本，有新版本时在菜单栏面板顶部提示，点一下打开下载页（不会自动下载安装）。设置 › 关于里可以关掉或手动检查。
+- **定时自动清理**（默认关闭，设置 › 清理里打开）：每天或每周在后台扫描一次，只清默认勾选的安全项目（应用缓存、日志、临时文件、开发工具缓存）。不清废纸篓、个人数据、安装包、邮件附件和设备备份，不跑清理命令，不要管理员密码；相关应用开着时跳过它的缓存；省电模式下不清。每次都记进清理记录，释放超过 50 MB 时发通知。
 
 ## 显示器亮度
 
@@ -317,11 +338,11 @@ open "dafeiyu://monitor"                                    # 系统监控
 open "dafeiyu://clipboard"                                  # 剪贴板历史
 ```
 
-页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services` `ai`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效，`dafeiyu://settings?tab=dev` 打开设置的某个分页（`general` `cleaning` `launcher` `dev` `about`）。
+页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services` `ai` `speedtest`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效，`dafeiyu://settings?tab=dev` 打开设置的某个分页（`general` `cleaning` `launcher` `dev` `about`）。
 
 ## 命令行
 
-`dafeiyu` 用同一套引擎扫描，随 App 一起安装在 `Dafeiyu.app/Contents/Helpers/dafeiyu`。除了 `trash` 以外只输出结果，**不删除任何东西**：
+`dafeiyu` 用同一套引擎扫描，随 App 一起安装在 `Dafeiyu.app/Contents/Helpers/dafeiyu`。除了 `trash` 以外只输出结果，**不删除任何东西**（`speedtest` 会写一个临时文件，测完删除）：
 
 ```bash
 alias dafeiyu=/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu
@@ -334,11 +355,12 @@ dafeiyu disk           # 磁盘容量
 dafeiyu trash <路径>…  # 移到废纸篓（可恢复；系统和受保护目录会被拒绝）
 dafeiyu ai             # AI 用量：订阅还剩多少、token 消耗
 dafeiyu statusline     # 给 Claude Code 当状态栏命令：存下订阅额度，显示一行状态（-- 后面接原来的命令）
+dafeiyu speedtest      # 测速：磁盘和网络（disk / net 只测一项，--size 256m|1g|4g，--path 测某个目录所在的磁盘）
 ```
 
 `dafeiyu mcp` 是给 AI 工具用的 MCP 服务器，见上方 [AI 工具接入（MCP）](#ai-工具接入mcp)。
 
-加 `--json` 输出机器可读的 JSON（`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash` `ai`），带 `schema` 版本号，字段只增不改，方便脚本和其他工具调用。从源码构建：`swift build -c release --product dafeiyu`。
+加 `--json` 输出机器可读的 JSON（`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash` `ai` `speedtest`），带 `schema` 版本号，字段只增不改，方便脚本和其他工具调用。从源码构建：`swift build -c release --product dafeiyu`。
 
 ## 项目结构
 

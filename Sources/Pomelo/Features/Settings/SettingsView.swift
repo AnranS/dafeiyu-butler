@@ -212,6 +212,50 @@ private struct CleaningSettingsForm: View {
             }
 
             Section {
+                Toggle(isOn: Binding(get: { prefs.autoCleanEnabled }, set: {
+                    prefs.autoCleanEnabled = $0
+                    model.autoCleaner.settingsChanged()
+                })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("按时清理缓存和日志")
+                        Text("在后台按时清理默认勾选的安全项目：应用缓存、日志、临时文件、开发工具缓存。")
+                            .font(.uiCaption).foregroundStyle(Theme.ink3)
+                    }
+                }
+                if prefs.autoCleanEnabled {
+                    HStack {
+                        Text("频率")
+                        Spacer()
+                        LeafTabs(options: AutoClean.Interval.allCases.map { ($0, $0.title) },
+                                 selection: $prefs.autoCleanIntervalValue)
+                            .frame(width: 160)
+                    }
+                }
+                HStack {
+                    Text("上次")
+                    Spacer()
+                    if model.autoCleaner.running {
+                        ProgressView().controlSize(.small)
+                        Text("正在清理…").foregroundStyle(Theme.ink3)
+                    } else if let last = prefs.autoCleanLastDate {
+                        Text(prefs.autoCleanLastItems > 0
+                             ? L("\(DateText.full(last)) · 释放 \(ByteFormat.string(prefs.autoCleanLastFreed))")
+                             : L("\(DateText.full(last)) · 没有要清的"))
+                            .monospacedDigit().foregroundStyle(Theme.ink3)
+                    } else {
+                        Text("还没有清理过").foregroundStyle(Theme.ink3)
+                    }
+                    Button("现在清理一次") { model.autoCleaner.run() }
+                        .disabled(model.autoCleaner.running)
+                }
+                .font(.uiCallout)
+            } header: {
+                Text("定时自动清理")
+            } footer: {
+                FooterNote(L("不会清废纸篓、个人数据、安装包、邮件附件和设备备份，不需要管理员密码；相关应用开着时跳过它的缓存。省电模式下不清。清完记在下面的清理记录里。"))
+            }
+
+            Section {
                 if prefs.ignoredPaths.isEmpty {
                     Text("没有忽略的位置。在扫描结果中右键某一项，选择“以后忽略此位置”即可添加。")
                         .font(.uiCallout).foregroundStyle(Theme.ink3)

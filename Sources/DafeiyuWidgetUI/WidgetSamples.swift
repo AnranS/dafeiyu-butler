@@ -20,6 +20,13 @@ public enum WidgetSamples {
         let system = WidgetSnapshot.SystemInfo(volumeName: "Macintosh HD", diskFree: 312_400_000_000, diskTotal: 994_660_000_000,
                                                memoryUsed: 21_800_000_000, memoryTotal: 36_000_000_000, cpu: 0.18,
                                                cleanable: 12_600_000_000, cleanedTotal: 86_300_000_000)
-        return WidgetSnapshot(lang: language, updatedAt: now, system: system, ai: ai)
+        let dev = WidgetSnapshot.DevInfo(
+            ports: [.init(port: 3000, process: "node", project: "web-app"), .init(port: 5173, process: "node", project: "docs-site"),
+                    .init(port: 5432, process: "postgres"), .init(port: 8080, process: "java", project: "api-server")],
+            portCount: 6,
+            dirtyRepos: [.init(name: "web-app", changed: 12, ahead: 2), .init(name: "api-server", changed: 5),
+                         .init(name: "docs-site", changed: 3), .init(name: "scripts", changed: 1)],
+            dirtyCount: 4, repoCount: 23, updatedAt: now)
+        return WidgetSnapshot(lang: language, updatedAt: now, system: system, ai: ai, dev: dev)
     }
 }

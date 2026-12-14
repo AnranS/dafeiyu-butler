@@ -29,7 +29,9 @@ For developers it manages the local dev environment (toolchain overview, PATH he
 
 > Since 2.0, **Pomelo** is called **Dafeiyu** (大肥鱼管家, “Big Fat Fish the Butler”); the icon is Dafeiyu, the rice-loving whale maid. Upgrading keeps your settings, system permissions and data (cleaning history, clipboard history, script commands), and old `pomelo://` links still work.
 
-> **New in 2.1:** **AI usage** (how much of your Codex, Claude Code and other subscriptions' 5-hour / weekly limits is left and when they reset, plus daily token usage) and **desktop widgets** (AI Quota, Tokens Today, Mac Status); the colors are now Dafeiyu's sea-blue palette; the menu bar disk item can show the used percentage.
+> **New in 2.1:** **AI usage** (how much of your Codex, Claude Code and other subscriptions' 5-hour / weekly limits is left and when they reset, plus daily token usage) and **desktop widgets** (AI Quota, Tokens Today, Mac Status); the colors are now Dafeiyu's sea-blue palette; the menu bar disk item can show the remaining percentage.
+
+> **New in 2.2:** **Speed test** (disk sequential / 4K random read and write; network speed, responsiveness and latency), **notifications** (AI limits nearly used up, used up, burning too fast or reset; low disk space), **update check** and **scheduled cleanup** (off by default; only safe caches and logs). AI usage now shows an **estimated cost at API prices** and **usage by project**, and the first read shows recent activity first. The menu bar can show **AI quota left**. A new **Develop** desktop widget shows listening ports and projects with uncommitted changes. Primary buttons are easier to read in light mode. Memory use is much lower: the menu bar text is now drawn on the CPU instead of holding about 270 MB of GPU memory, and the main window's interface is released a minute after you close it (about 70 MB in the background, down from a range of 170–440 MB).
 
 > **Languages:** the app speaks English and Simplified Chinese. It follows your macOS language by default; switch any time in Settings › General › Language (语言) — the command-line tool and the MCP server follow the same setting. (When upgrading from Pomelo 1.x, which was Chinese-only, the app stays in Chinese until you pick a language.) Labels in this README sometimes give the Chinese UI text in parentheses.
 
@@ -61,7 +63,7 @@ See the **[user guide](https://anrans.github.io/pomelo/guide.html?lang=en)** for
 | **Duplicates** (重复文件) | Three-stage comparison: size → head/tail hash → full SHA-256. Recognizes APFS clones (deleting them frees nothing), skips git repos, dependency/build folders and libraries, auto-selects only photos/videos/documents/installers, and always keeps at least one copy per group. |
 | **Similar Photos** (相似照片) | On-device analysis with Vision feature prints finds bursts, re-saves and slight crops, keeping the highest-resolution photo in each group. |
 | **Uninstaller** (应用卸载) | Lists apps with size and last-used date, finds every related file by bundle ID, name and Team ID (containers, caches, preferences, launch agents, crash reports…) with a confidence label, supports "clear data only (reset app)", and has a scan for leftovers of already-deleted apps. |
-| **System Monitor** (系统监控) | A menu bar monitor showing network speed / CPU / GPU / memory / temperature / free disk space or used percentage (your choice). Clicking it opens a panel with disk & one-click clean, CPU & GPU usage, performance/efficiency cores, memory composition & pressure, temperatures & fan speed, network, top processes and battery. The main window has a full monitor page: history charts, per-core load, GPU renderer/tiler, VRAM and a sortable, searchable process table. |
+| **System Monitor** (系统监控) | A menu bar monitor showing network speed / CPU / GPU / memory / temperature / free disk space or remaining percentage / AI quota left (your choice). Clicking it opens a panel with disk & one-click clean, CPU & GPU usage, performance/efficiency cores, memory composition & pressure, temperatures & fan speed, network, top processes and battery. The main window has a full monitor page: history charts, per-core load, GPU renderer/tiler, VRAM and a sortable, searchable process table. |
 | **Project Cleanup** (项目清理) | Finds `node_modules`, `target`, `build`, `.gradle`, `.venv`, `Pods`, `.next`, `DerivedData` and friends in your code folders (only next to a matching marker such as `package.json` or `Cargo.toml`), grouped by git repo; only projects untouched for 30 days are pre-selected. |
 | **Launcher** (启动器) | Global hotkey ⌥Space: search apps (pinyin and initials work), files, system commands and Dafeiyu's modules, plus clipboard history; for developers also your projects, quick tools (timestamps, JSON, Base64, colors, ports…) and your own script commands. See [Launcher](#launcher) below. |
 | **Mouse** (鼠标增强) | Makes a regular mouse feel like a trackpad: smooth scrolling (with momentum and trackpad simulation), hold ⇧ / ⌥ / ⌃ / ⌘ for horizontal / precise / fast scrolling and zoom, side buttons for back / forward, drag with a side button to switch Spaces, and custom click / double-click / hold / drag / scroll actions for the middle and side buttons. Imports Mac Mouse Fix settings in one click. See [Mouse](#mouse) below. |
@@ -70,8 +72,9 @@ See the **[user guide](https://anrans.github.io/pomelo/guide.html?lang=en)** for
 | **Extensions & packages** (扩展与包) | Editor extensions for VS Code, Cursor and friends (compare across editors, install into another one, clean up old versions left after updates); Homebrew (outdated, installed on request vs. dependency, who depends on what, upgrade, uninstall, cleanup); global npm / pnpm / bun / uv / pipx / cargo / go / dotnet packages; MCP servers configured in Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini and Codex, copyable between tools. |
 | **Services & ports** (服务与端口) | Listening ports with the owning process, full command line, project folder and Docker container, with open / stop actions; Docker and colima with containers grouped by compose project; Homebrew services; your LaunchAgents. |
 | **AI tools (MCP)** | `dafeiyu mcp` is an MCP server: Claude Code, Cursor, Codex, Gemini CLI and other AI tools can query this Mac's dev environment and health check, projects, ports, services and containers, extensions and packages, disk and system status (10 tools, all read-only, secrets masked). One-click setup in Settings › Develop. See [AI tools (MCP)](#ai-tools-mcp) below. |
-| **AI Usage** (AI 用量) | How much of your Codex, Claude Code and other subscriptions' 5-hour / weekly limits is left and when they reset, whether you're ahead of pace and when you'd run out at this rate; tokens used by Claude Code and Codex today / in 7 / 30 days, split by model and input / output / cache. Reads local files only, never login credentials. See [AI usage](#ai-usage) below. |
-| **Desktop widgets** | Three WidgetKit widgets (small and medium): AI Quota, Tokens Today, Mac Status. See [Desktop widgets](#desktop-widgets) below. |
+| **AI Usage** (AI 用量) | How much of your Codex, Claude Code and other subscriptions' 5-hour / weekly limits is left and when they reset, whether you're ahead of pace and when you'd run out at this rate; tokens used by Claude Code and Codex today / in 7 / 30 days, split by model and input / output / cache, with an estimated cost at API prices and a per-project breakdown. Notifies you when a limit is nearly or fully used. Reads local files only, never login credentials. See [AI usage](#ai-usage) below. |
+| **Desktop widgets** | Four WidgetKit widgets (small and medium): AI Quota, Tokens Today, Mac Status, Develop (ports and uncommitted projects). See [Desktop widgets](#desktop-widgets) below. |
+| **Speed Test** (测速) | Disk: writes a temporary file on the chosen disk and measures sequential and 4K random read/write (bypassing the system cache, with writes timed until they really reach the disk; the file is deleted right after). Network: macOS's built-in `networkQuality` measures download, upload, responsiveness (RPM) and idle latency. The last 20 results are kept. See [Speed test](#speed-test) below. |
 | **Displays** (显示器) | Read and adjust brightness and contrast per display: external monitors via DDC/CI (real hardware brightness), built-in and Apple displays via the system, software dimming as a fallback. The keyboard brightness keys work on external monitors; also the menu bar panel, launcher ("亮度 60"), hotkeys and mouse buttons. See [Display brightness](#display-brightness) below. |
 
 ## Safety design
@@ -282,19 +285,37 @@ The **AI Usage** page in the sidebar (⌥⌘5, `dafeiyu://ai`) has two parts:
   - **Claude Code**: it only passes the limits to its "status line command". Set `statusLine` in `~/.claude/settings.json` to `dafeiyu statusline` (the page has a copy button). It saves only the limits to `~/Library/Application Support/Dafeiyu/AIUsage/claude.json` and prints one line, "model · folder · 5h 23% · 7d 41%". If you already have a status line command, use `dafeiyu statusline -- your original command`. There are no subscription limits with an API key or a third-party gateway. Dafeiyu never edits settings.json itself.
   - **Persona**: if Persona is installed, its `~/.persona/usage/windows.json` is read too.
   - Windows of one account are merged by "window length + reset time" (Codex sessions running at the same time can report the same window's reset up to ten-odd minutes apart, so Codex allows up to 20 minutes). Samples older than 3 days and windows past their reset are hidden, and an account name that is an email is replaced by the service name.
-- **Token usage**: tokens used by Claude Code (`~/.claude/projects`) and Codex (`~/.codex/sessions`) today / in the last 7 / 30 days, split by tool, model and input / output / cache write / cache read, with hourly and daily bar charts. Streamed duplicate lines and old messages copied into resumed sessions count once. The first read goes through several GB of logs (10–20 seconds); after that only new content is read. Totals are kept in `~/Library/Application Support/Dafeiyu/AIUsage` (numbers only, no conversation content).
+- **Token usage**: tokens used by Claude Code (`~/.claude/projects`) and Codex (`~/.codex/sessions`) today / in the last 7 / 30 days, split by tool, model and input / output / cache write / cache read, with hourly and daily bar charts. Streamed duplicate lines and old messages copied into resumed sessions count once. The first read goes through several GB of logs (10–20 seconds); it reads the last 36 hours first so today's numbers show up right away, then finishes the rest in the background. After that only new content is read. Totals are kept in `~/Library/Application Support/Dafeiyu/AIUsage` (numbers only, no conversation content).
+- **Estimated cost at API prices**: tokens are priced with each model's public API prices (USD per million tokens, with input, output, cache write and cache read priced separately). It's only a reference; subscriptions aren't billed this way. The built-in price table is in `Sources/PomeloCore/AI/AIPricing.swift` (updated 2026-12-14), and `~/Library/Application Support/Dafeiyu/AIUsage/prices.json` can override or extend it: `{"model id": {"input": 3, "output": 15, "cacheWrite": 3.75, "cacheRead": 0.3}}`. Models without a price are listed separately and left out of the totals.
+- **By project**: each session is assigned to the working folder it started in; the page lists tokens and estimated cost per project for the last 7 days (right-click to show the folder in Finder).
+- **Notifications**: one each when a limit reaches 80%, is used up, will run out before it resets at the current pace, or has reset (can be turned off in Settings › General › Notifications).
 
-No login credentials are read or sent (no `~/.codex/auth.json`, no Keychain, no quota API calls). The menu bar panel has an "AI Quota" card; on the command line there's `dafeiyu ai` (with `--json`); over MCP, the `ai_usage` tool.
+No login credentials are read or sent (no `~/.codex/auth.json`, no Keychain, no quota API calls). The menu bar panel has an "AI Quota" card, and the menu bar itself can show the quota left; type "quota" or "usage" in the launcher; on the command line there's `dafeiyu ai` (with `--json`); over MCP, the `ai_usage` tool (with the cost estimate, without project paths).
 
 ## Desktop widgets
 
-Right-click the desktop or Notification Center › "Edit Widgets…" and search for "Dafeiyu". All three widgets come in small and medium sizes, and clicking one opens the matching page:
+Right-click the desktop or Notification Center › "Edit Widgets…" and search for "Dafeiyu". All four widgets come in small and medium sizes, and clicking one opens the matching page:
 
 - **AI Quota**: how much of the tightest limit is left and when it resets (the medium size lists the top three)
 - **Tokens Today**: today's Claude Code and Codex tokens, plus a 7-day bar chart
 - **Mac Status**: free disk space, memory, CPU, and how much Smart Clean's last scan can free
+- **Develop**: listening ports (and which project is running on them) and projects with uncommitted changes. Only checked while this widget is on your desktop, at most every 10 minutes; projects come from the repositories the Projects page has found (the 40 most recently active)
 
 Widgets run in the system sandbox and can only read the snapshot Dafeiyu writes to `~/Library/Application Support/Dafeiyu/Widgets/snapshot.json` (no emails or other account details); disk and memory are read live. While Dafeiyu runs it refreshes the snapshot every 10 minutes, and the widgets use the app's language. With an ad-hoc signed build the system may not load the widgets; `install_local.sh` signs with the Apple Development certificate from your keychain when there is one.
+
+## Speed test
+
+The **Speed Test** page in the sidebar (⌥⌘6, `dafeiyu://speedtest`; add `?run=disk`, `net` or `all` to start right away):
+
+- **Disk**: pick a disk and a test file size (256 MB / 1 GB / 4 GB). Dafeiyu writes a temporary file there (in the system's temporary folder on the startup disk) and measures sequential write and read (8 MB blocks, best of several passes) and 4K random write and read (queue depth 1, 3 seconds each). Reads and writes bypass the system cache (`F_NOCACHE`), and write timing includes flushing to the disk (`F_FULLFSYNC`). The file is deleted right away, and any file left over from an interrupted test is removed first. The test won't run unless there's room for the file plus 2 GB (or 5% of the disk). The disk is busy while the test runs.
+- **Network**: macOS's built-in `networkQuality` connects to Apple's test servers and measures download and upload together for up to 20 seconds. This uses hundreds of MB to several GB of data, so be careful on metered connections. Responsiveness is how many round trips per minute (RPM) the connection manages while busy; higher means less lag: 1000 and up is high, 300–1000 medium, below 300 low.
+- The last 20 results are kept in `~/Library/Application Support/Dafeiyu/SpeedTest/history.json`. In the launcher, type "speed test"; on the command line, `dafeiyu speedtest`.
+
+## Notifications, update check and scheduled cleanup
+
+- **Notifications**: AI limits (see above), and low disk space when less than 20 GB or 10% is left, at most once a day; clicking the notification opens Smart Clean and starts a scan. Each can be turned off in Settings › General › Notifications.
+- **Update check**: a minute after launch and then every 6 hours, Dafeiyu checks the latest release on GitHub. A new version shows up at the top of the menu bar panel, and clicking it opens the download page (nothing is downloaded or installed automatically). Turn it off or check manually in Settings › About.
+- **Scheduled cleanup** (off by default; turn it on in Settings › Cleanup): once a day or once a week, Dafeiyu scans in the background and cleans only the safe items that are checked by default (app caches, logs, temporary files, developer tool caches). It never touches the Trash, personal data, installers, mail attachments or device backups, never runs cleanup commands and never asks for an administrator password. Caches of apps that are open are skipped, and nothing runs in Low Power Mode. Every run is added to the cleanup history, with a notification when it frees more than 50 MB.
 
 ## Display brightness
 
@@ -317,11 +338,11 @@ open "dafeiyu://monitor"                                    # system monitor
 open "dafeiyu://clipboard"                                  # clipboard history
 ```
 
-Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services` `ai`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup; `dafeiyu://settings?tab=dev` opens a settings tab (`general` `cleaning` `launcher` `dev` `about`).
+Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services` `ai` `speedtest`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup; `dafeiyu://settings?tab=dev` opens a settings tab (`general` `cleaning` `launcher` `dev` `about`).
 
 ## Command line
 
-`dafeiyu` scans with the same engine and ships inside the app at `Dafeiyu.app/Contents/Helpers/dafeiyu`. Apart from `trash`, it **only prints results and never deletes anything**:
+`dafeiyu` scans with the same engine and ships inside the app at `Dafeiyu.app/Contents/Helpers/dafeiyu`. Apart from `trash`, it **only prints results and never deletes anything** (`speedtest` writes a temporary file and deletes it when done):
 
 ```bash
 alias dafeiyu=/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu
@@ -334,11 +355,12 @@ dafeiyu disk           # disk capacity
 dafeiyu trash <path>…  # move to Trash (recoverable; system and protected folders are refused)
 dafeiyu ai             # AI usage: subscription quota left, token usage
 dafeiyu statusline     # Claude Code status line command: saves subscription limits, prints one status line (put your original command after --)
+dafeiyu speedtest      # speed test: disk and network (disk / net for just one, --size 256m|1g|4g, --path to test the disk a folder is on)
 ```
 
 `dafeiyu mcp` is the MCP server for AI tools, see [AI tools (MCP)](#ai-tools-mcp) above.
 
-Add `--json` for machine-readable output (`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash` `ai`). Output carries a `schema` version and fields are only ever added, so scripts and other tools can rely on it. Build from source with `swift build -c release --product dafeiyu`.
+Add `--json` for machine-readable output (`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash` `ai` `speedtest`). Output carries a `schema` version and fields are only ever added, so scripts and other tools can rely on it. Build from source with `swift build -c release --product dafeiyu`.
 
 ## Project layout
 

@@ -56,8 +56,10 @@
 "%@ · 启动 %@ ms" = "%@ · startup %@ ms";
 "%@ · 已用 %@%% · 共 %@" = "%@ · %@%% used · %@ total";
 "%@ · 显存 %@" = "%@ · VRAM %@";
+"%@ · 没有要清的" = "%@ · nothing to clean";
 "%@ · 测试文件 %@ · %@" = "%@ · %@ test file · %@";
 "%@ · 版本 %@" = "%@ · Version %@";
+"%@ · 释放 %@" = "%@ · freed %@";
 "%@ 个" = "%@";
 "%@ 个仓库" = "%@ repos";
 "%@ 个位置" = "%@ locations";
@@ -76,6 +78,7 @@
 "%@ 个运行中 / 共 %@ 个" = "%@ running / %@ total";
 "%@ 个需要处理" = "%@ to fix";
 "%@ 个项目" = "%@ items";
+"%@ 个项目都提交了" = "All %@ projects committed";
 "%@ 个项目，共 %@" = "%@ projects, %@ in total";
 "%@ 个（%@）" = "%@ (%@)";
 "%@ 个，供模拟器使用" = "%@ images, used by emulators";
@@ -385,6 +388,7 @@
 "一天最多向 GitHub 查一次最新版本号，不会自动下载或安装，也不发送任何个人信息。" = "Asks GitHub for the latest version number at most once a day. Nothing is downloaded or installed automatically, and no personal information is sent.";
 "上一首" = "Previous Track";
 "上传" = "Upload";
+"上次" = "Last run";
 "上次使用" = "Last Used";
 "上次使用：%@" = "Last used: %@";
 "上次使用：未知" = "Last used: unknown";
@@ -404,6 +408,7 @@
 "下载源" = "Download source";
 "下载过的 dmg / pkg 安装包、iOS 固件" = "Downloaded dmg / pkg installers, iOS firmware";
 "下载过的升级安装包" = "Downloaded update packages";
+"不会清废纸篓、个人数据、安装包、邮件附件和设备备份，不需要管理员密码；相关应用开着时跳过它的缓存。省电模式下不清。清完记在下面的清理记录里。" = "Never touches the Trash, personal data, installers, mail attachments or device backups, and never asks for an administrator password. Caches of apps that are open are skipped, and nothing runs in Low Power Mode. Each run is added to the cleanup history below.";
 "不做任何事" = "Do Nothing";
 "不再托管 JAVA_HOME" = "Stop Managing JAVA_HOME";
 "不再指定默认 Go" = "Clear Default Go";
@@ -424,6 +429,8 @@
 "个人数据移到废纸篓（推荐）" = "Move personal data to the Trash (recommended)";
 "个人数据类项目会移到废纸篓，可以恢复" = "Personal data items will be moved to the Trash and can be restored";
 "个人数据类项目将被直接删除" = "Personal data items will be deleted permanently";
+"个端口在监听" = "ports listening";
+"个项目没提交" = "projects uncommitted";
 "中" = "Medium";
 "中键" = "Middle";
 "中键点按" = "Middle Click";
@@ -722,6 +729,7 @@
 "在“系统设置 › 隐私与安全性 › 辅助功能”中打开大肥鱼管家。如果列表里已经有大肥鱼管家并且开着，先关掉再打开一次（重新安装后系统需要重新确认）。授权后自动生效。" = "Turn on Dafeiyu in “System Settings › Privacy & Security › Accessibility”. If Dafeiyu is already listed and turned on, turn it off and on again (macOS needs to confirm again after a reinstall). It takes effect automatically once allowed.";
 "在上面滚动试试效果：按住 ⇧ 横向滚动、按住 ⌥ 精确滚动、按住 ⌘ 缩放（这里不能缩放，可以到 Safari 或预览里试）。" = "Scroll above to try it: hold ⇧ for horizontal scrolling, ⌥ for precise scrolling, ⌘ to zoom (zooming doesn't work here; try it in Safari or Preview).";
 "在任何地方按快捷键唤出搜索框：打开应用（支持拼音和首字母）、搜索文件、执行大肥鱼管家的功能和系统命令、查看剪贴板历史。需要大肥鱼管家在后台运行。" = "Press the hotkey anywhere to bring up a search box: open apps (pinyin and initials work), search files, run Dafeiyu features and system commands, and view clipboard history. Dafeiyu needs to keep running in the background.";
+"在后台按时清理默认勾选的安全项目：应用缓存、日志、临时文件、开发工具缓存。" = "Cleans the safe items that are checked by default on a schedule, in the background: app caches, logs, temporary files and developer tool caches.";
 "在后台继续" = "Continue in Background";
 "在所有文件中搜索“%@”" = "Search all files for “%@”";
 "在标题后面输入空格和%@" = "Type a space and %@ after the title";
@@ -802,6 +810,7 @@
 "官方 .pkg 安装包" = "Official .pkg installer";
 "官方 .pkg 安装包（/usr/local）" = "Official .pkg installer (/usr/local)";
 "官网" = "Website";
+"定时自动清理" = "Scheduled Cleanup";
 "实时显示网速、CPU、内存、磁盘；点开可查看详情、占用最高的进程，并一键清理。关闭主窗口后大肥鱼管家会留在菜单栏。" = "Shows network speed, CPU, memory and disk in real time; click it to see details and the top processes, and to clean up in one click. Dafeiyu stays in the menu bar after you close the main window.";
 "容器" = "Containers";
 "容器 %@" = "Container %@";
@@ -1005,6 +1014,7 @@
 "打开剪贴板历史" = "Open Clipboard History";
 "打开右上角的开关后，大肥鱼管家会接管普通鼠标的滚轮和中键、侧键：平滑滚动、按住修饰键横向滚动或缩放、侧键前进后退、按住拖动切换桌面。触控板和妙控鼠标不受影响。" = "Once you turn on the switch at the top right, Dafeiyu takes over the scroll wheel and the middle and side buttons of regular mice: smooth scrolling, horizontal scrolling or zoom while holding a modifier, side buttons for back / forward, and dragging with a button held to switch Spaces. Trackpads and Magic Mouse are not affected.";
 "打开启动器" = "Open Launcher";
+"打开大肥鱼管家后显示正在监听的端口和没提交的项目" = "Open Dafeiyu to see listening ports and projects with uncommitted changes";
 "打开大肥鱼管家的“AI 用量”，读取 Claude Code、Codex 的本地记录后显示" = "Shows up once Dafeiyu’s “AI Usage” has read the local Claude Code and Codex logs";
 "打开并开始扫描" = "Open and Start Scan";
 "打开开发环境页" = "Open Dev Environment";
@@ -1057,6 +1067,7 @@
 "按住约 1 秒确认" = "Hold for about 1 second to confirm";
 "按名称" = "By Name";
 "按大小" = "By Size";
+"按时清理缓存和日志" = "Clean caches and logs on a schedule";
 "按时间均匀用的话，现在应该用到 %@%%" = "At an even pace you’d be at %@%% by now";
 "按模型" = "By Model";
 "按键" = "Button";
@@ -1226,6 +1237,7 @@
 "正在测%@… %@%%" = "%@ in progress… %@%%";
 "正在清理…" = "Cleaning…";
 "正在监听的端口、容器、Homebrew 服务、后台任务" = "Listening ports, containers, Homebrew services, background tasks";
+"正在监听的端口、还有没提交改动的项目" = "Listening ports and projects with uncommitted changes";
 "正在统计…" = "Collecting data…";
 "正在获取版本列表…" = "Fetching versions…";
 "正在计算：%@" = "Measuring: %@";
@@ -1245,12 +1257,15 @@
 "每个常用命令在 PATH 里只有一个。" = "Each common command appears only once in PATH.";
 "每个核心" = "Per core";
 "每个核心的使用率（青色：能效核，蓝色：性能核）" = "Usage per core (cyan: efficiency cores, blue: performance cores)";
+"每周" = "Weekly";
+"每天" = "Daily";
 "每次打开终端都要等这么久。常见原因：~/.%@rc 里加载了 nvm、conda、oh-my-zsh 插件等。可以用 `%@ -i -c exit` 配合 zprof 找出慢的那一行。" = "You wait this long every time you open a terminal. Common causes: nvm, conda or oh-my-zsh plugins loaded in ~/.%@rc. Run `%@ -i -c exit` with zprof to find the slow line.";
 "每组至少需要保留一个文件" = "Each group must keep at least one file";
 "毫秒" = "Milliseconds";
 "沙滩" = "Sand";
 "沙盒容器" = "Sandbox containers";
 "沙盒应用缓存" = "Sandboxed app caches";
+"没提交 %@" = "Uncommitted %@";
 "没有亮度键的键盘可以设置快捷键；鼠标按键也可以在“鼠标增强”里设成调高 / 调低亮度。" = "Keyboards without brightness keys can use hotkeys; mouse buttons can also be set to Brightness Up / Down in “Mouse”.";
 "没有价格、没算进去的模型：%@" = "Models without a price (not included): %@";
 "没有价格、没算进去：%@" = "No price, not included: %@";
@@ -1262,6 +1277,7 @@
 "没有发现问题" = "No problems found";
 "没有可以退出的应用" = "No apps to quit";
 "没有可推出的磁盘" = "No disks to eject";
+"没有在监听的端口" = "No ports listening";
 "没有安装" = "Not Installed";
 "没有安装 Homebrew。" = "Homebrew isn't installed.";
 "没有安装命令行工具" = "Command Line Tools not installed";
@@ -1377,6 +1393,7 @@
 "环境变量和请求头的值不会显示（常常是密钥）；复制到别的工具时会原样带过去。写入前会先备份目标文件。" = "Environment variable and header values aren't shown (they're often secrets); copying to another tool carries them over as-is. The target file is backed up before writing.";
 "环境变量：%@" = "Environment variables: %@";
 "现在" = "Now";
+"现在清理一次" = "Clean Now";
 "现在用的是别的状态栏命令" = "Another status line command is in use";
 "珊瑚" = "Coral";
 "用 %@ 打开" = "Open in %@";
@@ -1451,6 +1468,7 @@
 "立即结束 %@，进程来不及保存数据。" = "Stops %@ immediately. The process won't have time to save its data.";
 "立即重新打开" = "Reopen Now";
 "端口" = "Ports";
+"端口 %@" = "Ports %@";
 "端口 %@ 没有程序在监听" = "Nothing is listening on port %@";
 "第一次读取会话记录，只统计用量数字…" = "Reading session logs for the first time (usage numbers only)…";
 "等待授权" = "Waiting for permission";
@@ -1537,6 +1555,8 @@
 "自动化测试用的浏览器内核，删除后需重新安装" = "Browser engines for automated testing; they need to be reinstalled after deletion";
 "自动更新后遗留的 %@ 个旧版本（保留当前与最新版本）" = "%@ old versions left after auto-updates (the current and latest versions are kept)";
 "自动检查更新" = "Check for updates automatically";
+"自动清理" = "Scheduled Cleanup";
+"自动清理完成" = "Scheduled cleanup finished";
 "自动选择" = "Auto-select";
 "自己装的" = "On Request";
 "自由线程版" = "Free-threaded build";
@@ -1638,6 +1658,7 @@
 "还有 %lld 项" = "%lld More";
 "还没有剪贴板记录" = "No clipboard history yet";
 "还没有开发环境目录：先在上面点“建立开发环境目录”" = "No dev environment folder yet: use “Set Up Dev Environment Folder” above first";
+"还没有清理过" = "Not run yet";
 "还没有统计" = "No stats yet";
 "还没有脚本" = "No scripts yet";
 "还没有设置状态栏命令" = "No status line command set yet";
@@ -1700,6 +1721,7 @@
 "配置了 MCP 的工具：" = "Tools with MCP configured:";
 "配置的命令：%@" = "Configured command: %@";
 "配置里的路径和现在的不同：%@" = "The configured path differs from the current one: %@";
+"释放了 %@，清理了 %@ 项缓存和日志" = "Freed %@ from %@ caches and logs";
 "里面正在运行的容器都会停止。" = "All containers running in it will stop.";
 "重启" = "Restart";
 "重启 %@" = "Restart %@";
@@ -1748,6 +1770,7 @@
 "顺序写入" = "Sequential write";
 "顺序读写和 4K 随机读写" = "Sequential and 4K random read/write";
 "顺序读取" = "Sequential read";
+"频率" = "Frequency";
 "颜色 · %@" = "Color · %@";
 "风扇 %lld" = "Fan %lld";
 "风扇：" = "Fans:";

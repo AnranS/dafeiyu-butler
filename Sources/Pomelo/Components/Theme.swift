@@ -278,6 +278,7 @@ struct StudioButtonStyle: ButtonStyle {
         let kind: Kind
         let large: Bool
         @Environment(\.isEnabled) private var enabled
+        @Environment(\.colorScheme) private var scheme
         @State private var hover = false
 
         var body: some View {
@@ -289,7 +290,7 @@ struct StudioButtonStyle: ButtonStyle {
                 .frame(height: large ? 40 : 28)
                 .foregroundStyle(foreground)
                 .background { Capsule().fill(background) }
-                .modifier(PrimaryGlass(on: glassy))
+                .modifier(PrimaryGlass(on: glassy, light: scheme == .light))
                 .overlay {
                     if kind == .secondary {
                         Capsule().strokeBorder(hover && enabled ? AnyShapeStyle(Theme.line2) : AnyShapeStyle(GlassEdge.gradient), lineWidth: 1)
@@ -321,7 +322,10 @@ struct StudioButtonStyle: ButtonStyle {
 
         private var background: Color {
             switch kind {
-            case .primary: return glassy ? Theme.accent.opacity(hover ? 0.5 : 0.38) : (enabled ? Theme.accent : Theme.ink4)
+            case .primary:
+                // 浅色模式下半透明的蓝色会被浅色背景冲淡、白字看不清，所以用实色
+                guard glassy else { return enabled ? Theme.accent : Theme.ink4 }
+                return scheme == .light ? Theme.accent.opacity(hover ? 1 : 0.92) : Theme.accent.opacity(hover ? 0.5 : 0.38)
             case .secondary: return Theme.overlay(hover && enabled ? 0.13 : 0.075)
             case .quiet: return hover && enabled ? Theme.glow : .clear
             }
@@ -332,9 +336,10 @@ struct StudioButtonStyle: ButtonStyle {
 /// 主按钮的彩色玻璃（macOS 26+）
 private struct PrimaryGlass: ViewModifier {
     var on: Bool
+    var light = false
     func body(content: Content) -> some View {
         if on, #available(macOS 26.0, *) {
-            content.glassEffect(.regular.tint(Theme.accent.opacity(0.75)).interactive(), in: Capsule())
+            content.glassEffect(.regular.tint(Theme.accent.opacity(light ? 0.95 : 0.75)).interactive(), in: Capsule())
         } else {
             content
         }

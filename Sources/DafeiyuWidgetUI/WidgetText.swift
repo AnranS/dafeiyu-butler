@@ -70,6 +70,13 @@ public enum WidgetLanguage: String, Sendable {
 
 /// 数字格式（小组件用，和 App 的 TokenFormat / ByteFormat 一致）
 public enum WidgetFormat {
+    /// 14:05
+    public static func clock(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm"
+        return f.string(from: d)
+    }
+
     /// 1.2B / 34.6M / 151K（中英文一样）
     public static func tokens(_ n: Int64, _ lang: WidgetLanguage) -> String {
         let v = Double(n)

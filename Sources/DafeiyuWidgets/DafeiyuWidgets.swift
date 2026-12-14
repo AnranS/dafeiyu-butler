@@ -93,11 +93,31 @@ struct SystemEntryView: View {
     var body: some View { SystemWidgetView(snapshot: entry.snapshot, live: entry.live, size: size(family)) }
 }
 
+struct DevWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "DafeiyuDev", provider: SnapshotProvider()) { entry in
+            DevEntryView(entry: entry)
+                .containerBackground(for: .widget) { WidgetBackground() }
+                .widgetURL(URL(string: "dafeiyu://services"))
+        }
+        .configurationDisplayName(WL("开发", galleryLanguage))
+        .description(WL("正在监听的端口、还有没提交改动的项目", galleryLanguage))
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+struct DevEntryView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: SnapshotEntry
+    var body: some View { DevWidgetView(snapshot: entry.snapshot, size: size(family)) }
+}
+
 @main
 struct DafeiyuWidgetBundle: WidgetBundle {
     var body: some Widget {
         AIQuotaWidget()
         TokensWidget()
         SystemWidget()
+        DevWidget()
     }
 }
