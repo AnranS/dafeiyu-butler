@@ -65,6 +65,8 @@ GitHub Release 目前只发布过 1.0.0。
 - 调试渲染：新增 skin-naiwa / skin-dafeiyu（切换形象主题，影响后面的页面）、naiwa-faces（奶蛙头像三种样子、主题色、按钮）、naijie（奶节氛围背景，深浅两张）、accent-<主题色>（比如 accent-frog，切换主题色）、app-icon（奶蛙程序坞图标的几种尺寸和菜单栏小图标）
 - 调试渲染：新增 wallpaper（壁纸页三个分页和浅色外观，截图里用主题壁纸代替本机桌面）、wallpaper-themes（四张主题壁纸）、
   menubar-live（截真实菜单栏上的图标，两套形象主题）；app-icon 页的菜单栏小图标换成头像
+- `install_local.sh` 把构建出来的包直接移到“应用程序”，build/ 里不再留第二份
+  （之前 Spotlight、启动台里会有两个大肥鱼管家，容易打开旧的那个）
 - 调试渲染时临时起的预览版不再往菜单栏放图标（之前截图时菜单栏上会多出一个），只有 menubar-live 页会放；
   也不会因此把预览版的“在菜单栏显示系统监控”关掉
 - 奶蛙头像图在 `Resources/Widgets/naiwa-*.png`（用 Vision 抠掉背景，256×256 透明 PNG）
