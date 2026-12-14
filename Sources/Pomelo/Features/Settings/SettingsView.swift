@@ -133,7 +133,7 @@ private struct GeneralSettingsForm: View {
                 if prefs.showMenuBarMonitor {
                     Text("菜单栏显示")
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), alignment: .leading)], alignment: .leading, spacing: 8) {
-                        // 形象主题的小图标（胖鱼 / 奶蛙），放在数字左边
+                        // 形象主题的小头像（大肥鱼 / 奶蛙），放在数字左边
                         Toggle(L("形象图标"), isOn: Binding(get: { prefs.menuBarMascot }, set: {
                             prefs.menuBarMascot = $0
                             model.monitor.renderMenuBar()
@@ -153,6 +153,14 @@ private struct GeneralSettingsForm: View {
                                     model.monitor.renderMenuBar()
                                 }))
                             .toggleStyle(.checkbox)
+                            .help(item.detail ?? "")
+                        }
+                    }
+                    Toggle(isOn: Binding(get: { prefs.menuBarCollapsed }, set: { _ in model.monitor.toggleCollapsed() })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("收起数字，只显示头像")
+                            Text("右键点菜单栏上的图标（或按住 Control 点）可以随时收起 / 展开，菜单栏面板标题栏的 » 按钮也可以")
+                                .font(.uiCaption).foregroundStyle(Theme.ink3)
                         }
                     }
                     LabeledContent("刷新间隔") {

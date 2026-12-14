@@ -61,7 +61,8 @@ struct PomeloApp: App {
 
         // 菜单栏监控（类似柠檬的状态栏）
         MenuBarExtra(isInserted: Binding(get: { model.prefs.showMenuBarMonitor && AppDelegate.wantsMenuBarItem },
-                                         set: { model.setMenuBarMonitor(enabled: $0) })) {
+                                         // 调试截图时图标没放上去，系统会回写 false，别让它改掉设置
+                                         set: { if AppDelegate.wantsMenuBarItem { model.setMenuBarMonitor(enabled: $0) } })) {
             MonitorPopover()
                 .environment(model)
                 .background(GlassBackdrop(dim: 0.5))

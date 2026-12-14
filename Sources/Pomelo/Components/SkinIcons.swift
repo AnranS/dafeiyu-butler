@@ -2,8 +2,7 @@ import AppKit
 import DafeiyuWidgetUI
 
 // 跟着形象主题换的两个图标：
-//   · SkinMenuBarAvatar 菜单栏数字左边的小头像：大肥鱼是线条画（单色模板图，系统按菜单栏深浅着色，深色菜单栏上是白线条），
-//                       奶蛙是彩色头像图（圆角方形，和侧边栏一样）
+//   · SkinMenuBarAvatar 菜单栏数字左边的小头像（和侧边栏一样的圆角方形头像图，彩色）：大肥鱼 / 奶蛙
 //   · SkinAppIcon       程序坞图标：奶蛙主题运行时换成奶节风格的图标（奶节黑底板、奶条黄光、托腮的奶蛙）；
 //                       大肥鱼主题用 App 包自带的图标。访达、启动台里的图标来自 App 包，改了会破坏签名，所以不动
 
@@ -15,19 +14,9 @@ enum SkinMenuBarAvatar {
     static let size: CGFloat = 18
     private static var cache: [ThemeSkin: NSImage] = [:]
 
-    /// isTemplate 为 true 的（大肥鱼线条画）和数字一起当模板图；false 的（奶蛙彩色头像）整张图自己定字的颜色
+    /// 彩色头像（不是模板图，系统不会给它着色），和数字画在同一张图里，字的颜色按菜单栏深浅自己选
     static func image(_ skin: ThemeSkin) -> NSImage {
         if let hit = cache[skin] { return hit }
-        if skin == .dafeiyu {
-            let img = NSImage(size: NSSize(width: size, height: size), flipped: true) { _ in
-                guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
-                drawDafeiyuLines(ctx)
-                return true
-            }
-            img.isTemplate = true
-            cache[skin] = img
-            return img
-        }
         let img = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
             let shape = NSBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: size * 0.26, yRadius: size * 0.26)
             NSGraphicsContext.current?.imageInterpolation = .high
@@ -49,63 +38,6 @@ enum SkinMenuBarAvatar {
         img.isTemplate = false
         cache[skin] = img
         return img
-    }
-
-    /// 大肥鱼的线条画（y 向下的 18×18）：圆顶长发垂到下巴下面、头顶一撮呆毛、几缕分开的刘海、
-    /// 宽圆的 Q 版下巴、半睁着往旁边瞟的眼睛、腮帮里塞着一团饭
-    private static func drawDafeiyuLines(_ c: CGContext) {
-        c.setStrokeColor(NSColor.black.cgColor)
-        c.setFillColor(NSColor.black.cgColor)
-        c.setLineCap(.round)
-        c.setLineJoin(.round)
-        // 头发外轮廓
-        c.setLineWidth(1.2)
-        let hair = CGMutablePath()
-        hair.move(to: CGPoint(x: 2.7, y: 16.4))
-        hair.addCurve(to: CGPoint(x: 3.0, y: 8.4), control1: CGPoint(x: 3.4, y: 14.2), control2: CGPoint(x: 2.6, y: 10.6))
-        hair.addCurve(to: CGPoint(x: 9, y: 2.9), control1: CGPoint(x: 3.4, y: 5.0), control2: CGPoint(x: 6.0, y: 2.9))
-        hair.addCurve(to: CGPoint(x: 15.0, y: 8.4), control1: CGPoint(x: 12.0, y: 2.9), control2: CGPoint(x: 14.6, y: 5.0))
-        hair.addCurve(to: CGPoint(x: 15.3, y: 16.4), control1: CGPoint(x: 15.4, y: 10.6), control2: CGPoint(x: 14.6, y: 14.2))
-        c.addPath(hair)
-        c.strokePath()
-        // 呆毛
-        c.setLineWidth(1.0)
-        let ahoge = CGMutablePath()
-        ahoge.move(to: CGPoint(x: 8.8, y: 3.0))
-        ahoge.addCurve(to: CGPoint(x: 10.8, y: 0.8), control1: CGPoint(x: 8.7, y: 1.6), control2: CGPoint(x: 9.7, y: 0.8))
-        ahoge.addCurve(to: CGPoint(x: 10.5, y: 2.3), control1: CGPoint(x: 11.8, y: 0.8), control2: CGPoint(x: 11.6, y: 2.1))
-        c.addPath(ahoge)
-        c.strokePath()
-        // 刘海
-        let bangs = CGMutablePath()
-        bangs.move(to: CGPoint(x: 4.3, y: 10.2))
-        bangs.addQuadCurve(to: CGPoint(x: 7.4, y: 6.0), control: CGPoint(x: 5.0, y: 7.0))
-        bangs.addQuadCurve(to: CGPoint(x: 8.2, y: 9.6), control: CGPoint(x: 7.4, y: 8.2))
-        bangs.addQuadCurve(to: CGPoint(x: 10.4, y: 5.8), control: CGPoint(x: 9.0, y: 7.0))
-        bangs.addQuadCurve(to: CGPoint(x: 11.0, y: 9.4), control: CGPoint(x: 10.6, y: 8.0))
-        bangs.addQuadCurve(to: CGPoint(x: 13.7, y: 10.2), control: CGPoint(x: 12.8, y: 7.6))
-        c.addPath(bangs)
-        c.strokePath()
-        // 脸
-        let face = CGMutablePath()
-        face.move(to: CGPoint(x: 4.4, y: 10.6))
-        face.addCurve(to: CGPoint(x: 13.6, y: 10.6), control1: CGPoint(x: 4.4, y: 16.4), control2: CGPoint(x: 13.6, y: 16.4))
-        c.addPath(face)
-        c.strokePath()
-        // 半睁的眼睛：上眼皮一道，眼珠露下半个、往右瞟
-        for ex in [6.6, 11.4] {
-            c.move(to: CGPoint(x: ex - 1.3, y: 11.4))
-            c.addLine(to: CGPoint(x: ex + 1.3, y: 11.4))
-            c.strokePath()
-            c.addArc(center: CGPoint(x: ex + 0.35, y: 11.5), radius: 0.95, startAngle: 0, endAngle: .pi, clockwise: false)
-            c.fillPath()
-        }
-        // 腮帮里的一团饭和嘴
-        c.setLineWidth(0.8)
-        c.strokeEllipse(in: CGRect(x: 6.9, y: 13.3, width: 1.7, height: 1.5))
-        c.move(to: CGPoint(x: 9.2, y: 14.1))
-        c.addQuadCurve(to: CGPoint(x: 10.6, y: 14.0), control: CGPoint(x: 9.9, y: 14.6))
-        c.strokePath()
     }
 }
 

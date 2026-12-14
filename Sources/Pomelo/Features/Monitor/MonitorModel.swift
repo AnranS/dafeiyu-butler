@@ -5,7 +5,7 @@ import SwiftUI
 
 /// 菜单栏上可以显示的指标
 enum MenuBarItem: String, CaseIterable, Identifiable {
-    case network, cpu, gpu, memory, temperature, disk, diskPercent, aiQuota
+    case network, cpu, gpu, memory, temperature, disk, diskPercent, aiQuota, aiSpeed
 
     var id: String { rawValue }
 
@@ -19,6 +19,15 @@ enum MenuBarItem: String, CaseIterable, Identifiable {
         case .disk: return L("磁盘可用空间")
         case .diskPercent: return L("磁盘剩余百分比")
         case .aiQuota: return L("AI 余量")
+        case .aiSpeed: return L("AI 输出速度")
+        }
+    }
+
+    /// 设置里勾选框的说明（鼠标停上去时显示）
+    var detail: String? {
+        switch self {
+        case .aiSpeed: return L("本机 Claude Code、Codex 最近 2 分钟的输出速度（TPS，token/秒），按会话记录估算，只读本机文件")
+        default: return nil
         }
     }
 }
@@ -55,6 +64,59 @@ final class MonitorModel {
         if detailViewers == 0 && !prefs.showMenuBarMonitor { stop() }
     }
 
+    /// 收起 / 展开菜单栏上的数字（收起后只留头像）：右键点菜单栏图标、面板标题栏的按钮、设置里都能切换
+    func toggleCollapsed() {
+        prefs.menuBarCollapsed.toggle()
+        renderMenuBar()
+    }
+
+    /// 右键（或按住 Control 点）菜单栏上的图标：收起 / 展开数字，不打开面板
+    @ObservationIgnored private var foldMonitor: Any?
+    @ObservationIgnored private var swallowLeftUp = false
+    private func installFoldGesture() {
+        guard foldMonitor == nil else { return }
+        foldMonitor = NSEvent.addLocalMonitorForEvents(matching: [.rightMouseDown, .rightMouseUp, .leftMouseDown, .leftMouseUp]) { [weak self] event in
+            guard let self, let window = event.window,
+                  String(describing: type(of: window)).contains("StatusBarWindow") else { return event }
+            let type = event.type, control = event.modifierFlags.contains(.control)
+            let swallow = MainActor.assumeIsolated { self.foldGesture(type, control: control) }
+            return swallow ? nil : event
+        }
+    }
+
+    /// 返回 true 表示这次点击被收起 / 展开用掉了（不再交给菜单栏按钮打开面板）
+    private func foldGesture(_ type: NSEvent.EventType, control: Bool) -> Bool {
+        switch type {
+        case .rightMouseDown:
+            toggleCollapsed()
+            return true
+        case .rightMouseUp:
+            return true
+        case .leftMouseDown where control:
+            toggleCollapsed()
+            swallowLeftUp = true
+            return true
+        case .leftMouseUp where swallowLeftUp:
+            swallowLeftUp = false
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// 菜单栏“AI 输出速度”：只在显示这一项时盯着会话记录
+    @ObservationIgnored private var tokenSpeed: AITokenSpeed?
+    private func updateTokenSpeed(running: Bool) {
+        if running, tokenSpeed == nil {
+            let meter = AITokenSpeed()
+            meter.start()
+            tokenSpeed = meter
+        } else if !running, let meter = tokenSpeed {
+            meter.stop()
+            tokenSpeed = nil
+        }
+    }
+
     @ObservationIgnored private let prefs: Preferences
     /// 菜单栏“AI 余量”的数据（AppModel 启动时接上）
     @ObservationIgnored var aiRemaining: () -> Double? = { nil }
@@ -70,6 +132,7 @@ final class MonitorModel {
     }
 
     func start() {
+        installFoldGesture()
         timer?.invalidate()
         let t = Timer(timeInterval: max(1, prefs.monitorInterval), repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -83,6 +146,7 @@ final class MonitorModel {
     func stop() {
         timer?.invalidate()
         timer = nil
+        updateTokenSpeed(running: false)
     }
 
     func tick() {
@@ -133,10 +197,13 @@ final class MonitorModel {
     func renderMenuBar() {
         let items = prefs.menuBarItems.compactMap(MenuBarItem.init(rawValue:))
         // 收起时只留头像，不显示数字
-        let columns = items.isEmpty || prefs.menuBarCollapsed ? [] : MenuBarColumn.make(snapshot: snapshot, items: items, aiRemaining: aiRemaining())
+        let collapsed = items.isEmpty || prefs.menuBarCollapsed
+        updateTokenSpeed(running: !collapsed && items.contains(.aiSpeed))
+        let columns = collapsed ? [] : MenuBarColumn.make(snapshot: snapshot, items: items, aiRemaining: aiRemaining(),
+                                                          aiSpeed: tokenSpeed?.speed())
         // 头像：设置里关掉了、但一项数字都没选（或收起了）时也留着，不然菜单栏上什么都没有、点不到
         let avatar: ThemeSkin? = prefs.menuBarMascot || columns.isEmpty ? prefs.themeSkin : nil
-        // 彩色头像（奶蛙）才需要自己判断菜单栏深浅；线条头像（大肥鱼）和数字一起当模板图，系统自己着色
+        // 彩色头像要自己判断菜单栏深浅（模板图由系统着色，不用判断）
         let needsInk = avatar.map { !SkinMenuBarAvatar.image($0).isTemplate } ?? false
         let key = RenderKey(columns: columns, avatar: avatar, dark: needsInk ? menuBarIsDark() : false)
         guard key != lastKey || menuBarImage == nil else { return }
@@ -169,7 +236,7 @@ struct MenuBarColumn: Equatable {
     /// 网速那一列：两行都是数字、右对齐、固定宽度
     var isNetwork = false
 
-    static func make(snapshot: MonitorSnapshot?, items: [MenuBarItem], aiRemaining: Double?) -> [MenuBarColumn] {
+    static func make(snapshot: MonitorSnapshot?, items: [MenuBarItem], aiRemaining: Double?, aiSpeed: Double? = nil) -> [MenuBarColumn] {
         func percent(_ v: Double?) -> String {
             guard let v else { return "--" }
             return "\(Int((v * 100).rounded()))%"
@@ -199,13 +266,17 @@ struct MenuBarColumn: Equatable {
                 }))
             case .aiQuota:
                 return MenuBarColumn(top: "AI", bottom: aiRemaining.map { "\(Int($0.rounded()))%" } ?? "--")
+            case .aiSpeed:
+                // 最近 2 分钟没有回复时是 0
+                let v = aiSpeed ?? 0
+                return MenuBarColumn(top: "TPS", bottom: v >= 999.5 ? String(format: "%.1fK", v / 1000) : "\(Int(v.rounded()))")
             }
         }
     }
 }
 
 /// 把几列小字画成菜单栏用的图（高 22pt，列间距 7pt；网速列宽 54pt、右对齐，其他列至少 28pt、居中）。
-/// 没有头像或头像是线条画（模板图）时整张是模板图，系统按菜单栏深浅着色；头像是彩色的（奶蛙）时整张图不能当模板图，
+/// 没有头像（或头像是模板图）时整张是模板图，系统按菜单栏深浅着色；头像是彩色的时整张图不能当模板图，
 /// 字的颜色按菜单栏深浅自己选（dark：深色菜单栏用白字）。菜单栏标签只认一张图，所以头像和字画在同一张里
 enum MenuBarLabelImage {
     static let height: CGFloat = 22

@@ -104,15 +104,13 @@ struct MonitorPopover: View {
             GlassGroup(spacing: 6) {
                 HStack(spacing: 6) {
                     // 收起 / 展开菜单栏上的数字（收起后只留头像）
-                    Button {
-                        model.prefs.menuBarCollapsed.toggle()
-                        model.monitor.renderMenuBar()
-                    } label: {
+                    Button { model.monitor.toggleCollapsed() } label: {
                         Image(systemName: model.prefs.menuBarCollapsed ? "chevron.left.2" : "chevron.right.2")
                             .foregroundStyle(Theme.ink3)
                     }
                     .buttonStyle(IconCircleButtonStyle())
-                    .help(model.prefs.menuBarCollapsed ? L("展开菜单栏上的数字") : L("收起菜单栏上的数字，只留头像"))
+                    .help(model.prefs.menuBarCollapsed ? L("展开菜单栏上的数字（右键点菜单栏图标也可以）")
+                                                         : L("收起菜单栏上的数字，只留头像（右键点菜单栏图标也可以）"))
                     Button { model.mouse.toggleEnabled() } label: {
                         Image(systemName: model.mouse.settings.enabled ? "computermouse.fill" : "computermouse")
                             .foregroundStyle(model.mouse.running ? Theme.accent : Theme.ink3)

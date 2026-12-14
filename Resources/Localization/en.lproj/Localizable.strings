@@ -193,6 +193,7 @@
 "AI 工具接入（MCP）" = "AI Tools (MCP)";
 "AI 模型文件，可重新下载，但体积大、下载耗时" = "AI model files; they can be downloaded again but are large and slow to download";
 "AI 用量" = "AI Usage";
+"AI 输出速度" = "AI output speed";
 "AI 额度提醒" = "AI quota alerts";
 "ANDROID_HOME 和 adb 都能找到。" = "ANDROID_HOME and adb are both available.";
 "APFS 克隆，删除几乎不释放空间" = "APFS clone, deleting frees almost no space";
@@ -689,6 +690,7 @@
 "可释放 %@" = "%@ can be freed";
 "右边的桌面" = "Move Right a Space";
 "右键" = "Right";
+"右键点菜单栏上的图标（或按住 Control 点）可以随时收起 / 展开，菜单栏面板标题栏的 » 按钮也可以" = "Right-click (or Control-click) the menu bar icon to collapse or expand at any time, or use the » button in the menu bar panel's title bar";
 "各语言的版本、PATH 体检，安装和切换默认版本" = "Language versions, PATH health check, install and switch default versions";
 "各项目用到的 Gradle 版本会被重新下载" = "The Gradle versions your projects use will be downloaded again";
 "合计" = "Total";
@@ -844,7 +846,7 @@
 "将扫描以下位置，按安全程度自动勾选：" = "Scans the following locations and pre-selects items by safety level:";
 "局域网可访问" = "LAN accessible";
 "展开" = "Expand";
-"展开菜单栏上的数字" = "Show the numbers in the menu bar";
+"展开菜单栏上的数字（右键点菜单栏图标也可以）" = "Show the numbers in the menu bar (or right-click the menu bar icon)";
 "崩溃报告" = "Crash reports";
 "工作树" = "Worktree";
 "工具" = "Tool";
@@ -1137,8 +1139,9 @@
 "收藏" = "Favorites";
 "收藏里还没有壁纸" = "No favorite wallpapers yet";
 "收起" = "Collapse";
+"收起数字，只显示头像" = "Collapse the numbers, show only the avatar";
 "收起正常项" = "Hide Passed";
-"收起菜单栏上的数字，只留头像" = "Collapse the menu bar numbers and keep only the avatar";
+"收起菜单栏上的数字，只留头像（右键点菜单栏图标也可以）" = "Collapse the menu bar numbers and keep only the avatar (or right-click the menu bar icon)";
 "散热%@" = "Thermal: %@";
 "散热状态：%@" = "Thermal state: %@";
 "数值" = "Value";
@@ -1230,6 +1233,7 @@
 "本地快照 %@" = "Local snapshot %@";
 "本地快照会占用“可清除”空间，删除后立即释放" = "Local snapshots take up “purgeable” space, which is freed as soon as they're deleted";
 "本机" = "local";
+"本机 Claude Code、Codex 最近 2 分钟的输出速度（TPS，token/秒），按会话记录估算，只读本机文件" = "Output speed of Claude Code and Codex on this Mac over the last 2 minutes (TPS, tokens per second), estimated from their session logs; reads local files only";
 "本机的 git 仓库：分支、改动、技术栈，一键用编辑器 / 终端 / Claude Code 打开" = "Git repos on this Mac: branches, changes, tech stack; open in your editor / terminal / Claude Code in one click";
 "权限" = "Permissions";
 "来源" = "Source";

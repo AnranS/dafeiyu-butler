@@ -181,7 +181,7 @@ extension AppModel {
                     monitor.beginDetail()
                     for _ in 0..<3 { monitor.tick(); await wait(0.6) }
                     let items = MenuBarItem.allCases
-                    let cols = MenuBarColumn.make(snapshot: monitor.snapshot, items: items, aiRemaining: 37)
+                    let cols = MenuBarColumn.make(snapshot: monitor.snapshot, items: items, aiRemaining: 37, aiSpeed: 108)
                     let appkit = MenuBarLabelImage.make(cols, avatar: SkinMenuBarAvatar.image(ThemeSkin.current), dark: false)
                     let board = VStack(alignment: .leading, spacing: 8) {
                         MenuBarLabelContent(snapshot: monitor.snapshot, items: items, aiRemaining: 37)
