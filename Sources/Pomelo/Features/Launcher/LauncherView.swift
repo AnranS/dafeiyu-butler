@@ -66,7 +66,8 @@ private struct LauncherSearchBar: View {
                 .buttonStyle(.plain)
                 .help("返回（Esc）")
             }
-            LauncherSearchField(text: $launcher.query, placeholder: launcher.mode.placeholder, focusToken: launcher.focusToken)
+            LauncherSearchField(text: $launcher.query, placeholder: launcher.mode.placeholder, focusToken: launcher.focusToken,
+                                onFocus: { [weak launcher] window in launcher?.searchFieldFocused(in: window) })
                 .fixedSize(horizontal: false, vertical: true)
                 .overlay(alignment: .leading) {
                     // 占位文字用 SwiftUI 画：NSTextField 自带的占位文字在编辑状态下会比输入的文字偏高。
@@ -94,6 +95,8 @@ struct LauncherSearchField: NSViewRepresentable {
     @Binding var text: String
     var placeholder: String
     var focusToken: Int
+    /// 拿到焦点后调用（切换输入法）
+    var onFocus: ((NSWindow?) -> Void)? = nil
 
     func makeNSView(context: Context) -> NSTextField {
         let f = NSTextField()
@@ -115,14 +118,21 @@ struct LauncherSearchField: NSViewRepresentable {
 
     func updateNSView(_ f: NSTextField, context: Context) {
         context.coordinator.parent = self
-        let composing = (f.currentEditor() as? NSTextView)?.hasMarkedText() ?? false
-        if !composing && f.stringValue != text { f.stringValue = text }
+        let editor = f.currentEditor() as? NSTextView
+        let composing = editor?.hasMarkedText() ?? false
+        if !composing && f.stringValue != text {
+            // 程序改的文字（Esc 清空、快捷链接填好关键词）：光标放到最后，接着打字不会覆盖
+            f.stringValue = text
+            editor?.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
+        }
         if f.accessibilityPlaceholderValue() != placeholder { f.setAccessibilityPlaceholderValue(placeholder) }
         if context.coordinator.focusToken != focusToken {
             context.coordinator.focusToken = focusToken
+            let onFocus = onFocus
             DispatchQueue.main.async {
                 f.window?.makeFirstResponder(f)
                 f.currentEditor()?.selectAll(nil)
+                onFocus?(f.window)
             }
         }
     }
@@ -202,7 +212,11 @@ private struct LauncherList: View {
     private func emptyTitle(_ q: String) -> String {
         switch launcher.mode {
         case .clipboard: return q.isEmpty ? L("还没有剪贴板记录") : L("没有匹配“\(q)”的记录")
-        case .files: return q.count < 2 ? L("输入至少 2 个字符搜索文件") : (launcher.isSearchingFiles ? L("正在搜索…") : L("没有找到“\(q)”"))
+        case .files:
+            guard FileSearchRule.shouldSearch(q) else {
+                return L("输入至少 \(FileSearchRule.minimumOther) 个字符或 \(FileSearchRule.minimumCJK) 个汉字搜索文件")
+            }
+            return launcher.isSearchingFiles ? L("正在搜索…") : L("没有找到“\(q)”")
         case .runningApps: return L("没有可以退出的应用")
         case .root: return launcher.isSearchingFiles ? L("正在搜索…") : L("没有找到“\(q)”")
         }
@@ -266,10 +280,8 @@ struct LauncherIconView: View {
     var body: some View {
         switch icon {
         case .file(let path):
-            Image(nsImage: IconCache.shared.icon(forPath: path))
-                .resizable()
-                .interpolation(.high)
-                .frame(width: size, height: size)
+            // 在后台画好对应尺寸的位图，主线程不取大图标、不缩放
+            AsyncFileIcon(path: path, size: size)
         case .image(let img):
             Image(nsImage: img).resizable().scaledToFit().frame(width: size, height: size)
         case .symbol(let name, let color):
@@ -343,6 +355,7 @@ private struct ActionPanelView: View {
     let item: LauncherItem
 
     var body: some View {
+        let actions = launcher.visibleActions
         VStack(alignment: .leading, spacing: 2) {
             Text(item.title)
                 .font(.uiCaption)
@@ -351,7 +364,7 @@ private struct ActionPanelView: View {
                 .padding(.horizontal, 10)
                 .padding(.top, 6)
                 .padding(.bottom, 4)
-            ForEach(Array(item.actions.enumerated()), id: \.element.id) { i, a in
+            ForEach(Array(actions.enumerated()), id: \.element.id) { i, a in
                 HStack(spacing: 8) {
                     Image(systemName: a.symbol)
                         .frame(width: 18)
@@ -361,7 +374,7 @@ private struct ActionPanelView: View {
                         .foregroundStyle(a.destructive ? Theme.danger : Theme.ink)
                         .lineLimit(1)
                     Spacer(minLength: 8)
-                    if let s = shortcut(a, index: i) { Keycap(text: s) }
+                    if let s = shortcut(a) { Keycap(text: s) }
                 }
                 .padding(.horizontal, 10)
                 .frame(height: 32)
@@ -372,6 +385,26 @@ private struct ActionPanelView: View {
                 .contentShape(Rectangle())
                 .onTapGesture { launcher.runAction(at: i) }
             }
+            if actions.isEmpty {
+                Text("没有匹配的操作")
+                    .font(.uiCallout)
+                    .foregroundStyle(Theme.ink3)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .frame(height: 32)
+            }
+            Rectangle().fill(Theme.line).frame(height: 1).padding(.top, 4)
+            // 打开 ⌘K 后直接打字筛选操作
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.ink3)
+                if launcher.actionQuery.isEmpty {
+                    Text("搜索操作…").font(.uiCallout).foregroundStyle(Theme.ink4)
+                } else {
+                    Text(launcher.actionQuery).font(.uiCallout).foregroundStyle(Theme.ink).lineLimit(1).truncationMode(.head)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 28)
         }
         .padding(6)
         .frame(width: 310)
@@ -380,11 +413,14 @@ private struct ActionPanelView: View {
         .shadow(color: .black.opacity(0.35), radius: 18, y: 8)
     }
 
-    private func shortcut(_ a: LauncherAction, index: Int) -> String? {
+    /// 快捷键提示按操作在完整列表里的位置算（筛选后顺序会变）：第一个 ↩，第二个 ⌘↩
+    private func shortcut(_ a: LauncherAction) -> String? {
         if let s = a.shortcut { return s.display }
-        if index == 0 { return "↩" }
-        if index == 1 { return "⌘↩" }
-        return nil
+        switch item.actions.firstIndex(where: { $0.id == a.id }) {
+        case 0: return "↩"
+        case 1: return "⌘↩"
+        default: return nil
+        }
     }
 }
 
@@ -476,15 +512,7 @@ private struct ClipPreview: View {
                 .foregroundStyle(Theme.ink2)
                 .textSelection(.enabled)
         case .image:
-            if let url = history.imageURL(e), let img = NSImage(contentsOf: url) {
-                Image(nsImage: img)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: 280)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            } else {
-                Text("图片文件已不存在").foregroundStyle(Theme.ink3)
-            }
+            ClipImagePreview(entry: e, history: history)
         case .files:
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(e.files ?? [], id: \.self) { p in
@@ -516,6 +544,38 @@ private struct ClipPreview: View {
             return L("图片")
         case .files:
             return L("\(e.files?.count ?? 0) 个文件")
+        }
+    }
+}
+
+/// 剪贴板图片的预览：用后台生成的缩略图（最长边 900 像素），不在界面刷新时解码原图
+private struct ClipImagePreview: View {
+    let entry: ClipboardHistory.Entry
+    let history: ClipboardHistory
+    @State private var loaded: (id: UUID, image: NSImage?)?
+
+    var body: some View {
+        let image = history.cachedThumbnail(entry) ?? (loaded?.id == entry.id ? loaded?.image : nil)
+        Group {
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: 280)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            } else if loaded?.id == entry.id {
+                Text("图片文件已不存在").foregroundStyle(Theme.ink3)
+            } else {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Theme.soft)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 160)
+            }
+        }
+        .task(id: entry.id) {
+            guard history.cachedThumbnail(entry) == nil else { return }
+            let image = await history.thumbnail(for: entry)
+            loaded = (entry.id, image)
         }
     }
 }

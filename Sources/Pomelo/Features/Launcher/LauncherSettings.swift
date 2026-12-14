@@ -8,6 +8,7 @@ struct LauncherSettingsSections: View {
     @Environment(AppModel.self) private var model
     @State private var confirmClear = false
     @State private var accessibilityGranted = AXIsProcessTrusted()
+    @State private var inputSources: [LauncherInputSource.Source] = []
 
     var body: some View {
         let prefs = model.prefs
@@ -40,15 +41,46 @@ struct LauncherSettingsSections: View {
                 Toggle(isOn: Binding(get: { prefs.launcherSearchFiles }, set: { prefs.launcherSearchFiles = $0 })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("同时搜索文件")
-                        Text("使用 Spotlight 索引搜索主目录中的文件名，不会额外建立索引。")
+                        Text("使用 Spotlight 索引搜索主目录中的文件名，不会额外建立索引。输入至少 3 个字符或 2 个汉字时才搜索。")
                             .font(.uiCaption).foregroundStyle(Theme.ink3)
                     }
                 }
-                Text("↑↓ 选择 · ↩ 打开 · ⌘↩ 第二个操作 · ⌘K 全部操作 · Esc 返回 / 关闭")
+                Picker(selection: Binding(get: { prefs.launcherInputSource }, set: { prefs.launcherInputSource = $0 })) {
+                    Text("不切换").tag(LauncherInputSource.off)
+                    Text("ABC").tag(LauncherInputSource.abc)
+                    ForEach(inputSources.filter { $0.id != LauncherInputSource.abcID }) { Text($0.name).tag($0.id) }
+                    if ![LauncherInputSource.off, LauncherInputSource.abc].contains(prefs.launcherInputSource),
+                       !inputSources.contains(where: { $0.id == prefs.launcherInputSource }) {
+                        Text("已停用的输入源").tag(prefs.launcherInputSource)
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("打开时切换到")
+                        Text("打开启动器时切到英文输入，直接打拼音首字母和英文名；关掉后切回原来的输入法。")
+                            .font(.uiCaption).foregroundStyle(Theme.ink3)
+                    }
+                }
+                LabeledContent {
+                    LeafTabs(options: [(0, L("不保留")), (15, L("15 秒")), (30, L("30 秒")), (60, L("1 分钟")), (90, L("90 秒"))],
+                             selection: Binding(get: { prefs.launcherKeepQuerySeconds }, set: { prefs.launcherKeepQuerySeconds = $0 }),
+                             itemWidth: 58)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("保留上次的搜索")
+                        Text("关掉后这段时间内再打开，还是上次的搜索和选中的条目。")
+                            .font(.uiCaption).foregroundStyle(Theme.ink3)
+                    }
+                }
+                Text("↑↓ 选择 · ↩ 打开 · ⌘↩ 第二个操作 · ⌘K 全部操作（可直接打字筛选） · Esc 返回 / 关闭")
                     .font(.uiCaption).foregroundStyle(Theme.ink3)
             }
         } header: {
             Text("启动器")
+        }
+        .onAppear { inputSources = LauncherInputSource.asciiSources() }
+
+        if prefs.launcherEnabled {
+            QuicklinkSettingsSection(store: launcher.quicklinks)
         }
 
         if prefs.launcherEnabled {
@@ -119,5 +151,82 @@ struct LauncherSettingsSections: View {
             }
             .onAppear { accessibilityGranted = AXIsProcessTrusted() }
         }
+    }
+}
+
+/// 设置 › 启动器 › 快捷链接：名字、关键词、网址模板（{argument} 换成输入的内容）、是否出现在搜索结果最后
+private struct QuicklinkSettingsSection: View {
+    @Bindable var store: QuicklinkStore
+    @State private var confirmReset = false
+
+    var body: some View {
+        Section {
+            ForEach(store.items) { link in
+                row(link)
+            }
+            HStack {
+                Button {
+                    store.items.append(Quicklink(name: "", url: "https://", keyword: "", fallback: false))
+                } label: {
+                    Label("添加快捷链接", systemImage: "plus")
+                }
+                Spacer()
+                Button("恢复默认") { confirmReset = true }
+            }
+        } header: {
+            Text("快捷链接")
+        } footer: {
+            FooterNote(L("网址里的 {argument} 会换成输入的内容。输入“关键词 内容”（例如“bd 天气”）直接搜索；勾选“兜底”的会出现在搜索结果最后。打字时不会联网，选中后才打开浏览器。"))
+        }
+        .confirmationDialog("恢复默认的快捷链接？", isPresented: $confirmReset) {
+            Button("恢复默认", role: .destructive) { store.resetToPresets() }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("自己添加和修改的快捷链接会被替换成预设的百度、必应、GitHub、B 站、知乎和翻译。")
+        }
+    }
+
+    private func row(_ link: Quicklink) -> some View {
+        let valid = link.homeURL != nil
+        return HStack(spacing: 8) {
+            // 预设的名字存的是中文原文，英文界面显示译名
+            TextField("", text: binding(link.id, get: { $0.name.isEmpty ? "" : L10n.lookup($0.name) }, set: { $0.name = $1 }),
+                      prompt: Text("名字"))
+                .labelsHidden()
+                .frame(width: 84)
+            TextField("", text: binding(link.id, get: { $0.keyword }, set: { $0.keyword = $1.trimmingCharacters(in: .whitespaces) }),
+                      prompt: Text("关键词"))
+                .labelsHidden()
+                .frame(width: 64)
+            TextField("", text: binding(link.id, get: { $0.url }, set: { $0.url = $1 }), prompt: Text("网址"))
+                .labelsHidden()
+                .font(.geistMono(11.5))
+                .foregroundStyle(valid ? Theme.ink : Theme.danger)
+            Toggle("兜底", isOn: Binding(get: { store.items.first { $0.id == link.id }?.fallback ?? false },
+                                        set: { on in update(link.id) { $0.fallback = on } }))
+                .toggleStyle(.checkbox)
+                .disabled(!link.takesArgument)
+                .help(L("在搜索结果最后显示“用\(QuicklinkStore.spaced(QuicklinkStore.displayName(link)))搜索 …”"))
+            Button {
+                store.items.removeAll { $0.id == link.id }
+            } label: {
+                Image(systemName: "trash").foregroundStyle(Theme.ink3)
+            }
+            .buttonStyle(.plain)
+            .help("删除")
+        }
+        .textFieldStyle(.roundedBorder)
+    }
+
+    private func update(_ id: UUID, _ change: (inout Quicklink) -> Void) {
+        guard let i = store.items.firstIndex(where: { $0.id == id }) else { return }
+        var item = store.items[i]
+        change(&item)
+        if item != store.items[i] { store.items[i] = item }
+    }
+
+    private func binding(_ id: UUID, get: @escaping (Quicklink) -> String, set: @escaping (inout Quicklink, String) -> Void) -> Binding<String> {
+        Binding(get: { store.items.first { $0.id == id }.map(get) ?? "" },
+                set: { value in update(id) { set(&$0, value) } })
     }
 }

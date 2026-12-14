@@ -21,8 +21,12 @@ final class LauncherController {
     var mode: LauncherMode = .root
     private(set) var sections: [LauncherSection] = []
     var selectedID: String?
-    var showingActions = false
+    var showingActions = false {
+        didSet { if !showingActions { actionQuery = "" } }
+    }
     var actionIndex = 0
+    /// ⌘K 面板里输入的文字（只显示匹配的操作）
+    private(set) var actionQuery = ""
     var confirming: PendingConfirm?
     private(set) var toast: String?
     /// 每次打开都会变，让搜索框重新获得焦点
@@ -35,15 +39,27 @@ final class LauncherController {
     private(set) var clipboardHotKeyError: String?
 
     let clipboard: ClipboardHistory
+    let quicklinks = QuicklinkStore()
     @ObservationIgnored let appIndex = AppIndex()
     @ObservationIgnored let fileSearch = FileSearch()
-    @ObservationIgnored let usage = LauncherUsage()
+    /// 用过什么、用什么查询找到的（排序用）
+    @ObservationIgnored let usage = LauncherMemoryStore()
+    @ObservationIgnored let inputSource = LauncherInputSource()
     @ObservationIgnored private var panel: LauncherPanel?
     @ObservationIgnored private var keyMonitor: Any?
     /// 打开启动器之前的前台应用（粘贴的目标）
     @ObservationIgnored private(set) var previousApp: NSRunningApplication?
     @ObservationIgnored private var toastWork: DispatchWorkItem?
     @ObservationIgnored private var appIconPaths: [String: String] = [:]
+    /// 根页面的条目（应用、命令、项目、快捷链接）：打开启动器、应用索引更新、执行操作后重建一次，打字时只打分排序
+    @ObservationIgnored private var rootCache: RootItems?
+    /// 名字 → 搜索键（拼音转换很慢，同样的名字只算一次）
+    @ObservationIgnored private var keysMemo: [String: [String]] = [:]
+    /// 上次关掉的时间和页面（“保留上次的搜索”）
+    @ObservationIgnored private var hiddenAt: Date?
+    @ObservationIgnored private var hiddenMode: LauncherMode = .root
+    /// 调试截图时不显示本机的项目、脚本、文件
+    @ObservationIgnored var hidesPersonalItems = false
 
     struct PendingConfirm {
         let action: LauncherAction
@@ -51,10 +67,22 @@ final class LauncherController {
         let itemID: String?
     }
 
+    private struct RootItems {
+        var apps: [LauncherItem]
+        var pomelo: [LauncherItem]
+        var system: [LauncherItem]
+        var repos: [LauncherItem]
+        var links: [LauncherItem]
+    }
+
     init(app: AppModel) {
         self.app = app
         clipboard = ClipboardHistory(retentionDays: app.prefs.clipboardRetentionDays)
-        appIndex.onUpdate = { [weak self] in self?.refresh(keepSelection: true) }
+        appIndex.onUpdate = { [weak self] in
+            guard let self else { return }
+            self.invalidateItems()
+            if self.isVisible { self.refresh(keepSelection: true) }
+        }
         fileSearch.onUpdate = { [weak self] in self?.refresh(keepSelection: true) }
     }
 
@@ -63,6 +91,7 @@ final class LauncherController {
     func start() {
         applySettings()
         appIndex.refreshIfNeeded()
+        reloadDevItems()
     }
 
     /// 设置改变后调用：注册 / 注销快捷键，开关剪贴板记录
@@ -87,6 +116,7 @@ final class LauncherController {
             clipboardHotKeyError = nil
         }
         if clipboard.retentionDays != p.clipboardRetentionDays { clipboard.retentionDays = p.clipboardRetentionDays }
+        invalidateItems()
     }
 
     private static func inUseMessage(_ combo: KeyCombo?) -> String {
@@ -102,17 +132,25 @@ final class LauncherController {
 
     func show(_ mode: LauncherMode = .root, query: String = "") {
         guard app.prefs.launcherEnabled else { return }
-        if !isVisible {
+        let reopening = !isVisible
+        if reopening {
             let front = NSWorkspace.shared.frontmostApplication
             previousApp = front?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : front
         }
         appIndex.refreshIfNeeded()
         reloadDevItems()
+        invalidateItems()
         showingActions = false
         confirming = nil
+        // 关掉后不久又打开：保留上次的搜索（设置 › 启动器）
+        let keep = reopening && query.isEmpty && mode == hiddenMode && keepsLastQuery
         self.mode = mode
-        if self.query != query { self.query = query } else { refresh() }
-        selectFirst()
+        if keep {
+            refresh(keepSelection: true)
+        } else {
+            if self.query != query { self.query = query } else { refresh() }
+            selectFirst()
+        }
 
         let panel = self.panel ?? makePanel()
         panel.appearance = switch app.prefs.appearanceMode.colorScheme {
@@ -126,15 +164,35 @@ final class LauncherController {
         isVisible = true
         focusToken += 1
         installKeyMonitor()
+        // 作为登录项启动后第一次打开时，面板有时拿不到键盘焦点：下一轮再确认一次
+        DispatchQueue.main.async { [weak self, weak panel] in
+            guard let self, let panel, self.isVisible, self.panel === panel else { return }
+            if !panel.isKeyWindow { panel.makeKeyAndOrderFront(nil) }
+        }
+    }
+
+    private var keepsLastQuery: Bool {
+        let seconds = app.prefs.launcherKeepQuerySeconds
+        guard seconds > 0, let t = hiddenAt else { return false }
+        return Date().timeIntervalSince(t) <= Double(seconds)
     }
 
     func hide() {
         guard isVisible else { return }
         isVisible = false
+        hiddenAt = Date()
+        hiddenMode = mode
         showingActions = false
         confirming = nil
         fileSearch.cancel()
         panel?.orderOut(nil)
+        inputSource.restore()
+    }
+
+    /// 搜索框拿到焦点：按设置切到英文输入源（只对正式的启动器面板，调试截图用的面板不切）
+    func searchFieldFocused(in window: NSWindow?) {
+        guard isVisible, let panel, window === panel else { return }
+        inputSource.activate(editor: panel.searchEditor, setting: app.prefs.launcherInputSource)
     }
 
     func back() {
@@ -201,21 +259,7 @@ final class LauncherController {
         }
 
         if showingActions {
-            let actions = selectedItem?.actions ?? []
-            switch code {
-            case kVK_UpArrow: actionIndex = max(0, actionIndex - 1)
-            case kVK_DownArrow: actionIndex = min(max(0, actions.count - 1), actionIndex + 1)
-            case kVK_Escape: showingActions = false
-            case kVK_ANSI_K where flags == .command: showingActions = false
-            default:
-                if isReturn && flags.isEmpty {
-                    showingActions = false
-                    if actions.indices.contains(actionIndex) { perform(actions[actionIndex]) }
-                } else if let a = actions.first(where: { $0.shortcut?.matches(e) == true }) {
-                    showingActions = false
-                    perform(a)
-                }
-            }
+            handleActionPanelKey(e, code: code, flags: flags, isReturn: isReturn)
             return true
         }
 
@@ -232,7 +276,7 @@ final class LauncherController {
         case kVK_ANSI_N where flags == .control:
             move(1); return true
         case kVK_ANSI_K where flags == .command:
-            if selectedItem?.actions.isEmpty == false { actionIndex = 0; showingActions = true }
+            if selectedItem?.actions.isEmpty == false { actionIndex = 0; actionQuery = ""; showingActions = true }
             return true
         case kVK_ANSI_W where flags == .command:
             hide(); return true
@@ -254,6 +298,51 @@ final class LauncherController {
             return true
         }
         return false
+    }
+
+    /// ⌘K 面板打开时：↑↓ 选择、↩ 执行、直接打字筛选操作、⌫ 删字、Esc 先清空筛选再关闭
+    private func handleActionPanelKey(_ e: NSEvent, code: Int, flags: NSEvent.ModifierFlags, isReturn: Bool) {
+        let actions = visibleActions
+        switch code {
+        case kVK_UpArrow: actionIndex = max(0, actionIndex - 1)
+        case kVK_DownArrow: actionIndex = min(max(0, actions.count - 1), actionIndex + 1)
+        case kVK_ANSI_P where flags == .control: actionIndex = max(0, actionIndex - 1)
+        case kVK_ANSI_N where flags == .control: actionIndex = min(max(0, actions.count - 1), actionIndex + 1)
+        case kVK_Escape:
+            if actionQuery.isEmpty { showingActions = false } else { setActionQuery("") }
+        case kVK_ANSI_K where flags == .command:
+            showingActions = false
+        case kVK_Delete:
+            if !actionQuery.isEmpty { setActionQuery(String(actionQuery.dropLast())) }
+        default:
+            let all = selectedItem?.actions ?? []
+            if isReturn && flags == .command && all.count > 1 {
+                showingActions = false
+                perform(all[1])
+            } else if isReturn {
+                showingActions = false
+                if actions.indices.contains(actionIndex) { perform(actions[actionIndex]) }
+            } else if let a = all.first(where: { $0.shortcut?.matches(e) == true }) {
+                showingActions = false
+                perform(a)
+            } else if flags.subtracting(.shift).isEmpty, let typed = e.characters, !typed.isEmpty,
+                      typed.unicodeScalars.allSatisfy({ $0.value >= 0x20 && $0.value != 0x7F && !(0xF700...0xF8FF).contains($0.value) }) {
+                setActionQuery(actionQuery + typed)
+            }
+        }
+    }
+
+    private func setActionQuery(_ q: String) {
+        actionQuery = q
+        actionIndex = 0
+    }
+
+    /// ⌘K 面板里显示的操作：输入了文字时只留下标题匹配的（支持拼音和首字母）
+    var visibleActions: [LauncherAction] {
+        let all = selectedItem?.actions ?? []
+        let q = SearchMatcher.Query(actionQuery)
+        guard !q.isEmpty else { return all }
+        return all.filter { SearchMatcher.match(q, keys: searchKeys([$0.title])) != nil }
     }
 
     // MARK: - 选择与执行
@@ -286,7 +375,7 @@ final class LauncherController {
     }
 
     func runAction(at index: Int) {
-        let actions = selectedItem?.actions ?? []
+        let actions = visibleActions
         showingActions = false
         if actions.indices.contains(index) { perform(actions[index]) }
     }
@@ -301,9 +390,13 @@ final class LauncherController {
 
     func confirmPending(_ p: PendingConfirm) { execute(p.action, itemID: p.itemID) }
 
+    /// 会参与排序的条目（记下用过、用什么查询找到的）
+    private static let rememberedPrefixes = ["app:", "pane:", "cmd:", "sys:", "repo:", "script:", "ql:"]
+
     private func execute(_ a: LauncherAction, itemID: String?) {
-        if let id = itemID, mode == .root || mode == .files {
-            usage.record(id.hasPrefix("recent:") ? String(id.dropFirst(7)) : id)
+        if let raw = itemID, mode == .root || mode == .files {
+            let id = raw.hasPrefix("recent:") ? String(raw.dropFirst(7)) : raw
+            if Self.rememberedPrefixes.contains(where: id.hasPrefix) { usage.record(id, query: trimmedQuery) }
         }
         handle(a.run())
     }
@@ -316,12 +409,19 @@ final class LauncherController {
             hide()
             LauncherHUD.show(text, appearance: app.prefs.appearanceMode.colorScheme)
         case .reload:
+            invalidateItems()
             refresh(keepSelection: true)
         case .toast(let text):
             showToast(text)
+            invalidateItems()
             refresh(keepSelection: true)
         case .push(let m, let q):
             mode = m
+            if query != q { query = q } else { refresh() }
+            selectFirst()
+        case .setQuery(let q):
+            // 搜索框换成这段文字，光标在最后（见 LauncherSearchField），接着输入参数
+            mode = .root
             if query != q { query = q } else { refresh() }
             selectFirst()
         case .none:
@@ -358,58 +458,92 @@ final class LauncherController {
         if !ids.contains(selectedID ?? "") { selectedID = ids.first }
     }
 
+    /// 让根页面的条目下次重建（状态可能变了：深浅色、亮度、正在运行的应用……）
+    func invalidateItems() { rootCache = nil }
+
+    private var rootItems: RootItems {
+        if let c = rootCache { return c }
+        let c = RootItems(apps: appItems(), pomelo: pomeloCommands(), system: systemCommands(),
+                          repos: hidesPersonalItems ? [] : repoItems(), links: quicklinkItems())
+        rootCache = c
+        return c
+    }
+
+    /// SearchMatcher.keys 的缓存版
+    func searchKeys(_ names: [String]) -> [String] {
+        let k = names.joined(separator: "\u{1F}")
+        if let v = keysMemo[k] { return v }
+        let v = SearchMatcher.keys(for: names)
+        if keysMemo.count > 3000 { keysMemo.removeAll(keepingCapacity: true) }
+        keysMemo[k] = v
+        return v
+    }
+
     var isSearchingFiles: Bool { fileSearch.isSearching && (mode == .root || mode == .files) }
 
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespaces) }
 
+    /// 按规则链排序（别名 > 标题完全一致 > 记住的查询 > 匹配程度 > 使用分 > 应用优先，见 LauncherRanking）
+    private func ranked(_ items: [LauncherItem], _ q: SearchMatcher.Query, limit: Int) -> [LauncherItem] {
+        var hits: [(item: LauncherItem, match: SearchMatcher.Match)] = []
+        for item in items {
+            if let m = SearchMatcher.match(q, keys: item.keys) { hits.append((item, m)) }
+        }
+        let sorted = LauncherRanking.sorted(hits, query: q, memory: usage.memory) { h in
+            LauncherRanking.Candidate(id: h.item.id, title: h.item.title, isApp: h.item.isApp, aliases: h.item.aliases, match: h.match)
+        }
+        return sorted.prefix(limit).map(\.item)
+    }
+
     private func rootSections() -> [LauncherSection] {
         let q = trimmedQuery
-        let pomelo = pomeloCommands()
-        let system = systemCommands()
-        let commands = pomelo + system
-        let apps = appItems()
-        let repos = repoItems()
-        let scripts = scriptItems(q)
+        let items = rootItems
+        let scripts = hidesPersonalItems ? [] : scriptItems(q)
         if q.isEmpty {
             fileSearch.cancel()
             var out: [LauncherSection] = []
-            let recent = (apps + commands + repos + scripts).filter { usage.hasUsed($0.id) }
-                .sorted { usage.bonus($0.id) > usage.bonus($1.id) }.prefix(5)
+            let used = (items.apps + items.pomelo + items.system + items.repos + items.links + scripts).filter { usage.hasUsed($0.id) }
+            let recent = ranked(used, SearchMatcher.Query(""), limit: 5)
                 .map { item -> LauncherItem in var copy = item; copy.id = "recent:" + item.id; return copy }
             if !recent.isEmpty { out.append(LauncherSection(id: "recent", title: L("最近使用"), items: recent)) }
-            out.append(LauncherSection(id: "pomelo", title: ThemeSkin.current.appName, items: pomelo))
-            out.append(LauncherSection(id: "system", title: L("系统"), items: system))
+            out.append(LauncherSection(id: "pomelo", title: ThemeSkin.current.appName, items: items.pomelo))
+            out.append(LauncherSection(id: "system", title: L("系统"), items: items.system))
             return out
         }
+        let pq = SearchMatcher.Query(q)
         var out: [LauncherSection] = []
+        // 像网址 / 域名：最上面给一个“在浏览器打开”
+        if let url = WebQuery.url(from: q) {
+            out.append(LauncherSection(id: "open-url", title: "", items: [openURLItem(url, typed: q)]))
+        }
+        // 快捷链接的关键词加参数：“bd 天气”
+        if let k = WebQuery.splitKeyword(q),
+           let link = quicklinks.items.first(where: { $0.takesArgument && !$0.keyword.isEmpty && SearchMatcher.normalize($0.keyword) == SearchMatcher.normalize(k.keyword) }) {
+            out.append(LauncherSection(id: "quicklink", title: L("快捷链接"), items: [webSearchItem(link, argument: k.rest, idSuffix: ":kw")]))
+        }
         if let quick = brightnessQuickItem(q) { out.append(LauncherSection(id: "quick", title: L("亮度"), items: [quick])) }
         if let quick = aiQuickItem(q) { out.append(LauncherSection(id: "quick-ai", title: L("AI 用量"), items: [quick])) }
         let tools = devToolItems(q) + portItems(q)
         if !tools.isEmpty { out.append(LauncherSection(id: "tools", title: L("开发小工具"), items: tools)) }
-        var scored: [(LauncherItem, Int)] = []
-        for item in apps + commands {
-            if let s = SearchMatcher.score(q, keys: item.keys) { scored.append((item, s + usage.bonus(item.id))) }
-        }
-        scored.sort { $0.1 > $1.1 }
-        if !scored.isEmpty { out.append(LauncherSection(id: "results", title: L("结果"), items: scored.prefix(30).map(\.0))) }
-        func best(_ items: [LauncherItem], _ limit: Int) -> [LauncherItem] {
-            items.compactMap { item in SearchMatcher.score(q, keys: item.keys).map { (item, $0 + usage.bonus(item.id)) } }
-                .sorted { $0.1 > $1.1 }.prefix(limit).map(\.0)
-        }
-        let repoHits = best(repos, 6)
+        let results = ranked(items.apps + items.pomelo + items.system + items.links, pq, limit: 30)
+        if !results.isEmpty { out.append(LauncherSection(id: "results", title: L("结果"), items: results)) }
+        let repoHits = ranked(items.repos, pq, limit: 6)
         if !repoHits.isEmpty { out.append(LauncherSection(id: "repos", title: L("项目"), items: repoHits)) }
-        let scriptHits = best(scripts, 6)
+        let scriptHits = ranked(scripts, pq, limit: 6)
         if !scriptHits.isEmpty { out.append(LauncherSection(id: "scripts", title: L("脚本"), items: scriptHits)) }
-        if app.prefs.launcherSearchFiles {
+        if app.prefs.launcherSearchFiles && !hidesPersonalItems {
             fileSearch.search(q, limit: 8)
             let files = fileSearch.results.map(fileItem)
             if !files.isEmpty { out.append(LauncherSection(id: "files", title: L("文件"), items: files)) }
-            if q.count >= 2 {
+            if FileSearchRule.shouldSearch(q) {
                 out.append(LauncherSection(id: "more", title: "", items: [LauncherItem(
                     id: "cmd:search-files", title: L("在所有文件中搜索“\(q)”"), icon: .symbol("doc.text.magnifyingglass", Theme.sky),
                     accessory: L("文件"), actions: [LauncherAction(title: L("搜索文件"), symbol: "magnifyingglass") { .push(.files, query: q) }])]))
             }
         }
+        // 最后：用各个网站搜索（只在选中后才打开浏览器，打字时不发任何网络请求）
+        let web = quicklinks.items.filter { $0.takesArgument && $0.fallback }.map { webSearchItem($0, argument: q) }
+        if !web.isEmpty { out.append(LauncherSection(id: "web", title: L("网页搜索"), items: web)) }
         return out
     }
 
@@ -457,20 +591,99 @@ final class LauncherController {
 
     private func fileSections() -> [LauncherSection] {
         let q = trimmedQuery
+        guard !hidesPersonalItems else { return [] }
         fileSearch.search(q, limit: 60)
         let files = fileSearch.results.map(fileItem)
         return files.isEmpty ? [] : [LauncherSection(id: "files", title: L("文件"), items: files)]
     }
 
+    // MARK: 网址和快捷链接
+
+    private func openURLItem(_ url: URL, typed: String) -> LauncherItem {
+        LauncherItem(
+            id: "url:" + url.absoluteString, title: L("在浏览器打开“\(typed)”"), subtitle: url.absoluteString,
+            icon: .symbol("safari", Theme.sky), accessory: L("网址"),
+            actions: [
+                LauncherAction(title: L("在浏览器打开"), symbol: "safari") {
+                    NSWorkspace.shared.open(url)
+                    return .close
+                },
+                LauncherAction(title: L("复制网址"), symbol: "doc.on.doc", shortcut: .copyPath) { [weak self] in
+                    self?.copyText(url.absoluteString) ?? .none
+                },
+            ])
+    }
+
+    private static func quicklinkSymbol(_ link: Quicklink) -> (String, Color) {
+        let u = link.url.lowercased()
+        if u.contains("github") { return ("chevron.left.forwardslash.chevron.right", Theme.ink2) }
+        if u.contains("bilibili") { return ("play.tv", Theme.pink) }
+        if u.contains("youdao") || u.contains("translat") || u.contains("fanyi") { return ("character.book.closed", Theme.teal) }
+        if u.contains("zhihu") { return ("questionmark.bubble", Theme.sky) }
+        return link.takesArgument ? ("magnifyingglass", Theme.sky) : ("link", Theme.sky)
+    }
+
+    /// “用百度搜索“天气””；名字是“翻译”这类时写成“翻译“hello””
+    private func webSearchItem(_ link: Quicklink, argument: String, idSuffix: String = "") -> LauncherItem {
+        let name = QuicklinkStore.displayName(link)
+        let lower = name.lowercased()
+        let translator = lower.hasSuffix("翻译") || lower.hasSuffix("translate")  // l10n:keep 判断名字结尾
+        let title = translator ? (L10n.isEnglish ? "\(name) “\(argument)”" : "\(name)“\(argument)”")
+                               : L("用\(QuicklinkStore.spaced(name))搜索“\(argument)”")
+        let url = link.url(for: argument)
+        let (symbol, color) = Self.quicklinkSymbol(link)
+        var actions = [LauncherAction(title: L("在浏览器打开"), symbol: "safari") {
+            guard let url else { return .toast(L("网址模板无效")) }
+            NSWorkspace.shared.open(url)
+            return .close
+        }]
+        if let url {
+            actions.append(LauncherAction(title: L("复制网址"), symbol: "doc.on.doc", shortcut: .copyPath) { [weak self] in
+                self?.copyText(url.absoluteString) ?? .none
+            })
+        }
+        return LauncherItem(id: "web:\(link.id.uuidString)\(idSuffix)", title: title, subtitle: url?.host,
+                            icon: .symbol(symbol, color), accessory: L("网页"), actions: actions)
+    }
+
+    /// 快捷链接本身（按名字、关键词搜到）：书签直接打开；带 {argument} 的填好关键词等着输入
+    private func quicklinkItems() -> [LauncherItem] {
+        quicklinks.items.compactMap { link in
+            let name = QuicklinkStore.displayName(link)
+            let keyword = link.keyword.trimmingCharacters(in: .whitespaces)
+            let (symbol, color) = Self.quicklinkSymbol(link)
+            var actions: [LauncherAction] = []
+            if link.takesArgument && !keyword.isEmpty {
+                actions.append(LauncherAction(title: L("输入要搜索的内容"), symbol: "text.cursor") { .setQuery(keyword + " ") })
+            }
+            if let home = link.homeURL {
+                actions.append(LauncherAction(title: link.takesArgument ? L("打开网站首页") : L("在浏览器打开"), symbol: "safari") {
+                    NSWorkspace.shared.open(home)
+                    return .close
+                })
+            }
+            guard !actions.isEmpty else { return nil }
+            let subtitle = link.takesArgument ? (keyword.isEmpty ? link.homeURL?.host : L("输入“\(keyword) 关键词”直接搜索")) : link.homeURL?.host
+            return LauncherItem(id: "ql:" + link.id.uuidString, title: name, subtitle: subtitle, icon: .symbol(symbol, color),
+                                accessory: L("快捷链接"), actions: actions,
+                                keys: searchKeys([name, keyword, link.name]),
+                                aliases: keyword.isEmpty ? [] : [SearchMatcher.normalize(keyword)])
+        }
+    }
+
     // MARK: 应用
 
     private func appItems() -> [LauncherItem] {
-        let running = Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleURL?.path })
-        return appIndex.apps.map { appItem($0, running: running.contains($0.path)) }
+        var running: [String: NSRunningApplication] = [:]
+        for r in NSWorkspace.shared.runningApplications {
+            if let p = r.bundleURL?.path { running[p] = r }
+        }
+        return appIndex.apps.map { a in a.settingsURL != nil ? paneItem(a) : appItem(a, running: running[a.path]) }
     }
 
-    private func appItem(_ a: LaunchableApp, running: Bool) -> LauncherItem {
+    private func appItem(_ a: LaunchableApp, running proc: NSRunningApplication?) -> LauncherItem {
         let path = a.path
+        let name = a.name
         var actions: [LauncherAction] = [
             LauncherAction(title: L("打开"), symbol: "arrow.up.forward.app") {
                 NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: path), configuration: NSWorkspace.OpenConfiguration())
@@ -484,14 +697,25 @@ final class LauncherController {
                 self?.copyText(path) ?? .none
             },
         ]
-        let isProtected = ProtectedSoftware.matches(a.bundleID) || ProtectedSoftware.matches(a.name)
-        if running && !isProtected, let proc = runningApp(path: path) {
-            actions.append(LauncherAction(title: L("退出 \(a.name)"), symbol: "xmark.circle") {
+        // 安全软件、VPN、输入法和大肥鱼管家自己不提供退出
+        let isOwn = a.bundleID == app.ownBundleID || a.bundleID == Brand.bundleID
+        if let proc, !a.isProtected, !isOwn {
+            actions.append(LauncherAction(title: L("退出 \(name)"), symbol: "xmark.circle") {
                 proc.terminate()
-                return .closeWithHUD(L("已退出 \(a.name)"))
+                return .closeWithHUD(L("已退出 \(name)"))
+            })
+            let scheme = app.prefs.appearanceMode.colorScheme
+            actions.append(LauncherAction(title: L("重新打开 \(name)"), symbol: "arrow.clockwise") {
+                LauncherRunningApps.relaunch(proc, url: URL(fileURLWithPath: path)) { ok in
+                    if !ok {
+                        LauncherHUD.show(L("\(name) 没有退出（可能有未保存的内容），没有重新打开"),
+                                         symbol: "exclamationmark.triangle.fill", appearance: scheme)
+                    }
+                }
+                return .closeWithHUD(L("正在重新打开 \(name)…"))
             })
         }
-        if !a.isSystem && !a.isWrappediOS && !isProtected && a.bundleID != app.ownBundleID {
+        if !a.isSystem && !a.isWrappediOS && !a.isEmbedded && !a.isProtected && !isOwn {
             let bid = a.bundleID
             actions.append(LauncherAction(title: L("用\(ThemeSkin.current.appName)卸载…"), symbol: "xmark.app") { [weak self] in
                 guard let self else { return .none }
@@ -500,12 +724,20 @@ final class LauncherController {
                 return outcome
             })
         }
-        return LauncherItem(id: "app:" + a.bundleID.lowercased(), title: a.name, icon: .file(path), accessory: L("应用"),
-                            badge: running ? Theme.ok : nil, actions: actions, keys: a.keys)
+        return LauncherItem(id: "app:" + a.bundleID.lowercased(), title: name, icon: .file(path), accessory: L("应用"),
+                            badge: proc != nil ? Theme.ok : nil, actions: actions, keys: a.keys)
     }
 
-    private func runningApp(path: String) -> NSRunningApplication? {
-        NSWorkspace.shared.runningApplications.first { $0.bundleURL?.path == path }
+    /// 系统设置的某个面板（声音、蓝牙、通用……）
+    private func paneItem(_ a: LaunchableApp) -> LauncherItem {
+        let url = a.settingsURL
+        return LauncherItem(
+            id: "pane:" + a.bundleID.lowercased(), title: a.name, icon: .file(a.path), accessory: L("系统设置"),
+            actions: [LauncherAction(title: L("打开"), symbol: "gearshape") {
+                if let url { NSWorkspace.shared.open(url) }
+                return .close
+            }],
+            keys: a.keys)
     }
 
     // MARK: 文件
@@ -582,7 +814,8 @@ final class LauncherController {
     private func pomeloCommands() -> [LauncherItem] {
         var items: [LauncherItem] = []
         let d = app.disk
-        items.append(LauncherItem(
+        // 调试截图不显示磁盘名、显示器型号
+        if !hidesPersonalItems { items.append(LauncherItem(
             id: "cmd:disk", title: L("磁盘：可用 \(ByteFormat.string(d.free))"),
             subtitle: L("\(d.volumeName) · 已用 \(Int((d.usedFraction * 100).rounded()))% · 共 \(ByteFormat.string(d.total))"),
             icon: .symbol("internaldrive", Theme.disk), accessory: ThemeSkin.current.appName,
@@ -594,7 +827,7 @@ final class LauncherController {
                     self?.openPomelo(.junk, scan: true) ?? .none
                 },
             ],
-            keys: SearchMatcher.keys(for: ["磁盘空间", "disk space", "存储空间", "storage", "可用空间"])))  // l10n:keep 搜索关键词
+            keys: searchKeys(["磁盘空间", "disk space", "存储空间", "storage", "可用空间"]))) }  // l10n:keep 搜索关键词
 
         let english: [AppSection: String] = [
             .junk: "Smart Clean junk cache", .spaceLens: "Space Lens disk usage", .largeFiles: "Large Files",
@@ -644,10 +877,10 @@ final class LauncherController {
             }
             items.append(LauncherItem(id: "cmd:section." + s.rawValue, title: s.title, subtitle: s.subtitle,
                                       icon: .symbol(s.symbol, Theme.accent), accessory: ThemeSkin.current.appName, actions: actions,
-                                      keys: SearchMatcher.keys(for: [s.title, english[s] ?? "", s.subtitle])))
+                                      keys: searchKeys([s.title, english[s] ?? "", s.subtitle])))
         }
 
-        for item in app.display.items {
+        for item in app.display.items where !hidesPersonalItems {
             let id = item.id
             let display = app.display
             let current = item.brightness.map { L("当前 \(Int($0.rounded()))%") } ?? L("读不到亮度")
@@ -668,7 +901,7 @@ final class LauncherController {
                     LauncherAction(title: "50%", symbol: "circle.lefthalf.filled") { display.setBrightness(50, for: id); return .reload },
                     LauncherAction(title: L("打开显示器设置"), symbol: "gearshape") { [weak self] in self?.openPomelo(.display) ?? .none },
                 ],
-                keys: SearchMatcher.keys(for: ["亮度 \(item.device.name)", "brightness display 显示器 屏幕亮度", "调亮 调暗"])))  // l10n:keep 搜索关键词
+                keys: searchKeys(["亮度 \(item.device.name)", "brightness display 显示器 屏幕亮度", "调亮 调暗"])))  // l10n:keep 搜索关键词
         }
 
         let mouse = app.mouse
@@ -685,7 +918,7 @@ final class LauncherController {
                     self?.openPomelo(.mouse) ?? .none
                 },
             ],
-            keys: SearchMatcher.keys(for: ["鼠标增强 开关", "toggle mouse smooth scrolling", "平滑滚动", "Mac Mouse Fix"])))  // l10n:keep 搜索关键词
+            keys: searchKeys(["鼠标增强 开关", "toggle mouse smooth scrolling", "平滑滚动", "Mac Mouse Fix"])))  // l10n:keep 搜索关键词
 
         if app.prefs.clipboardEnabled {
             let hotkey = app.prefs.clipboardHotKey.map { " · \($0.display)" } ?? ""
@@ -693,13 +926,13 @@ final class LauncherController {
                 id: "cmd:clipboard", title: L("剪贴板历史"), subtitle: L("\(clipboard.entries.count) 条记录\(hotkey)"),
                 icon: .symbol("doc.on.clipboard", Theme.purple), accessory: ThemeSkin.current.appName,
                 actions: [LauncherAction(title: L("打开剪贴板历史"), symbol: "doc.on.clipboard") { .push(.clipboard) }],
-                keys: SearchMatcher.keys(for: ["剪贴板历史", "clipboard history", "粘贴板"])))  // l10n:keep 搜索关键词
+                keys: searchKeys(["剪贴板历史", "clipboard history", "粘贴板"])))  // l10n:keep 搜索关键词
         }
         items.append(LauncherItem(
             id: "cmd:settings", title: L("\(ThemeSkin.current.appName)设置"), subtitle: L("启动器快捷键、剪贴板、清理方式"), icon: .symbol("gearshape", Theme.ink3),
             accessory: ThemeSkin.current.appName,
             actions: [LauncherAction(title: L("打开设置"), symbol: "gearshape") { [weak self] in self?.openPomelo(.settings) ?? .none }],
-            keys: SearchMatcher.keys(for: ["大肥鱼管家设置", "大肥鱼", "奶蛙管家设置", "奶蛙", "dafeiyu settings preferences", "naiwa", "pomelo", "偏好设置", "快捷键"])))  // l10n:keep 搜索关键词
+            keys: searchKeys(["大肥鱼管家设置", "大肥鱼", "奶蛙管家设置", "奶蛙", "dafeiyu settings preferences", "naiwa", "pomelo", "偏好设置", "快捷键"])))  // l10n:keep 搜索关键词
         items.append(LauncherItem(
             id: "cmd:quit-pomelo", title: L("彻底退出\(ThemeSkin.current.appName)"), subtitle: L("包括菜单栏监控和启动器"), icon: .symbol("power", Theme.ink3),
             accessory: ThemeSkin.current.appName,
@@ -707,7 +940,7 @@ final class LauncherController {
                 AppDelegate.quitCompletely()
                 return .none
             }],
-            keys: SearchMatcher.keys(for: ["彻底退出大肥鱼管家", "彻底退出奶蛙管家", "quit dafeiyu", "quit naiwa", "quit pomelo"])))  // l10n:keep 搜索关键词
+            keys: searchKeys(["彻底退出大肥鱼管家", "彻底退出奶蛙管家", "quit dafeiyu", "quit naiwa", "quit pomelo"])))  // l10n:keep 搜索关键词
         return items
     }
 
@@ -717,7 +950,7 @@ final class LauncherController {
         func item(_ id: String, _ title: String, _ subtitle: String?, _ symbol: String, _ color: Color,
                   _ keywords: [String], _ actions: [LauncherAction]) -> LauncherItem {
             LauncherItem(id: "sys:" + id, title: title, subtitle: subtitle, icon: .symbol(symbol, color), accessory: L("命令"),
-                         actions: actions, keys: SearchMatcher.keys(for: [title] + keywords))
+                         actions: actions, keys: searchKeys([title] + keywords))
         }
         /// 先关掉启动器，再执行（锁屏、睡眠这类命令要等面板消失）
         func later(_ work: @escaping @MainActor () -> Void) -> LauncherOutcome {
@@ -730,11 +963,18 @@ final class LauncherController {
             LauncherHUD.show(L("需要在“系统设置 › 隐私与安全性 › 自动化”里允许大肥鱼管家控制“系统事件”"),
                              symbol: "exclamationmark.triangle.fill", appearance: scheme)
         }
+        /// 模拟按键的命令（媒体键、显示桌面）需要“辅助功能”权限
+        func needsAccessibility() -> LauncherOutcome {
+            .closeWithHUD(L("需要在“系统设置 › 隐私与安全性 › 辅助功能”里允许大肥鱼管家"))
+        }
 
         var list: [LauncherItem] = []
-        list.append(item("lock", L("锁定屏幕"), nil, "lock.fill", Theme.accent, ["lock screen"], [
+        var lock = item("lock", L("锁定屏幕"), nil, "lock.fill", Theme.accent, ["lock screen", "锁屏"], [  // l10n:keep 搜索关键词
             LauncherAction(title: L("锁定屏幕"), symbol: "lock.fill") { later { SystemCommands.lockScreen() } },
-        ]))
+        ])
+        // 系统设置里有个叫“锁屏”的面板；输入“锁屏”“suoping”“lock”时要的几乎都是锁屏这个动作
+        lock.aliases = ["锁屏", "suoping", "lock"]  // l10n:keep 别名
+        list.append(lock)
         list.append(item("sleep", L("睡眠"), nil, "moon.zzz.fill", Theme.purple, ["sleep"], [
             LauncherAction(title: L("睡眠"), symbol: "moon.zzz.fill") { later { SystemCommands.sleep() } },
         ]))
@@ -751,6 +991,83 @@ final class LauncherController {
                 return .close
             },
         ]))
+
+        // 音量、麦克风（CoreAudio，不需要权限）
+        let volume = SystemAudio.volume(input: false).map { Int(($0 * 100).rounded()) }
+        let muted = SystemAudio.isMuted(input: false) == true
+        let volumeText = volume.map { muted ? L("当前 \($0)%（已静音）") : L("当前 \($0)%") } ?? L("读不到音量")
+        list.append(item("volume-up", L("调高音量"), volumeText, "speaker.wave.3.fill", Theme.sky,
+                         ["volume up", "louder", "音量", "声音", "yinliang"], [  // l10n:keep 搜索关键词
+            LauncherAction(title: L("调高音量"), symbol: "speaker.wave.3.fill") {
+                guard let v = SystemAudio.stepVolume(up: true) else { return .toast(L("当前的输出设备不能调音量")) }
+                return .toast(L("音量 \(v)%"))
+            },
+            LauncherAction(title: L("调低音量"), symbol: "speaker.wave.1.fill") {
+                guard let v = SystemAudio.stepVolume(up: false) else { return .toast(L("当前的输出设备不能调音量")) }
+                return .toast(L("音量 \(v)%"))
+            },
+        ]))
+        list.append(item("volume-down", L("调低音量"), volumeText, "speaker.wave.1.fill", Theme.sky,
+                         ["volume down", "quieter", "音量", "声音", "yinliang"], [  // l10n:keep 搜索关键词
+            LauncherAction(title: L("调低音量"), symbol: "speaker.wave.1.fill") {
+                guard let v = SystemAudio.stepVolume(up: false) else { return .toast(L("当前的输出设备不能调音量")) }
+                return .toast(L("音量 \(v)%"))
+            },
+            LauncherAction(title: L("调高音量"), symbol: "speaker.wave.3.fill") {
+                guard let v = SystemAudio.stepVolume(up: true) else { return .toast(L("当前的输出设备不能调音量")) }
+                return .toast(L("音量 \(v)%"))
+            },
+        ]))
+        list.append(item("mute", muted ? L("取消静音") : L("静音"), volumeText, muted ? "speaker.fill" : "speaker.slash.fill", Theme.sky,
+                         ["mute", "unmute", "静音", "声音", "jingyin"], [  // l10n:keep 搜索关键词
+            LauncherAction(title: muted ? L("取消静音") : L("静音"), symbol: muted ? "speaker.fill" : "speaker.slash.fill") {
+                if SystemAudio.setMuted(!muted, input: false) { return .closeWithHUD(muted ? L("已取消静音") : L("已静音")) }
+                guard SystemKeys.canPost else { return needsAccessibility() }
+                SystemKeys.media(7)
+                return .close
+            },
+        ]))
+        let mic = SystemAudio.microphoneMuted
+        list.append(item("microphone", mic == true ? L("打开麦克风") : L("麦克风静音"),
+                         mic == nil ? L("没有找到麦克风") : (mic == true ? L("麦克风现在是静音的") : L("当前默认的输入设备")),
+                         mic == true ? "mic.fill" : "mic.slash.fill", Theme.orange,
+                         ["microphone mute", "mic", "麦克风", "话筒", "maikefeng"], [  // l10n:keep 搜索关键词
+            LauncherAction(title: mic == true ? L("打开麦克风") : L("麦克风静音"), symbol: mic == true ? "mic.fill" : "mic.slash.fill") {
+                guard let now = SystemAudio.toggleMicrophone() else { return .toast(L("没能切换麦克风（没有找到输入设备，或设备不支持）")) }
+                return .closeWithHUD(now ? L("麦克风已静音") : L("麦克风已打开"))
+            },
+        ]))
+
+        // 媒体播放（模拟媒体键）
+        for (id, title, symbol, key, keywords) in [
+            ("play-pause", L("播放 / 暂停"), "playpause.fill", SystemKeys.playPause, ["play pause", "music", "播放", "暂停", "音乐"]),  // l10n:keep 最后的数组是搜索关键词
+            ("next-track", L("下一首"), "forward.fill", SystemKeys.next, ["next track", "skip", "下一曲", "切歌"]),  // l10n:keep 最后的数组是搜索关键词
+            ("previous-track", L("上一首"), "backward.fill", SystemKeys.previous, ["previous track", "上一曲"]),  // l10n:keep 最后的数组是搜索关键词
+        ] {
+            list.append(item(id, title, nil, symbol, Theme.pink, keywords, [
+                LauncherAction(title: title, symbol: symbol) {
+                    guard SystemKeys.canPost else { return needsAccessibility() }
+                    SystemKeys.media(key)
+                    return .close
+                },
+            ]))
+        }
+
+        list.append(item("show-desktop", L("显示桌面"), nil, "menubar.dock.rectangle", Theme.teal, ["show desktop", "桌面", "xianshizhuomian"], [  // l10n:keep 搜索关键词
+            LauncherAction(title: L("显示桌面"), symbol: "menubar.dock.rectangle") {
+                guard SystemKeys.canPost else { return needsAccessibility() }
+                return later { _ = SystemKeys.showDesktop() }
+            },
+        ]))
+        let keep = previousApp
+        list.append(item("hide-others", L("隐藏其他应用"), keep?.localizedName.map { L("只留下 \($0)") }, "rectangle.on.rectangle.slash",
+                         Theme.teal, ["hide others", "hide other apps", "隐藏", "yincang"], [  // l10n:keep 搜索关键词
+            LauncherAction(title: L("隐藏其他应用"), symbol: "rectangle.on.rectangle.slash") {
+                let n = LauncherRunningApps.hideOthers(keep: keep)
+                return .closeWithHUD(L("已隐藏 \(n) 个应用"))
+            },
+        ]))
+
         let hidden = SystemCommands.showsHiddenFiles
         list.append(item("hidden-files", hidden ? L("不显示隐藏文件") : L("显示隐藏文件"), L("访达会重新打开"), hidden ? "eye.slash" : "eye",
                          Theme.teal, ["隐藏文件", "hidden files", "dotfiles"], [  // l10n:keep 搜索关键词
@@ -785,7 +1102,7 @@ final class LauncherController {
                 return .close
             },
         ]))
-        let volumes = SystemCommands.ejectableVolumes()
+        let volumes = hidesPersonalItems ? [] : SystemCommands.ejectableVolumes()
         list.append(item("eject", L("推出所有磁盘"), volumes.isEmpty ? L("没有可推出的磁盘") : volumes.map(\.lastPathComponent).joined(separator: L("、")),
                          "eject.fill", Theme.sky, ["eject", "u盘", "移动硬盘", "外接磁盘"], [  // l10n:keep 搜索关键词
             LauncherAction(title: L("推出所有磁盘"), symbol: "eject.fill") {
@@ -801,6 +1118,25 @@ final class LauncherController {
         list.append(item("quit-apps", L("退出应用…"), L("选择要退出的应用"), "xmark.circle", Theme.orange, ["quit app", "force quit", "强制退出", "结束进程"], [  // l10n:keep 搜索关键词
             LauncherAction(title: L("选择应用"), symbol: "list.bullet") { .push(.runningApps) },
         ]))
+        // 退出所有应用：先确认；大肥鱼管家自己、访达、安全软件 / VPN / 输入法（ProtectedSoftware）永远不退出
+        let own = app.ownBundleID
+        let quittable = LauncherRunningApps.quittable(ownBundleID: own).compactMap(\.localizedName)
+        let preview = quittable.prefix(6).joined(separator: L("、")) + (quittable.count > 6 ? L(" 等") : "")
+        let quitAll = LauncherAction(
+            title: L("退出所有应用"), symbol: "xmark.rectangle", destructive: true,
+            confirm: quittable.isEmpty ? nil : LauncherConfirm(
+                title: L("退出所有应用？"),
+                message: L10n.sentences(L("会退出 \(quittable.count) 个应用：\(preview)。"),
+                                        L("有未保存内容的应用会先询问；\(ThemeSkin.current.appName)、访达和安全软件不会退出。")),
+                button: L("全部退出"))
+        ) {
+            let list = LauncherRunningApps.quittable(ownBundleID: own)
+            guard !list.isEmpty else { return .toast(L("没有可以退出的应用")) }
+            for a in list { a.terminate() }
+            return .closeWithHUD(L("已请求退出 \(list.count) 个应用"))
+        }
+        list.append(item("quit-all", L("退出所有应用"), quittable.isEmpty ? L("没有可以退出的应用") : L("\(quittable.count) 个应用正在运行"),
+                         "xmark.rectangle", Theme.orange, ["quit all apps", "close all apps", "退出全部", "关闭所有应用"], [quitAll]))  // l10n:keep 搜索关键词
         for (id, title, command, symbol, keywords) in [
             ("restart", L("重新启动"), "restart", "arrow.clockwise", ["restart", "reboot", "重启"]),  // l10n:keep 最后的数组是搜索关键词
             ("shutdown", L("关机"), "shut down", "power", ["shut down", "shutdown", "关闭电脑"]),  // l10n:keep 最后的数组是搜索关键词
@@ -821,18 +1157,18 @@ final class LauncherController {
 
     private func runningAppSections() -> [LauncherSection] {
         let me = ProcessInfo.processInfo.processIdentifier
-        let q = trimmedQuery
+        let q = SearchMatcher.Query(trimmedQuery)
+        let own = app.ownBundleID
+        // 安全软件、VPN、输入法、访达和大肥鱼管家自己不提供退出
         let apps = NSWorkspace.shared.runningApplications.filter { a in
-            guard a.activationPolicy == .regular, a.processIdentifier != me, a.bundleIdentifier != "com.apple.finder" else { return false }
-            // 安全软件、VPN 等不提供退出
-            let bid = a.bundleIdentifier ?? ""
-            return !ProtectedSoftware.matches(bid) && !ProtectedSoftware.matches(a.localizedName ?? "")
+            a.activationPolicy == .regular && a.processIdentifier != me
+                && QuitPolicy.canQuit(bundleID: a.bundleIdentifier, name: a.localizedName, ownBundleID: own)
         }
         var items: [(LauncherItem, Int)] = []
         for a in apps {
             let name = a.localizedName ?? a.bundleIdentifier ?? L("应用")
-            let keys = SearchMatcher.keys(for: [name, a.bundleIdentifier ?? ""])
-            guard let score = SearchMatcher.score(q, keys: keys) else { continue }
+            let keys = searchKeys([name, a.bundleIdentifier ?? ""])
+            guard let score = SearchMatcher.match(q, keys: keys)?.score else { continue }
             let icon: LauncherIcon = a.bundleURL.map { .file($0.path) } ?? .symbol("app", Theme.ink3)
             items.append((LauncherItem(
                 id: "run:\(a.processIdentifier)", title: name, subtitle: a.isHidden ? L("已隐藏") : nil, icon: icon,
@@ -862,8 +1198,7 @@ final class LauncherController {
     // MARK: 剪贴板
 
     private func clipboardSections() -> [LauncherSection] {
-        let q = SearchMatcher.normalize(query)
-        let list = clipboard.entries.filter { q.isEmpty || SearchMatcher.normalize($0.searchText).contains(q) }
+        let list = clipboard.matching(query)
         let cal = Calendar.current
         var today: [LauncherItem] = [], yesterday: [LauncherItem] = [], earlier: [LauncherItem] = []
         for e in list {
@@ -949,7 +1284,8 @@ final class LauncherPanel: NSPanel {
         super.init(contentRect: NSRect(origin: .zero, size: size),
                    styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView], backing: .buffered, defer: false)
         isFloatingPanel = true
-        level = .modalPanel
+        // 比其他应用的模态窗口（.modalPanel）高一层，不会被它们挡住
+        level = NSWindow.Level(rawValue: NSWindow.Level.modalPanel.rawValue + 1)
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         titleVisibility = .hidden
         titlebarAppearsTransparent = true

@@ -1,13 +1,18 @@
 import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
+import ImageIO
 import Observation
 import PomeloCore
+import UniformTypeIdentifiers
 
 /// 剪贴板历史：只保存在本机 ~/Library/Application Support/Dafeiyu/Clipboard（目录权限 700）。
 ///
 /// 不记录：密码管理器等标记为“敏感 / 临时”的内容（org.nspasteboard.ConcealedType 等），
 /// 以及从密码管理器、钥匙串访问里复制的内容。
+///
+/// 主线程上只做轻活：图片的解码、转 PNG、写文件在后台；history.json 停顿一下再在后台整体写一次（原子写入）；
+/// 搜索用的文字在记录、读取时算好（只取前面一段），打字时不再处理全文。
 @MainActor
 @Observable
 final class ClipboardHistory {
@@ -28,7 +33,9 @@ final class ClipboardHistory {
         var title: String {
             switch kind {
             case .text:
-                let line = (text ?? "").split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+                // 只看开头一段（几十万字的文本每次都整段切行太慢）
+                let head = (text ?? "").prefix(2000)
+                let line = head.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
                 let t = line.trimmingCharacters(in: .whitespaces)
                 return t.isEmpty ? L("（空白文本）") : String(t.prefix(120))
             case .image:
@@ -60,10 +67,27 @@ final class ClipboardHistory {
     @ObservationIgnored let directory: URL
     @ObservationIgnored private var imagesDir: URL { directory.appendingPathComponent("images") }
     @ObservationIgnored private var fileURL: URL { directory.appendingPathComponent("history.json") }
+    /// 每条记录归一化后的搜索文字（只取前 searchPrefix 个字符）
+    @ObservationIgnored private var searchKeys: [UUID: String] = [:]
+    @ObservationIgnored private var saveWork: DispatchWorkItem?
+    @ObservationIgnored private var terminateObserver: NSObjectProtocol?
+    /// 放回剪贴板的图片按需提供 TIFF（留着引用，直到下一次复制）
+    @ObservationIgnored private var tiffProvider: TIFFProvider?
+    @ObservationIgnored private let thumbnails: NSCache<NSUUID, NSImage> = {
+        let c = NSCache<NSUUID, NSImage>()
+        c.countLimit = 40
+        return c
+    }()
 
     static let maxEntries = 300
     static let maxTextLength = 100_000
     static let maxImageBytes = 25_000_000
+    /// 搜索只看每条记录的前这么多字符
+    static let searchPrefix = 4_000
+    /// 预览图的最长边（像素）
+    nonisolated static let thumbnailPixels = 900
+    /// 写盘在后台按顺序进行
+    nonisolated private static let ioQueue = DispatchQueue(label: "app.dafeiyu.clipboard.io", qos: .utility)
 
     /// 不记录这些应用里复制的内容（密码管理器、钥匙串）
     static let ignoredBundleIDs: Set<String> = [
@@ -86,7 +110,7 @@ final class ClipboardHistory {
 
     init(retentionDays: Int) {
         self.retentionDays = retentionDays
-        directory = URL(fileURLWithPath: Brand.support("Clipboard"))
+        directory = URL(fileURLWithPath: Paths.join(LauncherStorage.directory, "Clipboard"))
         let fm = FileManager.default
         try? fm.createDirectory(at: imagesDir, withIntermediateDirectories: true)
         try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
@@ -95,6 +119,12 @@ final class ClipboardHistory {
             entries = list
         }
         prune()
+        rebuildSearchKeys()
+        // 退出前把还没写的记录写完
+        terminateObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil,
+                                                                   queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.flush() }
+        }
     }
 
     var isRunning: Bool { timer != nil }
@@ -135,29 +165,80 @@ final class ClipboardHistory {
         } else if let s = pb.string(forType: .string), !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             entry.kind = .text
             entry.text = String(s.prefix(ClipboardHistory.maxTextLength))
-        } else if let data = pb.data(forType: .png) ?? pb.data(forType: .tiff), data.count <= ClipboardHistory.maxImageBytes,
-                  let rep = NSBitmapImageRep(data: data),
-                  let png = rep.representation(using: .png, properties: [:]) {
-            let name = UUID().uuidString + ".png"
-            guard (try? png.write(to: imagesDir.appendingPathComponent(name), options: .atomic)) != nil else { return }
-            entry.kind = .image
-            entry.image = name
-            entry.imageWidth = rep.pixelsWide
-            entry.imageHeight = rep.pixelsHigh
+        } else if let png = pb.data(forType: .png) {
+            ingestImage(png, isPNG: true, entry: entry)
+            return
+        } else if let tiff = pb.data(forType: .tiff) {
+            ingestImage(tiff, isPNG: false, entry: entry)
+            return
         } else {
             return
         }
         insert(entry)
     }
 
+    /// 图片：读尺寸、（不是 PNG 时）转成 PNG、写文件、生成预览图，都在后台做，做完再插进列表
+    private func ingestImage(_ data: Data, isPNG: Bool, entry: Entry) {
+        guard data.count <= ClipboardHistory.maxImageBytes else { return }
+        let dir = imagesDir
+        Task.detached(priority: .utility) {
+            guard let stored = ClipboardHistory.storeImage(data, isPNG: isPNG, in: dir) else { return }
+            await MainActor.run {
+                var e = entry
+                e.kind = .image
+                e.image = stored.name
+                e.imageWidth = stored.width
+                e.imageHeight = stored.height
+                if let thumb = stored.thumbnail {
+                    self.thumbnails.setObject(NSImage(cgImage: thumb, size: NSSize(width: thumb.width, height: thumb.height)), forKey: e.id as NSUUID)
+                }
+                self.insert(e)
+            }
+        }
+    }
+
+    nonisolated static func storeImage(_ data: Data, isPNG: Bool, in dir: URL) -> (name: String, width: Int, height: Int, thumbnail: CGImage?)? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil), CGImageSourceGetCount(src) > 0,
+              let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+              let w = (props[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
+              let h = (props[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue, w > 0, h > 0 else { return nil }
+        let name = UUID().uuidString + ".png"
+        let url = dir.appendingPathComponent(name)
+        if isPNG {
+            guard (try? data.write(to: url, options: .atomic)) != nil else { return nil }
+        } else {
+            guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else { return nil }
+            CGImageDestinationAddImageFromSource(dest, src, 0, nil)
+            guard CGImageDestinationFinalize(dest) else { return nil }
+        }
+        return (name, w, h, thumbnail(src))
+    }
+
+    nonisolated static func thumbnail(_ src: CGImageSource) -> CGImage? {
+        let options = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: thumbnailPixels,
+        ] as CFDictionary
+        return CGImageSourceCreateThumbnailAtIndex(src, 0, options)
+    }
+
     private func insert(_ entry: Entry) {
         // 同样的内容只保留最新一条
         if let i = entries.firstIndex(where: { same($0, entry) }) {
             let old = entries.remove(at: i)
+            searchKeys[old.id] = nil
             if old.image != entry.image { deleteImage(old) }
         }
-        entries.insert(entry, at: 0)
-        while entries.count > ClipboardHistory.maxEntries { deleteImage(entries.removeLast()) }
+        // 按时间插入（后台处理的图片可能比之后复制的文字晚到）
+        let index = entries.firstIndex { $0.date <= entry.date } ?? entries.count
+        entries.insert(entry, at: index)
+        searchKeys[entry.id] = Self.searchKey(entry)
+        while entries.count > ClipboardHistory.maxEntries {
+            let removed = entries.removeLast()
+            searchKeys[removed.id] = nil
+            deleteImage(removed)
+        }
         save()
     }
 
@@ -170,9 +251,46 @@ final class ClipboardHistory {
         }
     }
 
+    // MARK: 搜索
+
+    static func searchKey(_ e: Entry) -> String {
+        SearchMatcher.normalize(String(e.searchText.prefix(searchPrefix)))
+    }
+
+    private func rebuildSearchKeys() {
+        searchKeys = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, Self.searchKey($0)) })
+    }
+
+    /// 内容（前 searchPrefix 个字符）包含查询的记录
+    func matching(_ query: String) -> [Entry] {
+        let q = SearchMatcher.normalize(query)
+        guard !q.isEmpty else { return entries }
+        return entries.filter { e in
+            let key = searchKeys[e.id] ?? Self.searchKey(e)
+            return key.contains(q)
+        }
+    }
+
     // MARK: 使用
 
     func imageURL(_ e: Entry) -> URL? { e.image.map { imagesDir.appendingPathComponent($0) } }
+
+    /// 已经生成好的预览图
+    func cachedThumbnail(_ e: Entry) -> NSImage? { thumbnails.object(forKey: e.id as NSUUID) }
+
+    /// 预览图（最长边 900 像素），在后台生成后缓存
+    func thumbnail(for e: Entry) async -> NSImage? {
+        if let t = cachedThumbnail(e) { return t }
+        guard let url = imageURL(e) else { return nil }
+        let image = await Task.detached(priority: .userInitiated) { () -> CGImage? in
+            guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+            return ClipboardHistory.thumbnail(src)
+        }.value
+        guard let image else { return nil }
+        let ns = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+        thumbnails.setObject(ns, forKey: e.id as NSUUID)
+        return ns
+    }
 
     /// 写回系统剪贴板，并把这一条移到最前
     func copy(_ e: Entry) {
@@ -184,7 +302,15 @@ final class ClipboardHistory {
         case .files:
             pb.writeObjects((e.files ?? []).map { URL(fileURLWithPath: $0) as NSURL })
         case .image:
-            if let url = imageURL(e), let img = NSImage(contentsOf: url) { pb.writeObjects([img]) }
+            // 存的就是 PNG：直接放回剪贴板，不用解码；只认 TIFF 的应用来要时才转（和以前放 NSImage 时一样两种都有）
+            if let url = imageURL(e), let data = try? Data(contentsOf: url) {
+                let item = NSPasteboardItem()
+                item.setData(data, forType: .png)
+                let provider = TIFFProvider(png: data)
+                item.setDataProvider(provider, forTypes: [.tiff])
+                tiffProvider = provider
+                pb.writeObjects([item])
+            }
         }
         ownChange = pb.changeCount
         lastChange = pb.changeCount
@@ -207,10 +333,23 @@ final class ClipboardHistory {
         return true
     }
 
+    /// 别的应用要 TIFF 时才把 PNG 转一份
+    final class TIFFProvider: NSObject, NSPasteboardItemDataProvider {
+        let png: Data
+        init(png: Data) { self.png = png }
+
+        func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
+            guard type == .tiff, let tiff = NSBitmapImageRep(data: png)?.tiffRepresentation else { return }
+            item.setData(tiff, forType: .tiff)
+        }
+    }
+
+    /// 合成 ⌘V。键码按当前的英文键盘布局查（Dvorak 等布局里 V 不在 QWERTY 的位置）
     static func postCommandV() {
+        let key = KeyboardLayout.keyCode(for: "v")
         let src = CGEventSource(stateID: .combinedSessionState)
-        let down = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: true)
-        let up = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: false)
+        let down = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: true)
+        let up = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: false)
         down?.flags = .maskCommand
         up?.flags = .maskCommand
         down?.post(tap: .cghidEventTap)
@@ -219,19 +358,26 @@ final class ClipboardHistory {
 
     func remove(_ e: Entry) {
         entries.removeAll { $0.id == e.id }
+        searchKeys[e.id] = nil
+        thumbnails.removeObject(forKey: e.id as NSUUID)
         deleteImage(e)
         save()
     }
 
     func clear() {
         entries.removeAll()
+        searchKeys.removeAll()
+        thumbnails.removeAllObjects()
         try? FileManager.default.removeItem(at: imagesDir)
         try? FileManager.default.createDirectory(at: imagesDir, withIntermediateDirectories: true)
         save()
     }
 
     #if DEBUG
-    func setEntriesForTesting(_ list: [Entry]) { entries = list }
+    func setEntriesForTesting(_ list: [Entry]) {
+        entries = list
+        rebuildSearchKeys()
+    }
     #endif
 
     // MARK: 存储
@@ -246,12 +392,36 @@ final class ClipboardHistory {
         let old = entries.filter { $0.date < cutoff }
         guard !old.isEmpty else { return }
         entries.removeAll { $0.date < cutoff }
-        old.forEach(deleteImage)
+        for e in old {
+            searchKeys[e.id] = nil
+            deleteImage(e)
+        }
     }
 
+    /// 停顿 0.8 秒再写（连续复制时只写最后一次）
     private func save() {
-        guard let data = try? JSONEncoder().encode(entries) else { return }
-        try? data.write(to: fileURL, options: [.atomic])
-        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
+        saveWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.write(wait: false) } }
+        saveWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: work)
+    }
+
+    /// 还有没写的就马上写完（退出时）
+    func flush() {
+        guard saveWork != nil else { return }
+        write(wait: true)
+    }
+
+    private func write(wait: Bool) {
+        saveWork?.cancel()
+        saveWork = nil
+        let snapshot = entries
+        let url = fileURL
+        let job: @Sendable () -> Void = {
+            guard let data = try? JSONEncoder().encode(snapshot) else { return }
+            try? data.write(to: url, options: [.atomic])
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        }
+        if wait { Self.ioQueue.sync(execute: job) } else { Self.ioQueue.async(execute: job) }
     }
 }

@@ -27,39 +27,68 @@ public enum SearchMatcher {
         return out
     }
 
+    /// 处理好的查询（打字时每个条目都要比一次，归一化只做一次）
+    public struct Query: Sendable, Equatable {
+        /// 归一化后的查询（小写、合并空白）
+        public let text: String
+        /// 去掉空格
+        public let compact: String
+        public var isEmpty: Bool { text.isEmpty }
+
+        public init(_ raw: String) {
+            text = SearchMatcher.normalize(raw)
+            compact = text.replacingOccurrences(of: " ", with: "")
+        }
+    }
+
+    /// 匹配结果。quality：5 完全一致、4 开头一致、3 某个单词的开头、2 包含、1 按顺序出现的字符；空查询为 0
+    public struct Match: Sendable, Equatable {
+        public let score: Int
+        public let quality: Int
+    }
+
     /// 匹配得分，越大越相关；不匹配返回 nil。`keys` 来自 `keys(for:)`。
     public static func score(_ query: String, keys: [String]) -> Int? {
-        let q = normalize(query)
-        guard !q.isEmpty else { return 0 }
-        let compact = q.replacingOccurrences(of: " ", with: "")
-        var best: Int?
+        match(Query(query), keys: keys)?.score
+    }
+
+    /// 和 score 一样，另外给出匹配程度；多个键都命中时取匹配程度最高、其次得分最高的那个
+    public static func match(_ q: Query, keys: [String]) -> Match? {
+        guard !q.isEmpty else { return Match(score: 0, quality: 0) }
+        var best: Match?
         for (i, key) in keys.enumerated() {
-            guard var s = score(q, compact: compact, key: key) else { continue }
-            if i > 0 { s -= 15 }   // 主标题以外的键略低一点
-            if best == nil || s > best! { best = s }
+            guard let m = match(q.text, compact: q.compact, key: key) else { continue }
+            let s = i > 0 ? m.score - 15 : m.score   // 主标题以外的键略低一点
+            if best == nil || m.quality > best!.quality || (m.quality == best!.quality && s > best!.score) {
+                best = Match(score: s, quality: m.quality)
+            }
         }
         return best
     }
 
     static func score(_ q: String, compact: String, key: String) -> Int? {
-        if key == q || key == compact { return 1000 }
+        match(q, compact: compact, key: key)?.score
+    }
+
+    static func match(_ q: String, compact: String, key: String) -> Match? {
+        if key == q || key == compact { return Match(score: 1000, quality: 5) }
         if key.hasPrefix(q) || key.hasPrefix(compact) {
-            return 900 - min(150, key.count - q.count)
+            return Match(score: 900 - min(150, key.count - q.count), quality: 4)
         }
         // 某个单词的开头：“code” 命中 “visual studio code”
         let words = key.split(separator: " ")
         if words.count > 1, words.dropFirst().contains(where: { $0.hasPrefix(q) || $0.hasPrefix(compact) }) {
-            return 760 - min(150, key.count - q.count)
+            return Match(score: 760 - min(150, key.count - q.count), quality: 3)
         }
         if let r = key.range(of: q) ?? key.range(of: compact) {
-            return 600 - min(200, key.distance(from: key.startIndex, to: r.lowerBound) * 10)
+            return Match(score: 600 - min(200, key.distance(from: key.startIndex, to: r.lowerBound) * 10), quality: 2)
         }
         // 按顺序出现的字符（“vscd” → “visual studio code”），间隔越大分越低
         guard compact.count >= 2, let gaps = subsequenceGaps(compact, in: key.replacingOccurrences(of: " ", with: "")) else {
             return nil
         }
         let s = 400 - gaps * 12
-        return s > 120 ? s : nil
+        return s > 120 ? Match(score: s, quality: 1) : nil
     }
 
     /// q 的每个字符是否按顺序出现在 s 中；返回跳过的字符数

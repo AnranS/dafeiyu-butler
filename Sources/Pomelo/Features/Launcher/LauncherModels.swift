@@ -78,6 +78,8 @@ enum LauncherOutcome {
     case toast(String)
     /// 进入子页面（剪贴板历史、退出应用…）
     case push(LauncherMode, query: String = "")
+    /// 留在启动器里，把输入框换成这段文字（快捷链接：填好关键词等着输入参数）
+    case setQuery(String)
     case none
 }
 
@@ -106,6 +108,10 @@ struct LauncherItem: Identifiable {
     var keys: [String] = []
     /// 剪贴板条目（右侧预览用）
     var clip: ClipboardHistory.Entry? = nil
+    /// 别名（已归一化，快捷链接的关键词）：输入和别名完全一样时排在最前
+    var aliases: [String] = []
+
+    var isApp: Bool { id.hasPrefix("app:") }
 }
 
 struct LauncherSection: Identifiable {
@@ -114,43 +120,116 @@ struct LauncherSection: Identifiable {
     var items: [LauncherItem]
 }
 
-// MARK: - 使用频率（越常用越靠前）
+// MARK: - 数据目录
 
+/// 启动器的数据（剪贴板历史、使用记录）所在的目录。调试渲染和自检时换成临时目录：
+/// 调试包的偏好（保留天数）和正式 App 不同，不能让它去整理、改写真实的剪贴板历史
+enum LauncherStorage {
+    static let directory: String = {
+        #if DEBUG
+        let args = CommandLine.arguments
+        if args.contains("-PomeloRenderPages") || args.contains("-PomeloLauncherSelfTest") {
+            let dir = Paths.join(NSTemporaryDirectory(), "dafeiyu-launcher-debug-\(getpid())")
+            try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+            return dir
+        }
+        #endif
+        return Brand.supportDirectory
+    }()
+
+    /// 调试渲染、自检结束时删掉上面的临时目录（正式的数据目录不动）
+    static func removeDebugDirectory() {
+        #if DEBUG
+        guard Paths.name(directory).hasPrefix("dafeiyu-launcher-debug-"), directory != Brand.supportDirectory else { return }
+        try? FileManager.default.removeItem(atPath: directory)
+        #endif
+    }
+}
+
+// MARK: - 记住用过什么、用什么查询找到的（排序用）
+
+/// 存在 launcher-memory.json（和剪贴板历史在同一个数据目录）。第一次运行时把旧版的 launcher-usage.json 换算过来
 @MainActor
-final class LauncherUsage {
-    private struct Record: Codable { var count: Int; var last: Date }
-    private var records: [String: Record] = [:]
+final class LauncherMemoryStore {
+    private(set) var memory = LauncherMemory()
     private let url: URL
+    private var saveWork: DispatchWorkItem?
+    nonisolated private static let ioQueue = DispatchQueue(label: "app.dafeiyu.launcher.memory", qos: .utility)
 
     init() {
-        let dir = URL(fileURLWithPath: Brand.supportDirectory)
+        let dir = URL(fileURLWithPath: LauncherStorage.directory)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        url = dir.appendingPathComponent("launcher-usage.json")
-        if let data = try? Data(contentsOf: url), let r = try? JSONDecoder().decode([String: Record].self, from: data) {
-            records = r
+        url = dir.appendingPathComponent("launcher-memory.json")
+        if let data = try? Data(contentsOf: url), let m = try? JSONDecoder().decode(LauncherMemory.self, from: data) {
+            memory = m
+        } else if let data = try? Data(contentsOf: dir.appendingPathComponent("launcher-usage.json")),
+                  let old = try? JSONDecoder().decode([String: OldRecord].self, from: data) {
+            memory = LauncherMemory.migrated(from: old.mapValues { (count: $0.count, last: $0.last) })
         }
     }
 
-    func record(_ id: String) {
-        var r = records[id] ?? Record(count: 0, last: Date())
-        r.count += 1
-        r.last = Date()
-        records[id] = r
-        if records.count > 2000 {
-            // 只保留最近用过的
-            let keep = records.sorted { $0.value.last > $1.value.last }.prefix(1500)
-            records = Dictionary(uniqueKeysWithValues: keep.map { ($0.key, $0.value) })
+    private struct OldRecord: Codable { var count: Int; var last: Date }
+
+    func record(_ id: String, query: String) {
+        memory.record(id, query: query)
+        save()
+    }
+
+    func hasUsed(_ id: String) -> Bool { memory.hasUsed(id) }
+
+    /// 停顿一下再在后台写（原子写入）
+    private func save() {
+        saveWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let snapshot = self.memory
+                let url = self.url
+                Self.ioQueue.async {
+                    if let data = try? JSONEncoder().encode(snapshot) { try? data.write(to: url, options: .atomic) }
+                }
+            }
         }
-        if let data = try? JSONEncoder().encode(records) { try? data.write(to: url, options: .atomic) }
+        saveWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
+    }
+}
+
+// MARK: - 快捷链接
+
+/// 快捷链接列表（设置 › 启动器里编辑），存在偏好设置里。没有存过时用预设
+@MainActor
+@Observable
+final class QuicklinkStore {
+    private static let key = "launcherQuicklinks"
+    var items: [Quicklink] { didSet { save() } }
+
+    init() {
+        if let data = UserDefaults.standard.data(forKey: Self.key), let list = try? JSONDecoder().decode([Quicklink].self, from: data) {
+            items = list
+        } else {
+            items = Quicklink.presets
+        }
     }
 
-    /// 0…300 的加分：次数越多、越近期越高（两周减半）
-    func bonus(_ id: String) -> Int {
-        guard let r = records[id] else { return 0 }
-        let days = max(0, Date().timeIntervalSince(r.last) / 86_400)
-        let value = Double(r.count) * pow(0.5, days / 14)
-        return min(300, Int(value * 40))
+    func resetToPresets() { items = Quicklink.presets }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(items) { UserDefaults.standard.set(data, forKey: Self.key) }
     }
 
-    func hasUsed(_ id: String) -> Bool { records[id] != nil }
+    /// 显示用的名字：预设的中文名在英文界面翻译
+    static func displayName(_ q: Quicklink) -> String {
+        let name = q.name.trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? (q.homeURL?.host ?? L("快捷链接")) : L10n.lookup(name)
+    }
+
+    /// 放进中文句子时，英文开头 / 结尾的名字两边加空格（“用 GitHub 搜索”“用 B 站搜索”，“用百度搜索”不加）
+    static func spaced(_ name: String) -> String {
+        guard !L10n.isEnglish else { return name }
+        var s = name
+        if s.first?.isASCII == true { s = " " + s }
+        if s.last?.isASCII == true { s += " " }
+        return s
+    }
 }

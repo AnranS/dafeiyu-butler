@@ -65,7 +65,7 @@ See the **[user guide](https://anrans.github.io/dafeiyu-butler/guide.html?lang=e
 | **Uninstaller** (应用卸载) | Lists apps with size and last-used date, finds every related file by bundle ID, name and Team ID (containers, caches, preferences, launch agents, crash reports…) with a confidence label, supports "clear data only (reset app)", and has a scan for leftovers of already-deleted apps. |
 | **System Monitor** (系统监控) | A menu bar monitor showing network speed / CPU / GPU / memory / temperature / free disk space or remaining percentage / AI quota left / AI output speed (your choice). The theme avatar sits to the left of the numbers; right-click the menu bar icon to collapse the numbers to just the avatar, and again to expand. Clicking it opens a panel with disk & one-click clean, CPU & GPU usage, performance/efficiency cores, memory composition & pressure, temperatures & fan speed, network, top processes and battery. The main window has a full monitor page: history charts, per-core load, GPU renderer/tiler, VRAM and a sortable, searchable process table. |
 | **Project Cleanup** (项目清理) | Finds `node_modules`, `target`, `build`, `.gradle`, `.venv`, `Pods`, `.next`, `DerivedData` and friends in your code folders (only next to a matching marker such as `package.json` or `Cargo.toml`), grouped by git repo; only projects untouched for 30 days are pre-selected. |
-| **Launcher** (启动器) | Global hotkey ⌥Space: search apps (pinyin and initials work), files, system commands and Dafeiyu's modules, plus clipboard history; for developers also your projects, quick tools (timestamps, JSON, Base64, colors, ports…) and your own script commands. See [Launcher](#launcher) below. |
+| **Launcher** (启动器) | Global hotkey ⌥Space: search apps (pinyin and initials work), System Settings panes, files, system commands (including volume, media playback and quit all apps) and Dafeiyu’s modules, open URLs directly, quicklinks and web search, plus clipboard history; it remembers what you picked for what you typed; for developers also your projects, quick tools (timestamps, JSON, Base64, colors, ports…) and your own script commands. See [Launcher](#launcher) below. |
 | **Mouse** (鼠标增强) | Makes a regular mouse feel like a trackpad: smooth scrolling (with momentum and trackpad simulation), hold ⇧ / ⌥ / ⌃ / ⌘ for horizontal / precise / fast scrolling and zoom, side buttons for back / forward, drag with a side button to switch Spaces, and custom click / double-click / hold / drag / scroll actions for the middle and side buttons. Imports Mac Mouse Fix settings in one click. See [Mouse](#mouse) below. |
 | **Dev environment** (开发环境) | For Node, Python, Rust, Go, Java, .NET, Ruby, Deno, Bun, Swift / Xcode and the Android SDK: the version your terminal actually uses, every installed version, where it came from and how big it is; a PATH health check (duplicates, missing dirs, Homebrew shadowed by system commands, pip/python mismatch, unregistered JDK…) with one-click fixes; install / switch / remove versions (official Node and Go builds, uv for Python, rustup for Rust) with defaults written to a managed env.sh. See [Dev environment](#dev-environment) below. |
 | **Projects** (项目) | Finds every git repo in your code folders with branch, changes, unpushed commits, tech stack, and whether the versions declared in `.nvmrc`, `.python-version`, `go.mod` etc. are installed; open in VS Code / Cursor / Xcode and friends, open a terminal, run Claude Code, `git fetch` / `pull`. Type a project name in the launcher to open it. See [Projects, quick tools and script commands](#projects-quick-tools-and-script-commands) below. |
@@ -165,22 +165,33 @@ swift test                             # unit tests (only create/delete files in
 
 Press **⌥Space** anywhere (change it under Settings › Launcher (启动器)) to open a Spotlight / Raycast-style search panel:
 
-- **Apps** — matches pinyin and initials (`wx` or `weixin` finds 微信 WeChat) as well as abbreviations (`vsc`); frequently used items rank first. Open, reveal in Finder, copy path, quit, or uninstall with Dafeiyu.
-- **Files** — searches your home folder through the Spotlight index (can be turned off in Settings). Open, reveal in Finder, copy path, analyze with Space Lens, or move to Trash.
+- **Apps** — matches pinyin and initials (`wx` or `weixin` finds 微信 WeChat) as well as abbreviations (`vsc`); English names work on a Chinese system and vice versa (`calculator` finds 计算器), and so do old names (“System Preferences”). Apps bundled inside other apps (Instruments in Xcode, …) are found too. Open, reveal in Finder, copy path, quit, relaunch, or uninstall with Dafeiyu.
+- **System Settings panes** — Sound, Bluetooth, General, Lock Screen… open the matching settings page directly.
+- **Files** — searches your home folder through the Spotlight index (can be turned off in Settings), starting at 3 characters (or 2 Chinese characters). Open, reveal in Finder, copy path, analyze with Space Lens, or move to Trash.
 - **Dafeiyu** — free disk space, and every module, either opened directly or opened with a scan started.
-- **System commands** — lock screen, sleep, turn off display, toggle dark mode, show / hide hidden files, empty Trash, eject all disks, quit apps, restart, shut down, log out. Anything that deletes files or closes apps asks first.
+- **System commands** — lock screen, sleep, turn off display, toggle dark mode, volume up / down, mute, mute microphone, play / pause, next / previous track, show desktop, hide other apps, show / hide hidden files, empty Trash, eject all disks, quit apps, quit all apps, restart, shut down, log out. Anything that deletes files or closes apps asks first; “Quit All Apps” never quits Dafeiyu itself, Finder, or security software, VPNs and input methods.
+- **URLs and quicklinks** — when the input looks like a URL (`github.com/apple`, `localhost:3000`), the top row opens it in the browser. Type “keyword text” to search a site directly (`bd 天气`, `gh swift`, `fy hello`); the end of the results offers web searches (“Search Baidu for …”). Presets: Baidu, Bing, GitHub, Bilibili, Zhihu and Translate (Youdao); add, edit or remove them under Settings › Launcher › Quicklinks — `{argument}` in the URL is replaced with what you type. Nothing goes over the network while you type; the browser opens only when you pick a row.
 - **Clipboard history** — text, images and files you copy, searchable; ↩ pastes back into the app you came from. Stored only on this Mac (`~/Library/Application Support/Dafeiyu/Clipboard`, readable only by your user), kept 7 days by default. Password managers and content marked concealed / transient are never recorded. It can have its own hotkey, and can be turned off and cleared in Settings.
+
+**Ranking**: the launcher remembers what you picked for what you typed. The rules, in order: quicklink keyword matches exactly > name matches exactly > you picked it with the same input within 17 days > you picked it with an input that starts with the current one within 17 days (typed `termi` for Terminal last time, so `te` puts Terminal first now) > match quality (exact / prefix / word prefix / contains / letters in order) > frecency (+100 per use, halving every 10 days) > apps first. The data stays on this Mac (`~/Library/Application Support/Dafeiyu/launcher-memory.json`).
+
+**Settings › Launcher** also lets you switch to an English input source automatically when the launcher opens (ABC or any English source you pick; switched back when it closes), and keep the last search when you reopen within 15–90 seconds.
 
 | Key | Action |
 |---|---|
 | ↑ ↓ (or ⌃P ⌃N) | Move |
 | ↩ / ⌘↩ | Default action / second action |
-| ⌘K | All actions |
+| ⌘K | All actions; type to filter them (⌫ deletes, Esc clears the filter, then closes) |
 | ⌘⇧C | Copy path |
 | ⌃X | Move to Trash / delete this clipboard entry |
+| ⌃⇧X | Clear clipboard history |
+| ⌘W | Close |
+| ⌘, | Open Settings |
+| ⌫ (empty input) | Go back |
 | Esc | Clear input → go back → close |
 
-- Pasting directly needs Dafeiyu to be enabled under System Settings › Privacy & Security › Accessibility. Without it, the entry is copied and you press ⌘V yourself.
+- Pasting directly needs Dafeiyu to be enabled under System Settings › Privacy & Security › Accessibility. Without it, the entry is copied and you press ⌘V yourself. The V key is looked up in your current keyboard layout, so pasting works with Dvorak and similar layouts.
+- Play / pause, next / previous track and show desktop send simulated key presses and need the same Accessibility permission; volume, mute and microphone talk to the audio system directly and need no permission.
 - Dark mode, restart, shut down and log out go through System Events; macOS asks for permission the first time.
 - If the hotkey is already taken by another app (Raycast, Alfred, an input method…), Settings tells you so — pick a different one.
 
@@ -389,7 +400,7 @@ Sources/PomeloCore/          UI-independent engine (unit-testable)
   Apps/                      installed-app index, leftover matching, orphans, uninstall
   Projects/                  project build-artifact detection
   System/                    disk info, permission checks, admin commands, Finder bridge
-  Launcher/                  launcher search matching (pinyin, initials, abbreviations)
+  Launcher/                  launcher search matching (pinyin, initials, abbreviations), ranking and frecency, quicklinks and URL detection, app names
   Mouse/                     mouse enhancements: event tap and button state machine, scroll physics, synthesized gestures, Mac Mouse Fix import
   Display/                   display brightness: DDC/CI, system brightness, software dimming, brightness keys
   Wallpaper/                 wallpaper: Danbooru / Bing / Wikimedia Commons parsing and categories, favorites, history and local files

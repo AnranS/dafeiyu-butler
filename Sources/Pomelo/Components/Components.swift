@@ -36,24 +36,120 @@ enum FinderActions {
 
 // MARK: - 图标
 
+/// 文件和应用的图标。用 NSCache（有上限，内存紧张时系统会清掉一部分），键里带文件的修改时间，
+/// 应用更新换了图标后会重新取。列表里的小图标（rowIcon）在后台线程画成对应尺寸的位图，主线程上只取缓存。
 @MainActor
 final class IconCache {
     static let shared = IconCache()
-    private var byKey: [String: NSImage] = [:]
+
+    private final class Box {
+        let image: NSImage
+        init(_ image: NSImage) { self.image = image }
+    }
+
+    /// 系统给的原始图标（各种尺寸都有，画的时候才栅格化）：按数量限制
+    private let full: NSCache<NSString, Box> = {
+        let c = NSCache<NSString, Box>()
+        c.countLimit = 400
+        return c
+    }()
+    /// 画好的小图标：按像素字节数限制（22pt@2x 一个约 7.7 KB）
+    private let rows: NSCache<NSString, Box> = {
+        let c = NSCache<NSString, Box>()
+        c.totalCostLimit = 12 << 20
+        return c
+    }()
+    /// 路径 → 最近一次看到的修改时间（列表重画时不用每次都 stat）
+    private var stamps: [String: (mtime: Double, checked: Date)] = [:]
+    private var loading: [String: Task<NSImage?, Never>] = [:]
 
     func icon(forPath path: String) -> NSImage {
-        if let i = byKey["p:" + path] { return i }
+        let key = "\(path)|\(stamp(path))" as NSString
+        if let b = full.object(forKey: key) { return b.image }
         let i = NSWorkspace.shared.icon(forFile: path)
-        byKey["p:" + path] = i
+        full.setObject(Box(i), forKey: key)
         return i
     }
 
     func icon(forBundleID bid: String) -> NSImage? {
-        if let i = byKey["b:" + bid] { return i }
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid) else { return nil }
-        let i = NSWorkspace.shared.icon(forFile: url.path)
-        byKey["b:" + bid] = i
-        return i
+        return icon(forPath: url.path)
+    }
+
+    /// 已经画好的小图标（没有时返回 nil，调用 loadRowIcon 在后台画）
+    func cachedRowIcon(_ path: String, pixels: Int) -> NSImage? {
+        rows.object(forKey: rowKey(path, pixels))?.image
+    }
+
+    /// 在后台线程把图标画成 pixels×pixels 的位图并缓存；同一个图标同时只画一次
+    func loadRowIcon(_ path: String, points: CGFloat, pixels: Int) async -> NSImage? {
+        let key = rowKey(path, pixels)
+        if let b = rows.object(forKey: key) { return b.image }
+        let k = key as String
+        if let t = loading[k] { return await t.value }
+        let task = Task.detached(priority: .userInitiated) { () -> NSImage? in
+            guard let cg = IconCache.render(path, pixels: pixels) else { return nil }
+            return NSImage(cgImage: cg, size: NSSize(width: points, height: points))
+        }
+        loading[k] = task
+        let image = await task.value
+        loading[k] = nil
+        if let image { rows.setObject(Box(image), forKey: key, cost: pixels * pixels * 4) }
+        return image
+    }
+
+    private func rowKey(_ path: String, _ pixels: Int) -> NSString {
+        "\(pixels)|\(path)|\(stamp(path))" as NSString
+    }
+
+    /// 文件的修改时间（30 秒内不重复 stat）
+    private func stamp(_ path: String) -> Double {
+        let now = Date()
+        if let s = stamps[path], now.timeIntervalSince(s.checked) < 30 { return s.mtime }
+        var st = stat()
+        let mtime = stat(path, &st) == 0 ? Double(st.st_mtimespec.tv_sec) + Double(st.st_mtimespec.tv_nsec) / 1e9 : 0
+        if stamps.count > 4000 { stamps.removeAll(keepingCapacity: true) }
+        stamps[path] = (mtime, now)
+        return mtime
+    }
+
+    /// NSWorkspace 取图标、NSImage 画到位图上都可以在后台线程做（绘图上下文是每个线程自己的）
+    nonisolated static func render(_ path: String, pixels: Int) -> CGImage? {
+        let icon = NSWorkspace.shared.icon(forFile: path)
+        guard pixels > 0, let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .high
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+        icon.draw(in: NSRect(x: 0, y: 0, width: pixels, height: pixels), from: .zero, operation: .copy, fraction: 1)
+        NSGraphicsContext.restoreGraphicsState()
+        return ctx.makeImage()
+    }
+}
+
+/// 列表里的文件 / 应用图标：先显示缓存里画好的，没有时占个位，在后台画好再换上
+struct AsyncFileIcon: View {
+    let path: String
+    var size: CGFloat = 22
+    @Environment(\.displayScale) private var scale
+    @State private var loaded: (path: String, image: NSImage)?
+
+    var body: some View {
+        let px = max(1, Int((size * scale).rounded()))
+        let image = IconCache.shared.cachedRowIcon(path, pixels: px) ?? (loaded?.path == path ? loaded?.image : nil)
+        Group {
+            if let image {
+                Image(nsImage: image).resizable().interpolation(.high)
+            } else {
+                RoundedRectangle(cornerRadius: size * 0.22, style: .continuous).fill(Theme.soft)
+            }
+        }
+        .frame(width: size, height: size)
+        .task(id: "\(px)|\(path)") {
+            guard IconCache.shared.cachedRowIcon(path, pixels: px) == nil else { return }
+            if let img = await IconCache.shared.loadRowIcon(path, points: size, pixels: px) { loaded = (path, img) }
+        }
     }
 }
 

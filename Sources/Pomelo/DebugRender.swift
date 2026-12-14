@@ -383,6 +383,9 @@ extension AppModel {
                         }
                     }
                     prefs.skin = saved
+                case _ where page.hasPrefix("launcher"):
+                    // 启动器：launcher-bench 量主线程耗时；其余截图页只搜系统应用和内置命令（见 LauncherSelfTest.swift）
+                    await launcher.debugPage(page, outDir: outDir, log: log)
                 case "mouse-enabled":
                     section = .mouse
                     mouse.debugPreview(enabled: true)
@@ -403,6 +406,7 @@ extension AppModel {
                     await shot(page + "-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
                 }
             }
+            LauncherStorage.removeDebugDirectory()
             exit(0)
         }
     }

@@ -636,6 +636,10 @@ final class Preferences {
     var launcherEnabled: Bool { didSet { d.set(launcherEnabled, forKey: "launcherEnabled") } }
     var launcherHotKey: KeyCombo? { didSet { KeyCombo.save(launcherHotKey, "launcherHotKey") } }
     var launcherSearchFiles: Bool { didSet { d.set(launcherSearchFiles, forKey: "launcherSearchFiles") } }
+    /// 打开启动器时切换到的英文输入源：off / abc / 某个输入源的 id（LauncherInputSource）
+    var launcherInputSource: String { didSet { d.set(launcherInputSource, forKey: "launcherInputSource") } }
+    /// 关掉后这么多秒内再打开，保留上次的搜索（0 = 不保留）
+    var launcherKeepQuerySeconds: Int { didSet { d.set(launcherKeepQuerySeconds, forKey: "launcherKeepQuerySeconds") } }
     /// 剪贴板历史
     var clipboardEnabled: Bool { didSet { d.set(clipboardEnabled, forKey: "clipboardEnabled") } }
     var clipboardRetentionDays: Int { didSet { d.set(clipboardRetentionDays, forKey: "clipboardRetentionDays") } }
@@ -700,6 +704,8 @@ final class Preferences {
             "skin": "dafeiyu",
             "launcherEnabled": true,
             "launcherSearchFiles": true,
+            "launcherInputSource": "abc",
+            "launcherKeepQuerySeconds": 0,
             "clipboardEnabled": true,
             "clipboardRetentionDays": 7,
             "notifyAIQuota": true,
@@ -722,6 +728,8 @@ final class Preferences {
         launcherEnabled = d.bool(forKey: "launcherEnabled")
         launcherHotKey = KeyCombo.load("launcherHotKey", default: .optionSpace)
         launcherSearchFiles = d.bool(forKey: "launcherSearchFiles")
+        launcherInputSource = d.string(forKey: "launcherInputSource") ?? "abc"
+        launcherKeepQuerySeconds = d.integer(forKey: "launcherKeepQuerySeconds")
         clipboardEnabled = d.bool(forKey: "clipboardEnabled")
         clipboardRetentionDays = d.integer(forKey: "clipboardRetentionDays")
         clipboardHotKey = KeyCombo.load("clipboardHotKey", default: nil)

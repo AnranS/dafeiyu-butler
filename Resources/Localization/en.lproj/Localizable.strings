@@ -67,6 +67,7 @@
 "%@ 个命令链接已经失效" = "%@ command links are broken";
 "%@ 个字符 · %@ 行" = "%@ characters · %@ lines";
 "%@ 个已被新版本替代的软件包" = "%@ packages superseded by newer versions";
+"%@ 个应用正在运行" = "%@ apps running";
 "%@ 个归档" = "%@ archives";
 "%@ 个文件" = "%@ files";
 "%@ 个文件：" = "%@ files: ";
@@ -121,6 +122,7 @@
 "%@ 次/秒" = "%@ IOPS";
 "%@ 正在使用，没能推出" = "Couldn't eject %@ (in use)";
 "%@ 毫秒" = "%@ ms";
+"%@ 没有退出（可能有未保存的内容），没有重新打开" = "%@ didn’t quit (it may have unsaved changes), so it wasn’t relaunched";
 "%@ 滚动：%@（暂不支持）" = "%@ scroll: %@ (not supported yet)";
 "%@ 用得偏快" = "%@ is being used fast";
 "%@ 登录环境加载正常。" = "The %@ login environment loads normally.";
@@ -175,13 +177,16 @@
 "/Library/Logs、/var/log（7 天前）" = "/Library/Logs, /var/log (older than 7 days)";
 "/usr/libexec/java_home 报“Unable to locate a Java Runtime”：Homebrew 的 openjdk 默认不注册到系统，" = "/usr/libexec/java_home reports “Unable to locate a Java Runtime”: Homebrew's openjdk isn't registered with the system by default,";
 "1 个月未使用" = "Unused for 1 Month";
+"1 分钟" = "1 min";
 "1 天" = "1 day";
 "1 年未使用" = "Unused for 1 Year";
 "1 秒" = "1 sec";
+"15 秒" = "15 s";
 "2 秒" = "2 sec";
 "30 天" = "30 days";
 "30 天内使用过" = "Used in the last 30 days";
 "30 天内未使用的 iOS / watchOS 版本符号文件" = "Symbol files for iOS / watchOS versions not used in the last 30 days";
+"30 秒" = "30 s";
 "4K 二次元插画、必应历年的每日一图、维基精选摄影和主题壁纸，按分类和横竖屏挑，一键设为桌面、定时自动换" = "4K anime, Bing daily images, Wikimedia featured photos and theme wallpapers — by category and orientation, set now or on a schedule";
 "4K 随机写入" = "4K random write";
 "4K 随机读取" = "4K random read";
@@ -189,6 +194,7 @@
 "5 秒" = "5 sec";
 "7 天" = "7 days";
 "90 天" = "90 days";
+"90 秒" = "90 s";
 "== Homebrew 服务" = "== Homebrew Services";
 "== 编辑器扩展" = "== Editor Extensions";
 "AI 余量" = "AI Quota";
@@ -211,6 +217,7 @@
 "App 内存" = "App memory";
 "Apple Configurator 固件缓存" = "Apple Configurator firmware cache";
 "Application Support 中名为 log / logs 的目录" = "Folders named log / logs in Application Support";
+"B 站" = "Bilibili";
 "Base64 编码" = "Base64 encode";
 "Base64 解码" = "Base64 decode";
 "Bazel 缓存" = "Bazel cache";
@@ -384,7 +391,7 @@
 "“项目”页和“项目清理”都在这些文件夹里找 git 仓库和构建产物，改完后到“项目”页点“重新扫描”。" = "“Projects” and “Project Cleanup” look for git repos and build artifacts in these folders. After changing them, click “Rescan” on the “Projects” page.";
 "… 还有 %lld 个位置" = "… %lld more locations";
 "↑%@ 未推送" = "↑%@ unpushed";
-"↑↓ 选择 · ↩ 打开 · ⌘↩ 第二个操作 · ⌘K 全部操作 · Esc 返回 / 关闭" = "↑↓ select · ↩ open · ⌘↩ second action · ⌘K all actions · Esc back / close";
+"↑↓ 选择 · ↩ 打开 · ⌘↩ 第二个操作 · ⌘K 全部操作（可直接打字筛选） · Esc 返回 / 关闭" = "↑↓ select · ↩ open · ⌘↩ second action · ⌘K all actions (type to filter) · Esc back / close";
 "→ 十进制" = "→ decimal";
 "↩ 在浏览器打开 http://localhost:%@" = "↩ Open http://localhost:%@ in your browser";
 "↩ 复制格式化后的内容 · ⌘↩ 复制压缩后的" = "↩ Copy formatted · ⌘↩ Copy minified";
@@ -415,12 +422,14 @@
 "下载过的 dmg / pkg 安装包、iOS 固件" = "Downloaded dmg / pkg installers, iOS firmware";
 "下载过的升级安装包" = "Downloaded update packages";
 "不会清废纸篓、个人数据、安装包、邮件附件和设备备份，不需要管理员密码；相关应用开着时跳过它的缓存。省电模式下不清。清完记在下面的清理记录里。" = "Never touches the Trash, personal data, installers, mail attachments or device backups, and never asks for an administrator password. Caches of apps that are open are skipped, and nothing runs in Low Power Mode. Each run is added to the cleanup history below.";
+"不保留" = "Off";
 "不做任何事" = "Do Nothing";
 "不再托管 JAVA_HOME" = "Stop Managing JAVA_HOME";
 "不再指定默认 Go" = "Clear Default Go";
 "不再指定默认 Node.js" = "Clear Default Node.js";
 "不再显示" = "Dismiss";
 "不再调整 Homebrew 顺序" = "Stop Reordering Homebrew";
+"不切换" = "Don’t switch";
 "不可用的模拟器" = "Unavailable simulators";
 "不含进程" = "Without processes";
 "不在允许清理的范围内" = "Outside the locations allowed for cleaning";
@@ -491,6 +500,7 @@
 "会把这个目录移到废纸篓%@，可以恢复：" = "This folder will be moved to the Trash%@, where you can restore it:";
 "会把这个程序移到废纸篓：" = "This program will be moved to the Trash:";
 "会新建 %@（放大肥鱼管家安装的 Node、Go 等），并在下面的文件末尾加一行 source（先备份）：" = "This creates %@ (for the Node, Go and other tools Dafeiyu installs) and adds a source line to the end of these files (backed up first):";
+"会退出 %@ 个应用：%@。" = "This quits %@ apps: %@.";
 "位于 %@" = "In %@";
 "位置" = "Location";
 "低" = "Low";
@@ -498,7 +508,7 @@
 "作为依赖" = "Dependencies";
 "你勾选了以下需要留意的项目：" = "You've selected these items worth a second look:";
 "使用 CDN 源时通常不再需要 master 仓库" = "The master repo usually isn't needed when you use the CDN source";
-"使用 Spotlight 索引搜索主目录中的文件名，不会额外建立索引。" = "Searches file names in your home folder using the Spotlight index, without building an extra index.";
+"使用 Spotlight 索引搜索主目录中的文件名，不会额外建立索引。输入至少 3 个字符或 2 个汉字时才搜索。" = "Searches file names in your home folder using the Spotlight index; no extra index is built. Starts after at least 3 characters (or 2 Chinese characters).";
 "使用 Spotlight 索引，搜索主目录中的文件" = "Searches files in your home folder using the Spotlight index";
 "使用中" = "In use";
 "使用指南" = "User Guide";
@@ -512,6 +522,7 @@
 "保存到“图片”" = "Save to Pictures";
 "保存失败：%@" = "Couldn't save: %@";
 "保留" = "Keep";
+"保留上次的搜索" = "Keep last search";
 "保留应用，删除它的缓存、设置与数据（相当于重置）" = "Keep the app but delete its caches, settings and data (like a reset)";
 "保留最新修改的" = "Keep Last Modified";
 "保留最早创建的" = "Keep First Created";
@@ -534,6 +545,7 @@
 "先显示了最近 36 小时的记录，正在读更早的… %@%%" = "Showing the last 36 hours first; reading older records… %@%%";
 "先比较大小，再比较文件头尾，最后逐字节校验（SHA-256），不会误判。\n识别 APFS 克隆副本——它们本来就共享空间，删除并不能腾出空间。" = "Compares sizes first, then the start and end of each file, and finally every byte (SHA-256), so there are no false matches.\nRecognizes APFS clones — they already share space, so deleting them doesn't free any.";
 "光盘映像，可能是虚拟机系统镜像" = "Disc image, possibly an OS image for a virtual machine";
+"兜底" = "Fallback";
 "全不选" = "Deselect All";
 "全局包" = "Global Packages";
 "全选" = "Select All";
@@ -541,6 +553,7 @@
 "全部位置" = "All Locations";
 "全部升级" = "Upgrade All";
 "全部类型" = "All Kinds";
+"全部退出" = "Quit All";
 "共 %@" = "%@ total";
 "共 %@ 个，%@" = "%@ files, %@ in total";
 "共 %@。这些项目会移到废纸篓，可以恢复。" = "%@ in total. These items will be moved to the Trash and can be restored.";
@@ -552,7 +565,9 @@
 "共发现 %@，用时 %@ 秒" = "Found %@ in %@ seconds";
 "关" = "Off";
 "关于" = "About";
+"关掉后这段时间内再打开，还是上次的搜索和选中的条目。" = "Reopening within this time brings back the last search and selection.";
 "关机" = "Shut Down";
+"关键词" = "Keyword";
 "关闭" = "Close";
 "关闭 PATH 自动去重" = "Turn Off PATH Deduplication";
 "关闭显示器" = "Turn Off Display";
@@ -665,6 +680,7 @@
 "取消" = "Cancel";
 "取消勾选所选文件" = "Uncheck Selected Files";
 "取消收藏" = "Remove from favorites";
+"取消静音" = "Unmute";
 "受保护" = "Protected";
 "受保护的系统或用户目录" = "Protected system or user folder";
 "另有 %@ 个额度窗口" = "+%@ more windows";
@@ -674,6 +690,7 @@
 "只影响鼠标滚轮，触控板保持系统设置" = "Affects only the mouse wheel; the trackpad keeps its system setting";
 "只提示结果" = "Show result only";
 "只显示 %lld 天未活动的项目" = "Only show projects inactive for %lld days";
+"只留下 %@" = "Keep only %@";
 "只自动勾选照片、视频、文档等；勾选的文件会移到废纸篓，每组至少保留一份" = "Only photos, videos, documents and the like are selected automatically; selected files are moved to the Trash, and at least one copy in each group is kept";
 "只要至少 4K 的图（横屏 3840×2160 以上，竖屏 2160×3840 以上）。二次元来自 Danbooru，只要全年龄（rating:g）的图，再滤掉漫画、设定图和不适合放在桌面上的；版权归各画师，只供个人当壁纸用，每张都能点出处看原帖。必应每日一图：最近两周来自必应，更早的按 GitHub 上 niumoo/bing-wallpaper 每天记下的列表从必应下载，必应注明这些图只能用作壁纸，版权归各摄影师和图片社；分类按标题里的词归，难免有分错的。维基精选来自维基共享资源的精选图片（Featured pictures），按分类随机挑，每张图的作者和许可证不同，卡片上写着，出处页有完整署名。主题壁纸用两套形象主题的配色在本机画，不联网。设过的壁纸存在 ~/Library/Application Support/Dafeiyu/Wallpapers（不在收藏里的最多留 24 张），缩略图缓存在 ~/Library/Caches/Dafeiyu/Wallpapers。系统只给当前这个桌面（空间）换壁纸：切到别的桌面时，那里如果还是这里设过的壁纸，会同步成最新的一张，你在别处单独设的壁纸不会被改。只在打开这一页或开了自动换时联网，请求里不带任何个人信息。" = "Only images of at least 4K are shown (landscape 3840×2160 or larger, portrait 2160×3840 or larger). Anime art comes from Danbooru, all-ages (rating:g) only, with comics, reference sheets and anything unsuited to a desktop filtered out; copyright belongs to the artists, for personal wallpaper use only, and every image links to its original post. Bing daily images: the last two weeks come from Bing, older ones are downloaded from Bing using the daily list kept on GitHub by niumoo/bing-wallpaper. Bing states these images may be used as wallpaper only; copyright belongs to the photographers and agencies. Categories are guessed from words in the titles, so some may be off. Wiki Featured comes from the Featured pictures on Wikimedia Commons, picked at random per category; each image has its own author and license, shown on its card, with full attribution on its source page. Theme wallpapers are drawn on this Mac in the two theme palettes, with no network. Wallpapers you set are stored in ~/Library/Application Support/Dafeiyu/Wallpapers (up to 24 kept besides favorites), and thumbnails are cached in ~/Library/Caches/Dafeiyu/Wallpapers. macOS only changes the wallpaper of the current desktop (Space): when you switch to another desktop that still shows a wallpaper set here, it's synced to the latest one; wallpapers you set elsewhere are left alone. The network is used only while this page is open or auto-change is on, and requests carry no personal information.";
 "只读卷" = "Read-only volume";
@@ -708,6 +725,7 @@
 "同一个目录被加了多次（通常是好几个安装脚本都往配置文件里写了同一行）。不影响使用，但 PATH 变长、排查问题更难。" = "The same folder was added more than once (usually several install scripts wrote the same line to your config files). It doesn't break anything, but PATH gets longer and problems are harder to track down.";
 "同时按住 %@" = "While holding %@";
 "同时搜索文件" = "Also search files";
+"名字" = "Name";
 "名称" = "Name";
 "名称表明“不要删除”或是隐藏目录，默认不勾选" = "The name says “do not delete” or it's a hidden folder, so it isn't selected by default";
 "后台任务" = "Background Tasks";
@@ -757,8 +775,11 @@
 "在后台按时清理默认勾选的安全项目：应用缓存、日志、临时文件、开发工具缓存。" = "Cleans the safe items that are checked by default on a schedule, in the background: app caches, logs, temporary files and developer tool caches.";
 "在后台继续" = "Continue in Background";
 "在所有文件中搜索“%@”" = "Search all files for “%@”";
+"在搜索结果最后显示“用%@搜索 …”" = "Show “Search %@ for …” at the end of the results";
 "在标题后面输入空格和%@" = "Type a space and %@ after the title";
+"在浏览器打开" = "Open in Browser";
 "在浏览器打开 http://localhost:%lld" = "Open http://localhost:%lld in your browser";
+"在浏览器打开“%@”" = "Open “%@” in Browser";
 "在终端里运行" = "Run in terminal";
 "在终端里运行 Claude Code" = "Run Claude Code in a Terminal";
 "在缩略图上点爱心收藏，自动换可以只在收藏里轮换" = "Tap the heart on a thumbnail to favorite it; auto-change can rotate through favorites only";
@@ -782,6 +803,7 @@
 "复制命令（接在原来的命令前）" = "Copy Command (goes before your original command)";
 "复制的文字、图片和文件会出现在这里，只保存在本机" = "Text, images and files you copy appear here, stored only on this Mac";
 "复制的文字、图片和文件只保存在本机。密码管理器标记为敏感的内容、从钥匙串和密码管理器里复制的内容不会被记录。" = "Copied text, images and files are stored only on this Mac. Content marked as sensitive by password managers, and anything copied from Keychain or a password manager, is never recorded.";
+"复制网址" = "Copy URL";
 "复制设置" = "Copy Setting";
 "复制路径" = "Copy Path";
 "复制输出" = "Copy Output";
@@ -874,6 +896,7 @@
 "已停止" = "Stopped";
 "已停止容器中的数据会丢失" = "Data in stopped containers will be lost";
 "已停用 Mac Mouse Fix（到下次登录前有效）。要彻底不用它，在 Mac Mouse Fix 里关闭“启用 Mac Mouse Fix”，或在“应用卸载”里卸载它。" = "Mac Mouse Fix is disabled (until your next login). To stop using it for good, turn off “Enable Mac Mouse Fix” in Mac Mouse Fix, or uninstall it in “Uninstaller”.";
+"已停用的输入源" = "Disabled input source";
 "已关闭" = "Off";
 "已写入 %@，备份在 %@。新打开的终端窗口生效。" = "Updated %@ (backup at %@). Takes effect in new terminal windows.";
 "已写入，但新的终端里 Homebrew 仍排在 /usr/bin 后面：可能被 shell 配置文件后面的设置覆盖了。" = "Updated, but Homebrew still comes after /usr/bin in a new terminal: a later setting in your shell config file may be overriding it.";
@@ -890,6 +913,7 @@
 "已取消" = "Canceled";
 "已取消授权，需要管理员权限的残留未处理" = "Authorization canceled, so leftovers that need administrator privileges were skipped";
 "已取消授权，需要管理员权限的项目未清理" = "Authorization canceled, so items that need administrator privileges weren't cleaned";
+"已取消静音" = "Unmuted";
 "已取消（没有输入密码）" = "Canceled (no password entered)";
 "已固定" = "Pinned";
 "已复制" = "Copied";
@@ -928,11 +952,14 @@
 "已结束 %@" = "Stopped %@";
 "已获得完全磁盘访问权限" = "Full Disk Access granted";
 "已请求退出 %@" = "Asked %@ to quit";
+"已请求退出 %@ 个应用" = "Asked %@ apps to quit";
 "已运行 %@" = "Uptime %@";
 "已退出 %@" = "%@ has quit";
 "已选择 %lld 项" = "%lld selected";
 "已释放 %@" = "Freed up %@";
 "已隐藏" = "Hidden";
+"已隐藏 %@ 个应用" = "Hid %@ apps";
+"已静音" = "Muted";
 "带惯性和页面边缘回弹，浏览器、Xcode 等按触控板滚动处理；平滑滚动为“关”时不起作用" = "Adds momentum and bounce at page edges, and browsers, Xcode, etc. handle it as trackpad scrolling; no effect when smooth scrolling is “Off”";
 "常用命令没有重名冲突" = "No name conflicts among common commands";
 "常驻" = "KeepAlive";
@@ -1001,7 +1028,10 @@
 "归档中包含解析崩溃日志所需的 dSYM，已上架版本的归档请谨慎删除" = "Archives contain the dSYMs needed to symbolicate crash logs; be careful deleting archives of released versions";
 "当前" = "Active";
 "当前 %@%%" = "Currently %@%%";
+"当前 %@%%（已静音）" = "Currently %@%% (muted)";
 "当前时间戳（秒）· %@" = "Current timestamp (seconds) · %@";
+"当前的输出设备不能调音量" = "The current output device has no volume control";
+"当前默认的输入设备" = "Current default input device";
 "形象主题" = "Character theme";
 "形象图标" = "Mascot icon";
 "彻底卸载应用及其残留" = "Fully uninstall apps and their leftovers";
@@ -1024,6 +1054,7 @@
 "必应只有横屏的图，竖屏请换成二次元、维基精选或主题壁纸" = "Bing only has landscape images — for portrait, switch to Anime, Wiki Featured or Theme";
 "忙时延迟 %@ 毫秒" = "%@ ms latency under load";
 "快" = "Fast";
+"快捷链接" = "Quicklinks";
 "快捷键" = "Hotkey";
 "快捷键 %@" = "Shortcut %@";
 "快捷键（可选）" = "Hotkey (optional)";
@@ -1035,6 +1066,8 @@
 "性能核 %@" = "%@ P-cores";
 "总容量 %@" = "Capacity %@";
 "恢复推荐勾选" = "Restore Recommended";
+"恢复默认" = "Restore Defaults";
+"恢复默认的快捷链接？" = "Restore default quicklinks?";
 "恢复默认设置" = "Restore Defaults";
 "愤怒红" = "Angry Red";
 "慢" = "Slow";
@@ -1065,14 +1098,18 @@
 "打开剪贴板历史" = "Open Clipboard History";
 "打开右上角的开关后，大肥鱼管家会接管普通鼠标的滚轮和中键、侧键：平滑滚动、按住修饰键横向滚动或缩放、侧键前进后退、按住拖动切换桌面。触控板和妙控鼠标不受影响。" = "Once you turn on the switch at the top right, Dafeiyu takes over the scroll wheel and the middle and side buttons of regular mice: smooth scrolling, horizontal scrolling or zoom while holding a modifier, side buttons for back / forward, and dragging with a button held to switch Spaces. Trackpads and Magic Mouse are not affected.";
 "打开启动器" = "Open Launcher";
+"打开启动器时切到英文输入，直接打拼音首字母和英文名；关掉后切回原来的输入法。" = "Switches to an English input source when the launcher opens, so you can type initials and English names right away; switches back when it closes.";
 "打开大肥鱼管家后显示正在监听的端口和没提交的项目" = "Open Dafeiyu to see listening ports and projects with uncommitted changes";
 "打开大肥鱼管家的“AI 用量”，读取 Claude Code、Codex 的本地记录后显示" = "Shows up once Dafeiyu’s “AI Usage” has read the local Claude Code and Codex logs";
 "打开并开始扫描" = "Open and Start Scan";
 "打开开发环境页" = "Open Dev Environment";
+"打开时切换到" = "Switch input to";
 "打开显示器设置" = "Open Display Settings";
 "打开系统设置" = "Open System Settings";
+"打开网站首页" = "Open Website";
 "打开设置" = "Open Settings";
 "打开项目用" = "Open projects with";
+"打开麦克风" = "Unmute Microphone";
 "打开鼠标增强" = "Turn On Mouse Enhancements";
 "打开鼠标增强设置" = "Open Mouse Settings";
 "执行" = "Run";
@@ -1142,6 +1179,7 @@
 "搜索剪贴板历史…" = "Search clipboard history…";
 "搜索应用" = "Search apps";
 "搜索应用、文件和命令…" = "Search apps, files and commands…";
+"搜索操作…" = "Search actions…";
 "搜索文件" = "Search Files";
 "搜索标题" = "Search titles";
 "搜索正在运行的应用…" = "Search running apps…";
@@ -1229,6 +1267,7 @@
 "有 %lld 项暂不支持，已跳过" = "%lld items aren't supported yet and were skipped";
 "有新版本 %@" = "Version %@ is available";
 "有新版本 %@，点这里下载" = "Version %@ is available. Click to download.";
+"有未保存内容的应用会先询问；%@、访达和安全软件不会退出。" = "Apps with unsaved changes will ask first; %@, Finder and security software are never quit.";
 "有线" = "Wired";
 "服务与容器" = "Services & Containers";
 "服务与端口" = "Services & Ports";
@@ -1322,6 +1361,7 @@
 "正在连接苹果的测速服务器，同时测下载和上传… %@ 秒" = "Testing download and upload against Apple's servers… %@ s";
 "正在退出相关应用…" = "Quitting related apps…";
 "正在采样…" = "Sampling…";
+"正在重新打开 %@…" = "Relaunching %@…";
 "正常" = "Normal";
 "每个常用命令在 PATH 里只有一个。" = "Each common command appears only once in PATH.";
 "每个核心" = "Per core";
@@ -1342,6 +1382,7 @@
 "没有价格、没算进去的模型：%@" = "Models without a price (not included): %@";
 "没有价格、没算进去：%@" = "No price, not included: %@";
 "没有匹配“%@”的记录" = "No entries match “%@”";
+"没有匹配的操作" = "No matching actions";
 "没有发现可以清理的文件。" = "No files to clean were found.";
 "没有发现残留" = "No leftovers found";
 "没有发现相似照片" = "No similar photos found";
@@ -1366,6 +1407,7 @@
 "没有找到常用的编辑器（VS Code、Cursor、Zed、Xcode、JetBrains 系列…）" = "No common editors found (VS Code, Cursor, Zed, Xcode, JetBrains IDEs…)";
 "没有找到应用：%@" = "App not found: %@";
 "没有找到显示器：%@" = "Display not found: %@";
+"没有找到麦克风" = "No microphone found";
 "没有拿到图片，稍后再试" = "Couldn't get any images. Try again later.";
 "没有拿到结果" = "No result was returned";
 "没有按键规则" = "No button rules";
@@ -1387,6 +1429,7 @@
 "没有风扇（被动散热）" = "No fans (passive cooling)";
 "没法在这块磁盘上创建测试文件（%@）。可能是只读磁盘，或者大肥鱼管家没有访问它的权限。" = "Couldn't create a test file on this disk (%@). The disk may be read-only, or Dafeiyu may not have access to it.";
 "没能停用 Mac Mouse Fix（%@）。请打开 Mac Mouse Fix，在“通用”里关闭“启用 Mac Mouse Fix”。" = "Couldn't disable Mac Mouse Fix (%@). Open Mac Mouse Fix and turn off “Enable Mac Mouse Fix” under “General”.";
+"没能切换麦克风（没有找到输入设备，或设备不支持）" = "Couldn’t toggle the microphone (no input device, or the device doesn’t support it)";
 "没能接管鼠标" = "Couldn't take over the mouse";
 "没能移到废纸篓：%@" = "Couldn't move to the Trash: %@";
 "没能结束：%@" = "Couldn't stop: %@";
@@ -1416,6 +1459,7 @@
 "添加" = "Add";
 "添加失败：%@" = "Couldn't add: %@";
 "添加应用…" = "Add App…";
+"添加快捷链接" = "Add Quicklink";
 "添加文件夹…" = "Add Folder…";
 "清理" = "Cleanup";
 "清理 %@" = "Clean %@";
@@ -1478,6 +1522,7 @@
 "用 Claude Code 自己的命令添加到用户级配置（命令里含原始配置，可能有密钥，所以这里不显示）。" = "Adds it to your user-level config with Claude Code's own command (the command contains the raw config, which may include secrets, so it isn't shown here).";
 "用 Homebrew 安装 %@" = "Install %@ with Homebrew";
 "用%@卸载…" = "Uninstall with %@…";
+"用%@搜索“%@”" = "Search %@ for “%@”";
 "用于扫描邮件、Safari、微信等受保护目录。在“系统设置 › 隐私与安全性 › 完全磁盘访问权限”中打开大肥鱼管家。" = "Needed to scan protected folders such as Mail, Safari and WeChat. Turn on Dafeiyu in “System Settings › Privacy & Security › Full Disk Access”.";
 "用得偏快" = "Ahead of pace";
 "用得偏慢" = "Behind pace";
@@ -1493,6 +1538,7 @@
 "略高" = "Slightly elevated";
 "登录 shell 超过 %@ 秒没有结束" = "Login shell didn't finish within %@ seconds";
 "登录系统后自动在后台运行，不弹出窗口" = "Runs in the background after you log in, without opening a window";
+"百度" = "Baidu";
 "监听端口" = "Listening Ports";
 "目录非空" = "Folder not empty";
 "直接删除 %lld 个文件（%@）？" = "Permanently delete %lld files (%@)?";
@@ -1506,6 +1552,7 @@
 "看清楚是什么占满了磁盘" = "See what's filling up your disk";
 "真机安装增量缓存" = "Device install delta cache";
 "睡眠" = "Sleep";
+"知乎" = "Zhihu";
 "硬件（DDC）" = "Hardware (DDC)";
 "确定" = "Certain";
 "确认不再使用后再删除，也可以用 rustup toolchain uninstall" = "Delete only once you're sure it's no longer used; you can also use rustup toolchain uninstall";
@@ -1573,6 +1620,7 @@
 "系统监控" = "System Monitor";
 "系统目录" = "System folder";
 "系统自带（已过时）" = "Bundled with macOS (outdated)";
+"系统设置" = "System Settings";
 "系统镜像" = "System image";
 "索引与缓存" = "Indexes and caches";
 "紧张" = "Critical";
@@ -1616,13 +1664,19 @@
 "缩放发送的是和触控板双指捏合一样的手势，在 Safari、预览、地图、Figma 等应用里可以平滑缩放。横向滚动和精确 / 快速滚动可以同时按。" = "Zoom sends the same gesture as a two-finger pinch on a trackpad, so Safari, Preview, Maps, Figma and other apps zoom smoothly. Horizontal scrolling can be combined with precise / fast scrolling.";
 "缺少 bundle id" = "Missing bundle ID";
 "缺少要移到废纸篓的路径" = "Missing paths to move to the Trash";
+"网址" = "URL";
+"网址模板无效" = "Invalid URL template";
+"网址里的 {argument} 会换成输入的内容。输入“关键词 内容”（例如“bd 天气”）直接搜索；勾选“兜底”的会出现在搜索结果最后。打字时不会联网，选中后才打开浏览器。" = "{argument} in the URL is replaced with what you type. Type “keyword text” (for example “bd weather”) to search directly; links marked “Fallback” appear at the end of the results. Nothing is sent over the network while you type; the browser opens only when you pick one.";
 "网络" = "Network";
 "网络测速" = "Internet Speed";
 "网络测速：连接苹果的测速服务器，同时测下载和上传，约 20 秒…" = "Internet speed: testing download and upload against Apple's servers, about 20 seconds…";
 "网速" = "Network speed";
+"网页" = "Web";
+"网页搜索" = "Web Search";
 "网页数据 / Cookies" = "Web data / cookies";
 "网页缓存、Service Worker 缓存等；网站数据默认不勾选" = "Web caches, Service Worker caches and more; site data isn't selected by default";
 "网页缓存、代码缓存、GPU 缓存等" = "Web cache, code cache, GPU cache and more";
+"翻译" = "Translate";
 "聊天与办公软件" = "Chat & Office Apps";
 "聊天中的图片、表情、头像缩略图，会按需重新下载" = "Images, stickers and avatar thumbnails from chats, downloaded again as needed";
 "聊天文件、安装包、设备备份等标记为“个人数据”的项目先移到废纸篓，可以恢复。缓存和日志始终直接删除。" = "Chat files, installers, device backups and other items marked “Personal data” are moved to the Trash first, so they can be restored. Caches and logs are always deleted directly.";
@@ -1641,6 +1695,7 @@
 "自动清理" = "Scheduled Cleanup";
 "自动清理完成" = "Scheduled cleanup finished";
 "自动选择" = "Auto-select";
+"自己添加和修改的快捷链接会被替换成预设的百度、必应、GitHub、B 站、知乎和翻译。" = "Quicklinks you added or changed will be replaced with the presets: Baidu, Bing, GitHub, Bilibili, Zhihu and Translate.";
 "自己装的" = "On Request";
 "自由线程版" = "Free-threaded build";
 "节奏正常" = "On pace";
@@ -1688,6 +1743,7 @@
 "读不到亮度" = "Can't read brightness";
 "读不到磁盘信息" = "Can’t read disk info";
 "读不到终端的环境" = "Couldn't read your terminal environment";
+"读不到音量" = "Can’t read the volume";
 "读写出错：%@" = "Read/write error: %@";
 "读取" = "Read";
 "读取 Mac Mouse Fix 的滚动和按键设置（只读，不会修改它）" = "Reads Mac Mouse Fix's scrolling and button settings (read-only, it won't be modified)";
@@ -1724,8 +1780,10 @@
 "软件调暗" = "Software dimming";
 "输入" = "Input";
 "输入“%@ %@”后回车" = "Type “%@ %@”, then press ↩";
+"输入“%@ 关键词”直接搜索" = "Type “%@ keywords” to search directly";
 "输入文件名…" = "Type a file name…";
-"输入至少 2 个字符搜索文件" = "Type at least 2 characters to search files";
+"输入至少 %@ 个字符或 %@ 个汉字搜索文件" = "Type at least %@ characters (or %@ Chinese characters) to search files";
+"输入要搜索的内容" = "Type a Search Term";
 "输出" = "Output";
 "输出 %@ · 缓存读 %@" = "Output %@ · cache read %@";
 "过热，正在降频" = "Overheating, throttling";
@@ -1781,6 +1839,8 @@
 "退出主界面（菜单栏继续运行）" = "Close Main Window (Menu Bar Keeps Running)";
 "退出应用" = "Quit Apps";
 "退出应用…" = "Quit Apps…";
+"退出所有应用" = "Quit All Apps";
+"退出所有应用？" = "Quit all apps?";
 "选中记录后只会复制" = "Choosing an entry only copies it";
 "选择" = "Choose";
 "选择 JAVA_HOME（写进托管的 env.sh）" = "Choose JAVA_HOME (written to the managed env.sh)";
@@ -1821,6 +1881,7 @@
 "重启 %@" = "Restart %@";
 "重复文件" = "Duplicates";
 "重新启动" = "Restart";
+"重新打开 %@" = "Relaunch %@";
 "重新打开后生效" = "Takes effect after reopening";
 "重新打开项目需要重建索引；其中的“本地历史”也会被清除" = "Projects need reindexing when reopened; the “Local History” stored here is cleared too";
 "重新扫描" = "Rescan";
@@ -1837,6 +1898,7 @@
 "键盘快捷键…" = "Keyboard Shortcut…";
 "长按" = "Hold";
 "问题" = "Problem";
+"隐藏其他应用" = "Hide Other Apps";
 "隐藏刘海：刘海屏顶部画一条黑边，刘海藏进菜单栏（下次换壁纸时生效）" = "Hide notch: draw a black strip across the top of notched displays so the notch blends into the menu bar (takes effect on the next change)";
 "隐藏未能清理的项目" = "Hide Items That Couldn't Be Cleaned";
 "需管理员" = "Needs admin";
@@ -1846,6 +1908,7 @@
 "需要在“系统设置 › 通用 › 登录项”中允许大肥鱼管家。" = "Allow Dafeiyu in “System Settings › General › Login Items”.";
 "需要在“系统设置 › 隐私与安全性 › 自动化”里允许大肥鱼管家控制“系统事件”" = "Allow Dafeiyu to control “System Events” in “System Settings › Privacy & Security › Automation”";
 "需要在“系统设置 › 隐私与安全性 › 辅助功能”中允许大肥鱼管家" = "Allow Dafeiyu in “System Settings › Privacy & Security › Accessibility”";
+"需要在“系统设置 › 隐私与安全性 › 辅助功能”里允许大肥鱼管家" = "Allow Dafeiyu in “System Settings › Privacy & Security › Accessibility”";
 "需要时会重新下载" = "Downloaded again when needed";
 "需要管理员密码，会执行：" = "Requires an administrator password. This will run:";
 "需要管理员权限，且其中有被排除的子路径，已跳过" = "Needs administrator privileges and contains excluded subpaths, so it was skipped";
@@ -1854,6 +1917,7 @@
 "非常干净" = "All Clean";
 "非照片 / 文档，请确认用途" = "Not a photo / document, check what it's for";
 "音乐 / 视频类应用的缓存里可能有离线下载的内容" = "Caches of music / video apps may contain offline downloads";
+"音量 %@%%" = "Volume %@%%";
 "音频" = "Audio";
 "项目" = "Projects";
 "项目 node_modules 通过硬链接引用这里的文件，仍被引用的部分删除后不会释放空间；更推荐运行 pnpm store prune" = "Project node_modules folders hard-link files from here, so deleting files still in use frees no space; running pnpm store prune is the better option";
@@ -1878,6 +1942,10 @@
 "飞书、微信、QQ 等的缓存与日志；聊天图片视频文件默认不勾选" = "Caches and logs of Feishu, WeChat, QQ and others; chat images, videos and files aren't selected by default";
 "高" = "High";
 "高级" = "Advanced";
+"麦克风已打开" = "Microphone unmuted";
+"麦克风已静音" = "Microphone muted";
+"麦克风现在是静音的" = "The microphone is muted";
+"麦克风静音" = "Mute Microphone";
 "默认" = "Default";
 "默认使用 Go %@" = "Use Go %@ by Default";
 "默认使用 Node.js %@" = "Use Node.js %@ by Default";

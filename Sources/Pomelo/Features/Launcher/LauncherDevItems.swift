@@ -10,13 +10,33 @@ final class LauncherDevCache {
     var ports: [ListeningPort] = []
     var portsAt = Date.distantPast
     var portsLoading = false
+    private var scriptsLoading = false
 
-    func reloadScripts() { scripts = ScriptCommands.load() }
+    /// 在后台重新读脚本目录（打开启动器时不在主线程读文件）；有变化时回调
+    func reloadScriptsInBackground(changed: @escaping @MainActor () -> Void) {
+        guard !scriptsLoading else { return }
+        scriptsLoading = true
+        Task.detached(priority: .userInitiated) {
+            let list = ScriptCommands.load()
+            await MainActor.run {
+                self.scriptsLoading = false
+                guard list != self.scripts else { return }
+                self.scripts = list
+                changed()
+            }
+        }
+    }
 }
 
 extension LauncherController {
-    /// 打开启动器时调用：重新读脚本
-    func reloadDevItems() { LauncherDevCache.shared.reloadScripts() }
+    /// 打开启动器时调用：在后台重新读脚本，读到的和上次不一样时刷新列表
+    func reloadDevItems() {
+        LauncherDevCache.shared.reloadScriptsInBackground { [weak self] in
+            guard let self else { return }
+            self.invalidateItems()
+            if self.isVisible { self.refresh(keepSelection: true) }
+        }
+    }
 
     // MARK: 小工具
 
@@ -142,7 +162,7 @@ extension LauncherController {
             let detail = [r.branch.map { "⎇ \($0)" }, r.stacks.isEmpty ? nil : r.stacks.joined(separator: "·"), Paths.display(Paths.parent(path))]
                 .compactMap { $0 }.joined(separator: "  ")
             return LauncherItem(id: "repo:" + path, title: r.name, subtitle: detail, icon: .file(path), accessory: L("项目"), actions: actions,
-                                keys: SearchMatcher.keys(for: [r.name, r.stacks.joined(separator: " "), Paths.name(Paths.parent(path))]))
+                                keys: searchKeys([r.name, r.stacks.joined(separator: " "), Paths.name(Paths.parent(path))]))
         }
     }
 
@@ -174,7 +194,8 @@ extension LauncherController {
                 NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: s.path)])
                 return .close
             }
-            var keys = SearchMatcher.keys(for: [s.title] + s.keywords + [s.subtitle ?? ""])
+            var keys = searchKeys([s.title] + s.keywords + [s.subtitle ?? ""])
+            // 带参数时整句也算命中（参数每次都不一样，不进缓存）
             if let argument, !argument.isEmpty { keys += SearchMatcher.keys(for: [q]) }
             return LauncherItem(id: "script:" + s.path, title: s.title, subtitle: subtitle,
                                 icon: .symbol(s.icon ?? "terminal", Theme.purple), accessory: L("脚本"), actions: [run, edit, reveal], keys: keys)

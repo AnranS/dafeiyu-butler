@@ -4,7 +4,7 @@ import SwiftUI
 
 // MARK: - 应用索引
 
-/// 可启动的应用（/Applications、~/Applications、系统应用、访达）
+/// 可启动的应用（/Applications、~/Applications、系统应用、访达、应用包里带的应用），以及系统设置的各个面板
 struct LaunchableApp: Sendable {
     let path: String
     let bundleID: String
@@ -13,6 +13,12 @@ struct LaunchableApp: Sendable {
     let isSystem: Bool
     /// App Store 装的 iPhone / iPad 应用（大肥鱼管家的卸载列表里没有它们）
     var isWrappediOS = false
+    /// 安全软件、VPN、输入法等（不提供退出、卸载）。建索引时在后台算好，打字时不用再查
+    var isProtected = false
+    /// 放在别的应用包里的应用（Xcode 里的 Instruments 等），不单独卸载
+    var isEmbedded = false
+    /// 系统设置的面板（x-apple.systempreferences: 链接）
+    var settingsURL: URL? = nil
 }
 
 @MainActor
@@ -20,16 +26,26 @@ final class AppIndex {
     private(set) var apps: [LaunchableApp] = []
     private var builtAt = Date.distantPast
     private var building = false
+    /// 路径 → 上次读到的结果和当时的修改时间：没变的应用包不再读 Info.plist、不再算拼音
+    private var cache: [String: AppIndex.Cached] = [:]
     var onUpdate: (() -> Void)?
+
+    struct Cached: Sendable {
+        let stamp: Double
+        /// nil 表示这个路径不是能打开的应用（也记下来，下次不用再读）
+        let app: LaunchableApp?
+    }
 
     /// 超过一分钟没刷新就在后台重建（新装 / 删除的应用能及时出现）
     func refreshIfNeeded() {
         guard !building, Date().timeIntervalSince(builtAt) > 60 else { return }
         building = true
+        let previous = cache
         Task.detached(priority: .userInitiated) {
-            let list = AppIndex.build()
+            let (list, cache) = AppIndex.build(previous: previous)
             await MainActor.run {
                 self.apps = list
+                self.cache = cache
                 self.builtAt = Date()
                 self.building = false
                 self.onUpdate?()
@@ -37,14 +53,20 @@ final class AppIndex {
         }
     }
 
-    nonisolated static func build() -> [LaunchableApp] {
+    /// 要读的名字的语言：英文、中文，以及系统和大肥鱼管家自己的首选语言
+    nonisolated static var languages: Set<String> {
+        let global = UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)?["AppleLanguages"] as? [String] ?? []
+        return AppNames.wantedLanguages(preferred: global + Locale.preferredLanguages)
+    }
+
+    nonisolated static func build(previous: [String: Cached] = [:]) -> (apps: [LaunchableApp], cache: [String: Cached]) {
         let roots: [(String, Int, Bool)] = [
             ("/Applications", 3, false),
             (Paths.join(Paths.home, "Applications"), 3, false),
             ("/System/Applications", 2, true),
             ("/System/Library/CoreServices/Applications", 1, true),
         ]
-        var paths: [(String, Bool)] = [("/System/Library/CoreServices/Finder.app", true)]
+        var paths: [(path: String, system: Bool)] = [("/System/Library/CoreServices/Finder.app", true)]
         func collect(_ dir: String, _ depth: Int, _ system: Bool) {
             guard depth > 0 else { return }
             for name in Paths.children(dir) where !name.hasPrefix(".") {
@@ -54,59 +76,127 @@ final class AppIndex {
             }
         }
         for (root, depth, system) in roots { collect(root, depth, system) }
+        // 应用包里带的应用：Xcode 的 Instruments、Accessibility Inspector、Simulator 等
+        var embedded: [(path: String, system: Bool)] = []
+        for (p, system) in paths {
+            for sub in ["Contents/Applications", "Contents/Developer/Applications"] {
+                let dir = Paths.join(p, sub)
+                for name in Paths.children(dir) where name.hasSuffix(".app") { embedded.append((Paths.join(dir, name), system)) }
+            }
+        }
+
+        let languages = Self.languages
+        var cache: [String: Cached] = [:]
+        func cached(_ path: String, _ read: () -> LaunchableApp?) -> LaunchableApp? {
+            let s = stamp(path)
+            if let c = previous[path], c.stamp == s { cache[path] = c; return c.app }
+            let app = read()
+            cache[path] = Cached(stamp: s, app: app)
+            return app
+        }
 
         var seen = Set<String>()
         var out: [LaunchableApp] = []
-        for (path, system) in paths {
-            let fileName = Paths.name(path).replacingOccurrences(of: ".app", with: "")
-            if let app = AppCatalog.readApp(path: path, isSystem: system) {
-                let key = app.bundleID.lowercased()
-                guard !seen.contains(key) else { continue }
-                seen.insert(key)
-                let names = [app.name, fileName, app.bundleName] + localizedNames(Paths.join(path, "Contents/Resources"))
-                out.append(LaunchableApp(path: path, bundleID: app.bundleID, name: app.name,
-                                         keys: SearchMatcher.keys(for: unique(names)),
-                                         isSystem: system || path.hasPrefix("/System/")))
-            } else if let w = readWrappediOSApp(path) {
-                let key = w.bundleID.lowercased()
-                guard !seen.contains(key) else { continue }
-                seen.insert(key)
-                out.append(LaunchableApp(path: path, bundleID: w.bundleID, name: w.name,
-                                         keys: SearchMatcher.keys(for: unique([w.name, fileName] + w.names)),
-                                         isSystem: false, isWrappediOS: true))
-            }
+        func add(_ app: LaunchableApp?) {
+            guard let app, seen.insert(app.bundleID.lowercased()).inserted else { return }
+            out.append(app)
         }
-        return out
+        for (path, system) in paths { add(cached(path) { readApp(path, system: system, languages: languages) }) }
+        for (path, system) in embedded {
+            add(cached(path) {
+                guard var app = readApp(path, system: system, languages: languages) else { return nil }
+                app.isEmbedded = true
+                return app
+            })
+        }
+        // 系统设置的面板（声音、蓝牙、通用……）
+        let extensions = "/System/Library/ExtensionKit/Extensions"
+        for name in Paths.children(extensions) where name.hasSuffix(".appex") {
+            let path = Paths.join(extensions, name)
+            add(cached(path) { readSettingsPane(path, languages: languages) })
+        }
+        return (out, cache)
+    }
+
+    /// 应用包的修改时间（目录本身和 Info.plist 取较晚的：应用更新时通常整个包被替换）
+    nonisolated static func stamp(_ path: String) -> Double {
+        func mtime(_ p: String) -> Double {
+            var st = stat()
+            guard stat(p, &st) == 0 else { return 0 }
+            return Double(st.st_mtimespec.tv_sec) + Double(st.st_mtimespec.tv_nsec) / 1e9
+        }
+        return max(mtime(path), mtime(Paths.join(path, "Contents/Info.plist")))
+    }
+
+    nonisolated static func readApp(_ path: String, system: Bool, languages: Set<String>) -> LaunchableApp? {
+        let fileName = Paths.name(path).replacingOccurrences(of: ".app", with: "")
+        if let app = AppCatalog.readApp(path: path, isSystem: system) {
+            let info = NSDictionary(contentsOfFile: Paths.join(path, "Contents/Info.plist")) as? [String: Any] ?? [:]
+            let names = [app.name, fileName, app.bundleName] + localizedNames(Paths.join(path, "Contents/Resources"), info: info, languages: languages)
+            let unique = AppNames.unique(names)
+            return LaunchableApp(path: path, bundleID: app.bundleID, name: app.name,
+                                 keys: SearchMatcher.keys(for: unique),
+                                 isSystem: system || path.hasPrefix("/System/"),
+                                 isProtected: ProtectedSoftware.matches(app.bundleID) || unique.contains(where: ProtectedSoftware.matches))
+        }
+        if let w = readWrappediOSApp(path, languages: languages) {
+            let unique = AppNames.unique([w.name, fileName] + w.names)
+            return LaunchableApp(path: path, bundleID: w.bundleID, name: w.name, keys: SearchMatcher.keys(for: unique),
+                                 isSystem: false, isWrappediOS: true,
+                                 isProtected: ProtectedSoftware.matches(w.bundleID) || unique.contains(where: ProtectedSoftware.matches))
+        }
+        return nil
+    }
+
+    /// 没有像样名字的面板（CFBundleName 是“PowerPreferences”这种）补几个名字
+    nonisolated static let paneNames: [String: [String]] = [
+        "com.apple.Battery-Settings.extension": ["电池", "Battery", "节能", "Energy Saver"],  // l10n:keep 搜索用的名字
+    ]
+
+    nonisolated static func readSettingsPane(_ path: String, languages: Set<String>) -> LaunchableApp? {
+        guard let info = NSDictionary(contentsOfFile: Paths.join(path, "Contents/Info.plist")) as? [String: Any],
+              (info["EXAppExtensionAttributes"] as? [String: Any])?["EXExtensionPointIdentifier"] as? String == AppNames.settingsExtensionPoint
+        else { return nil }
+        let loctable = NSDictionary(contentsOfFile: Paths.join(path, "Contents/Resources/InfoPlist.loctable")) as? [String: Any]
+        let bid = info["CFBundleIdentifier"] as? String ?? ""
+        guard let pane = AppNames.settingsPane(info: info, loctable: loctable, languages: languages, extraNames: paneNames[bid] ?? []),
+              let url = AppNames.settingsURL(bundleID: pane.bundleID) else { return nil }
+        // 标题用界面语言的名字
+        let lang = L10n.isEnglish ? "en" : "zh"
+        let preferred = loctable.map { AppNames.loctableNames($0, languages: [lang]) } ?? []
+        let english = lang == "en" ? pane.names.first(where: { $0.allSatisfy(\.isASCII) }) : nil
+        let title = preferred.first(where: { !AppNames.looksLikeIdentifier($0) }) ?? english ?? pane.names[0]
+        return LaunchableApp(path: path, bundleID: pane.bundleID, name: title,
+                             keys: SearchMatcher.keys(for: AppNames.unique([title] + pane.names)),
+                             isSystem: true, settingsURL: url)
     }
 
     /// App Store 装的 iPhone / iPad 应用（Apple 芯片）：外层的 xxx.app 里没有 Contents，
     /// 真正的应用包在 WrappedBundle（→ Wrapper/yyy.app）里，例如 rednote.app → discover.app（显示名“小红书”）
-    nonisolated static func readWrappediOSApp(_ path: String) -> (bundleID: String, name: String, names: [String])? {
+    nonisolated static func readWrappediOSApp(_ path: String, languages: Set<String>) -> (bundleID: String, name: String, names: [String])? {
         let inner = Paths.join(path, "WrappedBundle")
         guard let info = NSDictionary(contentsOfFile: Paths.join(inner, "Info.plist")) as? [String: Any],
               let bid = info["CFBundleIdentifier"] as? String, !bid.isEmpty else { return nil }
         var display = FileManager.default.displayName(atPath: path)
         if display.hasSuffix(".app") { display = String(display.dropLast(4)) }
-        let names = ["CFBundleDisplayName", "CFBundleName"].compactMap { info[$0] as? String } + localizedNames(inner)
+        let names = ["CFBundleDisplayName", "CFBundleName"].compactMap { info[$0] as? String } + localizedNames(inner, info: info, languages: languages)
         return (bid, display, names)
     }
 
-    /// 应用在各语言下的名字（InfoPlist.strings），这样中文系统里也能用英文名搜到，反过来也一样
-    nonisolated static func localizedNames(_ resources: String) -> [String] {
-        var out: [String] = []
+    /// 应用在各语言下的名字，这样中文系统里也能用英文名搜到，反过来也一样：
+    /// xx.lproj/InfoPlist.strings、系统应用的 InfoPlist.loctable，以及 CFBundleAlternateNames（“系统偏好设置”“iCal”这类旧名字）
+    nonisolated static func localizedNames(_ resources: String, info: [String: Any], languages: Set<String>) -> [String] {
+        let alternates = AppNames.alternateNames(info)
+        var out = alternates.names
         for lang in ["en", "English", "Base", "zh-Hans", "zh_CN", "zh-Hant"] {
             let file = Paths.join(resources, "\(lang).lproj/InfoPlist.strings")
-            guard let d = NSDictionary(contentsOfFile: file) else { continue }
-            for k in ["CFBundleDisplayName", "CFBundleName"] {
-                if let v = d[k] as? String, !v.isEmpty { out.append(v) }
-            }
+            guard let d = NSDictionary(contentsOfFile: file) as? [String: Any] else { continue }
+            out += AppNames.names(inStrings: d, alternateKeys: alternates.keys)
+        }
+        if let table = NSDictionary(contentsOfFile: Paths.join(resources, "InfoPlist.loctable")) as? [String: Any] {
+            out += AppNames.loctableNames(table, languages: languages, alternateKeys: alternates.keys)
         }
         return out
-    }
-
-    nonisolated private static func unique(_ names: [String]) -> [String] {
-        var seen = Set<String>()
-        return names.filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
     }
 }
 
@@ -115,15 +205,18 @@ final class AppIndex {
 @MainActor
 final class FileSearch {
     private var query: NSMetadataQuery?
-    private var observer: NSObjectProtocol?
+    private var observers: [NSObjectProtocol] = []
     private var pending: DispatchWorkItem?
     private(set) var isSearching = false
     private(set) var results: [String] = []
     /// 当前结果对应的“关键词 + 数量上限”（同样的搜索不重复执行）
     private var key = ""
     var onUpdate: (() -> Void)?
+    /// Spotlight 收到这么多条就停下（不等它把整个主目录找完），从里面挑最近用过的
+    static let gatherCap = 240
 
-    /// 输入停顿 0.18 秒后才真正搜索；少于 2 个字符不搜
+    /// 输入停顿 0.18 秒后才真正搜索；太短不搜（含汉字至少 2 个字，否则至少 3 个字符，见 FileSearchRule）。
+    /// 调用方接着就会读 results，所以这里不回调 onUpdate（之前同步回调会让整个列表重算两遍）
     func search(_ text: String, limit: Int) {
         let t = text.trimmingCharacters(in: .whitespaces)
         let newKey = "\(limit)|\(t)"
@@ -131,7 +224,7 @@ final class FileSearch {
         cancel()
         key = newKey
         results = []
-        guard t.count >= 2 else { onUpdate?(); return }
+        guard FileSearchRule.shouldSearch(t) else { return }
         isSearching = true
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated { self?.start(t, limit: limit) }
@@ -143,12 +236,16 @@ final class FileSearch {
     func cancel() {
         pending?.cancel()
         pending = nil
-        if let observer { NotificationCenter.default.removeObserver(observer) }
-        observer = nil
-        query?.stop()
-        query = nil
+        stopQuery()
         isSearching = false
         key = ""
+    }
+
+    private func stopQuery() {
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
+        query?.stop()
+        query = nil
     }
 
     private func start(_ text: String, limit: Int) {
@@ -158,19 +255,27 @@ final class FileSearch {
                                   NSMetadataItemFSNameKey, text,
                                   NSMetadataItemContentTypeKey, "com.apple.application-bundle")
         q.sortDescriptors = [NSSortDescriptor(key: NSMetadataItemLastUsedDateKey, ascending: false)]
-        observer = NotificationCenter.default.addObserver(forName: .NSMetadataQueryDidFinishGathering, object: q,
-                                                          queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.finish(q, limit: limit) }
+        // 边找边出结果
+        q.notificationBatchingInterval = 0.1
+        for name in [Notification.Name.NSMetadataQueryGatheringProgress, .NSMetadataQueryDidFinishGathering] {
+            observers.append(NotificationCenter.default.addObserver(forName: name, object: q, queue: .main) { [weak self] note in
+                let finished = note.name == .NSMetadataQueryDidFinishGathering
+                MainActor.assumeIsolated { self?.collect(q, limit: limit, finished: finished) }
+            })
         }
         query = q
-        if !q.start() { isSearching = false; onUpdate?() }
+        if !q.start() {
+            stopQuery()
+            isSearching = false
+            onUpdate?()
+        }
     }
 
-    private func finish(_ q: NSMetadataQuery, limit: Int) {
+    private func collect(_ q: NSMetadataQuery, limit: Int, finished: Bool) {
         guard q === query else { return }
         q.disableUpdates()
+        let count = q.resultCount
         var paths: [String] = []
-        let count = min(q.resultCount, limit * 3)
         for i in 0..<count {
             guard let item = q.result(at: i) as? NSMetadataItem,
                   let p = item.value(forAttribute: NSMetadataItemPathKey) as? String else { continue }
@@ -179,13 +284,17 @@ final class FileSearch {
             paths.append(p)
             if paths.count >= limit { break }
         }
-        q.stop()
-        if let observer { NotificationCenter.default.removeObserver(observer) }
-        observer = nil
-        query = nil
-        results = paths
-        isSearching = false
-        onUpdate?()
+        let done = finished || count >= Self.gatherCap
+        if done {
+            stopQuery()
+            isSearching = false
+        } else {
+            q.enableUpdates()
+        }
+        if paths != results || done {
+            results = paths
+            onUpdate?()
+        }
     }
 }
 

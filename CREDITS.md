@@ -84,6 +84,17 @@ SOFTWARE.
 以及“在 IORegistry 里把显示管线和它后面的外接 AV 服务配对、再用 IODisplayLocation 对应到显示器”的思路参考了 MonitorControl 的 Arm64DDC 实现；
 大肥鱼管家的代码为独立编写（`Sources/PomeloCore/Display/`），并在本机两台显示器上实测验证。
 
+## Tinycast
+
+- 许可：AGPL-3.0
+
+启动器的这些功能设计参考了 Tinycast：打开时自动切到英文输入法、记住“用什么输入找到了什么”并按会随时间减半的使用分排序、
+快捷链接（网址模板里填入输入的内容）和结果最后的网页搜索、⌘K 操作面板里直接打字筛选、关掉后短时间内再打开保留上次的搜索、
+退出 / 重新打开应用、音量 / 麦克风 / 媒体播放 / 显示桌面 / 退出所有应用等系统命令、搜索系统设置的面板。
+
+**功能设计参考了 Tinycast（AGPL-3.0），代码为独立实现，没有使用它的代码**（大肥鱼管家保持 MIT 许可）。
+排序规则、使用分的换算、网址识别等都按大肥鱼管家自己的需求设计（`Sources/PomeloCore/Launcher/`），并有单元测试。
+
 ## 奶蛙形象
 
 “奶蛙”形象主题的头像（`Resources/Widgets/naiwa-avatar.png`、`naiwa-laugh.png`、`naiwa-angry.png`）
