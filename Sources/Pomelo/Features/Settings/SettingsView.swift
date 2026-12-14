@@ -156,6 +156,33 @@ private struct GeneralSettingsForm: View {
             } header: {
                 Text("菜单栏监控")
             }
+
+            Section {
+                Toggle(isOn: $prefs.notifyAIQuota) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("AI 额度提醒")
+                        Text("订阅额度用到 80%、用完、照现在的速度会在重置前用完，以及用完后重置时发通知。只读本机记录，不联网。")
+                            .font(.uiCaption).foregroundStyle(Theme.ink3)
+                    }
+                }
+                Toggle(isOn: $prefs.notifyLowDisk) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("磁盘空间不足提醒")
+                        Text("启动盘剩余不到 20 GB 或 10% 时提醒，一天最多一次；点通知打开智能清理。")
+                            .font(.uiCaption).foregroundStyle(Theme.ink3)
+                    }
+                }
+                HStack {
+                    Text("没有收到通知？在系统设置里允许大肥鱼管家发通知。")
+                        .font(.uiCaption).foregroundStyle(Theme.ink3)
+                    Spacer()
+                    Button("通知设置") {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") { NSWorkspace.shared.open(url) }
+                    }
+                }
+            } header: {
+                Text("通知")
+            }
         }
     }
 }
@@ -224,10 +251,41 @@ private struct CleaningSettingsForm: View {
 
 /// 关于
 private struct AboutSettingsForm: View {
+    @Environment(AppModel.self) private var model
+
     var body: some View {
+        @Bindable var prefs = model.prefs
+        let updates = model.updates
         Form {
             Section("关于") {
                 LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? L("开发版"))
+                LabeledContent("更新") {
+                    HStack(spacing: 8) {
+                        switch updates.state {
+                        case .idle:
+                            EmptyView()
+                        case .checking:
+                            ProgressView().controlSize(.small)
+                            Text("正在检查…").foregroundStyle(Theme.ink3)
+                        case .upToDate:
+                            Text("已是最新版本").foregroundStyle(Theme.ink3)
+                        case .available(let version, let page):
+                            Text("有新版本 \(version)").foregroundStyle(Theme.accent)
+                            Button("下载") { NSWorkspace.shared.open(page) }
+                        case .failed:
+                            Text("检查失败，稍后再试").foregroundStyle(Theme.ink3)
+                        }
+                        Button("检查更新") { updates.check() }
+                            .disabled(updates.state == .checking)
+                    }
+                }
+                Toggle(isOn: $prefs.autoCheckUpdates) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("自动检查更新")
+                        Text("一天最多向 GitHub 查一次最新版本号，不会自动下载或安装，也不发送任何个人信息。")
+                            .font(.uiCaption).foregroundStyle(Theme.ink3)
+                    }
+                }
                 LabeledContent("命令行") {
                     Text(MCPIntegrationModel.cliPath)
                         .font(.geistMono(11.5)).foregroundStyle(Theme.ink3).textSelection(.enabled).lineLimit(1).truncationMode(.middle)

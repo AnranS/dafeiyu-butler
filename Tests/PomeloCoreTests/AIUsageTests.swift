@@ -325,3 +325,15 @@ final class AIUsageTests: XCTestCase {
         XCTAssertEqual(snap.ai?.accounts.first?.tightest?.usedPercent, 63)
     }
 }
+
+final class VersionCompareTests: XCTestCase {
+    func testOrdering() {
+        XCTAssertTrue(VersionCompare.isNewer("2.10.0", than: "2.9.1"))
+        XCTAssertTrue(VersionCompare.isNewer("v2.2.0", than: "2.1.0"))
+        XCTAssertTrue(VersionCompare.isNewer("2.1.1", than: "2.1"))
+        XCTAssertFalse(VersionCompare.isNewer("2.1.0", than: "2.1"))
+        XCTAssertFalse(VersionCompare.isNewer("1.0.0", than: "2.1.0"))
+        XCTAssertFalse(VersionCompare.isNewer("2.2.0-beta", than: "2.2.0"))
+        XCTAssertTrue(VersionCompare.isNewer("3", than: "2.99.99"))
+    }
+}

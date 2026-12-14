@@ -383,6 +383,7 @@ final class LauncherController {
         }
         var out: [LauncherSection] = []
         if let quick = brightnessQuickItem(q) { out.append(LauncherSection(id: "quick", title: L("亮度"), items: [quick])) }
+        if let quick = aiQuickItem(q) { out.append(LauncherSection(id: "quick-ai", title: L("AI 用量"), items: [quick])) }
         let tools = devToolItems(q) + portItems(q)
         if !tools.isEmpty { out.append(LauncherSection(id: "tools", title: L("开发小工具"), items: tools)) }
         var scored: [(LauncherItem, Int)] = []
@@ -430,6 +431,27 @@ final class LauncherController {
                     display.setBrightness(relative ? (item.brightness ?? 50) + number : number, for: item.id)
                 }
                 return .closeWithHUD(relative ? L("亮度 \(rest)%") : L("亮度 \(Int(min(100, max(0, number))))%"))
+            }])
+    }
+
+    /// “额度”“余量”“token”“quota”：直接显示各个订阅还剩多少、今天用了多少 token
+    private func aiQuickItem(_ q: String) -> LauncherItem? {
+        let lower = q.lowercased().trimmingCharacters(in: .whitespaces)
+        let words = ["额度", "余量", "用量", "quota", "usage", "token", "tokens", "edu", "yuliang"]  // l10n:keep 输入的关键词
+        guard lower == "ai" || words.contains(where: { lower.count >= 2 && ($0.hasPrefix(lower) || lower.hasPrefix($0)) }) else { return nil }
+        let ai = app.aiUsage
+        let quota = ai.accounts.prefix(3).map { "\($0.name) " + L("剩 \(Int((100 - $0.fullest).rounded()))%") }
+        var sub: [String] = []
+        if let t = ai.tokens {
+            sub.append(L("今日 \(TokenFormat.short(t.today.total.total)) token"))
+            sub.append(L("近 7 天 \(TokenFormat.short(t.week.total.total))"))
+        }
+        if let a = ai.accounts.first, let w = a.tightest, w.resetsAt != nil { sub.append(AIQuota.resetText(w.resetsAt)) }
+        return LauncherItem(
+            id: "quick:ai", title: quota.isEmpty ? L("还没有读到订阅额度") : quota.joined(separator: " · "),
+            subtitle: sub.joined(separator: " · "), icon: .symbol("chart.bar.xaxis", Theme.accent), accessory: L("AI 用量"),
+            actions: [LauncherAction(title: L("打开 AI 用量"), symbol: "arrow.up.right") { [weak self] in
+                self?.openPomelo(.aiUsage) ?? .close
             }])
     }
 
@@ -585,6 +607,7 @@ final class LauncherController {
             .extensions: "Extensions packages homebrew brew npm MCP vscode cursor 扩展 插件 包",  // l10n:keep 搜索关键词
             .services: "Services ports docker containers 端口 服务 容器",  // l10n:keep 搜索关键词
             .aiUsage: "AI usage tokens quota limits Claude Codex 用量 额度 余量 token 消耗",  // l10n:keep 搜索关键词
+            .speedTest: "Speed test disk network internet bandwidth wifi 测速 网速 磁盘速度 硬盘 读写 带宽",  // l10n:keep 搜索关键词
         ]
         let scannable: Set<AppSection> = [.junk, .spaceLens, .largeFiles, .projects]
         for s in AppSection.allCases where s != .settings {
@@ -595,6 +618,22 @@ final class LauncherController {
                 actions.insert(LauncherAction(title: L("打开并开始扫描"), symbol: "magnifyingglass") { [weak self] in
                     self?.openPomelo(s, scan: true) ?? .none
                 }, at: 0)
+            }
+            if s == .speedTest {
+                actions.insert(contentsOf: [
+                    LauncherAction(title: L("测网速"), symbol: "network") { [weak self] in
+                        _ = self?.openPomelo(.speedTest)
+                        self?.app.speedTest.appear()
+                        self?.app.speedTest.run("net")
+                        return .none
+                    },
+                    LauncherAction(title: L("测磁盘速度"), symbol: "internaldrive") { [weak self] in
+                        _ = self?.openPomelo(.speedTest)
+                        self?.app.speedTest.appear()
+                        self?.app.speedTest.run("disk")
+                        return .none
+                    },
+                ], at: 0)
             }
             items.append(LauncherItem(id: "cmd:section." + s.rawValue, title: s.title, subtitle: s.subtitle,
                                       icon: .symbol(s.symbol, Theme.accent), accessory: Brand.name, actions: actions,

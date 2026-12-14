@@ -18,6 +18,9 @@ enum ExtraCommands {
       brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）
       ai                     AI 用量：订阅额度还剩多少（Codex、Claude Code……）、什么时候重置，今天 / 7 天 / 30 天的 token 消耗
       statusline [-- 命令]   Claude Code 的状态栏命令：把订阅额度存给大肥鱼管家，显示一行状态；-- 后面接原来的状态栏命令
+      speedtest [disk|net] [--size 256m|1g|4g] [--path 目录]
+                             测速：磁盘的顺序和 4K 随机读写（默认启动盘、1 GB，测完删除测试文件）；
+                             网络的下载、上传和响应能力（macOS 自带的 networkQuality，约 20 秒）。不写 disk / net 就都测
     """)
 
     /// 处理了返回 true
@@ -43,6 +46,8 @@ enum ExtraCommands {
             ai(json: json)
         case "statusline":
             statusLine(args: Array(CommandLine.arguments.dropFirst(2)))
+        case "speedtest", "speed":
+            speedTest(args: Array(args.dropFirst(2)), json: json)
         default:
             return false
         }
@@ -314,6 +319,98 @@ enum ExtraCommands {
     }
 
     // MARK: AI 用量
+
+    // MARK: 测速
+
+    static func speedTest(args: [String], json: Bool) {
+        let words = Set(args.filter { !$0.hasPrefix("-") }.map { $0.lowercased() })
+        let wantDisk = words.isEmpty || words.contains("disk")
+        let wantNet = words.isEmpty || words.contains("net") || words.contains("network")
+        func value(_ flag: String) -> String? {
+            guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
+            return args[i + 1]
+        }
+        var size = DiskSpeedTest.defaultSize
+        if let text = value("--size")?.lowercased() {
+            let n = Int64(text.dropLast(text.last?.isLetter == true ? 1 : 0)) ?? 0
+            size = text.hasSuffix("g") ? n << 30 : n << 20
+            guard size >= 16 << 20 && size <= 64 << 30 else { fail(L("测试大小写成 256m、1g 这样，16 MB 到 64 GB 之间")) }
+        }
+        let tty = isatty(STDOUT_FILENO) != 0 && !json
+        struct J: Encodable {
+            let schema = JSONOut.schema
+            var disk: DiskSpeedResult?
+            var network: NetworkSpeedResult?
+            var errors: [String] = []
+        }
+        var out = J()
+
+        if wantDisk {
+            var volume = DiskSpeedTest.volumes().first!
+            if let raw = value("--path") {
+                let path = Paths.expand(raw)
+                guard let v = DiskSpeedTest.volume(at: path) else { fail(L("不是文件夹：\(path)")) }
+                volume = v
+            }
+            if !json { print(L("磁盘测速：\(volume.name)，测试文件 \(SpeedText.size(size))（测完删除）")) }
+            do {
+                let r = try DiskSpeedTest.run(directory: volume.directory, volumeName: volume.name, size: size,
+                                              available: volume.free, total: volume.total, progress: { p in
+                    guard tty else { return }
+                    print("\r  \(p.phase.title) \(SpeedText.disk(p.mbps))\u{1B}[K", terminator: "")
+                    fflush(stdout)
+                })
+                if tty { print("\r\u{1B}[K", terminator: "") }
+                out.disk = r
+                if !json {
+                    print("  " + pad(L("顺序写入"), 18) + SpeedText.disk(r.seqWrite))
+                    print("  " + pad(L("顺序读取"), 18) + SpeedText.disk(r.seqRead))
+                    print("  " + pad(L("4K 随机写入"), 18) + SpeedText.disk(r.randomWrite) + "  " + L("\(Int(DiskSpeedResult.iops(r.randomWrite)).formatted()) 次/秒"))
+                    print("  " + pad(L("4K 随机读取"), 18) + SpeedText.disk(r.randomRead) + "  " + L("\(Int(DiskSpeedResult.iops(r.randomRead)).formatted()) 次/秒"))
+                }
+            } catch {
+                if tty { print("\r\u{1B}[K", terminator: "") }
+                let message = (error as? DiskSpeedError)?.message ?? error.localizedDescription
+                out.errors.append(message)
+                if !json { print("  " + message) }
+            }
+        }
+
+        if wantNet {
+            if !json { print(L("网络测速：连接苹果的测速服务器，同时测下载和上传，约 20 秒…")) }
+            do {
+                let r = try NetworkSpeedTest.run()
+                out.network = r
+                if !json {
+                    print("  " + pad(L("下载"), 18) + SpeedText.network(r.download))
+                    print("  " + pad(L("上传"), 18) + SpeedText.network(r.upload))
+                    if let rpm = r.responsiveness {
+                        print("  " + pad(L("响应能力"), 18) + "\(NetworkSpeedTest.Grade(rpm: rpm).title) · \(Int(rpm.rounded())) RPM" +
+                              (r.loadedLatency.map { L("（忙时延迟 \(Int($0.rounded())) 毫秒）") } ?? ""))
+                    }
+                    if let ms = r.idleLatency { print("  " + pad(L("空闲延迟"), 18) + L("\(Int(ms.rounded())) 毫秒")) }
+                    if let i = r.interfaceTitle { print("  " + pad(L("网络"), 18) + i) }
+                }
+            } catch {
+                let message = (error as? NetworkSpeedError)?.message ?? error.localizedDescription
+                out.errors.append(message)
+                if !json { print("  " + message) }
+            }
+        }
+        if json { JSONOut.emit(out) }
+        if !out.errors.isEmpty { exit(1) }
+    }
+
+    private static func pad(_ s: String, _ width: Int) -> String {
+        // 中文按两个字符宽
+        let w = s.reduce(0) { $0 + ($1.unicodeScalars.first.map { $0.value > 0x2E80 ? 2 : 1 } ?? 1) }
+        return s + String(repeating: " ", count: max(1, width - w))
+    }
+
+    private static func fail(_ message: String) -> Never {
+        FileHandle.standardError.write((message + "\n").data(using: .utf8)!)
+        exit(2)
+    }
 
     static func ai(json: Bool) {
         let accounts = AIQuota.collect()

@@ -54,7 +54,7 @@ final class AIUsageModel {
             let accounts = AIQuota.collect()
             await MainActor.run {
                 if self.tokens == nil { self.tokens = cached }
-                self.accounts = accounts
+                self.setAccounts(accounts)
                 self.app.widgets.update()
             }
         }
@@ -88,7 +88,7 @@ final class AIUsageModel {
         let ledger = self.ledger
         Task.detached(priority: force ? .userInitiated : .utility) {
             let accounts = AIQuota.collect()
-            await MainActor.run { self.accounts = accounts }
+            await MainActor.run { self.setAccounts(accounts) }
             let summary = ledger.refresh { p in
                 Task { @MainActor in self.progress = p < 1 ? p : nil }
             }
@@ -99,6 +99,17 @@ final class AIUsageModel {
                 self.app.widgets.update()
             }
         }
+    }
+
+    private func setAccounts(_ list: [AIQuotaAccount]) {
+        accounts = list
+        app.monitor.renderMenuBar()
+        app.notifier.checkQuota(list)
+    }
+
+    /// 菜单栏的“AI 余量”：所有账号里剩得最少的那个窗口
+    var menuBarRemaining: Double? {
+        accounts.filter { !$0.windows.isEmpty }.map { 100 - $0.fullest }.min()
     }
 
     // MARK: 当前范围

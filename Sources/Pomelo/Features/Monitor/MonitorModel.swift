@@ -5,7 +5,7 @@ import SwiftUI
 
 /// 菜单栏上可以显示的指标
 enum MenuBarItem: String, CaseIterable, Identifiable {
-    case network, cpu, gpu, memory, temperature, disk, diskUsed
+    case network, cpu, gpu, memory, temperature, disk, diskPercent, aiQuota
 
     var id: String { rawValue }
 
@@ -17,7 +17,8 @@ enum MenuBarItem: String, CaseIterable, Identifiable {
         case .memory: return L("内存")
         case .temperature: return L("温度")
         case .disk: return L("磁盘可用空间")
-        case .diskUsed: return L("磁盘已用百分比")
+        case .diskPercent: return L("磁盘剩余百分比")
+        case .aiQuota: return L("AI 余量")
         }
     }
 }
@@ -55,6 +56,8 @@ final class MonitorModel {
     }
 
     @ObservationIgnored private let prefs: Preferences
+    /// 菜单栏“AI 余量”的数据（AppModel 启动时接上）
+    @ObservationIgnored var aiRemaining: () -> Double? = { nil }
     @ObservationIgnored private let sampler = SystemSampler()
     @ObservationIgnored private let queue = DispatchQueue(label: "app.pomelo.monitor", qos: .utility)
     @ObservationIgnored private var timer: Timer?
@@ -120,7 +123,7 @@ final class MonitorModel {
             menuBarImage = nil
             return
         }
-        let renderer = ImageRenderer(content: MenuBarLabelContent(snapshot: snapshot, items: items))
+        let renderer = ImageRenderer(content: MenuBarLabelContent(snapshot: snapshot, items: items, aiRemaining: aiRemaining()))
         renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
         if let img = renderer.nsImage {
             img.isTemplate = true
@@ -133,6 +136,8 @@ final class MonitorModel {
 struct MenuBarLabelContent: View {
     let snapshot: MonitorSnapshot?
     let items: [MenuBarItem]
+    /// AI 订阅剩得最少的那个窗口（%）
+    var aiRemaining: Double? = nil
 
     var body: some View {
         HStack(spacing: 7) {
@@ -154,8 +159,10 @@ struct MenuBarLabelContent: View {
                     twoLine(L("内存"), percent(snapshot?.memory.usedFraction))
                 case .disk:
                     twoLine(L("磁盘"), snapshot.map { compactBytes($0.disk.free) } ?? "--")
-                case .diskUsed:
-                    twoLine(L("磁盘"), percent(snapshot.flatMap { $0.disk.total > 0 ? 1 - Double($0.disk.free) / Double($0.disk.total) : nil }))
+                case .diskPercent:
+                    twoLine(L("磁盘"), percent(snapshot.flatMap { $0.disk.total > 0 ? Double($0.disk.free) / Double($0.disk.total) : nil }))
+                case .aiQuota:
+                    twoLine("AI", aiRemaining.map { "\(Int($0.rounded()))%" } ?? "--")
                 }
             }
         }

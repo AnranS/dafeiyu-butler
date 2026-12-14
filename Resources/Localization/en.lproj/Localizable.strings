@@ -1,7 +1,7 @@
 /* 大肥鱼管家 / Dafeiyu — English UI text. Key = the Simplified Chinese source text.
    Keep placeholders (%@, %lld, %.1f, %%) — reorder with %1$@ %2$@. Maintained with scripts/l10n.py. */
 
-"\n  env                    开发环境：各语言当前版本、已装版本、来源、占用\n  doctor                 开发环境体检：PATH、Homebrew 顺序、被挡住的命令、JDK、Android……\n  repos [路径…]          项目（git 仓库）：分支、改动、技术栈、版本声明（默认 设置里的项目目录 / 主目录）\n  extensions             编辑器扩展（VS Code、Cursor……）、Homebrew、全局包、各 AI 工具的 MCP 服务器\n  ports                  正在监听的端口：进程、命令行、工作目录、对应的容器\n  services               Homebrew 服务、容器、后台任务（LaunchAgents）\n  mcp                    MCP 服务器（stdio）：让 Claude Code、Cursor 等 AI 工具只读地查询开发环境、项目、端口、服务、磁盘\n  display                显示器列表：调节方式、亮度、对比度\n  brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）\n  ai                     AI 用量：订阅额度还剩多少（Codex、Claude Code……）、什么时候重置，今天 / 7 天 / 30 天的 token 消耗\n  statusline [-- 命令]   Claude Code 的状态栏命令：把订阅额度存给大肥鱼管家，显示一行状态；-- 后面接原来的状态栏命令" = "\n  env                    Dev environment: each language's current and installed versions, sources, disk usage\n  doctor                 Dev environment health check: PATH, Homebrew order, shadowed commands, JDK, Android…\n  repos [path…]          Projects (git repos): branch, changes, tech stack, declared versions (default: project folders in Settings / home folder)\n  extensions             Editor extensions (VS Code, Cursor…), Homebrew, global packages, MCP servers configured in each AI tool\n  ports                  Listening ports: process, command line, working directory, matching container\n  services               Homebrew services, containers, background tasks (LaunchAgents)\n  mcp                    MCP server (stdio): lets Claude Code, Cursor and other AI tools query the dev environment, projects, ports, services and disk (read-only)\n  display                Displays: control method, brightness, contrast\n  brightness [value] [display]  Show / set brightness: 60 sets it to 60%, +10 / -10 adjust it relatively; display can be part of a name or a number (default: all)\n  ai                     AI usage: subscription quota left (Codex, Claude Code…) and when it resets; tokens used today / 7 days / 30 days\n  statusline [-- command]  Claude Code status line command: saves subscription limits for Dafeiyu and prints one status line; put your original status line command after --";
+"\n  env                    开发环境：各语言当前版本、已装版本、来源、占用\n  doctor                 开发环境体检：PATH、Homebrew 顺序、被挡住的命令、JDK、Android……\n  repos [路径…]          项目（git 仓库）：分支、改动、技术栈、版本声明（默认 设置里的项目目录 / 主目录）\n  extensions             编辑器扩展（VS Code、Cursor……）、Homebrew、全局包、各 AI 工具的 MCP 服务器\n  ports                  正在监听的端口：进程、命令行、工作目录、对应的容器\n  services               Homebrew 服务、容器、后台任务（LaunchAgents）\n  mcp                    MCP 服务器（stdio）：让 Claude Code、Cursor 等 AI 工具只读地查询开发环境、项目、端口、服务、磁盘\n  display                显示器列表：调节方式、亮度、对比度\n  brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）\n  ai                     AI 用量：订阅额度还剩多少（Codex、Claude Code……）、什么时候重置，今天 / 7 天 / 30 天的 token 消耗\n  statusline [-- 命令]   Claude Code 的状态栏命令：把订阅额度存给大肥鱼管家，显示一行状态；-- 后面接原来的状态栏命令\n  speedtest [disk|net] [--size 256m|1g|4g] [--path 目录]\n                         测速：磁盘的顺序和 4K 随机读写（默认启动盘、1 GB，测完删除测试文件）；\n                         网络的下载、上传和响应能力（macOS 自带的 networkQuality，约 20 秒）。不写 disk / net 就都测" = "\n  env                    Dev environment: each language's current and installed versions, sources, disk usage\n  doctor                 Dev environment health check: PATH, Homebrew order, shadowed commands, JDK, Android…\n  repos [path…]          Projects (git repos): branch, changes, tech stack, declared versions (default: project folders in Settings / home folder)\n  extensions             Editor extensions (VS Code, Cursor…), Homebrew, global packages, MCP servers configured in each AI tool\n  ports                  Listening ports: process, command line, working directory, matching container\n  services               Homebrew services, containers, background tasks (LaunchAgents)\n  mcp                    MCP server (stdio): lets Claude Code, Cursor and other AI tools query the dev environment, projects, ports, services and disk (read-only)\n  display                Displays: control method, brightness, contrast\n  brightness [value] [display]  Show / set brightness: 60 sets it to 60%, +10 / -10 adjust it relatively; display can be part of a name or a number (default: all)\n  ai                     AI usage: subscription quota left (Codex, Claude Code…) and when it resets; tokens used today / 7 days / 30 days\n  statusline [-- command]  Claude Code status line command: saves subscription limits for Dafeiyu and prints one status line; put your original status line command after --\n  speedtest [disk|net] [--size 256m|1g|4g] [--path folder]\n                         Speed test: disk sequential and 4K random read/write (default: startup disk, 1 GB; the test file is deleted afterwards);\n                         internet download, upload and responsiveness (macOS's built-in networkQuality, about 20 seconds). Runs both unless you pass disk or net";
 "\n== %@  当前 %@  %@" = "\n== %@  current %@  %@";
 "\n== Homebrew  %@ 个（%@ 个 cask），%@ 个可以升级" = "\n== Homebrew  %@ packages (%@ casks), %@ can be upgraded";
 "\n== MCP 服务器" = "\n== MCP Servers";
@@ -56,6 +56,7 @@
 "%@ · 启动 %@ ms" = "%@ · startup %@ ms";
 "%@ · 已用 %@%% · 共 %@" = "%@ · %@%% used · %@ total";
 "%@ · 显存 %@" = "%@ · VRAM %@";
+"%@ · 测试文件 %@ · %@" = "%@ · %@ test file · %@";
 "%@ · 版本 %@" = "%@ · Version %@";
 "%@ 个" = "%@";
 "%@ 个仓库" = "%@ repos";
@@ -83,6 +84,7 @@
 "%@ 分钟" = "%@ min";
 "%@ 分钟前" = "%@ min ago";
 "%@ 分钟后重置" = "Resets in %@ min";
+"%@ 只剩 %@（%@%%），点这里用智能清理释放空间" = "%@ has only %@ left (%@%%). Click to free up space with Smart Clean.";
 "%@ 同时用在了多个效果上，按优先级只生效一个（缩放 > 横向 > 精确 > 快速）" = "%@ is assigned to more than one effect, so only one applies, by priority (zoom > horizontal > precise > fast)";
 "%@ 在 PATH 里排在 /usr/bin 等系统目录之后（通常是通过 /etc/paths.d 加的，而不是 `brew shellenv`），" = "%@ comes after /usr/bin and other system folders in PATH (usually because it was added through /etc/paths.d rather than `brew shellenv`),";
 "%@ 处改动" = "%@ changes";
@@ -99,6 +101,7 @@
 "%@ 小时 %@ 分钟" = "%@ h %@ min";
 "%@ 小时前" = "%@ hr ago";
 "%@ 小时后重置" = "Resets in %@ h";
+"%@ 已用 %@%%" = "%@ is %@%% used";
 "%@ 已移到废纸篓" = "%@ moved to the Trash";
 "%@ 年前" = "%@ yr ago";
 "%@ 性能核 + %@ 能效核" = "%@ performance + %@ efficiency cores";
@@ -111,8 +114,11 @@
 "%@ 核" = "%@ cores";
 "%@ 核 GPU" = "%@-core GPU";
 "%@ 次" = "%@ calls";
+"%@ 次/秒" = "%@ IOPS";
 "%@ 正在使用，没能推出" = "Couldn't eject %@ (in use)";
+"%@ 毫秒" = "%@ ms";
 "%@ 滚动：%@（暂不支持）" = "%@ scroll: %@ (not supported yet)";
+"%@ 用得偏快" = "%@ is being used fast";
 "%@ 登录环境加载正常。" = "The %@ login environment loads normally.";
 "%@ 的 SHA-256 校验不一致，已放弃安装" = "SHA-256 checksum for %@ doesn't match, so it wasn't installed";
 "%@ 的 macOS 安装包" = "the macOS archive for %@";
@@ -127,6 +133,8 @@
 "%@ 缓存" = "%@ cache";
 "%@ 要求 %@ %@" = "%@ requires %@ %@";
 "%@ 要求 %@ %@，本机没有符合的版本（到“开发环境”里安装）" = "%@ requires %@ %@, but no matching version is installed (install one in “Dev Environment”)";
+"%@ 额度已重置" = "%@ quota has reset";
+"%@ 额度用完了" = "%@ quota is used up";
 "%@%@ · 备份于 %@" = "%@%@ · Backed up %@";
 "%@。下面的检测按常见目录推测，可能不准。" = "%@. The checks below are guesses based on common folders and may be inaccurate.";
 "%@天前" = "older than %@ days";
@@ -134,6 +142,7 @@
 "%@已被系统或其他应用（例如 Raycast、Alfred、输入法）占用，请换一个。" = "%@ is already used by the system or another app (such as Raycast, Alfred or an input method). Choose a different one.";
 "%@（%@ 行）" = "%@ (%@ lines)";
 "%@（pid %@，端口 %@）" = "%@ (pid %@, port %@)";
+"%@（可用 %@）" = "%@ (%@ available)";
 "%@（新建配置）" = "%@ (New Config)";
 "%@：%@" = "%@: %@";
 "%@：%@%% → %@" = "%@: %@%% → %@";
@@ -167,6 +176,8 @@
 "30 天" = "30 days";
 "30 天内使用过" = "Used in the last 30 days";
 "30 天内未使用的 iOS / watchOS 版本符号文件" = "Symbol files for iOS / watchOS versions not used in the last 30 days";
+"4K 随机写入" = "4K random write";
+"4K 随机读取" = "4K random read";
 "5 小时、每周额度还剩多少，什么时候重置" = "How much of the 5-hour and weekly limits is left, and when they reset";
 "5 秒" = "5 sec";
 "7 天" = "7 days";
@@ -177,6 +188,7 @@
 "AI 工具接入（MCP）" = "AI Tools (MCP)";
 "AI 模型文件，可重新下载，但体积大、下载耗时" = "AI model files; they can be downloaded again but are large and slow to download";
 "AI 用量" = "AI Usage";
+"AI 额度提醒" = "AI quota alerts";
 "ANDROID_HOME 和 adb 都能找到。" = "ANDROID_HOME and adb are both available.";
 "APFS 克隆，删除几乎不释放空间" = "APFS clone, deleting frees almost no space";
 "Android NDK 构建缓存" = "Android NDK build cache";
@@ -370,6 +382,7 @@
 "、" = ", ";
 "、反转方向" = ", reverse direction";
 "、模拟触控板" = ", trackpad simulation";
+"一天最多向 GitHub 查一次最新版本号，不会自动下载或安装，也不发送任何个人信息。" = "Asks GitHub for the latest version number at most once a day. Nothing is downloaded or installed automatically, and no personal information is sent.";
 "上一首" = "Previous Track";
 "上传" = "Upload";
 "上次使用" = "Last Used";
@@ -385,6 +398,7 @@
 "下载" = "Download";
 "下载 %@" = "Downloading %@";
 "下载 Node、Go、Python、Rust 时用的源" = "Download source for Node, Go, Python and Rust";
+"下载、上传和网络响应能力" = "Download, upload and responsiveness";
 "下载失败（HTTP %@）：%@" = "Download failed (HTTP %@): %@";
 "下载官方发行包 → 校验 SHA-256 → 解压到 %@" = "Download official build → verify SHA-256 → extract to %@";
 "下载源" = "Download source";
@@ -533,6 +547,7 @@
 "内建显示器" = "Built-in Display";
 "再次连接对应系统版本的设备时，Xcode 会重新准备（需要几分钟）" = "When you connect a device running that OS version again, Xcode prepares it again (takes a few minutes)";
 "再点一下取消" = "Click again to cancel";
+"写 %@ · 读 %@" = "Write %@ · Read %@";
 "写入" = "Write";
 "写入失败：%@" = "Couldn't write: %@";
 "准备中…" = "Preparing…";
@@ -577,6 +592,7 @@
 "前进" = "Forward";
 "剩 %@%%" = "%@%% left";
 "剩余" = "Left";
+"剩余 %@%%" = "%@%% free";
 "剪贴板历史" = "Clipboard History";
 "加到 %@" = "Add to %@";
 "加到 Claude Code" = "Add to Claude Code";
@@ -636,6 +652,7 @@
 "可以把它链接到 /Library/Java/JavaVirtualMachines（需要管理员密码，Homebrew 的安装说明里也是这么做的）。" = "You can link it into /Library/Java/JavaVirtualMachines (requires an administrator password; Homebrew's install notes do the same).";
 "可以添加其他存放代码的文件夹后重新扫描。" = "Add other folders where you keep code, then scan again.";
 "可以直接粘贴" = "Can paste directly";
+"可以继续用了" = "You can use it again.";
 "可以让大肥鱼管家在托管配置里打开 zsh 的自动去重。" = "Dafeiyu can turn on zsh's automatic deduplication in its managed config.";
 "可升级" = "Outdated";
 "可安全清理" = "Safe";
@@ -676,6 +693,7 @@
 "启动器" = "Launcher";
 "启动器快捷键、剪贴板、清理方式" = "Launcher hotkey, clipboard, cleanup method";
 "启动失败：%@" = "Couldn't start: %@";
+"启动盘剩余不到 20 GB 或 10% 时提醒，一天最多一次；点通知打开智能清理。" = "Alerts you when free space on the startup disk drops below 20 GB or 10%, at most once a day. Click the notification to open Smart Clean.";
 "启动项 / 后台服务" = "Launch items / background services";
 "启用" = "Load";
 "启用启动器" = "Enable the launcher";
@@ -689,6 +707,7 @@
 "命令行：%@" = "CLI: %@";
 "命令（Codex 只支持 stdio 服务器）" = "a command (Codex only supports stdio servers)";
 "和上面的规则重复（同一按键、触发方式和修饰键），这一条不会生效" = "Same as a rule above (same button, trigger and modifiers), so this one won't take effect";
+"响应能力" = "Responsiveness";
 "国内镜像" = "China Mirror";
 "图库 · 请在对应 App 中管理" = "Library · manage it in its own app";
 "图库请在“照片”“音乐”等 App 中管理，不能在这里删除" = "Manage libraries in apps such as Photos and Music; they can't be deleted here";
@@ -738,6 +757,7 @@
 "大小" = "Size";
 "大小未知" = "Size unknown";
 "大文件" = "Large Files";
+"大约 10 秒；测试文件越大，结果越接近持续读写的速度。" = "Takes about 10 seconds. A larger test file gives results closer to sustained speed.";
 "大肥鱼已帮你清理 %@" = "Dafeiyu has cleaned up %@ for you";
 "大肥鱼管家" = "Dafeiyu";
 "大肥鱼管家安装官方发行包到开发环境目录，默认版本写进托管的 env.sh" = "Dafeiyu installs official builds into the dev environment folder; the default version is written to the managed env.sh";
@@ -845,6 +865,7 @@
 "已接入 Claude Code，新开的会话里可以用（/mcp 查看）" = "Connected to Claude Code. Available in new sessions (check with /mcp)";
 "已接电源" = "Plugged in";
 "已推出 %@ 个磁盘" = "Ejected %@ disks";
+"已是最新版本" = "You're up to date";
 "已暂停" = "Paused";
 "已清理 %@" = "%@ cleaned up";
 "已用 %@" = "Used %@";
@@ -914,6 +935,7 @@
 "开发环境目录" = "Dev environment folder";
 "开发环境（由大肥鱼管家创建）。可以重复 source。" = "Dev environment (created by Dafeiyu). Safe to source more than once.";
 "开始扫描" = "Start Scan";
+"开始测速" = "Run Test";
 "开机以来  上传 %@  下载 %@" = "Since startup  Uploaded %@  Downloaded %@";
 "开机以来 ↑ %@  ↓ %@" = "Since startup ↑ %@  ↓ %@";
 "开机自启" = "Launch at login";
@@ -941,6 +963,7 @@
 "微信服务器只保留聊天图片约 5 天，删除后较早的图片通常无法再查看" = "WeChat servers keep chat images for only about 5 days, so older images usually can't be viewed again once deleted";
 "微信服务器只保留聊天视频约 5 天，删除后较早的视频通常无法再查看" = "WeChat servers keep chat videos for only about 5 days, so older videos usually can't be viewed again once deleted";
 "微信（旧版）聊天图片、视频与文件" = "WeChat (legacy) chat images, videos & files";
+"忙时延迟 %@ 毫秒" = "%@ ms latency under load";
 "快" = "Fast";
 "快捷键" = "Hotkey";
 "快捷键 %@" = "Shortcut %@";
@@ -970,6 +993,7 @@
 "打开 %@" = "Open %@";
 "打开 / 关闭鼠标增强" = "Turn mouse enhancements on / off";
 "打开 :%lld" = "Open :%lld";
+"打开 AI 用量" = "Open AI Usage";
 "打开 Mac Mouse Fix" = "Open Mac Mouse Fix";
 "打开 http://localhost:%@" = "Open http://localhost:%@";
 "打开%@" = "Open %@";
@@ -1115,11 +1139,16 @@
 "最近打开" = "Last Opened";
 "最近活动" = "Last Active";
 "最近的操作" = "Recent Tasks";
+"最近的结果" = "Recent Results";
+"最长 20 秒，会用掉几百 MB 到几 GB 流量。" = "Takes up to 20 seconds and uses hundreds of MB to a few GB of data.";
 "最高 %lld°" = "Max %lld°";
 "有" = "yes";
 "有 %@ 条命令失败" = "Failed commands: %@";
 "有 %lld 个项目未能清理（查看）" = "Show %lld Items That Couldn't Be Cleaned";
 "有 %lld 项暂不支持，已跳过" = "%lld items aren't supported yet and were skipped";
+"有新版本 %@" = "Version %@ is available";
+"有新版本 %@，点这里下载" = "Version %@ is available. Click to download.";
+"有线" = "Wired";
 "服务与容器" = "Services & Containers";
 "服务与端口" = "Services & Ports";
 "未保存的内容会丢失。" = "Unsaved changes will be lost.";
@@ -1154,6 +1183,8 @@
 "格式化 JSON" = "Format JSON";
 "格式化剪贴板里的 JSON" = "Format the JSON on the clipboard";
 "检查 ~/Library 中不属于任何已安装应用的文件" = "Checking ~/Library for files that don't belong to any installed app";
+"检查失败，稍后再试" = "Couldn't check. Try again later.";
+"检查更新" = "Check for Updates";
 "检测中…" = "Checking…";
 "检测于 %@" = "Checked %@";
 "模块缓存" = "Module cache";
@@ -1181,10 +1212,12 @@
 "正在查找项目…" = "Looking for projects…";
 "正在查找：%@" = "Checking: %@";
 "正在校验完整内容（%@ 个）" = "Verifying the full contents of %@ files";
+"正在检查…" = "Checking…";
 "正在检测开发环境…" = "Checking your dev environment…";
 "正在检测显示器…" = "Detecting displays…";
 "正在比对文件头尾（%@ 个）" = "Comparing the first and last parts of %@ files";
 "正在比较相似度" = "Comparing similarity";
+"正在测%@… %@%%" = "%@ in progress… %@%%";
 "正在清理…" = "Cleaning…";
 "正在监听的端口、容器、Homebrew 服务、后台任务" = "Listening ports, containers, Homebrew services, background tasks";
 "正在统计…" = "Collecting data…";
@@ -1199,6 +1232,7 @@
 "正在调试的设备会用到，删除后需重新准备" = "Used by devices you're debugging; they must be prepared again after deletion";
 "正在运行" = "Running";
 "正在运行 %@…" = "Running %@…";
+"正在连接苹果的测速服务器，同时测下载和上传… %@ 秒" = "Testing download and upload against Apple's servers… %@ s";
 "正在退出相关应用…" = "Quitting related apps…";
 "正在采样…" = "Sampling…";
 "正常" = "Normal";
@@ -1236,9 +1270,11 @@
 "没有找到常用的编辑器（VS Code、Cursor、Zed、Xcode、JetBrains 系列…）" = "No common editors found (VS Code, Cursor, Zed, Xcode, JetBrains IDEs…)";
 "没有找到应用：%@" = "App not found: %@";
 "没有找到显示器：%@" = "Display not found: %@";
+"没有拿到结果" = "No result was returned";
 "没有按键规则" = "No button rules";
 "没有按键规则：中键和侧键保持原样。" = "No button rules: the middle and side buttons work as usual.";
 "没有收到正确的回复（退出码 %@）" = "No valid response received (exit code %@)";
+"没有收到通知？在系统设置里允许大肥鱼管家发通知。" = "Not getting notifications? Allow Dafeiyu to send them in System Settings.";
 "没有权限" = "Permission denied";
 "没有权限结束这个进程（属于其他用户或系统）" = "No permission to stop this process (it belongs to another user or the system)";
 "没有检测到显示器" = "No displays detected";
@@ -1251,6 +1287,7 @@
 "没有读到订阅额度：Codex 用过就有，Claude Code 要接入状态栏" = "No subscription limits found yet: Codex has them once you use it; Claude Code needs its status line connected";
 "没有输出" = "No output";
 "没有风扇（被动散热）" = "No fans (passive cooling)";
+"没法在这块磁盘上创建测试文件（%@）。可能是只读磁盘，或者大肥鱼管家没有访问它的权限。" = "Couldn't create a test file on this disk (%@). The disk may be read-only, or Dafeiyu may not have access to it.";
 "没能停用 Mac Mouse Fix（%@）。请打开 Mac Mouse Fix，在“通用”里关闭“启用 Mac Mouse Fix”。" = "Couldn't disable Mac Mouse Fix (%@). Open Mac Mouse Fix and turn off “Enable Mac Mouse Fix” under “General”.";
 "没能接管鼠标" = "Couldn't take over the mouse";
 "没能移到废纸篓：%@" = "Couldn't move to the Trash: %@";
@@ -1258,8 +1295,14 @@
 "注意" = "Warning";
 "注销" = "Log Out";
 "浅色" = "Light";
+"测于 %@" = "Tested %@";
+"测磁盘速度" = "Test disk speed";
+"测网速" = "Test internet speed";
 "测试" = "Test";
 "测试中…" = "Testing…";
+"测试大小写成 256m、1g 这样，16 MB 到 64 GB 之间" = "Write the test size like 256m or 1g, between 16 MB and 64 GB";
+"测速" = "Speed Test";
+"测速失败：%@" = "Speed test failed: %@";
 "浏览器" = "Browsers";
 "浏览器、访达、Xcode、VS Code 等都能用，会按应用选择最合适的方式" = "Works in browsers, Finder, Xcode, VS Code and more, using the best method for each app";
 "浏览器中断后遗留的 .download / .crdownload 文件" = ".download / .crdownload files left by interrupted browser downloads";
@@ -1365,13 +1408,19 @@
 "确认清理 %@" = "Clean %@?";
 "磁盘" = "Disk";
 "磁盘与可清理空间" = "Disk & Reclaimable Space";
+"磁盘剩余百分比" = "Disk free (percent)";
 "磁盘可用" = "Disk free";
 "磁盘可用空间" = "Free disk space";
 "磁盘可用空间、内存，以及可以清理多少" = "Free disk space, memory, and how much can be cleaned up";
-"磁盘已用百分比" = "Disk usage (percent)";
 "磁盘映像" = "Disk Image";
+"磁盘测速" = "Disk Speed";
+"磁盘测速在所选磁盘上写一个临时文件（启动盘写在系统的临时文件夹里），读写都绕过系统缓存，写入的计时包含真正落盘，测完立刻删除；测试期间这块磁盘会很忙。网络测速用 macOS 自带的 networkQuality，连接苹果的测速服务器，同时测下载和上传，最长 20 秒，会用掉几百 MB 到几 GB 流量（按流量计费的网络慎用）。响应能力是网络忙的时候每分钟能完成多少次往返（RPM），越高越不卡：1000 以上为高，300 到 1000 为中，300 以下为低。" = "The disk test writes a temporary file on the selected disk (in the system's temporary folder on the startup disk), bypasses the system cache for reads and writes, counts the time to actually flush writes to the disk, and deletes the file right away. The disk is busy while the test runs. The internet test uses macOS's built-in networkQuality to test download and upload at the same time against Apple's servers, for up to 20 seconds, and uses hundreds of MB to a few GB of data (be careful on metered connections). Responsiveness is how many round trips the network completes per minute while busy (RPM); higher means less lag: 1000 and above is high, 300 to 1000 is medium, below 300 is low.";
+"磁盘测速：%@，测试文件 %@（测完删除）" = "Disk speed: %@, %@ test file (deleted afterwards)";
+"磁盘满了，测试已停止" = "The disk is full. The test stopped.";
 "磁盘空间不足" = "Low disk space";
+"磁盘空间不足提醒" = "Low disk space alerts";
 "磁盘读写" = "Disk Activity";
+"磁盘读写速度、网速和网络响应能力" = "Disk read/write speed, internet speed and network responsiveness";
 "磁盘：可用 %@" = "Disk: %@ available";
 "示例-开发环境.sh" = "example-dev-environment.sh";
 "移到废纸篓" = "Move to Trash";
@@ -1381,6 +1430,9 @@
 "空格" = "Space";
 "空格键快速查看 · 双击在访达中显示" = "Press Space to Quick Look · double-click to show in Finder";
 "空闲" = "Free";
+"空闲延迟" = "Idle latency";
+"空间不够：测 %@ 需要留出 %@，这块磁盘只剩 %@。换小一点的大小。" = "Not enough space: a %@ test needs %@ free, but this disk has only %@. Choose a smaller size.";
+"空间不够：测试需要 %@，这块磁盘只剩 %@。换小一点的测试大小。" = "Not enough space: the test needs %@, but this disk has only %@. Use a smaller test size.";
 "空间不足，建议清理" = "Low on space, clean up";
 "空间透镜" = "Space Lens";
 "窗口状态" = "Window state";
@@ -1455,6 +1507,8 @@
 "缺少 bundle id" = "Missing bundle ID";
 "缺少要移到废纸篓的路径" = "Missing paths to move to the Trash";
 "网络" = "Network";
+"网络测速" = "Internet Speed";
+"网络测速：连接苹果的测速服务器，同时测下载和上传，约 20 秒…" = "Internet speed: testing download and upload against Apple's servers, about 20 seconds…";
 "网速" = "Network speed";
 "网页数据 / Cookies" = "Web data / cookies";
 "网页缓存、Service Worker 缓存等；网站数据默认不勾选" = "Web caches, Service Worker caches and more; site data isn't selected by default";
@@ -1472,12 +1526,14 @@
 "自动化测试浏览器内核" = "Browser engines for automated testing";
 "自动化测试用的浏览器内核，删除后需重新安装" = "Browser engines for automated testing; they need to be reinstalled after deletion";
 "自动更新后遗留的 %@ 个旧版本（保留当前与最新版本）" = "%@ old versions left after auto-updates (the current and latest versions are kept)";
+"自动检查更新" = "Check for updates automatically";
 "自动选择" = "Auto-select";
 "自己装的" = "On Request";
 "自由线程版" = "Free-threaded build";
 "节奏正常" = "On pace";
 "菜单栏显示" = "Show in menu bar";
 "菜单栏监控" = "Menu Bar Monitor";
+"蜂窝网络" = "Cellular";
 "被 %@%@ 依赖" = "Required by %@%@";
 "被压缩" = "Compressed";
 "装 Python 包时用 `python3 -m pip` 或 `uv pip`，就一定装进当前的 python3。" = "Install Python packages with `python3 -m pip` or `uv pip` so they always go into the current python3.";
@@ -1489,6 +1545,7 @@
 "解压失败：%@" = "Couldn't extract: %@";
 "触发" = "Trigger";
 "订阅余量" = "Subscription Quota";
+"订阅额度用到 80%、用完、照现在的速度会在重置前用完，以及用完后重置时发通知。只读本机记录，不联网。" = "Notifies you when a subscription window reaches 80%, runs out, is on pace to run out before it resets, and when it resets after running out. Reads local records only, with no network access.";
 "订阅额度还剩多少、什么时候重置，Claude Code 和 Codex 用了多少 token" = "How much subscription quota is left and when it resets; tokens used by Claude Code and Codex";
 "让 Claude Code、Cursor、Codex 等 AI 工具通过 MCP 查询这台 Mac：开发环境与体检、项目、端口、服务与容器、扩展与包、磁盘和系统状态。共 9 个工具，全部只读，命令行和配置里的密钥会打码。" = "Lets Claude Code, Cursor, Codex and other AI tools query this Mac over MCP: dev environment and health check, projects, ports, services and containers, extensions and packages, disk and system status. 9 tools in total, all read-only; secrets in command lines and configs are masked.";
 "记录会从本机删除，无法恢复。" = "Entries will be deleted from this Mac and can't be recovered.";
@@ -1513,6 +1570,7 @@
 "读不到亮度" = "Can't read brightness";
 "读不到磁盘信息" = "Can’t read disk info";
 "读不到终端的环境" = "Couldn't read your terminal environment";
+"读写出错：%@" = "Read/write error: %@";
 "读取" = "Read";
 "读取 Mac Mouse Fix 的滚动和按键设置（只读，不会修改它）" = "Reads Mac Mouse Fix's scrolling and button settings (read-only, it won't be modified)";
 "读取中…" = "Loading…";
@@ -1581,6 +1639,7 @@
 "这些文件以应用标识命名，但对应的应用已不在这台 Mac 上。默认不勾选，请逐项确认。" = "These files are named after an app identifier, but that app is no longer on this Mac. They aren't selected by default; review each one.";
 "这些是收到的文件本身，请确认已另存需要的文件" = "These are the received files themselves; make sure you've saved the ones you need elsewhere";
 "这些目录会被直接删除（不进废纸篓）。构建产物下次编译时会自动生成；node_modules、虚拟环境、Pods 等需要重新执行安装命令。" = "These folders will be deleted permanently (not moved to the Trash). Build artifacts are regenerated the next time you build; node_modules, virtual environments, Pods and the like need their install commands run again.";
+"这台 Mac 没有 networkQuality（macOS 12 起自带）" = "This Mac doesn't have networkQuality (built in since macOS 12)";
 "这台显示器不支持硬件调节，使用软件调暗：只能调暗，退出大肥鱼管家后恢复。" = "This display doesn't support hardware control, so software dimming is used: it can only dim, and brightness is restored when Dafeiyu quits.";
 "这是安全 / 管控 / 网络类软件，直接删除可能残留系统扩展或违反公司 IT 策略。请使用它自带的卸载程序，或联系 IT。" = "This is security / device management / network software. Deleting it directly may leave system extensions behind or violate company IT policy. Use its own uninstaller, or contact IT.";
 "这段时间没有用过。" = "Not used in this period.";
@@ -1613,7 +1672,10 @@
 "通常是卸载了某个工具但配置文件里的那一行还在，或者目录要等装了东西才会出现。不影响使用。" = "Usually a tool was uninstalled but its line is still in a config file, or the folder only appears once something is installed there. It doesn't break anything.";
 "通常是运行日志，但少数应用会把聊天记录等数据放在 Logs 目录中，请展开确认" = "Usually runtime logs, but a few apps keep data such as chat history in a Logs folder; expand to check";
 "通用" = "General";
+"通知" = "Notifications";
 "通知中心" = "Notification Center";
+"通知设置" = "Notification Settings";
+"通过 %@" = "Via %@";
 "通过访达清空" = "Empty via Finder";
 "速度 %@" = "Speed: %@";
 "邮件 App 下载的附件" = "Attachments downloaded by the Mail app";
@@ -1670,6 +1732,9 @@
 "项目目录" = "Project Folders";
 "项目目录可以在 设置 › 开发 里修改（和“项目清理”共用）。" = "You can change the project folders in Settings › Develop (shared with “Project Cleanup”).";
 "项目详情" = "Project Details";
+"顺序写入" = "Sequential write";
+"顺序读写和 4K 随机读写" = "Sequential and 4K random read/write";
+"顺序读取" = "Sequential read";
 "颜色 · %@" = "Color · %@";
 "风扇 %lld" = "Fan %lld";
 "风扇：" = "Fans:";
@@ -1698,6 +1763,7 @@
 "（%@）" = " (%@)";
 "（APFS 克隆）" = " (APFS clone)";
 "（删除托管段）" = "(remove the managed block)";
+"（忙时延迟 %@ 毫秒）" = " (%@ ms under load)";
 "（找不到）" = "(not found)";
 "（更新包缓存）" = " (update cache)";
 "（空白文本）" = "(Blank text)";

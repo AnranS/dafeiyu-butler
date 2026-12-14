@@ -4,7 +4,7 @@ import PomeloCore
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, display, environment, repos, extensions, services, aiUsage, settings
+    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, display, speedTest, environment, repos, extensions, services, aiUsage, settings
 
     var id: String { rawValue }
 
@@ -21,6 +21,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .monitor: return LKey("系统监控")
         case .mouse: return LKey("鼠标增强")
         case .display: return LKey("显示器")
+        case .speedTest: return LKey("测速")
         case .environment: return LKey("开发环境")
         case .repos: return LKey("项目")
         case .extensions: return LKey("扩展与包")
@@ -44,6 +45,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .monitor: return L("CPU、内存、网络、磁盘读写与进程")
         case .mouse: return L("平滑滚动、侧键前进后退、按住拖动切换桌面")
         case .display: return L("外接显示器的硬件亮度、对比度，键盘亮度键")
+        case .speedTest: return L("磁盘读写速度、网速和网络响应能力")
         case .environment: return L("各语言的版本、PATH 体检，安装和切换默认版本")
         case .repos: return L("本机的 git 仓库：分支、改动、技术栈，一键用编辑器 / 终端 / Claude Code 打开")
         case .extensions: return L("编辑器扩展、Homebrew、全局包、AI 工具的 MCP 服务器")
@@ -65,6 +67,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .monitor: return "gauge.with.dots.needle.67percent"
         case .mouse: return "computermouse"
         case .display: return "sun.max"
+        case .speedTest: return "speedometer"
         case .environment: return "terminal"
         case .repos: return "folder.badge.gearshape"
         case .extensions: return "puzzlepiece.extension"
@@ -77,7 +80,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     /// ⌘1…⌘0 给原来的模块，开发工具用 ⌥⌘1…
     var shortcutModifiers: EventModifiers {
         switch self {
-        case .environment, .repos, .extensions, .services, .aiUsage: return [.command, .option]
+        case .environment, .repos, .extensions, .services, .aiUsage, .speedTest: return [.command, .option]
         default: return .command
         }
     }
@@ -99,6 +102,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .extensions: return "3"
         case .services: return "4"
         case .aiUsage: return "5"
+        case .speedTest: return "6"
         case .settings: return ","
         }
     }
@@ -163,6 +167,12 @@ final class AppModel {
     @ObservationIgnored lazy var aiUsage = AIUsageModel(app: self)
     /// 桌面小组件的数据快照
     @ObservationIgnored lazy var widgets = WidgetBridge(app: self)
+    /// 系统通知：AI 额度、磁盘空间不足
+    @ObservationIgnored lazy var notifier = Notifier(app: self)
+    /// 检查更新（GitHub 上最新发布的版本）
+    @ObservationIgnored lazy var updates = UpdateChecker(app: self)
+    /// 测速：磁盘读写、网速
+    @ObservationIgnored lazy var speedTest = SpeedTestModel(app: self)
 
     @ObservationIgnored private var timer: Timer?
 
@@ -192,8 +202,11 @@ final class AppModel {
         launcher.start()
         display.start()
         mouse.start()
+        notifier.start()
+        monitor.aiRemaining = { [weak self] in self?.aiUsage.menuBarRemaining }
         aiUsage.start()
         widgets.start()
+        updates.start()
         handleLaunchArguments()
         _ = await loadCatalog()
     }
@@ -283,7 +296,7 @@ final class AppModel {
         case .similarPhotos: similar.scan()
         case .uninstaller: uninstaller.loadApps()
         case .projects: projects.scan()
-        case .monitor, .mouse, .display, .settings: break
+        case .monitor, .mouse, .display, .settings, .speedTest: break
         case .environment: devEnv.scan()
         case .repos: repos.scan()
         case .extensions: extensions.reloadAll()
@@ -300,6 +313,7 @@ final class AppModel {
         let info = DiskInfo.current(includePurgeable: refresh, previousPurgeable: disk.purgeable)
         if refresh { purgeableCheckedAt = Date() }
         if info != disk { disk = info }
+        notifier.checkDisk(info)
     }
 
     /// 已安装应用索引（首次使用时加载，之后复用）。
@@ -414,6 +428,7 @@ final class AppModel {
             "extensions": .extensions, "packages": .extensions, "mcp": .extensions,
             "services": .services, "ports": .services,
             "ai": .aiUsage, "ai-usage": .aiUsage, "usage": .aiUsage, "tokens": .aiUsage, "quota": .aiUsage,
+            "speedtest": .speedTest, "speed-test": .speedTest, "speed": .speedTest,
         ]
         let query = Dictionary(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
             .map { ($0.name, $0.value ?? "") } ?? [], uniquingKeysWith: { a, _ in a })
@@ -424,6 +439,11 @@ final class AppModel {
         if section == .settings, let tab = query["tab"].flatMap(SettingsTab.init(name:)) { settingsTab = tab }
         if section == .uninstaller, let bid = query["app"], !bid.isEmpty {
             uninstaller.select(bundleID: bid)
+        }
+        // dafeiyu://speedtest?run=disk|net|all
+        if section == .speedTest, let what = query["run"] {
+            speedTest.appear()
+            speedTest.run(what)
         }
         defer {
             if ProcessInfo.processInfo.arguments.contains("-PomeloDebugURL") {
@@ -536,6 +556,12 @@ final class Preferences {
     private let d = UserDefaults.standard
 
     var trashUserData: Bool { didSet { d.set(trashUserData, forKey: "trashUserData") } }
+    /// AI 额度提醒（80%、用完、用得太快、重置）
+    var notifyAIQuota: Bool { didSet { d.set(notifyAIQuota, forKey: "notifyAIQuota") } }
+    /// 磁盘空间不足提醒
+    var notifyLowDisk: Bool { didSet { d.set(notifyLowDisk, forKey: "notifyLowDisk") } }
+    /// 自动检查更新
+    var autoCheckUpdates: Bool { didSet { d.set(autoCheckUpdates, forKey: "autoCheckUpdates") } }
     var quitAppsBeforeCleaning: Bool { didSet { d.set(quitAppsBeforeCleaning, forKey: "quitAppsBeforeCleaning") } }
     var ignoredPaths: [String] { didSet { d.set(ignoredPaths, forKey: "ignoredPaths") } }
     var largeFileMinMB: Int { didSet { d.set(largeFileMinMB, forKey: "largeFileMinMB") } }
@@ -590,6 +616,9 @@ final class Preferences {
             "launcherSearchFiles": true,
             "clipboardEnabled": true,
             "clipboardRetentionDays": 7,
+            "notifyAIQuota": true,
+            "notifyLowDisk": true,
+            "autoCheckUpdates": true,
         ])
         let savedAccent = d.string(forKey: "accent") ?? "whale"
         appearance = d.string(forKey: "appearance") ?? "dark"
@@ -603,7 +632,11 @@ final class Preferences {
         accent = savedAccent
         ThemeAccent.current = ThemeAccent(stored: savedAccent)
         showMenuBarMonitor = d.bool(forKey: "showMenuBarMonitor")
-        menuBarItems = d.stringArray(forKey: "menuBarItems") ?? ["network", "memory"]
+        // 2.1 开发版里的“磁盘已用百分比”改成“剩余百分比”
+        menuBarItems = (d.stringArray(forKey: "menuBarItems") ?? ["network", "memory"]).map { $0 == "diskUsed" ? "diskPercent" : $0 }
+        notifyAIQuota = d.bool(forKey: "notifyAIQuota")
+        notifyLowDisk = d.bool(forKey: "notifyLowDisk")
+        autoCheckUpdates = d.bool(forKey: "autoCheckUpdates")
         monitorInterval = d.double(forKey: "monitorInterval")
         trashUserData = d.bool(forKey: "trashUserData")
         quitAppsBeforeCleaning = d.bool(forKey: "quitAppsBeforeCleaning")

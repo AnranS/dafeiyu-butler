@@ -67,6 +67,7 @@ extension AppModel {
                 for _ in 0..<600 where aiUsage.scanning { await wait(0.1) }
                 log("ai: \(aiUsage.accounts.count) accounts, today \(aiUsage.tokens?.today.total.total ?? -1) tokens")
             }
+            if pages.contains("speedTest") { speedTest.loadSample() }
             log("displays: \(display.items.map { "\($0.device.name) \($0.device.method.rawValue) \($0.brightness.map { Int($0) } ?? -1)%" })")
             mouse.update()
             for page in pages.isEmpty ? ["mouse"] : pages {

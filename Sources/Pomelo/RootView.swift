@@ -36,6 +36,7 @@ struct RootView: View {
         case .monitor: MonitorPage()
         case .mouse: MouseView()
         case .display: DisplayView()
+        case .speedTest: SpeedTestView()
         case .environment: EnvironmentView()
         case .repos: ReposView()
         case .extensions: ExtensionsView()
@@ -56,7 +57,7 @@ struct SidebarView: View {
         ("Analyze", [.spaceLens, .largeFiles, .duplicates, .similarPhotos]),
         ("Apps", [.uninstaller]),
         ("Develop", [.environment, .repos, .extensions, .services, .aiUsage, .projects]),
-        ("Tools", [.mouse, .display]),
+        ("Tools", [.mouse, .display, .speedTest]),
         ("Monitor", [.monitor]),
     ]
 

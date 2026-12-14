@@ -26,6 +26,15 @@ struct MonitorPopover: View {
     var body: some View {
         VStack(spacing: 10) {
             header
+            if let version = model.updates.availableVersion {
+                Button { NSWorkspace.shared.open(model.updates.downloadPage) } label: {
+                    Label(L("有新版本 \(version)，点这里下载"), systemImage: "arrow.down.circle.fill")
+                        .font(.uiCaption.weight(.semibold)).foregroundStyle(Theme.accent)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 4)
+            }
             if let s = monitor.snapshot {
                 diskCard(s)
                 if !model.display.items.isEmpty { brightnessCard }
@@ -86,7 +95,7 @@ struct MonitorPopover: View {
                 HStack {
                     Label(s.disk.volumeName, systemImage: "internaldrive").font(.uiCallout.weight(.semibold))
                     if s.disk.total > 0 {
-                        Text(L("已用 \(Int((100 - Double(s.disk.free) / Double(s.disk.total) * 100).rounded()))%"))
+                        Text(L("剩余 \(Int((Double(s.disk.free) / Double(s.disk.total) * 100).rounded()))%"))
                             .font(.uiCaption).foregroundStyle(Theme.ink3)
                     }
                     Spacer()
