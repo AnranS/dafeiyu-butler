@@ -3,36 +3,36 @@ import ImageIO
 import Observation
 import PomeloCore
 
-/// “壁纸”页：必应每日一图、Unsplash 摄影（Lorem Picsum）、维基共享资源每日图片、本机画的主题壁纸；
-/// 一键设为桌面（所有显示器或指定显示器），收藏，定时自动换，换形象主题时跟着换主题壁纸。
-/// 只在打开这一页或开了自动换时才联网；请求只带通用 User-Agent，不带个人信息。
+/// “壁纸”页：必应每日一图（最近两周 + 更早的历史，约两千张 4K）、维基共享资源精选图片（按分类搜）和每日图片、
+/// Danbooru 上全年龄的二次元插画、本机画的主题壁纸。只要至少 4K 的图，分横屏 / 竖屏；一键设为桌面（所有显示器或指定显示器），
+/// 收藏，定时自动换，换形象主题时跟着换主题壁纸。只在打开这一页或开了自动换时才联网；请求只带通用 User-Agent，不带个人信息。
 @MainActor
 @Observable
 final class WallpaperModel {
     @ObservationIgnored unowned let app: AppModel
 
     enum Tab: String, CaseIterable, Identifiable {
-        case bing, picsum, commons, theme, favorites, history
+        case anime, bing, commons, theme, favorites, history
         var id: String { rawValue }
 
         var title: String {
             switch self {
-            case .bing: return L("必应每日")
-            case .picsum: return L("摄影")
-            case .commons: return L("维基每日")
+            case .bing: return L("必应")
+            case .commons: return L("维基精选")
+            case .anime: return L("二次元")
             case .theme: return L("主题壁纸")
             case .favorites: return L("收藏")
             case .history: return L("最近")
             }
         }
 
-        var source: WallpaperSource? {
+        /// 这一页能选的分类（没有分类的页面为空）
+        var topics: [WallpaperTopic] {
             switch self {
-            case .bing: return .bing
-            case .picsum: return .picsum
-            case .commons: return .commons
-            case .theme: return .theme
-            case .favorites, .history: return nil
+            case .bing: return WallpaperTopic.bingTopics
+            case .commons: return WallpaperTopic.commonsTopics
+            case .anime: return WallpaperTopic.animeTopics
+            default: return []
             }
         }
     }
@@ -56,39 +56,78 @@ final class WallpaperModel {
         }
     }
 
-    /// 自动换从哪里挑
+    /// 自动换从哪里挑（必应、维基、二次元按页面上选的分类挑）
     enum AutoSource: String, CaseIterable {
-        case bing, picsum, commons, theme, favorites
+        case anime, bing, commons, theme, favorites
         var title: String {
             switch self {
-            case .bing: return L("必应每日")
-            case .picsum: return L("摄影")
-            case .commons: return L("维基每日")
+            case .bing: return L("必应")
+            case .commons: return L("维基精选")
+            case .anime: return L("二次元")
             case .theme: return L("主题壁纸")
             case .favorites: return L("收藏")
             }
         }
     }
 
-    var tab: Tab = .bing
-    private(set) var feeds: [WallpaperSource: [WallpaperItem]] = [:]
-    private(set) var loading: Set<WallpaperSource> = []
-    private(set) var feedErrors: [WallpaperSource: String] = [:]
+    /// 维基 / 二次元某个分类（或搜的某个标签）、某个朝向的一组图
+    struct FeedKey: Hashable {
+        var topic: WallpaperTopic
+        var orientation: WallpaperOrientation
+        var tag = ""
+    }
+
+    /// 默认先看二次元
+    var tab: Tab = .anime
+    /// 分类：二次元、必应和维基共用（某一页没有这个分类时按“全部”算）。默认“热门”：二次元先看最近最受欢迎的，必应和维基没有这个分类，就是“全部”
+    private(set) var topic: WallpaperTopic = .popular
+    private(set) var orientation: WallpaperOrientation = .landscape
+    /// 必应页的搜索词（只在本地筛标题）
+    var bingQuery = ""
+
+    private(set) var bingItems: [WallpaperItem] = []
+    private(set) var bingLoading = false
+    private(set) var bingError: String?
+    /// 必应一次显示多少张（“加载更多”往后加）
+    private(set) var bingVisible = WallpaperModel.bingPage
+
+    private(set) var commonsFeeds: [FeedKey: [WallpaperItem]] = [:]
+    private(set) var commonsLoading: Set<FeedKey> = []
+    private(set) var commonsErrors: [FeedKey: String] = [:]
+    private(set) var commonsExhausted: Set<FeedKey> = []
+    /// 维基每日图片（横竖都在里面，显示时按朝向筛）
+    private(set) var potd: [WallpaperItem] = []
+    private(set) var potdLoading = false
+    private(set) var potdError: String?
+
+    /// 二次元页搜索框里的字（可以是中文名，查成 Danbooru 的标签再搜）
+    var animeQuery = ""
+    /// 正在搜的标签（空 = 没在搜，按分类看）
+    private(set) var animeTag = ""
+    private(set) var animeResolving = false
+    private(set) var animeFeeds: [FeedKey: [WallpaperItem]] = [:]
+    private(set) var animeLoading: Set<FeedKey> = []
+    private(set) var animeErrors: [FeedKey: String] = [:]
+    private(set) var animeExhausted: Set<FeedKey> = []
+
     private(set) var library = WallpaperLibrary()
     /// 正在下载 / 设置的那张
     private(set) var applyingID: String?
+    /// 正在下载、保存到“图片”的那张
+    private(set) var savingID: String?
     var message: String?
     /// 现在桌面上的壁纸（主显示器）：文件、缩略图，以及是不是我们设的哪一张
     private(set) var currentFile: URL?
     private(set) var currentPreview: NSImage?
     private(set) var currentItem: WallpaperItem?
     /// 设到哪块屏幕：all 或 NSScreen 的编号
-    var screenID = "all"
+    private(set) var screenID = "all"
 
+    static let bingPage = 60
     @ObservationIgnored private var loaded = false
-    @ObservationIgnored private var picsumPage = 0
-    @ObservationIgnored private var picsumDone = false
-    @ObservationIgnored private var commonsDays = 0
+    @ObservationIgnored private var commonsOffsets: [FeedKey: Int] = [:]
+    @ObservationIgnored private var animePages: [FeedKey: Int] = [:]
+    @ObservationIgnored private var potdDays = 0
     @ObservationIgnored private var themeVariants: [ThemeWallpaper: Int] = [:]
     @ObservationIgnored private var autoTimer: Timer?
     @ObservationIgnored private var spaceObserver: NSObjectProtocol?
@@ -97,119 +136,422 @@ final class WallpaperModel {
 
     init(app: AppModel) { self.app = app }
 
-    // MARK: - 打开页面
+    // MARK: - 打开页面、切换
 
     func appear() {
         if !loaded {
             loaded = true
             library = WallpaperLibrary.load()
-            feeds[.theme] = themeItems()
+            orientation = defaultOrientation()
         }
         refreshCurrent()
-        load(tab)
+        load()
     }
 
     func select(_ t: Tab) {
         tab = t
-        load(t)
+        load()
     }
 
-    /// 某个标签页要显示的壁纸
-    func items(for t: Tab) -> [WallpaperItem] {
-        switch t {
-        case .favorites: return library.favorites
-        case .history: return library.history
-        default: return t.source.flatMap { feeds[$0] } ?? []
+    func selectTopic(_ t: WallpaperTopic) {
+        topic = t
+        bingVisible = Self.bingPage
+        // 点了分类就不再按搜的标签看
+        if !animeTag.isEmpty || !animeQuery.isEmpty {
+            animeTag = ""
+            animeQuery = ""
+        }
+        load()
+    }
+
+    func setOrientation(_ o: WallpaperOrientation) {
+        orientation = o
+        load()
+    }
+
+    /// 换了要设到哪块屏幕：横竖跟着那块屏幕走
+    func selectScreen(_ id: String) {
+        screenID = id
+        setOrientation(defaultOrientation())
+    }
+
+    /// 当前页实际用的分类（这一页没有选中的分类时按“全部”算）
+    func topic(for t: Tab) -> WallpaperTopic {
+        t.topics.contains(topic) ? topic : .all
+    }
+
+    /// 当前页要显示的壁纸
+    var visibleItems: [WallpaperItem] {
+        switch tab {
+        case .bing:
+            return orientation == .portrait ? [] : Array(bingFiltered.prefix(bingVisible))
+        case .commons:
+            let t = topic(for: .commons)
+            if t == .daily { return potd.filter { $0.orientation == orientation } }
+            return commonsFeeds[FeedKey(topic: t, orientation: orientation)] ?? []
+        case .anime:
+            return animeFeeds[animeKey(orientation)] ?? []
+        case .theme:
+            return themeItems(orientation)
+        case .favorites:
+            return library.favorites.filter { $0.orientation == orientation }
+        case .history:
+            return library.history.filter { $0.orientation == orientation }
         }
     }
 
-    func canLoadMore(_ t: Tab) -> Bool {
-        switch t {
-        case .picsum: return !picsumDone
-        case .commons: return commonsDays < 360
+    /// 必应按分类、搜索词筛过的（全部，不分页）
+    var bingFiltered: [WallpaperItem] {
+        let t = topic(for: .bing)
+        let q = bingQuery.trimmingCharacters(in: .whitespaces).lowercased()
+        return bingItems.filter { item in
+            item.has(t) && (q.isEmpty || item.title.lowercased().contains(q) || item.credit.lowercased().contains(q))
+        }
+    }
+
+    /// 收藏 / 最近里另一个朝向的有几张（这个朝向是空的时候提示一下）
+    var otherOrientationCount: Int {
+        let list = tab == .favorites ? library.favorites : tab == .history ? library.history : []
+        return list.filter { $0.orientation != orientation }.count
+    }
+
+    var isLoadingCurrent: Bool {
+        switch tab {
+        case .bing: return bingLoading
+        case .commons:
+            let t = topic(for: .commons)
+            return t == .daily ? potdLoading : commonsLoading.contains(FeedKey(topic: t, orientation: orientation))
+        case .anime: return animeResolving || animeLoading.contains(animeKey(orientation))
         default: return false
         }
     }
 
-    /// 拉某个图源的列表（已经有了就不重复拉；more = 再往后加载一页）
-    func load(_ t: Tab, more: Bool = false) {
-        guard let source = t.source, source != .theme, !loading.contains(source) else { return }
-        if !more, feeds[source]?.isEmpty == false { return }
-        loading.insert(source)
-        feedErrors[source] = nil
+    var currentError: String? {
+        switch tab {
+        case .bing: return bingError
+        case .commons:
+            let t = topic(for: .commons)
+            return t == .daily ? potdError : commonsErrors[FeedKey(topic: t, orientation: orientation)]
+        case .anime: return animeErrors[animeKey(orientation)]
+        default: return nil
+        }
+    }
+
+    var canLoadMore: Bool {
+        switch tab {
+        case .bing: return orientation == .landscape && bingFiltered.count > bingVisible
+        case .commons:
+            let t = topic(for: .commons)
+            return t == .daily ? potdDays < 720 : !commonsExhausted.contains(FeedKey(topic: t, orientation: orientation))
+        case .anime: return !animeExhausted.contains(animeKey(orientation))
+        default: return false
+        }
+    }
+
+    /// 拉当前页的列表（已经有了就不重复拉；more = 再往后加载一批）
+    func load(more: Bool = false) {
+        switch tab {
+        case .bing:
+            if more { bingVisible += Self.bingPage } else { loadBing() }
+        case .commons:
+            let t = topic(for: .commons)
+            if t == .daily { loadPotd(more: more) } else { loadCommons(FeedKey(topic: t, orientation: orientation), more: more) }
+        case .anime:
+            loadAnime(animeKey(orientation), more: more)
+        default:
+            break
+        }
+    }
+
+    /// 出错后重试
+    func retry() {
+        switch tab {
+        case .bing: bingError = nil
+        case .commons:
+            let t = topic(for: .commons)
+            if t == .daily { potdError = nil } else { commonsErrors[FeedKey(topic: t, orientation: orientation)] = nil }
+        case .anime: animeErrors[animeKey(orientation)] = nil
+        default: break
+        }
+        load(more: tab == .commons || tab == .anime)
+    }
+
+    // MARK: - 必应
+
+    private func loadBing() {
+        guard !bingLoading, bingItems.isEmpty else { return }
+        bingError = nil
         Task {
-            defer { loading.remove(source) }
+            await ensureBing()
+            if bingItems.isEmpty { bingError = L("没有拿到图片，稍后再试") }
+        }
+    }
+
+    /// 必应的列表还没有就拉一次；正在拉（比如页面刚打开）就等它拉完
+    private func ensureBing() async {
+        guard bingItems.isEmpty else { return }
+        if bingLoading {
+            for _ in 0..<160 where bingLoading { try? await Task.sleep(nanoseconds: 250_000_000) }
+            return
+        }
+        bingLoading = true
+        bingItems = await Self.fetchBing(english: L10n.isEnglish)
+        bingLoading = false
+    }
+
+    /// 最近两周从必应拿（带出处链接），更早的从历史列表拿；同一张只留一份，新的在前
+    nonisolated static func fetchBing(english: Bool) async -> [WallpaperItem] {
+        let market = WallpaperFeeds.bingMarket(english: english)
+        async let recent = try? data(WallpaperFeeds.bingURL(idx: 0, count: 8, market: market))
+        async let older = try? data(WallpaperFeeds.bingURL(idx: 7, count: 8, market: market))
+        async let root = archive(WallpaperFeeds.bingArchiveRoot)
+        async let chinese = archive(english ? nil : WallpaperFeeds.bingArchiveChinese)
+        let live = WallpaperFeeds.parseBing(await recent ?? Data()) + WallpaperFeeds.parseBing(await older ?? Data())
+        let history = WallpaperFeeds.bingArchiveItems(chinese: WallpaperFeeds.parseBingArchive(await chinese ?? ""),
+                                                      root: WallpaperFeeds.parseBingArchive(await root ?? ""), english: english)
+        var seen = Set<String>()
+        return (live + history).filter { seen.insert($0.id).inserted }
+            .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+    }
+
+    /// 历史列表：先走 jsDelivr，不行再走 GitHub
+    nonisolated private static func archive(_ path: String?) async -> String? {
+        guard let path else { return nil }
+        for mirror in 0..<2 {
+            if let d = try? await data(WallpaperFeeds.bingArchiveURL(path: path, mirror: mirror)),
+               let s = String(data: d, encoding: .utf8), !s.isEmpty { return s }
+        }
+        return nil
+    }
+
+    // MARK: - 维基精选、每日图片
+
+    private func loadCommons(_ key: FeedKey, more: Bool) {
+        guard !commonsLoading.contains(key) else { return }
+        if !more, commonsFeeds[key]?.isEmpty == false || commonsErrors[key] != nil { return }
+        if more, commonsExhausted.contains(key) { return }
+        commonsLoading.insert(key)
+        commonsErrors[key] = nil
+        Task {
+            defer { commonsLoading.remove(key) }
             do {
-                let fetched = try await fetch(source)
-                let existing = more ? (feeds[source] ?? []) : []
-                let ids = Set(existing.map(\.id))
-                feeds[source] = existing + fetched.filter { !ids.contains($0.id) }
-                if feeds[source]?.isEmpty != false { feedErrors[source] = L("没有拿到图片，稍后再试") }
+                let added = try await fetchCommons(key)
+                if added.isEmpty, commonsFeeds[key]?.isEmpty != false { commonsErrors[key] = L("这个分类暂时没有合适的图") }
             } catch {
-                feedErrors[source] = L("加载失败：\(error.localizedDescription)")
+                commonsErrors[key] = L("加载失败：\(error.localizedDescription)")
             }
         }
     }
 
-    private func fetch(_ source: WallpaperSource) async throws -> [WallpaperItem] {
-        switch source {
-        case .bing:
-            let market = WallpaperFeeds.bingMarket(english: L10n.isEnglish)
-            async let recent = Self.data(WallpaperFeeds.bingURL(idx: 0, count: 8, market: market))
-            async let older = Self.data(WallpaperFeeds.bingURL(idx: 7, count: 8, market: market))
-            var seen = Set<String>()
-            let all = WallpaperFeeds.parseBing(try await recent) + WallpaperFeeds.parseBing((try? await older) ?? Data())
-            return all.filter { seen.insert($0.id).inserted }.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
-        case .picsum:
-            // 一页 60 张，滤掉竖图、小图后大概剩一半；空页说明到头了
-            var out: [WallpaperItem] = []
-            while out.count < 12, !picsumDone {
-                picsumPage += 1
-                let data = try await Self.data(WallpaperFeeds.picsumListURL(page: picsumPage))
-                if (try? JSONSerialization.jsonObject(with: data) as? [Any])?.isEmpty != false { picsumDone = true }
-                out += WallpaperFeeds.parsePicsum(data)
-            }
-            return out
-        case .commons:
-            // 每次往前取 30 天：先问每天的图是哪个文件，再一次取这些文件的信息（两个小请求）
-            let start = commonsDays
-            commonsDays += 30
-            let now = Date()
-            let dates = (start..<commonsDays).map { now.addingTimeInterval(-Double($0) * 86400) }
-            let potd = WallpaperFeeds.parseCommonsPotd(try await Self.data(WallpaperFeeds.commonsPotdURL(dates: dates)))
-            guard !potd.isEmpty else { return [] }
-            let days = Dictionary(potd.map { ($0.value, $0.key) }, uniquingKeysWith: { a, _ in a })
-            let info = try await Self.data(WallpaperFeeds.commonsInfoURL(files: Array(days.keys), language: L10n.isEnglish ? "en" : "zh"))
-            return WallpaperFeeds.parseCommonsInfo(info, days: days)
-        case .theme:
-            return themeItems()
+    /// 再随机拿一批（竖图分两段尺寸一起搜），去掉已经有的；一张新的都没有就算到头了。返回新加的
+    @discardableResult
+    private func fetchCommons(_ key: FeedKey) async throws -> [WallpaperItem] {
+        let offset = commonsOffsets[key] ?? 0
+        let bands = WallpaperFeeds.commonsSizeBands(key.orientation)
+        let limit = bands.count > 1 ? 30 : 50
+        commonsOffsets[key] = offset + limit
+        let urls = bands.compactMap { WallpaperFeeds.commonsSearchURL(topic: key.topic, band: $0, limit: limit, offset: offset) }
+        var fresh: [WallpaperItem] = []
+        for url in urls {
+            fresh += WallpaperFeeds.parseCommonsImages(try await Self.commonsData(url), orientation: key.orientation, topic: key.topic)
         }
+        let existing = commonsFeeds[key] ?? []
+        var ids = Set(existing.map(\.id))
+        let added = fresh.filter { ids.insert($0.id).inserted }
+        commonsFeeds[key] = existing + added
+        if added.isEmpty { commonsExhausted.insert(key) }
+        fillMeta(added)
+        return added
+    }
+
+    private func loadPotd(more: Bool) {
+        guard !potdLoading else { return }
+        if !more, !potd.isEmpty || potdError != nil { return }
+        potdLoading = true
+        potdError = nil
+        Task {
+            defer { potdLoading = false }
+            do {
+                try await fetchPotd()
+                if potd.isEmpty { potdError = L("没有拿到图片，稍后再试") }
+            } catch {
+                potdError = L("加载失败：\(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// 每次往前取 30 天：先问每天的图是哪个文件，再取这些文件的尺寸（两个小请求）。竖图少，最多连着往前翻 4 次
+    private func fetchPotd() async throws {
+        var found = 0
+        for _ in 0..<(orientation == .portrait ? 4 : 1) where potdDays < 720 {
+            let start = potdDays, end = potdDays + 30
+            let now = Date()
+            let dates = (start..<end).map { now.addingTimeInterval(-Double($0) * 86400) }
+            let byDay = WallpaperFeeds.parseCommonsPotd(try await Self.commonsData(WallpaperFeeds.commonsPotdURL(dates: dates)))
+            guard !byDay.isEmpty else { break }
+            let days = Dictionary(byDay.map { ($0.value, $0.key) }, uniquingKeysWith: { a, _ in a })
+            let items = WallpaperFeeds.parseCommonsImages(try await Self.commonsData(WallpaperFeeds.commonsFilesURL(files: Array(days.keys))),
+                                                          orientation: nil, days: days)
+            // 这 30 天成功拿到了才往前挪（失败了重试时还是这 30 天）
+            potdDays = max(potdDays, end)
+            var ids = Set(potd.map(\.id))
+            let added = items.filter { ids.insert($0.id).inserted }
+            potd += added
+            fillMeta(added)
+            found += added.filter { $0.orientation == orientation }.count
+            if found >= 6 { break }
+        }
+    }
+
+    /// 作者、许可证、说明另外取（比尺寸慢得多），取到了再补到网格、收藏和记录里
+    private func fillMeta(_ items: [WallpaperItem]) {
+        let files = items.compactMap(WallpaperFeeds.commonsFile(of:))
+        guard !files.isEmpty else { return }
+        let language = L10n.isEnglish ? "en" : "zh"
+        Task {
+            for start in stride(from: 0, to: files.count, by: 50) {
+                let chunk = Array(files[start..<min(start + 50, files.count)])
+                guard let data = try? await Self.commonsData(WallpaperFeeds.commonsMetaURL(files: chunk, language: language)) else { continue }
+                applyMeta(WallpaperFeeds.parseCommonsMeta(data))
+            }
+        }
+    }
+
+    private func applyMeta(_ meta: [String: WallpaperFeeds.CommonsMeta]) {
+        guard !meta.isEmpty else { return }
+        func patched(_ item: WallpaperItem) -> WallpaperItem {
+            guard let file = WallpaperFeeds.commonsFile(of: item), let m = meta[file] else { return item }
+            var x = item
+            if let t = m.title, !t.isEmpty { x.title = t }
+            x.credit = m.credit
+            x.license = m.license
+            return x
+        }
+        for (key, list) in commonsFeeds { commonsFeeds[key] = list.map(patched) }
+        potd = potd.map(patched)
+        let before = (library.favorites, library.history)
+        library.favorites = library.favorites.map(patched)
+        library.history = library.history.map(patched)
+        if before.0 != library.favorites || before.1 != library.history { library.save() }
+        currentItem = currentItem.map(patched)
+    }
+
+    // MARK: - 二次元（Danbooru）
+
+    /// 二次元页现在看的那一组：在搜标签就按标签，否则按分类
+    private func animeKey(_ o: WallpaperOrientation) -> FeedKey {
+        animeTag.isEmpty ? FeedKey(topic: topic(for: .anime), orientation: o) : FeedKey(topic: .all, orientation: o, tag: animeTag)
+    }
+
+    private func loadAnime(_ key: FeedKey, more: Bool) {
+        guard !animeLoading.contains(key) else { return }
+        if !more, animeFeeds[key]?.isEmpty == false || animeErrors[key] != nil { return }
+        if more, animeExhausted.contains(key) { return }
+        animeLoading.insert(key)
+        animeErrors[key] = nil
+        Task {
+            defer { animeLoading.remove(key) }
+            do {
+                let added = try await fetchAnime(key)
+                if added.isEmpty, animeFeeds[key]?.isEmpty != false {
+                    animeErrors[key] = key.tag.isEmpty ? L("这个分类暂时没有合适的图") : L("这个标签下没有全年龄的 4K 图")
+                }
+            } catch {
+                animeErrors[key] = L("加载失败：\(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// 往后再拿一页（一页 100 个帖子，筛完常常剩一半）；这一页一张能用的都没有就接着翻，最多三页。返回新加的
+    @discardableResult
+    private func fetchAnime(_ key: FeedKey) async throws -> [WallpaperItem] {
+        let limit = 100
+        var added: [WallpaperItem] = []
+        for _ in 0..<3 {
+            let page = (animePages[key] ?? 0) + 1
+            guard page <= 200, let url = WallpaperFeeds.danbooruURL(topic: key.topic, tag: key.tag, orientation: key.orientation,
+                                                                    page: page, limit: limit) else {
+                animeExhausted.insert(key)
+                break
+            }
+            let result = WallpaperFeeds.parseDanbooru(try await Self.danbooruData(url), orientation: key.orientation, topic: key.topic)
+            // 这一页成功拿到了才往后翻（失败了重试时还是这一页）
+            animePages[key] = page
+            let existing = animeFeeds[key] ?? []
+            var ids = Set(existing.map(\.id))
+            added = result.items.filter { ids.insert($0.id).inserted }
+            animeFeeds[key] = existing + added
+            if result.posts < limit { animeExhausted.insert(key) }
+            if !added.isEmpty || animeExhausted.contains(key) { break }
+        }
+        return added
+    }
+
+    /// 搜索框回车：把输入查成标签（中文、日文名也行），按这个标签看“全部”；清空了就回到分类
+    func searchAnime() {
+        let q = animeQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else {
+            if !animeTag.isEmpty { animeTag = ""; load() }
+            return
+        }
+        guard !animeResolving else { return }
+        animeResolving = true
+        Task {
+            let resolved = await Self.resolveAnimeTag(q)
+            animeResolving = false
+            guard let resolved else {
+                message = L("“\(q)”不是能搜的标签")
+                return
+            }
+            message = nil
+            topic = .all
+            animeTag = resolved
+            load()
+        }
+    }
+
+    /// 先问 Danbooru 的自动补全（认中文、日文名和别名），问不到就按输入的词当标签
+    nonisolated private static func resolveAnimeTag(_ q: String) async -> String? {
+        if let url = WallpaperFeeds.danbooruAutocompleteURL(q), let data = try? await danbooruData(url),
+           let tag = WallpaperFeeds.parseDanbooruAutocomplete(data) { return tag }
+        return WallpaperFeeds.danbooruSearchTag(q.split(whereSeparator: \.isWhitespace).joined(separator: "_"))
     }
 
     // MARK: - 主题壁纸
 
-    private func themeItem(_ kind: ThemeWallpaper, variant: Int = 0) -> WallpaperItem {
-        WallpaperItem(id: "theme:\(kind.rawValue)-\(variant)", source: .theme, title: kind.title,
-                      credit: kind.skin.appName, license: nil)
+    private func themeItem(_ kind: ThemeWallpaper, variant: Int = 0, orientation o: WallpaperOrientation = .landscape) -> WallpaperItem {
+        let portrait = o == .portrait
+        return WallpaperItem(id: "theme:\(kind.rawValue)-\(variant)" + (portrait ? "-portrait" : ""), source: .theme,
+                             title: kind.title, credit: kind.skin.appName, license: nil,
+                             width: portrait ? 2160 : 3840, height: portrait ? 3840 : 2160)
     }
 
-    private func themeItems() -> [WallpaperItem] {
-        ThemeWallpaper.allCases.map { themeItem($0, variant: themeVariants[$0] ?? 0) }
+    private func themeItems(_ o: WallpaperOrientation) -> [WallpaperItem] {
+        ThemeWallpaper.allCases.map { themeItem($0, variant: themeVariants[$0] ?? 0, orientation: o) }
     }
 
-    static func themeKind(of item: WallpaperItem) -> (ThemeWallpaper, Int)? {
+    /// theme:deepSea-2-portrait → (深海, 2, 竖屏)
+    static func themeKind(of item: WallpaperItem) -> (kind: ThemeWallpaper, variant: Int, orientation: WallpaperOrientation)? {
         guard item.source == .theme else { return nil }
-        let raw = item.id.dropFirst("theme:".count)
-        let parts = raw.split(separator: "-")
+        let parts = item.id.dropFirst("theme:".count).split(separator: "-")
         guard let kind = parts.first.flatMap({ ThemeWallpaper(rawValue: String($0)) }) else { return nil }
-        return (kind, parts.count > 1 ? Int(parts[1]) ?? 0 : 0)
+        return (kind, parts.count > 1 ? Int(parts[1]) ?? 0 : 0, parts.contains("portrait") ? .portrait : .landscape)
     }
 
     /// 主题壁纸换一组气泡的位置
     func reshuffleTheme(_ item: WallpaperItem) {
-        guard let (kind, v) = Self.themeKind(of: item) else { return }
-        themeVariants[kind] = v + 1
-        feeds[.theme] = themeItems()
+        guard let t = Self.themeKind(of: item) else { return }
+        themeVariants[t.kind] = t.variant + 1
+    }
+
+    /// 主题壁纸画多大：按同朝向里最大那块屏幕，至少 4K（长边 3840、短边 2160）
+    private func themePixelSize(_ o: WallpaperOrientation) -> CGSize {
+        let px = screens.map { CGSize(width: $0.frame.width * $0.backingScaleFactor, height: $0.frame.height * $0.backingScaleFactor) }
+            .filter { ($0.height > $0.width) == (o == .portrait) }
+            .max { $0.width * $0.height < $1.width * $1.height }
+        let size = px ?? (o == .portrait ? CGSize(width: 2160, height: 3840) : CGSize(width: 3840, height: 2400))
+        let s = max(1, 3840 / max(size.width, size.height), 2160 / min(size.width, size.height))
+        return CGSize(width: (size.width * s).rounded(), height: (size.height * s).rounded())
     }
 
     // MARK: - 设为壁纸
@@ -223,6 +565,18 @@ final class WallpaperModel {
 
     static func screenKey(_ s: NSScreen) -> String {
         (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber).map { "\($0)" } ?? s.localizedName
+    }
+
+    /// 要设的屏幕都是竖着放的就用竖屏，否则横屏
+    private func defaultOrientation() -> WallpaperOrientation {
+        let t = targetScreens
+        return !t.isEmpty && t.allSatisfy({ $0.frame.height > $0.frame.width }) ? .portrait : .landscape
+    }
+
+    /// 选的是竖屏、要设的屏幕又都是横着的：提示一下竖屏壁纸适合什么
+    var orientationHint: String? {
+        guard orientation == .portrait, !targetScreens.contains(where: { $0.frame.height > $0.frame.width }) else { return nil }
+        return L("竖屏壁纸适合竖着放的显示器或手机：设到横屏上会裁掉一大半，可以先存到“图片”里")
     }
 
     func apply(_ item: WallpaperItem) {
@@ -244,17 +598,16 @@ final class WallpaperModel {
         }
     }
 
-    /// 原图下载到 Wallpapers 目录（已经下过就直接用）；主题壁纸按最大那块屏幕的分辨率现画
+    /// 原图下载到 Wallpapers 目录（已经下过就直接用）；主题壁纸按屏幕分辨率现画（至少 4K）
     private func localFile(for item: WallpaperItem) async throws -> URL {
         let dir = WallpaperLibrary.directory
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         if let existing = WallpaperLibrary.existingFile(for: item, in: dir) { return URL(fileURLWithPath: existing) }
-        let dest = URL(fileURLWithPath: Paths.join(dir, WallpaperLibrary.fileName(for: item)))
-        if let (kind, variant) = Self.themeKind(of: item) {
-            let px = screens.map { CGSize(width: $0.frame.width * $0.backingScaleFactor, height: $0.frame.height * $0.backingScaleFactor) }
-                .max { $0.width * $0.height < $1.width * $1.height } ?? CGSize(width: 2880, height: 1800)
+        if let t = Self.themeKind(of: item) {
+            let dest = URL(fileURLWithPath: Paths.join(dir, WallpaperLibrary.fileName(for: item)))
+            let px = themePixelSize(t.orientation)
             let data = await Task.detached(priority: .userInitiated) { () -> Data? in
-                guard let cg = kind.render(pixelSize: px, variant: variant) else { return nil }
+                guard let cg = t.kind.render(pixelSize: px, variant: t.variant) else { return nil }
                 return NSBitmapImageRep(cgImage: cg).representation(using: .jpeg, properties: [.compressionFactor: 0.92])
             }.value
             guard let data else { throw WallpaperError.render }
@@ -262,25 +615,18 @@ final class WallpaperModel {
             return dest
         }
         guard let url = item.fullURL else { throw WallpaperError.noImage }
-        var candidates = [url]
-        // 必应个别日子没有 UHD 原图，退回 1920×1080
-        if item.source == .bing, url.absoluteString.hasSuffix("_UHD.jpg"),
-           let fallback = URL(string: url.absoluteString.replacingOccurrences(of: "_UHD.jpg", with: "_1920x1080.jpg")) {
-            candidates.append(fallback)
+        let (tmp, response) = try await Self.session(for: url).download(from: url)
+        let http = response as? HTTPURLResponse
+        guard http?.statusCode == 200, (http?.mimeType ?? "").hasPrefix("image/"),
+              let src = CGImageSourceCreateWithURL(tmp as CFURL, nil), CGImageSourceGetCount(src) > 0 else {
+            try? FileManager.default.removeItem(at: tmp)
+            throw http?.statusCode == 429 ? WallpaperError.busy : WallpaperError.download
         }
-        for candidate in candidates {
-            let (tmp, response) = try await Self.session.download(from: candidate)
-            let http = response as? HTTPURLResponse
-            guard http?.statusCode == 200, (http?.mimeType ?? "").hasPrefix("image/"),
-                  CGImageSourceCreateWithURL(tmp as CFURL, nil).flatMap({ CGImageSourceGetCount($0) > 0 ? $0 : nil }) != nil else {
-                try? FileManager.default.removeItem(at: tmp)
-                continue
-            }
-            try? FileManager.default.removeItem(at: dest)
-            try FileManager.default.moveItem(at: tmp, to: dest)
-            return dest
-        }
-        throw WallpaperError.download
+        let ext = http?.mimeType == "image/png" ? "png" : "jpg"
+        let dest = URL(fileURLWithPath: Paths.join(dir, WallpaperLibrary.fileName(for: item, ext: ext)))
+        try? FileManager.default.removeItem(at: dest)
+        try FileManager.default.moveItem(at: tmp, to: dest)
+        return dest
     }
 
     private func setDesktop(_ file: URL, on targets: [NSScreen]) throws {
@@ -358,8 +704,10 @@ final class WallpaperModel {
         currentFile = url
         if !loaded { library = WallpaperLibrary.load() }
         let name = url.lastPathComponent
-        currentItem = (library.history + library.favorites + feeds.values.flatMap { $0 })
-            .first { name.hasPrefix($0.fileStem + "-") }
+        let known = library.history + library.favorites + bingItems + potd + commonsFeeds.values.flatMap { $0 }
+            + animeFeeds.values.flatMap { $0 }
+            + themeItems(.landscape) + themeItems(.portrait)
+        currentItem = known.first { name.hasPrefix($0.fileStem + "-") }
         if changed || currentPreview == nil {
             Task {
                 currentPreview = await Self.downsampled(url, maxPixel: 1200)
@@ -379,20 +727,39 @@ final class WallpaperModel {
     /// 把现在这张壁纸拷到“图片”里的 Dafeiyu 文件夹（不会覆盖已有文件）
     func saveCurrentToPictures() {
         guard let src = currentFile else { return }
-        let dir = Paths.join(Paths.home, "Pictures/Dafeiyu")
         do {
-            try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-            var dest = Paths.join(dir, src.lastPathComponent)
-            var n = 2
-            while FileManager.default.fileExists(atPath: dest) {
-                dest = Paths.join(dir, "\((src.lastPathComponent as NSString).deletingPathExtension) \(n).\(src.pathExtension)")
-                n += 1
-            }
-            try FileManager.default.copyItem(atPath: src.path, toPath: dest)
-            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: dest)])
+            try copyToPictures(src)
         } catch {
             message = L("保存失败：\(error.localizedDescription)")
         }
+    }
+
+    /// 网格里的某一张：下载原图（下过就直接用）再拷到“图片”里，不设为壁纸（竖屏图存给手机用）
+    func saveToPictures(_ item: WallpaperItem) {
+        guard savingID == nil else { return }
+        savingID = item.id
+        message = nil
+        Task {
+            defer { savingID = nil }
+            do {
+                try copyToPictures(try await localFile(for: item))
+            } catch {
+                message = L("保存失败：\(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func copyToPictures(_ src: URL) throws {
+        let dir = Paths.join(Paths.home, "Pictures/Dafeiyu")
+        try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        var dest = Paths.join(dir, src.lastPathComponent)
+        var n = 2
+        while FileManager.default.fileExists(atPath: dest) {
+            dest = Paths.join(dir, "\((src.lastPathComponent as NSString).deletingPathExtension) \(n).\(src.pathExtension)")
+            n += 1
+        }
+        try FileManager.default.copyItem(atPath: src.path, toPath: dest)
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: dest)])
     }
 
     func revealCurrent() {
@@ -402,26 +769,48 @@ final class WallpaperModel {
 
     // MARK: - 换一张、自动换
 
-    /// 从自动换的来源里挑一张不是现在这张的，设上
+    /// 从自动换的来源里挑一张不是现在这张的，设上。二次元、必应、维基按页面上选的分类挑，横竖按要设的屏幕
     func next(from source: AutoSource? = nil) {
-        let src = source ?? AutoSource(rawValue: app.prefs.wallpaperAutoSource) ?? .bing
+        let src = source ?? AutoSource(rawValue: app.prefs.wallpaperAutoSource) ?? .anime
         Task {
-            if !loaded { appear() }
-            let pool: [WallpaperItem]
+            // 页面没打开过（定时自动换、启动器、链接）：只读收藏和记录，列表下面按需拉
+            if !loaded {
+                loaded = true
+                library = WallpaperLibrary.load()
+                orientation = defaultOrientation()
+            }
+            let o = defaultOrientation()
+            var pool: [WallpaperItem]
             switch src {
-            case .favorites: pool = library.favorites
+            case .favorites:
+                pool = library.favorites.filter { $0.orientation == o }
+                if pool.isEmpty { pool = library.favorites }
             case .theme:
                 let kind = ThemeWallpaper.matching(skin: app.prefs.themeSkin, dark: effectiveDark)
                 themeVariants[kind, default: 0] += 1
-                feeds[.theme] = themeItems()
-                pool = [themeItem(kind, variant: themeVariants[kind] ?? 0)]
-            case .bing, .picsum, .commons:
-                let ws = WallpaperSource(rawValue: src.rawValue)!
-                if feeds[ws]?.isEmpty != false { feeds[ws] = (try? await fetch(ws)) ?? [] }
-                pool = feeds[ws] ?? []
+                pool = [themeItem(kind, variant: themeVariants[kind] ?? 0, orientation: o)]
+            case .bing:
+                await ensureBing()
+                let t = topic(for: .bing)
+                pool = o == .portrait ? [] : bingItems.filter { $0.has(t) }
+            case .commons:
+                let t = topic(for: .commons)
+                if t == .daily {
+                    if potd.isEmpty { try? await fetchPotd() }
+                    pool = potd.filter { $0.orientation == o }
+                } else {
+                    let key = FeedKey(topic: t, orientation: o)
+                    if commonsFeeds[key]?.isEmpty != false { _ = try? await fetchCommons(key) }
+                    pool = commonsFeeds[key] ?? []
+                }
+            case .anime:
+                let key = animeKey(o)
+                if animeFeeds[key]?.isEmpty != false { _ = try? await fetchAnime(key) }
+                pool = animeFeeds[key] ?? []
             }
             guard !pool.isEmpty else {
-                message = src == .favorites ? L("收藏里还没有壁纸") : L("没有拿到图片，稍后再试")
+                message = src == .favorites ? L("收藏里还没有壁纸")
+                    : (src == .bing && o == .portrait ? L("必应只有横屏的图，竖屏请换成二次元、维基精选或主题壁纸") : L("没有拿到图片，稍后再试"))
                 return
             }
             let pick: WallpaperItem
@@ -430,7 +819,7 @@ final class WallpaperModel {
                 // 收藏按顺序轮着换
                 let i = pool.firstIndex { $0.id == currentItem?.id }.map { ($0 + 1) % pool.count } ?? 0
                 pick = pool[i]
-            case .bing where AutoInterval(rawValue: app.prefs.wallpaperAuto) == .daily:
+            case .bing where AutoInterval(rawValue: app.prefs.wallpaperAuto) == .daily && topic(for: .bing) == .all:
                 // 每天换必应：就用今天的那张
                 pick = pool[0]
             default:
@@ -473,7 +862,7 @@ final class WallpaperModel {
         let last = d.double(forKey: "wallpaperLastAuto")
         guard Date().timeIntervalSince1970 - last >= interval - 60 else { return }
         // 省电模式下不下载大图（主题壁纸本机画，照常换）
-        let source = AutoSource(rawValue: app.prefs.wallpaperAutoSource) ?? .bing
+        let source = AutoSource(rawValue: app.prefs.wallpaperAutoSource) ?? .anime
         if ProcessInfo.processInfo.isLowPowerModeEnabled, source != .theme, source != .favorites { return }
         d.set(Date().timeIntervalSince1970, forKey: "wallpaperLastAuto")
         next(from: source)
@@ -483,7 +872,7 @@ final class WallpaperModel {
     func themeChanged() {
         guard app.prefs.wallpaperFollowSkin else { return }
         let kind = ThemeWallpaper.matching(skin: app.prefs.themeSkin, dark: effectiveDark)
-        apply(themeItem(kind, variant: themeVariants[kind] ?? 0))
+        apply(themeItem(kind, variant: themeVariants[kind] ?? 0, orientation: defaultOrientation()))
     }
 
     /// 当前实际是深色还是浅色（跟随系统时看系统）
@@ -497,34 +886,62 @@ final class WallpaperModel {
 
     // MARK: - 网络、缩略图
 
-    static let session: URLSession = {
+    /// 缩略图和列表缓存在 ~/Library/Caches/Dafeiyu/Wallpapers（缓存，可以随时清）；几个会话共用一份
+    nonisolated private static let cache = URLCache(memoryCapacity: 16 << 20, diskCapacity: 200 << 20,
+                                                    directory: URL(fileURLWithPath: Brand.cache("Wallpapers")))
+
+    /// connections：同一个网站最多同时几个连接（缩略图一多不会一下子把人家的服务器打满）
+    nonisolated private static func makeSession(connections: Int) -> URLSession {
         let cfg = URLSessionConfiguration.default
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
         // 只带通用的客户端名，不带个人信息
         cfg.httpAdditionalHeaders = ["User-Agent": "Dafeiyu/\(version) (macOS; wallpaper)"]
         cfg.timeoutIntervalForRequest = 20
         cfg.timeoutIntervalForResource = 180
-        // 缩略图和列表缓存在 ~/Library/Caches/Dafeiyu/Wallpapers（缓存，可以随时清）
-        cfg.urlCache = URLCache(memoryCapacity: 16 << 20, diskCapacity: 200 << 20,
-                                directory: URL(fileURLWithPath: Brand.cache("Wallpapers")))
+        cfg.httpMaximumConnectionsPerHost = connections
+        cfg.urlCache = cache
         return URLSession(configuration: cfg)
-    }()
+    }
+
+    nonisolated static let session = makeSession(connections: 4)
+    /// Danbooru 是爱好者自己维护的站：同时最多 2 个连接（接口和图片都是）
+    nonisolated static let danbooruSession = makeSession(connections: 2)
+
+    nonisolated static func session(for url: URL) -> URLSession {
+        url.host?.hasSuffix("donmai.us") == true ? danbooruSession : session
+    }
 
     nonisolated static func data(_ url: URL) async throws -> Data {
-        let (data, response) = try await session.data(from: url)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw WallpaperError.http }
+        let (data, response) = try await session(for: url).data(from: url)
+        let status = (response as? HTTPURLResponse)?.statusCode
+        if status == 429 { throw WallpaperError.busy }
+        guard status == 200 else { throw WallpaperError.http }
         return data
+    }
+
+    /// 维基的接口：请求之间至少隔一小会儿，免得被限流（太快会返回 429）
+    nonisolated static func commonsData(_ url: URL) async throws -> Data {
+        await commonsGate.wait()
+        return try await data(url)
+    }
+
+    /// Danbooru 的接口：一个接一个，至少隔一秒
+    nonisolated static func danbooruData(_ url: URL) async throws -> Data {
+        await danbooruGate.wait()
+        return try await data(url)
     }
 
     @ObservationIgnored private static let thumbs = NSCache<NSString, NSImage>()
 
-    /// 网格里的缩略图：网络图走缓存；主题壁纸按 640×400 现画
+    /// 网格里的缩略图：网络图走缓存；主题壁纸按 960 像素现画（竖屏是竖着的）
     static func thumbnail(for item: WallpaperItem) async -> NSImage? {
         if let hit = thumbs.object(forKey: item.id as NSString) { return hit }
         var image: NSImage?
-        if let (kind, variant) = themeKind(of: item) {
+        if let t = themeKind(of: item) {
+            let portrait = t.orientation == .portrait
             image = await Task.detached(priority: .userInitiated) {
-                kind.render(pixelSize: CGSize(width: 960, height: 600), variant: variant).map { NSImage(cgImage: $0, size: NSSize(width: 480, height: 300)) }
+                t.kind.render(pixelSize: portrait ? CGSize(width: 600, height: 960) : CGSize(width: 960, height: 600), variant: t.variant)
+                    .map { NSImage(cgImage: $0, size: portrait ? NSSize(width: 300, height: 480) : NSSize(width: 480, height: 300)) }
             }.value
         } else if let url = item.thumbURL, let data = try? await data(url) {
             image = NSImage(data: data)
@@ -547,11 +964,31 @@ final class WallpaperModel {
     }
 }
 
+/// 维基接口的请求间隔
+private actor RequestGate {
+    private var nextSlot = Date.distantPast
+    private let spacing: TimeInterval
+
+    init(spacing: TimeInterval) { self.spacing = spacing }
+
+    func wait() async {
+        let now = Date()
+        let slot = max(now, nextSlot)
+        nextSlot = slot.addingTimeInterval(spacing)
+        let delay = slot.timeIntervalSince(now)
+        if delay > 0 { try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
+    }
+}
+
+private let commonsGate = RequestGate(spacing: 0.4)
+private let danbooruGate = RequestGate(spacing: 1.0)
+
 enum WallpaperError: LocalizedError {
-    case http, download, noImage, render
+    case http, busy, download, noImage, render
     var errorDescription: String? {
         switch self {
         case .http: return L("服务器没有正常返回")
+        case .busy: return L("请求太频繁，等一分钟再试")
         case .download: return L("原图下载失败")
         case .noImage: return L("这张没有原图地址")
         case .render: return L("主题壁纸生成失败")

@@ -95,9 +95,13 @@ SOFTWARE.
 
 壁纸页的图片都不随 App 分发，只在你打开壁纸页或开了自动换时从下面这些地方下载，版权归原作者：
 
-- **必应每日一图**：通过必应首页的 `HPImageArchive` 接口获取，版权归各摄影师和图片社（每张图注明了作者）；
-  必应注明这些图只能用作壁纸，大肥鱼管家只用标了可做壁纸的图，也只拿来设为桌面。
-- **Lorem Picsum**（https://picsum.photos）：照片来自 Unsplash，按 Unsplash License 使用，出处链接指向原作者在 Unsplash 的页面。
-- **维基共享资源每日图片**（https://commons.wikimedia.org/wiki/Commons:Picture_of_the_day）：通过 MediaWiki API 获取，
+- **二次元：Danbooru**（https://danbooru.donmai.us）：通过它的公开接口获取，只要全年龄（rating:g）的图，
+  另外滤掉漫画、设定图和不适合放在桌面上的；版权归各画师（卡片上写着画师，出处链接指向 Danbooru 的原帖，原帖里有画师的原始出处），
+  只供个人当壁纸用。Danbooru 由爱好者维护：同时最多 2 个连接、接口请求之间至少隔一秒。
+- **必应每日一图**：最近两周通过必应首页的 `HPImageArchive` 接口获取；更早的图片清单来自 GitHub 上的
+  [niumoo/bing-wallpaper](https://github.com/niumoo/bing-wallpaper)（Apache-2.0，经 jsDelivr 或 GitHub 读取，每天记下的必应每日一图列表），
+  图片本身仍从必应下载。版权归各摄影师和图片社（每张图注明了作者）；必应注明这些图只能用作壁纸，大肥鱼管家只用标了可做壁纸的图，也只拿来设为桌面。
+- **维基共享资源精选图片和每日图片**（https://commons.wikimedia.org/wiki/Commons:Featured_pictures 、
+  https://commons.wikimedia.org/wiki/Commons:Picture_of_the_day）：通过 MediaWiki API 按精选图片的分类搜索获取，
   每张图的作者和许可证（CC BY、CC BY-SA、公有领域等）不同，卡片上显示作者和许可证，出处页有完整署名。
 - 功能设计参考了 macOS 壁纸应用 Pap.er（悬停一键设为桌面、多显示器、定时换、隐藏刘海、保存原图），代码为独立编写，没有使用它的接口或图片。

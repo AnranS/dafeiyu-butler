@@ -47,7 +47,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .mouse: return L("平滑滚动、侧键前进后退、按住拖动切换桌面")
         case .display: return L("外接显示器的硬件亮度、对比度，键盘亮度键")
         case .speedTest: return L("磁盘读写速度、网速和网络响应能力")
-        case .wallpaper: return L("必应每日一图、Unsplash 摄影、维基每日图片和主题壁纸，一键设为桌面、定时自动换")
+        case .wallpaper: return L("4K 二次元插画、必应历年的每日一图、维基精选摄影和主题壁纸，按分类和横竖屏挑，一键设为桌面、定时自动换")
         case .environment: return L("各语言的版本、PATH 体检，安装和切换默认版本")
         case .repos: return L("本机的 git 仓库：分支、改动、技术栈，一键用编辑器 / 终端 / Claude Code 打开")
         case .extensions: return L("编辑器扩展、Homebrew、全局包、AI 工具的 MCP 服务器")
@@ -616,7 +616,7 @@ final class Preferences {
     var projectRoots: [String] { didSet { d.set(projectRoots, forKey: "projectRoots") } }
     var showMenuBarMonitor: Bool { didSet { d.set(showMenuBarMonitor, forKey: "showMenuBarMonitor") } }
     var menuBarItems: [String] { didSet { d.set(menuBarItems, forKey: "menuBarItems") } }
-    /// 壁纸：自动换的频率（off / hourly / daily）和来源（bing / picsum / commons / theme / favorites）
+    /// 壁纸：自动换的频率（off / hourly / daily）和来源（anime / bing / commons / theme / favorites，默认 anime；以前存的 picsum 按 anime 算）
     var wallpaperAuto: String { didSet { d.set(wallpaperAuto, forKey: "wallpaperAuto") } }
     var wallpaperAutoSource: String { didSet { d.set(wallpaperAutoSource, forKey: "wallpaperAutoSource") } }
     /// 换形象主题 / 深浅外观时，跟着换上对应的主题壁纸
@@ -690,7 +690,7 @@ final class Preferences {
             "menuBarMascot": true,
             "menuBarCollapsed": false,
             "wallpaperAuto": "off",
-            "wallpaperAutoSource": "bing",
+            "wallpaperAutoSource": "anime",
             "wallpaperFollowSkin": false,
             "wallpaperHideNotch": false,
             "monitorInterval": 2.0,
@@ -738,7 +738,7 @@ final class Preferences {
         menuBarMascot = d.bool(forKey: "menuBarMascot")
         menuBarCollapsed = d.bool(forKey: "menuBarCollapsed")
         wallpaperAuto = d.string(forKey: "wallpaperAuto") ?? "off"
-        wallpaperAutoSource = d.string(forKey: "wallpaperAutoSource") ?? "bing"
+        wallpaperAutoSource = d.string(forKey: "wallpaperAutoSource") ?? "anime"
         wallpaperFollowSkin = d.bool(forKey: "wallpaperFollowSkin")
         wallpaperHideNotch = d.bool(forKey: "wallpaperHideNotch")
         notifyAIQuota = d.bool(forKey: "notifyAIQuota")

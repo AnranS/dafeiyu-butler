@@ -1,7 +1,7 @@
 import PomeloCore
 import SwiftUI
 
-/// “壁纸”页：上面是现在的壁纸和自动换的设置，下面按图源分页的缩略图网格，悬停出现“设为壁纸”
+/// “壁纸”页：上面是现在的壁纸和自动换的设置，下面按图源分页、按分类和横竖屏筛的缩略图网格，悬停出现“设为壁纸”
 struct WallpaperView: View {
     @Environment(AppModel.self) private var model
 
@@ -14,11 +14,11 @@ struct WallpaperView: View {
                     .disabled(m.applyingID != nil)
             }
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 14) {
                     CurrentWallpaperCard()
                     GalleryBar()
                     WallpaperGallery()
-                    FooterNote(L("必应每日一图来自必应首页（必应注明这些图只能用作壁纸），版权归各摄影师和图片社；摄影来自 Unsplash（经 Lorem Picsum 提供，Unsplash 许可），点出处可以看作者主页；维基每日图片来自维基共享资源，每张图的作者和许可证不同，出处页有完整署名。主题壁纸用两套形象主题的配色在本机画，不联网。设过的壁纸存在 ~/Library/Application Support/Dafeiyu/Wallpapers（不在收藏里的最多留 24 张），缩略图缓存在 ~/Library/Caches/Dafeiyu/Wallpapers。系统只给当前这个桌面（空间）换壁纸：切到别的桌面时，那里如果还是这里设过的壁纸，会同步成最新的一张，你在别处单独设的壁纸不会被改。只在打开这一页或开了自动换时联网，请求里不带任何个人信息。"))
+                    FooterNote(L("只要至少 4K 的图（横屏 3840×2160 以上，竖屏 2160×3840 以上）。二次元来自 Danbooru，只要全年龄（rating:g）的图，再滤掉漫画、设定图和不适合放在桌面上的；版权归各画师，只供个人当壁纸用，每张都能点出处看原帖。必应每日一图：最近两周来自必应，更早的按 GitHub 上 niumoo/bing-wallpaper 每天记下的列表从必应下载，必应注明这些图只能用作壁纸，版权归各摄影师和图片社；分类按标题里的词归，难免有分错的。维基精选来自维基共享资源的精选图片（Featured pictures），按分类随机挑，每张图的作者和许可证不同，卡片上写着，出处页有完整署名。主题壁纸用两套形象主题的配色在本机画，不联网。设过的壁纸存在 ~/Library/Application Support/Dafeiyu/Wallpapers（不在收藏里的最多留 24 张），缩略图缓存在 ~/Library/Caches/Dafeiyu/Wallpapers。系统只给当前这个桌面（空间）换壁纸：切到别的桌面时，那里如果还是这里设过的壁纸，会同步成最新的一张，你在别处单独设的壁纸不会被改。只在打开这一页或开了自动换时联网，请求里不带任何个人信息。"))
                 }
                 .padding(24)
             }
@@ -71,11 +71,14 @@ private struct CurrentWallpaperCard: View {
                                      m.startAuto()
                                  }), itemWidth: 76)
                         if prefs.wallpaperAuto != "off" {
-                            Picker(L("来源"), selection: $prefs.wallpaperAutoSource) {
+                            Picker(L("来源"), selection: Binding(
+                                get: { WallpaperModel.AutoSource(rawValue: prefs.wallpaperAutoSource)?.rawValue ?? WallpaperModel.AutoSource.anime.rawValue },
+                                set: { prefs.wallpaperAutoSource = $0 })) {
                                 ForEach(WallpaperModel.AutoSource.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
                             }
                             .labelsHidden()
                             .fixedSize()
+                            .help(L("二次元、必应和维基按下面选的分类挑，横竖跟着要设的显示器"))
                         }
                     }
                     Toggle(isOn: $prefs.wallpaperFollowSkin) {
@@ -136,48 +139,108 @@ private struct CurrentWallpaperCard: View {
     }
 }
 
-// MARK: - 图源分页
+// MARK: - 图源、横竖屏、分类
 
 private struct GalleryBar: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         @Bindable var m = model.wallpaper
-        HStack(spacing: 10) {
-            LeafTabs(options: WallpaperModel.Tab.allCases.map { ($0, $0.title) },
-                     selection: Binding(get: { m.tab }, set: { m.select($0) }))
-            Spacer(minLength: 8)
-            if m.screens.count > 1 {
-                Picker(L("设到"), selection: $m.screenID) {
-                    Text("所有显示器").tag("all")
-                    ForEach(m.screens, id: \.self) { s in Text(s.localizedName).tag(WallpaperModel.screenKey(s)) }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                LeafTabs(options: WallpaperModel.Tab.allCases.map { ($0, $0.title) },
+                         selection: Binding(get: { m.tab }, set: { m.select($0) }))
+                Spacer(minLength: 8)
+                LeafTabs(options: [(WallpaperOrientation.landscape, L("横屏")), (.portrait, L("竖屏"))],
+                         selection: Binding(get: { m.orientation }, set: { m.setOrientation($0) }), itemWidth: L10n.isEnglish ? 84 : 52)
+                if m.screens.count > 1 {
+                    Picker(L("设到"), selection: Binding(get: { m.screenID }, set: { m.selectScreen($0) })) {
+                        Text("所有显示器").tag("all")
+                        ForEach(m.screens, id: \.self) { s in Text(s.localizedName).tag(WallpaperModel.screenKey(s)) }
+                    }
+                    .fixedSize()
                 }
-                .fixedSize()
+            }
+            if !m.tab.topics.isEmpty {
+                HStack(spacing: 10) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(m.tab.topics, id: \.self) { t in
+                                // 二次元在搜标签时，分类都不亮（点哪个都回到按分类看）
+                                let searching = m.tab == .anime && !m.animeTag.isEmpty
+                                TopicChip(title: t.title, selected: !searching && m.topic(for: m.tab) == t) { m.selectTopic(t) }
+                            }
+                        }
+                        .padding(.vertical, 1)
+                    }
+                    if m.tab == .bing {
+                        if m.orientation == .landscape, !m.bingItems.isEmpty {
+                            Text(L("\(m.bingFiltered.count) 张")).font(.uiCaption).foregroundStyle(Theme.ink3).fixedSize()
+                        }
+                        TextField("搜索标题", text: $m.bingQuery).textFieldStyle(.roundedBorder).frame(width: 160)
+                    }
+                    if m.tab == .anime {
+                        if !m.animeTag.isEmpty {
+                            Label(m.animeTag, systemImage: "tag").font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1).fixedSize()
+                        }
+                        TextField("搜索角色或作品，比如 初音未来", text: $m.animeQuery)
+                            .textFieldStyle(.roundedBorder).frame(width: 240)
+                            .onSubmit { m.searchAnime() }
+                            .help(L("按 Danbooru 的标签搜，中文、日文名会先查成标签；回车搜，清空后回车回到分类"))
+                    }
+                }
+            }
+            if let hint = m.orientationHint {
+                Label(hint, systemImage: "rectangle.portrait")
+                    .font(.uiCaption).foregroundStyle(Theme.ink3)
             }
         }
     }
 }
+
+/// 分类小胶囊：选中的用主题色的浅底
+private struct TopicChip: View {
+    let title: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.geist(12, selected ? .semibold : .medium))
+                .foregroundStyle(selected ? Theme.ink : Theme.ink2)
+                .padding(.horizontal, 12)
+                .frame(height: 26)
+                .background(Capsule().fill(selected ? Theme.accentSoft : Theme.overlay(0.06)))
+                .overlay(Capsule().strokeBorder(selected ? Theme.accent.opacity(0.45) : .clear, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - 网格
 
 private struct WallpaperGallery: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let m = model.wallpaper
-        let items = m.items(for: m.tab)
-        let source = m.tab.source
+        let items = m.visibleItems
+        let portrait = m.orientation == .portrait
         VStack(spacing: 14) {
             if items.isEmpty {
-                placeholder(source: source)
+                placeholder
             } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 14, alignment: .top)], spacing: 14) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: portrait ? 150 : 230), spacing: 14, alignment: .top)], spacing: 14) {
                     ForEach(items) { WallpaperCard(item: $0) }
                 }
             }
-            if !items.isEmpty, m.canLoadMore(m.tab) {
-                if let s = source, m.loading.contains(s) {
+            if !items.isEmpty, m.canLoadMore {
+                if m.isLoadingCurrent {
                     ProgressView().controlSize(.small)
                 } else {
-                    Button { m.load(m.tab, more: true) } label: { Label(L("加载更多"), systemImage: "arrow.down.circle") }
+                    Button { m.load(more: true) } label: { Label(L("加载更多"), systemImage: "arrow.down.circle") }
                         .buttonStyle(StudioButtonStyle(kind: .secondary))
                 }
             }
@@ -186,29 +249,42 @@ private struct WallpaperGallery: View {
     }
 
     @ViewBuilder
-    private func placeholder(source: WallpaperSource?) -> some View {
+    private var placeholder: some View {
         let m = model.wallpaper
         VStack(spacing: 10) {
-            if let s = source, m.loading.contains(s) {
+            if m.isLoadingCurrent {
                 ProgressView()
                 Text("正在加载…").font(.uiCaption).foregroundStyle(Theme.ink3)
-            } else if let s = source, let err = m.feedErrors[s] {
+            } else if let err = m.currentError {
                 Image(systemName: "wifi.exclamationmark").font(.system(size: 24)).foregroundStyle(Theme.ink3)
                 Text(err).font(.uiCaption).foregroundStyle(Theme.ink3)
-                Button(L("重试")) { m.load(m.tab) }.buttonStyle(StudioButtonStyle(kind: .secondary))
-            } else if m.tab == .favorites {
-                Image(systemName: "heart").font(.system(size: 24)).foregroundStyle(Theme.ink3)
-                Text("在缩略图上点爱心收藏，自动换可以只在收藏里轮换").font(.uiCaption).foregroundStyle(Theme.ink3)
-            } else if m.tab == .history {
-                Image(systemName: "clock").font(.system(size: 24)).foregroundStyle(Theme.ink3)
-                Text("在这里设过的壁纸会列在这里").font(.uiCaption).foregroundStyle(Theme.ink3)
+                Button(L("重试")) { m.retry() }.buttonStyle(StudioButtonStyle(kind: .secondary))
+            } else if m.tab == .bing, m.orientation == .portrait {
+                Image(systemName: "rectangle.portrait").font(.system(size: 24)).foregroundStyle(Theme.ink3)
+                Text("必应只有横屏的 4K 图，竖屏壁纸在“二次元”“维基精选”和“主题壁纸”里").font(.uiCaption).foregroundStyle(Theme.ink3)
+                Button(L("看二次元")) { m.select(.anime) }.buttonStyle(StudioButtonStyle(kind: .secondary))
+            } else if m.tab == .bing, !m.bingItems.isEmpty {
+                Image(systemName: "magnifyingglass").font(.system(size: 24)).foregroundStyle(Theme.ink3)
+                Text("这个分类里没有找到").font(.uiCaption).foregroundStyle(Theme.ink3)
+            } else if m.tab == .favorites || m.tab == .history {
+                Image(systemName: m.tab == .favorites ? "heart" : "clock").font(.system(size: 24)).foregroundStyle(Theme.ink3)
+                if m.otherOrientationCount > 0 {
+                    Text(m.orientation == .landscape ? L("这里的 \(m.otherOrientationCount) 张都是竖屏的，切到“竖屏”看")
+                                                     : L("这里的 \(m.otherOrientationCount) 张都是横屏的，切到“横屏”看"))
+                        .font(.uiCaption).foregroundStyle(Theme.ink3)
+                } else if m.tab == .favorites {
+                    Text("在缩略图上点爱心收藏，自动换可以只在收藏里轮换").font(.uiCaption).foregroundStyle(Theme.ink3)
+                } else {
+                    Text("在这里设过的壁纸会列在这里").font(.uiCaption).foregroundStyle(Theme.ink3)
+                }
             }
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, minHeight: 220)
     }
 }
 
-/// 一张缩略图：16:10，悬停出现“设为壁纸”；右上角爱心收藏；正在用的标“使用中”
+/// 一张缩略图：横图 16:10、竖图 10:16，悬停出现“设为壁纸”和“保存到图片”；右上角爱心收藏；正在用的标“使用中”
 private struct WallpaperCard: View {
     @Environment(AppModel.self) private var model
     let item: WallpaperItem
@@ -217,69 +293,78 @@ private struct WallpaperCard: View {
 
     var body: some View {
         let m = model.wallpaper
-        let applying = m.applyingID == item.id
+        let busy = m.applyingID == item.id || m.savingID == item.id
         let inUse = m.currentItem?.id == item.id
         VStack(alignment: .leading, spacing: 8) {
-            ZStack {
-                Rectangle().fill(Theme.surface)
-                if let image {
-                    Image(nsImage: image).resizable().scaledToFill()
-                } else {
-                    ProgressView().controlSize(.small)
-                }
-                if hover || applying {
-                    Color.black.opacity(0.28)
-                    if applying {
-                        ProgressView().controlSize(.regular)
+            // 先按比例定好框，图放在上面一层再裁掉：直接把铺满的图放进 ZStack，比例和框不一样时（必应缩略图是 16:9）会撑出框外
+            Rectangle().fill(Theme.surface)
+                .aspectRatio(item.orientation == .portrait ? 10.0 / 16.0 : 16.0 / 10.0, contentMode: .fit)
+                .overlay {
+                    if let image {
+                        Image(nsImage: image).resizable().scaledToFill()
                     } else {
-                        HStack(spacing: 8) {
-                            Button { m.apply(item) } label: { Label(L("设为壁纸"), systemImage: "checkmark.rectangle") }
-                                .buttonStyle(StudioButtonStyle(kind: .primary))
-                                .disabled(m.applyingID != nil)
-                            if item.source == .theme {
-                                Button { m.reshuffleTheme(item); image = nil } label: { Image(systemName: "shuffle") }
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                .overlay {
+                    if hover || busy {
+                        Color.black.opacity(0.28)
+                        if busy {
+                            ProgressView().controlSize(.regular)
+                        } else {
+                            HStack(spacing: 8) {
+                                Button { m.apply(item) } label: { Label(L("设为壁纸"), systemImage: "checkmark.rectangle") }
+                                    .buttonStyle(StudioButtonStyle(kind: .primary))
+                                    .disabled(m.applyingID != nil)
+                                Button { m.saveToPictures(item) } label: { Image(systemName: "square.and.arrow.down") }
                                     .buttonStyle(IconCircleButtonStyle())
-                                    .help(L("换一组气泡的位置"))
+                                    .disabled(m.savingID != nil)
+                                    .help(L("保存到“图片”"))
+                                if item.source == .theme {
+                                    Button { m.reshuffleTheme(item); image = nil } label: { Image(systemName: "shuffle") }
+                                        .buttonStyle(IconCircleButtonStyle())
+                                        .help(L("换一组气泡的位置"))
+                                }
                             }
                         }
                     }
                 }
-            }
-            .aspectRatio(16.0 / 10.0, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(alignment: .topTrailing) {
-                if item.source != .theme {
-                    Button { m.toggleFavorite(item) } label: {
-                        Image(systemName: m.isFavorite(item) ? "heart.fill" : "heart")
-                            .foregroundStyle(m.isFavorite(item) ? Theme.danger : Theme.ink)
-                    }
-                    .buttonStyle(IconCircleButtonStyle())
-                    .padding(8)
-                    .opacity(hover || m.isFavorite(item) ? 1 : 0)
-                    .help(m.isFavorite(item) ? L("取消收藏") : L("收藏"))
-                }
-            }
-            .overlay(alignment: .topLeading) {
-                if inUse {
-                    Label(L("使用中"), systemImage: "checkmark.circle.fill")
-                        .font(.uiCaption.weight(.semibold))
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(Capsule().fill(Theme.accent))
-                        .foregroundStyle(ThemeAccent.current.prefersDarkText ? Theme.onAccent : .white)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(alignment: .topTrailing) {
+                    if item.source != .theme {
+                        Button { m.toggleFavorite(item) } label: {
+                            Image(systemName: m.isFavorite(item) ? "heart.fill" : "heart")
+                                .foregroundStyle(m.isFavorite(item) ? Theme.danger : Theme.ink)
+                        }
+                        .buttonStyle(IconCircleButtonStyle())
                         .padding(8)
+                        .opacity(hover || m.isFavorite(item) ? 1 : 0)
+                        .help(m.isFavorite(item) ? L("取消收藏") : L("收藏"))
+                    }
                 }
-            }
+                .overlay(alignment: .topLeading) {
+                    if inUse {
+                        Label(L("使用中"), systemImage: "checkmark.circle.fill")
+                            .font(.uiCaption.weight(.semibold))
+                            .padding(.horizontal, 8).padding(.vertical, 4)
+                            .background(Capsule().fill(Theme.accent))
+                            .foregroundStyle(ThemeAccent.current.prefersDarkText ? Theme.onAccent : .white)
+                            .padding(8)
+                    }
+                }
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title).font(.uiCallout.weight(.medium)).lineLimit(1)
                 Text(subtitle).font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1)
             }
             .padding(.horizontal, 4)
+            .help(subtitle.isEmpty ? item.title : item.title + "\n" + subtitle)
         }
         .padding(8)
         .studioCard(cornerRadius: 14)
         .onHover { hover = $0 }
         .contextMenu {
             Button(L("设为壁纸")) { m.apply(item) }
+            Button(L("保存到“图片”")) { m.saveToPictures(item) }
             if item.source != .theme {
                 Button(m.isFavorite(item) ? L("取消收藏") : L("收藏")) { m.toggleFavorite(item) }
             }
@@ -292,6 +377,10 @@ private struct WallpaperCard: View {
         var parts: [String] = []
         if let d = item.date { parts.append(d.formatted(date: .abbreviated, time: .omitted)) }
         if !item.credit.isEmpty { parts.append(item.credit) }
+        // 维基每张图的许可证不同，署名时要一起写上
+        if let license = item.license, !license.isEmpty { parts.append(license) }
+        // 维基、Danbooru 给的是原图真实尺寸（必应的 UHD 常常比 3840×2160 还大，不写）
+        if let w = item.width, let h = item.height, item.source == .commons || item.source == .danbooru { parts.append("\(w)×\(h)") }
         return parts.joined(separator: " · ")
     }
 }

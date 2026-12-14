@@ -131,20 +131,50 @@ extension AppModel {
                         }
                     }
                 case "wallpaper":
-                    // 壁纸页：真的去拉必应 / 维基的列表（公开图片），但不读本机现在的壁纸
+                    // 壁纸页：真的去拉二次元 / 必应 / 维基的列表（公开图片），但不读本机现在的壁纸。
+                    // 每一组：页面、分类、横竖屏、截图名
                     wallpaper.hideDesktop = true
                     section = .wallpaper
-                    for tab in [WallpaperModel.Tab.bing, .commons, .theme] {
+                    let shots: [(WallpaperModel.Tab, WallpaperTopic, WallpaperOrientation, String)] = [
+                        (.anime, .sky, .landscape, "wallpaper-anime"),
+                        (.anime, .landscape, .portrait, "wallpaper-anime-portrait"),
+                        (.bing, .all, .landscape, "wallpaper-bing"),
+                        (.bing, .animals, .landscape, "wallpaper-bing-animals"),
+                        (.commons, .sky, .landscape, "wallpaper-commons-sky"),
+                        (.commons, .architecture, .portrait, "wallpaper-commons-portrait"),
+                        (.theme, .all, .portrait, "wallpaper-theme-portrait"),
+                    ]
+                    for (tab, topic, orientation, name) in shots {
                         wallpaper.select(tab)
+                        wallpaper.selectTopic(topic)
+                        wallpaper.setOrientation(orientation)
                         wallpaper.appear()
-                        for _ in 0..<40 where wallpaper.items(for: tab).isEmpty || tab.source.map({ wallpaper.loading.contains($0) }) == true {
+                        for _ in 0..<60 where wallpaper.visibleItems.isEmpty && wallpaper.currentError == nil || wallpaper.isLoadingCurrent {
                             await wait(0.5)
                         }
-                        await shot("wallpaper-\(tab.rawValue)", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
-                        // 第一次截图时缩略图还在下载，再等一会儿重截
-                        await wait(3)
-                        await shot("wallpaper-\(tab.rawValue)", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                        // 缩略图还在下载，等一会儿再截
+                        await wait(4)
+                        await shot(name, view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
                     }
+                    // 二次元搜中文名：先查成标签再搜
+                    wallpaper.select(.anime)
+                    wallpaper.setOrientation(.landscape)
+                    wallpaper.animeQuery = "初音未来" // l10n:keep 调试截图用的搜索词
+                    wallpaper.searchAnime()
+                    await wait(1)
+                    for _ in 0..<60 where wallpaper.visibleItems.isEmpty && wallpaper.currentError == nil || wallpaper.isLoadingCurrent {
+                        await wait(0.5)
+                    }
+                    await wait(4)
+                    await shot("wallpaper-anime-search", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    // 浅色：打开页面时默认的样子（二次元、热门、横屏）
+                    wallpaper.select(.anime)
+                    wallpaper.selectTopic(.popular)
+                    wallpaper.setOrientation(.landscape)
+                    for _ in 0..<60 where wallpaper.visibleItems.isEmpty && wallpaper.currentError == nil || wallpaper.isLoadingCurrent {
+                        await wait(0.5)
+                    }
+                    await wait(4)
                     await shot("wallpaper-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
                 case "wallpaper-themes":
                     // 四张主题壁纸（1440×900 出图，缩到一半拼在一起）

@@ -107,6 +107,7 @@
 "%@ 已用 %@%%" = "%@ is %@%% used";
 "%@ 已移到废纸篓" = "%@ moved to the Trash";
 "%@ 年前" = "%@ yr ago";
+"%@ 张" = "%@ images";
 "%@ 性能核 + %@ 能效核" = "%@ performance + %@ efficiency cores";
 "%@ 拖动：%@（暂不支持）" = "%@ drag: %@ (not supported yet)";
 "%@ 日志" = "%@ logs";
@@ -181,6 +182,7 @@
 "30 天" = "30 days";
 "30 天内使用过" = "Used in the last 30 days";
 "30 天内未使用的 iOS / watchOS 版本符号文件" = "Symbol files for iOS / watchOS versions not used in the last 30 days";
+"4K 二次元插画、必应历年的每日一图、维基精选摄影和主题壁纸，按分类和横竖屏挑，一键设为桌面、定时自动换" = "4K anime, Bing daily images, Wikimedia featured photos and theme wallpapers — by category and orientation, set now or on a schedule";
 "4K 随机写入" = "4K random write";
 "4K 随机读取" = "4K random read";
 "5 小时、每周额度还剩多少，什么时候重置" = "How much of the 5-hour and weekly limits is left, and when they reset";
@@ -376,6 +378,7 @@
 "· 只默认勾选可自动重新生成的缓存和日志；网站数据、聊天图片、模拟器、依赖缓存等需要你手动确认。" = "· Only caches and logs that regenerate automatically are selected by default; site data, chat images, simulators, dependency caches and the like need your manual confirmation.";
 "· 聊天文件、安装包、设备备份等个人数据默认移到废纸篓，可以恢复。" = "· Personal data such as chat files, installers and device backups is moved to the Trash by default and can be restored.";
 "“%@”上的废纸篓" = "Trash on “%@”";
+"“%@”不是能搜的标签" = "“%@” isn't a searchable tag";
 "“%@”这一组所有副本都被勾选了，请至少保留一个" = "All copies in the “%@” group are selected — keep at least one";
 "“确定”= 按 bundle id 精确匹配；“很可能”= 按名称匹配；“可能”= 与同开发者其他应用共享" = "“Certain” = exact bundle ID match; “Likely” = name match; “Possible” = shared with other apps from the same developer";
 "“项目”页和“项目清理”都在这些文件夹里找 git 仓库和构建产物，改完后到“项目”页点“重新扫描”。" = "“Projects” and “Project Cleanup” look for git repos and build artifacts in these folders. After changing them, click “Rescan” on the “Projects” page.";
@@ -448,6 +451,8 @@
 "主题壁纸生成失败" = "Couldn't generate the theme wallpaper";
 "主题色" = "Accent color";
 "也可以在 Telegram 的“数据与存储”中管理" = "You can also manage it in Telegram's “Data and Storage” settings";
+"二次元" = "Anime";
+"二次元、必应和维基按下面选的分类挑，横竖跟着要设的显示器" = "Anime, Bing and Wiki pick from the category selected below; orientation follows the display being set";
 "二进制" = "Binary";
 "云盘或隐私数据目录，自动规则不处理" = "Cloud drive or private data folder, not handled by automatic rules";
 "交换 %@" = "Swap %@";
@@ -567,6 +572,7 @@
 "写 %@ · 读 %@" = "Write %@ · Read %@";
 "写入" = "Write";
 "写入失败：%@" = "Couldn't write: %@";
+"冰雪" = "Snow & Ice";
 "准备中…" = "Preparing…";
 "几乎相同" = "Nearly Identical";
 "出处" = "Source";
@@ -617,6 +623,7 @@
 "加载失败：%@" = "Couldn't load: %@";
 "加载更多" = "Load more";
 "动作" = "Action";
+"动物" = "Animals";
 "勾选不活跃项目" = "Select Inactive Projects";
 "勾选所选文件" = "Check Selected Files";
 "勾选的 %@ 个相关项目（%@）都会移到废纸篓，可以恢复；系统目录中的项目需要输入管理员密码。" = "The %@ selected related items (%@) will be moved to the Trash and can be restored; items in system folders require your administrator password.";
@@ -645,6 +652,8 @@
 "压缩包" = "Archive";
 "压缩包结构不对" = "Unexpected archive structure";
 "压缩成一行" = "Minified";
+"原创" = "Original";
+"原创插画" = "Original artwork";
 "原图下载失败" = "Couldn't download the full-size image";
 "原生模块头文件与 Electron 二进制" = "Native module headers and Electron binaries";
 "参数" = "an argument";
@@ -666,6 +675,7 @@
 "只提示结果" = "Show result only";
 "只显示 %lld 天未活动的项目" = "Only show projects inactive for %lld days";
 "只自动勾选照片、视频、文档等；勾选的文件会移到废纸篓，每组至少保留一份" = "Only photos, videos, documents and the like are selected automatically; selected files are moved to the Trash, and at least one copy in each group is kept";
+"只要至少 4K 的图（横屏 3840×2160 以上，竖屏 2160×3840 以上）。二次元来自 Danbooru，只要全年龄（rating:g）的图，再滤掉漫画、设定图和不适合放在桌面上的；版权归各画师，只供个人当壁纸用，每张都能点出处看原帖。必应每日一图：最近两周来自必应，更早的按 GitHub 上 niumoo/bing-wallpaper 每天记下的列表从必应下载，必应注明这些图只能用作壁纸，版权归各摄影师和图片社；分类按标题里的词归，难免有分错的。维基精选来自维基共享资源的精选图片（Featured pictures），按分类随机挑，每张图的作者和许可证不同，卡片上写着，出处页有完整署名。主题壁纸用两套形象主题的配色在本机画，不联网。设过的壁纸存在 ~/Library/Application Support/Dafeiyu/Wallpapers（不在收藏里的最多留 24 张），缩略图缓存在 ~/Library/Caches/Dafeiyu/Wallpapers。系统只给当前这个桌面（空间）换壁纸：切到别的桌面时，那里如果还是这里设过的壁纸，会同步成最新的一张，你在别处单独设的壁纸不会被改。只在打开这一页或开了自动换时联网，请求里不带任何个人信息。" = "Only images of at least 4K are shown (landscape 3840×2160 or larger, portrait 2160×3840 or larger). Anime art comes from Danbooru, all-ages (rating:g) only, with comics, reference sheets and anything unsuited to a desktop filtered out; copyright belongs to the artists, for personal wallpaper use only, and every image links to its original post. Bing daily images: the last two weeks come from Bing, older ones are downloaded from Bing using the daily list kept on GitHub by niumoo/bing-wallpaper. Bing states these images may be used as wallpaper only; copyright belongs to the photographers and agencies. Categories are guessed from words in the titles, so some may be off. Wiki Featured comes from the Featured pictures on Wikimedia Commons, picked at random per category; each image has its own author and license, shown on its card, with full attribution on its source page. Theme wallpapers are drawn on this Mac in the two theme palettes, with no network. Wallpapers you set are stored in ~/Library/Application Support/Dafeiyu/Wallpapers (up to 24 kept besides favorites), and thumbnails are cached in ~/Library/Caches/Dafeiyu/Wallpapers. macOS only changes the wallpaper of the current desktop (Space): when you switch to another desktop that still shows a wallpaper set here, it's synced to the latest one; wallpapers you set elsewhere are left alone. The network is used only while this page is open or auto-change is on, and requests carry no personal information.";
 "只读卷" = "Read-only volume";
 "只读本机文件：Codex 的会话记录、Claude Code 状态栏存下的额度、Persona 汇总的额度（装了 Persona 时），以及 Claude Code、Codex 会话记录里的用量数字。不读、也不发送任何登录凭据，不保存对话内容。额度的算法参考 Persona：同一账号按“窗口长度 + 重置时间”合并，节奏按时间均匀消耗来比。" = "Only local files are read: Codex session logs, limits saved by the Claude Code status line, limits collected by Persona (if installed), and the usage numbers in Claude Code and Codex session logs. No login credentials are read or sent, and no conversation content is saved. The limit logic follows Persona: windows of one account are merged by “window length + reset time”, and pace is compared with even use over time.";
 "可从云端重新下载" = "Can be downloaded again from the cloud";
@@ -760,6 +770,7 @@
 "在这些应用里不接管滚轮" = "Don't take over the scroll wheel in these apps";
 "在这里设过的壁纸会列在这里" = "Wallpapers you set here will show up here";
 "在邮件中打开附件时生成的临时副本" = "Temporary copies created when you open attachments in Mail";
+"城市" = "Cities";
 "墨滴开关" = "Ink switch";
 "壁纸" = "Wallpaper";
 "复制" = "Copy";
@@ -838,15 +849,18 @@
 "官网" = "Website";
 "定时自动清理" = "Scheduled Cleanup";
 "实时显示网速、CPU、内存、磁盘；点开可查看详情、占用最高的进程，并一键清理。关闭主窗口后大肥鱼管家会留在菜单栏。" = "Shows network speed, CPU, memory and disk in real time; click it to see details and the top processes, and to clean up in one click. Dafeiyu stays in the menu bar after you close the main window.";
+"室内" = "Interiors";
 "容器" = "Containers";
 "容器 %@" = "Container %@";
 "宽松" = "Loose";
 "对比度" = "Contrast";
 "导航" = "Navigation";
 "将扫描以下位置，按安全程度自动勾选：" = "Scans the following locations and pre-selects items by safety level:";
+"少女" = "Girls";
 "局域网可访问" = "LAN accessible";
 "展开" = "Expand";
 "展开菜单栏上的数字（右键点菜单栏图标也可以）" = "Show the numbers in the menu bar (or right-click the menu bar icon)";
+"山峰" = "Mountains";
 "崩溃报告" = "Crash reports";
 "工作树" = "Worktree";
 "工具" = "Tool";
@@ -958,6 +972,7 @@
 "建立" = "Set Up";
 "建立失败：%@" = "Couldn't set up: %@";
 "建立开发环境目录" = "Set Up Dev Environment Folder";
+"建筑" = "Architecture";
 "建议保留" = "Keep (suggested)";
 "建议先退出 %@ 再清理" = "It's best to quit %@ before cleaning";
 "建议先退出 Xcode" = "It's best to quit Xcode first";
@@ -1004,9 +1019,9 @@
 "微信服务器只保留聊天图片约 5 天，删除后较早的图片通常无法再查看" = "WeChat servers keep chat images for only about 5 days, so older images usually can't be viewed again once deleted";
 "微信服务器只保留聊天视频约 5 天，删除后较早的视频通常无法再查看" = "WeChat servers keep chat videos for only about 5 days, so older videos usually can't be viewed again once deleted";
 "微信（旧版）聊天图片、视频与文件" = "WeChat (legacy) chat images, videos & files";
-"必应每日" = "Bing Daily";
-"必应每日一图、Unsplash 摄影、维基每日图片和主题壁纸，一键设为桌面、定时自动换" = "Bing daily images, Unsplash photos, Wikimedia Picture of the Day and theme wallpapers — set with one click, change on a schedule";
-"必应每日一图来自必应首页（必应注明这些图只能用作壁纸），版权归各摄影师和图片社；摄影来自 Unsplash（经 Lorem Picsum 提供，Unsplash 许可），点出处可以看作者主页；维基每日图片来自维基共享资源，每张图的作者和许可证不同，出处页有完整署名。主题壁纸用两套形象主题的配色在本机画，不联网。设过的壁纸存在 ~/Library/Application Support/Dafeiyu/Wallpapers（不在收藏里的最多留 24 张），缩略图缓存在 ~/Library/Caches/Dafeiyu/Wallpapers。系统只给当前这个桌面（空间）换壁纸：切到别的桌面时，那里如果还是这里设过的壁纸，会同步成最新的一张，你在别处单独设的壁纸不会被改。只在打开这一页或开了自动换时联网，请求里不带任何个人信息。" = "Bing daily images come from the Bing homepage (Bing states they may be used as wallpaper only); copyright belongs to the photographers and agencies. Photos come from Unsplash (via Lorem Picsum, Unsplash License) — open the source to see the author's page. Wiki Daily comes from Wikimedia Commons; each image has its own author and license, with full attribution on its source page. Theme wallpapers are drawn on this Mac in the two theme palettes, with no network. Wallpapers you set are stored in ~/Library/Application Support/Dafeiyu/Wallpapers (up to 24 kept besides favorites), and thumbnails are cached in ~/Library/Caches/Dafeiyu/Wallpapers. macOS only changes the wallpaper of the current desktop (Space): when you switch to another desktop that still shows a wallpaper set here, it's synced to the latest one; wallpapers you set elsewhere are left alone. The network is used only while this page is open or auto-change is on, and requests carry no personal information.";
+"必应" = "Bing";
+"必应只有横屏的 4K 图，竖屏壁纸在“二次元”“维基精选”和“主题壁纸”里" = "Bing only has landscape 4K images. Portrait wallpapers are in “Anime”, “Wiki Featured” and “Theme”.";
+"必应只有横屏的图，竖屏请换成二次元、维基精选或主题壁纸" = "Bing only has landscape images — for portrait, switch to Anime, Wiki Featured or Theme";
 "忙时延迟 %@ 毫秒" = "%@ ms latency under load";
 "快" = "Fast";
 "快捷键" = "Hotkey";
@@ -1087,6 +1102,7 @@
 "按 API 标准价折算" = "At standard API prices";
 "按 API 标准价折算：今天 %@ · 近 7 天 %@ · 近 30 天 %@" = "At standard API prices: today %@ · 7 days %@ · 30 days %@";
 "按 Anthropic、OpenAI 的 API 标准价折算，订阅实际不按这个收费" = "Estimated at Anthropic's and OpenAI's standard API prices; subscriptions aren't billed this way";
+"按 Danbooru 的标签搜，中文、日文名会先查成标签；回车搜，清空后回车回到分类" = "Searches Danbooru tags; Chinese and Japanese names are looked up as tags first. Press Return to search; clear the field and press Return to go back to categories.";
 "按 Esc 取消，⌫ 清除" = "Press Esc to cancel, ⌫ to clear";
 "按一下鼠标按键来添加" = "Press a Mouse Button to Add";
 "按上次使用" = "By Last Used";
@@ -1127,10 +1143,11 @@
 "搜索应用" = "Search apps";
 "搜索应用、文件和命令…" = "Search apps, files and commands…";
 "搜索文件" = "Search Files";
+"搜索标题" = "Search titles";
 "搜索正在运行的应用…" = "Search running apps…";
+"搜索角色或作品，比如 初音未来" = "Search tags, e.g. hatsune_miku";
 "搜索进程名或 PID" = "Search process name or PID";
 "搜索项目、路径、分支、技术栈" = "Search name, path, branch, stack";
-"摄影" = "Photos";
 "播放 / 暂停" = "Play / Pause";
 "操作" = "Actions";
 "操作不被允许（可能受系统保护，或需要完全磁盘访问权限 / 管理员权限）" = "Operation not permitted (it may be protected by macOS, or need Full Disk Access / administrator privileges)";
@@ -1177,6 +1194,7 @@
 "旧的设备调试符号 (DeviceSupport)" = "Old device debug symbols (DeviceSupport)";
 "时间" = "Time";
 "时间戳 → 本地时间（%@）" = "Timestamp → local time (%@)";
+"星空" = "Night Sky";
 "昨天" = "Yesterday";
 "显存 %@" = "VRAM %@";
 "显存使用 %@" = "VRAM in use %@";
@@ -1259,6 +1277,7 @@
 "模拟器日志" = "Simulator logs";
 "模拟触控板" = "Trackpad simulation";
 "横向滚动" = "Horizontal scrolling";
+"横屏" = "Landscape";
 "正在分析“%@”…" = "Analyzing “%@”…";
 "正在分析图片…" = "Analyzing images…";
 "正在分析图片（%@/%@）" = "Analyzing images (%@/%@)";
@@ -1310,9 +1329,11 @@
 "每周" = "Weekly";
 "每天" = "Daily";
 "每小时" = "Hourly";
+"每日一图" = "Picture of the Day";
 "每次打开终端都要等这么久。常见原因：~/.%@rc 里加载了 nvm、conda、oh-my-zsh 插件等。可以用 `%@ -i -c exit` 配合 zprof 找出慢的那一行。" = "You wait this long every time you open a terminal. Common causes: nvm, conda or oh-my-zsh plugins loaded in ~/.%@rc. Run `%@ -i -c exit` with zprof to find the slow line.";
 "每组至少需要保留一个文件" = "Each group must keep at least one file";
 "毫秒" = "Milliseconds";
+"水景" = "Water";
 "沙滩" = "Sand";
 "沙盒容器" = "Sandbox containers";
 "沙盒应用缓存" = "Sandboxed app caches";
@@ -1439,6 +1460,7 @@
 "点击后按下要发送的快捷键" = "Click, then press the shortcut to send";
 "点此录制" = "Click to Record";
 "点红色关闭按钮或 ⌘W 只隐藏窗口。开着菜单栏监控时，从程序坞退出或按 ⌘Q 也只关掉主界面，菜单栏继续运行；要彻底退出，用菜单栏面板里的“退出”或 ⌥⌘Q" = "The red close button and ⌘W only hide the window. With the menu bar monitor on, quitting from the Dock or pressing ⌘Q also just closes the main window while the menu bar keeps running; to quit completely, use “Quit” in the menu bar panel or ⌥⌘Q";
+"热门" = "Popular";
 "照片每组只保留最佳" = "Keep Only the Best Photo per Group";
 "照现在的速度，约 %@后用完（重置之前）" = "At this rate it runs out in about %@ (before the reset)";
 "版本" = "Version";
@@ -1479,6 +1501,7 @@
 "相似" = "Similar";
 "相似照片" = "Similar Photos";
 "相关文件" = "Related Files";
+"看二次元" = "Open Anime";
 "看清是什么占满了磁盘" = "See what's filling up your disk";
 "看清楚是什么占满了磁盘" = "See what's filling up your disk";
 "真机安装增量缓存" = "Device install delta cache";
@@ -1521,6 +1544,8 @@
 "立即清空废纸篓" = "Empty Trash Now";
 "立即结束 %@，进程来不及保存数据。" = "Stops %@ immediately. The process won't have time to save its data.";
 "立即重新打开" = "Reopen Now";
+"竖屏" = "Portrait";
+"竖屏壁纸适合竖着放的显示器或手机：设到横屏上会裁掉一大半，可以先存到“图片”里" = "Portrait wallpapers suit rotated displays or phones — on a landscape screen most of the image is cropped. You can save them to Pictures instead.";
 "端口" = "Ports";
 "端口 %@" = "Ports %@";
 "端口 %@ 没有程序在监听" = "Nothing is listening on port %@";
@@ -1568,7 +1593,7 @@
 "结束进程" = "Stop Process";
 "结果" = "Results";
 "继续按住以确认" = "Keep holding to confirm";
-"维基每日" = "Wiki Daily";
+"维基精选" = "Wiki Featured";
 "缓存" = "Caches";
 "缓存、日志、浏览器、聊天软件、开发工具" = "Caches, logs, browsers, chat apps, developer tools";
 "缓存与日志会被直接删除，应用需要时会自动重新生成" = "Caches and logs will be deleted permanently, and apps regenerate them automatically when needed";
@@ -1619,6 +1644,7 @@
 "自己装的" = "On Request";
 "自由线程版" = "Free-threaded build";
 "节奏正常" = "On pace";
+"花木" = "Plants";
 "菜单栏显示" = "Show in menu bar";
 "菜单栏监控" = "Menu Bar Monitor";
 "蛙眼绿" = "Frog-eye Green";
@@ -1654,6 +1680,7 @@
 "说明" = "Notes";
 "请在这个窗口里按一下鼠标的中键或侧键…" = "Press the middle or a side mouse button in this window…";
 "请按下快捷键…" = "Press a hotkey…";
+"请求太频繁，等一分钟再试" = "Too many requests — try again in a minute";
 "请确认已在“系统设置 › 隐私与安全性 › 辅助功能”中允许大肥鱼管家，然后点“重新检测”。" = "Make sure Dafeiyu is allowed in “System Settings › Privacy & Security › Accessibility”, then click “Check Again”.";
 "读 %@  写 %@" = "Read %@  Write %@";
 "读不了 %@" = "Couldn't read %@";
@@ -1726,9 +1753,12 @@
 "还没有读到订阅额度" = "No subscription limits found yet";
 "还没有配置任何 MCP 服务器。" = "No MCP servers configured yet.";
 "还没有额度数据" = "No limit data yet";
+"这个分类暂时没有合适的图" = "No suitable images in this category right now";
+"这个分类里没有找到" = "Nothing found in this category";
 "这个命令不支持 --json：%@" = "This command doesn't support --json: %@";
 "这个快捷键" = "This hotkey";
 "这个文件夹里的脚本会出现在启动器里（⌥空格 后输入脚本名）。在脚本开头的注释里写 @dafeiyu.title、@dafeiyu.mode（silent 只提示结果 / output 显示输出 / terminal 在终端里运行）、@dafeiyu.argument（需要参数）、@dafeiyu.confirm（运行前确认）等，示例脚本里有完整说明。" = "Scripts in this folder show up in the launcher (press ⌥Space, then type the script name). In the comments at the top of a script, add @dafeiyu.title, @dafeiyu.mode (silent shows only the result / output shows the output / terminal runs it in a terminal), @dafeiyu.argument (takes an argument), @dafeiyu.confirm (confirm before running) and more; the example script explains them all.";
+"这个标签下没有全年龄的 4K 图" = "No all-ages 4K images for this tag";
 "这些位置（及其子目录）在智能清理中永远不会被扫描或删除。" = "These locations (and their subfolders) are never scanned or deleted by Smart Clean.";
 "这些失效的链接会移到废纸篓（可以恢复）：" = "These broken links will be moved to the Trash (you can restore them):";
 "这些文件以应用标识命名，但对应的应用已不在这台 Mac 上。默认不勾选，请逐项确认。" = "These files are named after an app identifier, but that app is no longer on this Mac. They aren't selected by default; review each one.";
@@ -1740,6 +1770,8 @@
 "这是安全 / 管控 / 网络类软件，直接删除可能残留系统扩展或违反公司 IT 策略。请使用它自带的卸载程序，或联系 IT。" = "This is security / device management / network software. Deleting it directly may leave system extensions behind or violate company IT policy. Use its own uninstaller, or contact IT.";
 "这段时间没有用过。" = "Not used in this period.";
 "这组数字写下的时间。Codex 只在用的时候更新，没在用时数字停在最后一次。" = "When these numbers were recorded. Codex only updates them while in use; when idle they stay at the last values.";
+"这里的 %@ 张都是横屏的，切到“横屏”看" = "All %@ here are landscape — switch to “Landscape” to see them";
+"这里的 %@ 张都是竖屏的，切到“竖屏”看" = "All %@ here are portrait — switch to “Portrait” to see them";
 "进程" = "Processes";
 "连拍、重复保存的相似图片" = "Similar images from bursts and repeated saves";
 "连接正常：%@ 个工具，协议 %@" = "Connection OK: %@ tools, protocol %@";
@@ -1835,6 +1867,7 @@
 "顺序读取" = "Sequential read";
 "频率" = "Frequency";
 "颜色 · %@" = "Color · %@";
+"风光" = "Scenery";
 "风扇 %lld" = "Fan %lld";
 "风扇：" = "Fans:";
 "飞书" = "Feishu";
