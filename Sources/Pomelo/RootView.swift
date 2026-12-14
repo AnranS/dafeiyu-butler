@@ -75,7 +75,7 @@ struct SidebarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 26, height: 26)
+                SidebarMascot()
                 VStack(alignment: .leading, spacing: 1) {
                     // “大肥鱼管家”比原来的名字宽：只占一行，放不下时略微缩小，不换行
                     Text(verbatim: Brand.name).font(.geist(15, .semibold)).tracking(-0.4).foregroundStyle(Theme.ink)
@@ -84,9 +84,13 @@ struct SidebarView: View {
                 }
                 .layoutPriority(1)
                 Spacer(minLength: 2)
-                // 主题切换：月亮 / 太阳一键切深浅色，调色盘选主题色
-                ThemeToggleButton()
-                ThemePaletteButton()
+                // 主题切换：月亮 / 太阳一键切深浅色，调色盘选主题色（macOS 26+ 两个玻璃圆钮会融在一起）
+                GlassGroup(spacing: 6) {
+                    HStack(spacing: 6) {
+                        ThemeToggleButton()
+                        ThemePaletteButton()
+                    }
+                }
             }
             .padding(.horizontal, 18)
             .padding(.top, 32)   // 给窗口左上角的红绿灯留位置
@@ -155,6 +159,21 @@ struct SidebarView: View {
         default:
             return nil
         }
+    }
+}
+
+/// 侧边栏顶部的大肥鱼。单独成一个视图：监控数据每 2 秒刷新时只重绘它，不牵动整个侧边栏
+private struct SidebarMascot: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        MascotView(size: 26, mood: mood, celebrate: model.history.entries.first?.id)
+    }
+
+    private var mood: MascotView.Mood {
+        if model.junk.phase == .scanning || model.junk.phase == .cleaning { return .eating }
+        if let s = model.monitor.snapshot, (s.sensors.cpu ?? 0) >= 90 || s.cpu.total >= 0.9 { return .hot }
+        return .idle
     }
 }
 

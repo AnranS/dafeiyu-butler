@@ -20,43 +20,43 @@ struct MonitorPopover: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
     @State private var processTab = 0
+    /// 卡片区域的实际内容高度（先按最大值，量到之后再收缩）
+    @State private var cardsHeight: CGFloat = .greatestFiniteMagnitude
 
     var monitor: MonitorModel { model.monitor }
 
     var body: some View {
         VStack(spacing: 10) {
-            header
-            if let version = model.updates.availableVersion {
-                Button { NSWorkspace.shared.open(model.updates.downloadPage) } label: {
-                    Label(L("有新版本 \(version)，点这里下载"), systemImage: "arrow.down.circle.fill")
-                        .font(.uiCaption.weight(.semibold)).foregroundStyle(Theme.accent)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+            Group {
+                header
+                if let version = model.updates.availableVersion {
+                    Button { NSWorkspace.shared.open(model.updates.downloadPage) } label: {
+                        Label(L("有新版本 \(version)，点这里下载"), systemImage: "arrow.down.circle.fill")
+                            .font(.uiCaption.weight(.semibold)).foregroundStyle(Theme.accent)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, 4)
                 }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 4)
             }
+            .padding(.horizontal, 14)
             if let s = monitor.snapshot {
-                diskCard(s)
-                if !model.display.items.isEmpty { brightnessCard }
-                HStack(alignment: .top, spacing: 10) {
-                    cpuCard(s)
-                    gpuCard(s)
+                // 顶部标题栏和底部栏固定，中间的卡片超过最大高度时滚动
+                ScrollView {
+                    cards(s)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 2)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardsHeight = $0 }
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                HStack(alignment: .top, spacing: 10) {
-                    memoryCard(s)
-                    sensorsCard(s)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                networkCard(s)
-                if !model.aiUsage.accounts.isEmpty || model.aiUsage.tokens?.tools.isEmpty == false { aiCard }
-                processCard(s)
-                footer(s)
+                .frame(height: min(cardsHeight, maxCardsHeight))
+                .scrollIndicators(.visible)
+                .scrollIndicatorsFlash(onAppear: true)
+                footer(s).padding(.horizontal, 14)
             } else {
                 BreathOrb(size: 70).frame(maxWidth: .infinity).frame(height: 200)
             }
         }
-        .padding(14)
+        .padding(.vertical, 14)
         .frame(width: 380)
         .onAppear {
             monitor.beginDetail()
@@ -65,25 +65,64 @@ struct MonitorPopover: View {
         .onDisappear { monitor.endDetail() }
     }
 
+    private func cards(_ s: MonitorSnapshot) -> some View {
+        VStack(spacing: 10) {
+            diskCard(s)
+            if !model.display.items.isEmpty { brightnessCard }
+            HStack(alignment: .top, spacing: 10) {
+                cpuCard(s)
+                gpuCard(s)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: 10) {
+                memoryCard(s)
+                sensorsCard(s)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            networkCard(s)
+            if !model.aiUsage.accounts.isEmpty || model.aiUsage.tokens?.tools.isEmpty == false { aiCard }
+            processCard(s)
+        }
+    }
+
+    /// 卡片区域最高 540pt（整个面板约 640pt）；屏幕矮时再缩，给菜单栏和面板上下留出空间
+    private var maxCardsHeight: CGFloat {
+        let visible = NSScreen.main?.visibleFrame.height ?? 900
+        return max(260, min(540, visible - 220))
+    }
+
     // MARK: 顶部
 
     private var header: some View {
         HStack(spacing: 8) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 26, height: 26)
+            MascotView(size: 26, mood: mascotMood, celebrate: model.history.entries.first?.id)
             Text("大肥鱼管家").font(.uiHeadline)
             Spacer()
-            Button { model.mouse.toggleEnabled() } label: {
-                Image(systemName: model.mouse.settings.enabled ? "computermouse.fill" : "computermouse")
-                    .foregroundStyle(model.mouse.running ? Theme.accent : Theme.ink3)
+            // macOS 26+ 三个按钮都是液态玻璃，挨得近时会融在一起
+            GlassGroup(spacing: 6) {
+                HStack(spacing: 6) {
+                    Button { model.mouse.toggleEnabled() } label: {
+                        Image(systemName: model.mouse.settings.enabled ? "computermouse.fill" : "computermouse")
+                            .foregroundStyle(model.mouse.running ? Theme.accent : Theme.ink3)
+                    }
+                    .buttonStyle(IconCircleButtonStyle())
+                    .help(model.mouse.settings.enabled ? "鼠标增强（平滑滚动、侧键）：\(model.mouse.statusText)，点击关闭"
+                                                        : "鼠标增强（平滑滚动、侧键）：\(model.mouse.statusText)，点击打开")
+                    Button { openMain(.settings) } label: { Image(systemName: "gearshape") }
+                        .buttonStyle(IconCircleButtonStyle()).help("设置")
+                    Button("打开主窗口") { openMain(nil) }
+                        .controlSize(.small)
+                }
+                .fixedSize()
             }
-            .buttonStyle(StudioButtonStyle(kind: .quiet))
-            .help(model.mouse.settings.enabled ? "鼠标增强（平滑滚动、侧键）：\(model.mouse.statusText)，点击关闭"
-                                                : "鼠标增强（平滑滚动、侧键）：\(model.mouse.statusText)，点击打开")
-            Button { openMain(.settings) } label: { Image(systemName: "gearshape") }
-                .buttonStyle(StudioButtonStyle(kind: .quiet)).help("设置")
-            Button("打开主窗口") { openMain(nil) }
-                .controlSize(.small)
         }
+    }
+
+    /// 大肥鱼的状态：扫描 / 清理时干饭，CPU 很烫或很忙时冒汗
+    private var mascotMood: MascotView.Mood {
+        if model.junk.phase == .scanning || model.junk.phase == .cleaning { return .eating }
+        if let s = monitor.snapshot, (s.sensors.cpu ?? 0) >= 90 || s.cpu.total >= 0.9 { return .hot }
+        return .idle
     }
 
     // MARK: 磁盘
@@ -101,6 +140,7 @@ struct MonitorPopover: View {
                     Spacer()
                     Text("可用 \(ByteFormat.string(s.disk.free))")
                         .font(.uiCallout.weight(.semibold))
+                        .rollingNumber(Double(s.disk.free))
                         .foregroundStyle(lowSpace ? Theme.danger : DiskUsageBar(disk: s.disk).usageColor)
                 }
                 DiskUsageBar(disk: s.disk, height: 8)
@@ -242,7 +282,9 @@ struct MonitorPopover: View {
                     Label("网络", systemImage: "network").font(.uiCallout.weight(.semibold))
                     Spacer()
                     Label(SpeedFormat.full(s.network.upload), systemImage: "arrow.up").foregroundStyle(Theme.upload)
+                        .rollingNumber(s.network.upload)
                     Label(SpeedFormat.full(s.network.download), systemImage: "arrow.down").foregroundStyle(Theme.download)
+                        .rollingNumber(s.network.download)
                 }
                 .font(.uiCaption.monospacedDigit())
                 ZStack {
@@ -385,6 +427,7 @@ struct MonitorPopover: View {
             ProgressRing(fraction: v, lineWidth: 5, color: color)
             VStack(spacing: 0) {
                 Text(pct(v)).font(.geist(12, .bold)).monospacedDigit()
+                    .rollingNumber(v)
                 Text(label).font(.geist(8)).foregroundStyle(Theme.ink3)
             }
         }
@@ -397,8 +440,9 @@ struct MonitorPopover: View {
             ForEach(Array(cores.enumerated()), id: \.offset) { i, v in
                 ZStack(alignment: .bottom) {
                     RoundedRectangle(cornerRadius: 1).fill(Theme.rail)
-                    RoundedRectangle(cornerRadius: 1).fill(i < efficiency ? Theme.cpuEfficiency : Theme.cpu)
+                    RoundedRectangle(cornerRadius: 1).fill(Theme.fill(i < efficiency ? Theme.cpuEfficiency : Theme.cpu, axis: .vertical))
                         .frame(height: max(1, 18 * v))
+                        .animation(Motion.easeSlow, value: v)
                 }
                 .frame(height: 18)
             }
@@ -474,29 +518,48 @@ struct Sparkline: View {
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
-            let n = max(values.count, 2)
             let step = w / CGFloat(MonitorModel.historyLength - 1)
             let points = values.enumerated().map { i, v in
                 CGPoint(x: w - CGFloat(values.count - 1 - i) * step,
-                        y: h - CGFloat(min(1, v / max(maxValue, 0.000_001))) * (h - 1))
+                        y: h - CGFloat(min(1, v / max(maxValue, 0.000_001))) * (h - 2) - 1)
             }
-            if n > 1, let first = points.first, let last = points.last {
+            if points.count > 1, let first = points.first, let last = points.last {
+                let line = Self.smooth(points)
                 ZStack {
+                    // 曲线下方：同色渐变，越往下越透明
                     Path { p in
-                        p.move(to: CGPoint(x: first.x, y: h))
-                        for pt in points { p.addLine(to: pt) }
+                        p.addPath(line)
                         p.addLine(to: CGPoint(x: last.x, y: h))
+                        p.addLine(to: CGPoint(x: first.x, y: h))
                         p.closeSubpath()
                     }
-                    .fill(color.opacity(0.25))
-                    Path { p in
-                        p.move(to: first)
-                        for pt in points.dropFirst() { p.addLine(to: pt) }
-                    }
-                    .stroke(color, lineWidth: 1.6)
+                    .fill(LinearGradient(colors: [color.opacity(0.32), color.opacity(0)], startPoint: .top, endPoint: .bottom))
+                    line.stroke(color, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                    // 最新的值：一个带柔光的小圆点
+                    Circle().fill(color).frame(width: 4, height: 4)
+                        .shadow(color: color.opacity(0.8), radius: 3)
+                        .position(last)
                 }
             }
         }
+    }
+
+    /// Catmull-Rom 样条：曲线经过每个采样点，拐角处平滑
+    static func smooth(_ pts: [CGPoint]) -> Path {
+        var p = Path()
+        guard let first = pts.first else { return p }
+        p.move(to: first)
+        guard pts.count > 2 else {
+            pts.dropFirst().forEach { p.addLine(to: $0) }
+            return p
+        }
+        for i in 0..<(pts.count - 1) {
+            let p0 = pts[max(i - 1, 0)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[min(i + 2, pts.count - 1)]
+            let c1 = CGPoint(x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6)
+            let c2 = CGPoint(x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6)
+            p.addCurve(to: p2, control1: c1, control2: c2)
+        }
+        return p
     }
 }
 

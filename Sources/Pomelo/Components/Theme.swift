@@ -291,6 +291,7 @@ struct StudioButtonStyle: ButtonStyle {
                 .foregroundStyle(foreground)
                 .background { Capsule().fill(background) }
                 .modifier(PrimaryGlass(on: glassy, light: scheme == .light))
+                .modifier(SecondaryGlass(on: secondaryGlassy))
                 .overlay {
                     if kind == .secondary {
                         Capsule().strokeBorder(hover && enabled ? AnyShapeStyle(Theme.line2) : AnyShapeStyle(GlassEdge.gradient), lineWidth: 1)
@@ -313,6 +314,13 @@ struct StudioButtonStyle: ButtonStyle {
             return false
         }
 
+        /// 次要按钮在 macOS 26+ 用可交互的透明玻璃（按下时有系统的玻璃反馈）
+        private var secondaryGlassy: Bool {
+            guard kind == .secondary, enabled else { return false }
+            if #available(macOS 26.0, *) { return true }
+            return false
+        }
+
         private var foreground: Color {
             switch kind {
             case .primary: return glassy ? .white : Theme.onAccent.opacity(enabled ? 1 : 0.5)
@@ -326,7 +334,10 @@ struct StudioButtonStyle: ButtonStyle {
                 // 浅色模式下半透明的蓝色会被浅色背景冲淡、白字看不清，所以用实色
                 guard glassy else { return enabled ? Theme.accent : Theme.ink4 }
                 return scheme == .light ? Theme.accent.opacity(hover ? 1 : 0.92) : Theme.accent.opacity(hover ? 0.5 : 0.38)
-            case .secondary: return Theme.overlay(hover && enabled ? 0.13 : 0.075)
+            case .secondary:
+                // 玻璃本身已经有底色，叠一层很淡的就够了
+                if secondaryGlassy { return Theme.overlay(hover ? 0.08 : 0.02) }
+                return Theme.overlay(hover && enabled ? 0.13 : 0.075)
             case .quiet: return hover && enabled ? Theme.glow : .clear
             }
         }
@@ -340,6 +351,18 @@ private struct PrimaryGlass: ViewModifier {
     func body(content: Content) -> some View {
         if on, #available(macOS 26.0, *) {
             content.glassEffect(.regular.tint(Theme.accent.opacity(light ? 0.95 : 0.75)).interactive(), in: Capsule())
+        } else {
+            content
+        }
+    }
+}
+
+/// 次要按钮的透明玻璃（macOS 26+）
+private struct SecondaryGlass: ViewModifier {
+    var on: Bool
+    func body(content: Content) -> some View {
+        if on, #available(macOS 26.0, *) {
+            content.glassEffect(.regular.interactive(), in: Capsule())
         } else {
             content
         }

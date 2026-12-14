@@ -77,10 +77,13 @@ extension AppModel {
                     for _ in 0..<3 { monitor.tick(); await wait(0.8) }
                     // 和菜单栏里一样加上 momentsAppearance（默认文字颜色、配色方案），深浅各一张
                     for dark in [true, false] {
-                        await shot(dark ? "popover" : "popover-light",
-                                   view: MonitorPopover().environment(self).background(Theme.page)
-                                       .momentsAppearance(dark ? .dark : .light),
-                                   size: NSSize(width: 380, height: 1080), dark: dark)
+                        let view = MonitorPopover().environment(self).background(Theme.page)
+                            .momentsAppearance(dark ? .dark : .light)
+                        // 和菜单栏窗口一样按面板的理想高度渲染（面板自己限高，中间的卡片可以滚动）；再滚到底部拍一张
+                        let size = NSSize(width: 380, height: NSHostingView(rootView: view).fittingSize.height)
+                        log("popover height \(Int(size.height))")
+                        await shot(dark ? "popover" : "popover-light", view: view, size: size, dark: dark)
+                        await shot(dark ? "popover-bottom" : "popover-light-bottom", view: view, size: size, dark: dark, scrollTo: 1)
                     }
                 case "site":
                     // 官网 / README 截图：1240×930 窗口（侧栏能完整显示）的智能清理和系统监控，深浅各一张；
@@ -161,6 +164,62 @@ extension AppModel {
                     window.orderFrontRegardless()
                     await wait(5)
                     report("rebuilt")
+                case "deepsea":
+                    // 深海背景是 Core Animation 图层，cacheDisplay 画不出来：直接让图层树自己渲染（静止的那一帧）
+                    for dark in [true, false] {
+                        let v = DeepSeaView(frame: NSRect(x: 0, y: 0, width: 380, height: 640))
+                        let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)!
+                        var glows: [CGColor] = [], ray = CGColor(gray: 1, alpha: 1), page = CGColor(gray: 0, alpha: 1)
+                        appearance.performAsCurrentDrawingAppearance {
+                            glows = [Theme.accent, Theme.mist, Theme.seaweed].map { NSColor($0).cgColor }
+                            ray = NSColor.white.cgColor
+                            page = NSColor(Theme.page).cgColor
+                        }
+                        v.configure(.init(glows: glows, ray: ray, dark: dark, animated: false))
+                        v.layout()
+                        let scale: CGFloat = 2
+                        guard let ctx = CGContext(data: nil, width: 760, height: 1280, bitsPerComponent: 8, bytesPerRow: 0,
+                                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { continue }
+                        ctx.setFillColor(page)
+                        ctx.fill(CGRect(x: 0, y: 0, width: 760, height: 1280))
+                        ctx.scaleBy(x: scale, y: scale)
+                        v.layer?.render(in: ctx)
+                        if let img = ctx.makeImage(),
+                           let png = NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:]) {
+                            try? png.write(to: URL(fileURLWithPath: Paths.join(outDir, dark ? "deepsea.png" : "deepsea-light.png")))
+                            log("saved \(dark ? "deepsea" : "deepsea-light").png")
+                        }
+                    }
+                    // 开销：同一个屏幕外窗口，先放静止的背景和大肥鱼，再换成会动的，各跑 4 秒，比较本进程用掉的 CPU 时间
+                    func cpuSeconds() -> Double {
+                        var u = rusage()
+                        getrusage(RUSAGE_SELF, &u)
+                        return Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6
+                    }
+                    for animated in [false, true, false, true] {
+                        let scene = ZStack(alignment: .topLeading) {
+                            VisualEffectBackground()
+                            Theme.page.opacity(0.5)
+                            DeepSeaLayer(dark: true, animated: animated)
+                            Group {
+                                if animated {
+                                    MascotView(size: 26, mood: .idle)
+                                } else if let img = DafeiyuArt.image("dafeiyu-avatar") {
+                                    Image(nsImage: img).resizable().frame(width: 26, height: 26)
+                                }
+                            }
+                            .padding(14)
+                        }
+                        window.setContentSize(NSSize(width: 380, height: 640))
+                        window.contentView = NSHostingView(rootView: scene.frame(width: 380, height: 640))
+                        window.orderFrontRegardless()
+                        await wait(1)
+                        let t0 = cpuSeconds()
+                        await wait(5)
+                        let used = cpuSeconds() - t0
+                        log("cpu \(animated ? "animated" : "static"): \(String(format: "%.1f", used / 5 * 100))% of one core")
+                    }
                 case "mouse-enabled":
                     section = .mouse
                     mouse.debugPreview(enabled: true)

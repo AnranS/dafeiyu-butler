@@ -133,6 +133,7 @@ struct MonitorPage: View {
             Text(value).font(.geist(24, .semibold)).tracking(-0.6).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .contentTransition(.numericText())
+                .animation(Motion.easeSlow, value: value)
             MeterBar(fraction: fraction ?? 0, color: color, height: 5)
                 .opacity(fraction == nil ? 0 : 1)
             Text(detail).font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1).minimumScaleFactor(0.8)
@@ -406,9 +407,11 @@ struct HistoryChart: View {
             ForEach(series) { s in
                 ForEach(Array(s.values.enumerated()), id: \.offset) { i, v in
                     let x = Double(i - (s.values.count - 1)) * interval
-                    AreaMark(x: .value("时间", x), y: .value("数值", v), stacking: .unstacked)
-                        .foregroundStyle(by: .value("系列", s.name))
-                        .opacity(0.22)
+                    // 面积：同色渐变，越往下越透明（渐变按整个绘图区对齐，多条曲线的淡出位置一致）
+                    AreaMark(x: .value("时间", x), y: .value("数值", v), series: .value("系列", s.name), stacking: .unstacked)
+                        .foregroundStyle(LinearGradient(colors: [s.color.opacity(0.34), s.color.opacity(0.02)],
+                                                        startPoint: .top, endPoint: .bottom))
+                        .alignsMarkStylesWithPlotArea()
                         .interpolationMethod(.monotone)
                     LineMark(x: .value("时间", x), y: .value("数值", v))
                         .foregroundStyle(by: .value("系列", s.name))

@@ -120,11 +120,7 @@ struct LeafTabs<Value: Hashable>: View {
                         .frame(width: itemWidth, height: 24)
                         .background {
                             if selected {
-                                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(Theme.raised)
-                                    .shadow(color: Theme.shade(0.5), radius: 1, y: 1)
-                                    .shadow(color: Theme.shade(0.35), radius: 8, y: 4)
-                                    .matchedGeometryEffect(id: "leaf", in: ns)
+                                LeafThumb().matchedGeometryEffect(id: "leaf", in: ns)
                             }
                         }
                         .contentShape(Rectangle())
@@ -135,6 +131,22 @@ struct LeafTabs<Value: Hashable>: View {
         }
         .padding(2.5)
         .background(RoundedRectangle(cornerRadius: 9.5, style: .continuous).fill(Theme.rail))
+    }
+}
+
+/// 叶片分段控件里滑动的那块：macOS 26+ 是可交互的液态玻璃，更早的系统是浮起的实色块
+private struct LeafThumb: View {
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        if #available(macOS 26.0, *) {
+            shape.fill(Theme.raised.opacity(0.5))
+                .glassEffect(.regular.interactive(), in: shape)
+                .shadow(color: Theme.shade(0.3), radius: 6, y: 3)
+        } else {
+            shape.fill(Theme.raised)
+                .shadow(color: Theme.shade(0.5), radius: 1, y: 1)
+                .shadow(color: Theme.shade(0.35), radius: 8, y: 4)
+        }
     }
 }
 
@@ -533,7 +545,7 @@ struct MeterBar: View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.rail)
-                Capsule().fill(color)
+                Capsule().fill(Theme.fill(color))
                     .frame(width: max(height, g.size.width * CGFloat(min(1, max(0, fraction)))))
                     .opacity(fraction <= 0 ? 0 : 1)
             }

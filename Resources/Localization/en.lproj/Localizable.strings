@@ -768,6 +768,8 @@
 "大文件" = "Large Files";
 "大约 10 秒；测试文件越大，结果越接近持续读写的速度。" = "Takes about 10 seconds. A larger test file gives results closer to sustained speed.";
 "大肥鱼已帮你清理 %@" = "Dafeiyu has cleaned up %@ for you";
+"大肥鱼正在干饭（扫描 / 清理中）" = "Dafeiyu is having a meal (scanning / cleaning)";
+"大肥鱼热得冒汗：CPU 温度或占用很高" = "Dafeiyu is sweating: CPU temperature or usage is high";
 "大肥鱼管家" = "Dafeiyu";
 "大肥鱼管家安装官方发行包到开发环境目录，默认版本写进托管的 env.sh" = "Dafeiyu installs official builds into the dev environment folder; the default version is written to the managed env.sh";
 "大肥鱼管家已累计为你释放 %@" = "Dafeiyu has freed %@ for you in total";

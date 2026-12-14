@@ -103,15 +103,22 @@ struct IconCircleButtonStyle: ButtonStyle {
         @State private var hover = false
 
         var body: some View {
-            configuration.label
-                .frame(width: 26, height: 26)
-                .background(Circle().fill(Theme.overlay(hover ? 0.14 : 0.07)))
-                .overlay(Circle().strokeBorder(GlassEdge.gradient, lineWidth: 1))
+            surface(configuration.label.frame(width: 26, height: 26))
                 .scaleEffect(configuration.isPressed ? 0.9 : 1)
                 .animation(configuration.isPressed ? Motion.press : Motion.release, value: configuration.isPressed)
                 .animation(Motion.ease, value: hover)
                 .contentShape(Circle())
                 .onHover { hover = $0 }
+        }
+
+        /// macOS 26+ 是可交互的液态玻璃圆钮（放进 GlassGroup 时相邻的会融在一起）；更早的系统是半透明圆底 + 高光描边
+        @ViewBuilder private func surface(_ v: some View) -> some View {
+            if #available(macOS 26.0, *) {
+                v.glassEffect(.regular.interactive(), in: Circle())
+            } else {
+                v.background(Circle().fill(Theme.overlay(hover ? 0.14 : 0.07)))
+                    .overlay(Circle().strokeBorder(GlassEdge.gradient, lineWidth: 1))
+            }
         }
     }
 }

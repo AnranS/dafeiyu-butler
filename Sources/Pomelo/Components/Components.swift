@@ -236,7 +236,7 @@ struct DiskUsageBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.rail)
                 HStack(spacing: 0) {
-                    Rectangle().fill(usageColor).frame(width: max(0, usedW - purgeW))
+                    Rectangle().fill(Theme.fill(usageColor)).frame(width: max(0, usedW - purgeW))
                     Rectangle().fill(usageColor.opacity(0.35)).frame(width: purgeW)
                 }
                 .clipShape(Capsule())
@@ -262,6 +262,7 @@ struct DiskSummaryCard: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(ByteFormat.string(disk.free)).font(.geist(28, .semibold)).tracking(-0.8)
+                    .rollingNumber(Double(disk.free))
                 Text("可用").font(.geist(13)).foregroundStyle(Theme.ink3)
             }
             DiskUsageBar(disk: disk, height: 6)
@@ -342,35 +343,70 @@ struct PressScaleStyle: ButtonStyle {
     }
 }
 
-/// ui-moments Download Ring 的圆环：轨道 + 彩色进度（圆头），无发光
+/// ui-moments Download Ring 的圆环：轨道 + 进度弧。进度弧从尾到头由淡到浓，头部一个小光点，进度越高越亮；
+/// 数值变化时整条弧（连同渐变和光点）平滑过渡。没有进度时是转动的短弧。
 struct ProgressRing: View {
     var fraction: Double?
     var lineWidth: CGFloat = 10
     var color: Color = Theme.accent
     @State private var spin = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
             Circle().stroke(Theme.rail, lineWidth: lineWidth)
             if let fraction {
-                Circle()
-                    .trim(from: 0, to: max(0.01, min(1, fraction)))
-                    .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .animation(Motion.easeSlow, value: fraction)
+                RingArc(fraction: max(0.01, min(1, fraction)), lineWidth: lineWidth, color: color)
+                    .animation(reduceMotion ? nil : Motion.easeSlow, value: fraction)
             } else {
-                Circle()
-                    .trim(from: 0, to: 0.24)
-                    .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                RingArc(fraction: 0.24, lineWidth: lineWidth, color: color)
                     .rotationEffect(.degrees(spin ? 360 : 0))
                     .animation(.linear(duration: 1).repeatForever(autoreverses: false), value: spin)
-                    .onAppear { spin = true }
+                    .onAppear { if !reduceMotion { spin = true } }
             }
         }
     }
 }
 
-/// 扫描 / 清理中：有进度时是潮汐进度，没有进度时是呼吸球
+/// 进度弧本身。实现 Animatable：动画过程中每一帧都按当时的进度重新算渐变范围和光点位置
+private struct RingArc: View, Animatable {
+    var fraction: Double
+    let lineWidth: CGFloat
+    let color: Color
+
+    var animatableData: Double {
+        get { fraction }
+        set { fraction = newValue }
+    }
+
+    var body: some View {
+        GeometryReader { g in
+            // Circle().stroke 的描边中线就在圆的路径上（半径 = 边长一半），光点也放在这条线上
+            let r = min(g.size.width, g.size.height) / 2
+            // 圆头会伸出起点一点：渐变从起点前面开始，免得尾巴上出现一个亮头
+            let cap = Double(lineWidth / 2 / max(r, 1)) * 180 / .pi + 2
+            let sweep = 360 * fraction
+            let head = Angle.degrees(sweep - 90)
+            ZStack {
+                Circle()
+                    .trim(from: 0, to: fraction)
+                    .stroke(AngularGradient(colors: [color.opacity(0.3), color],
+                                            center: .center,
+                                            startAngle: .degrees(-cap),
+                                            endAngle: .degrees(min(sweep, 360 - cap))),
+                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Circle()
+                    .fill(color)
+                    .frame(width: lineWidth, height: lineWidth)
+                    .shadow(color: color.opacity(0.2 + 0.6 * fraction), radius: lineWidth * 0.8)
+                    .position(x: g.size.width / 2 + r * CGFloat(cos(head.radians)),
+                              y: g.size.height / 2 + r * CGFloat(sin(head.radians)))
+            }
+        }
+    }
+}
+
 struct ScanningView: View {
     let title: String
     let detail: String
