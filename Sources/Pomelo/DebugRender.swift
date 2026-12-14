@@ -225,20 +225,20 @@ extension AppModel {
                     prefs.skin = String(page.dropFirst("skin-".count))
                     log("skin \(prefs.skin), accent \(prefs.accent)")
                 case "naiwa-faces":
-                    // 奶蛙头像的几种状态 + 形象主题 / 主题色选择器，深浅各一张
+                    // 奶蛙头像的三种样子 + 形象主题 / 主题色选择器，深浅各一张
                     let saved = prefs.skin
                     prefs.skin = "naiwa"
                     for dark in [true, false] {
                         let view = VStack(alignment: .leading, spacing: 18) {
                             HStack(spacing: 18) {
-                                NaiwaFace(size: 120)
-                                NaiwaFace(size: 120, blink: true)
-                                NaiwaFace(size: 120, sleepy: true)
-                                NaiwaFace(size: 120, tongue: 1)
+                                NaiwaArt(size: 120, pose: .calm)
+                                NaiwaArt(size: 120, pose: .laugh)
+                                NaiwaArt(size: 120, pose: .angry)
                             }
                             HStack(spacing: 14) {
-                                NaiwaFace(size: 26)
-                                NaiwaFace(size: 26, tongue: 1)
+                                NaiwaArt(size: 26, pose: .calm)
+                                NaiwaArt(size: 26, pose: .laugh)
+                                NaiwaArt(size: 26, pose: .angry)
                                 SkinAvatar(skin: .dafeiyu, size: 26)
                                 Text(verbatim: Brand.name).font(.uiTitle3).foregroundStyle(Theme.ink)
                             }
@@ -255,7 +255,7 @@ extension AppModel {
                         .padding(24)
                         .background(Theme.page)
                         .momentsAppearance(dark ? .dark : .light)
-                        await shot(dark ? "naiwa-faces" : "naiwa-faces-light", view: view, size: NSSize(width: 620, height: 400), dark: dark)
+                        await shot(dark ? "naiwa-faces" : "naiwa-faces-light", view: view, size: NSSize(width: 520, height: 400), dark: dark)
                     }
                     prefs.skin = saved
                 case "pond":

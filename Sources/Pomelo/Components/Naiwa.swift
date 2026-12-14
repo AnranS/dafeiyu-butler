@@ -4,10 +4,9 @@ import QuartzCore
 import SwiftUI
 
 // 奶蛙形象主题的两样东西（配色见 DafeiyuWidgetUI/Palette.swift 的 NaiwaPalette）：
-//   · NaiwaFace   用形状画出来的奶蛙头像：荷叶色圆角底上探出半个奶黄的脑袋，一对凸起的浅绿大眼睛，一字嘴；
-//                 能眨眼、半眯眼、吐舌头（动起来由 MascotView 驱动）
+//   · NaiwaArt    奶蛙头像：网上流行的奶蛙表情包抠图（Resources/Widgets/naiwa-*.png，背景透明），放在随深浅色变化的圆角底上
+//                 平时是托腮思考的基础版，扫描 / 清理时是捧腹大笑，CPU 很烫时是红色的“愤怒模式”
 //   · PondLayer   荷塘背景：漂移的光晕、慢慢转的荷叶、一圈圈散开的水波，深色外观里还有几只萤火虫
-// 都是矢量绘制，不用图片素材。
 
 // MARK: - 形象主题的小头像
 
@@ -26,7 +25,7 @@ struct SkinAvatar: View {
                 .frame(width: size, height: size)
                 .clipShape(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
         case .naiwa:
-            NaiwaFace(size: size)
+            NaiwaArt(size: size, pose: .calm)
         }
     }
 
@@ -39,79 +38,34 @@ struct SkinAvatar: View {
 
 // MARK: - 奶蛙头像
 
-/// 画出来的奶蛙：荷叶色圆角底，下半截身子沉在水里（被底边裁掉），露出奶白的肚皮顶；
-/// 一对凸起的眼眶里是浅绿虹膜、黑瞳孔和一点高光；一字嘴，表情淡定。
-struct NaiwaFace: View {
-    var size: CGFloat
-    /// 闭眼（眨眼的那一下）
-    var blink = false
-    /// 半眯眼（太热）
-    var sleepy = false
-    /// 舌头伸出来多少：0～1
-    var tongue: CGFloat = 0
-
-    private static let butter = Color(dfyHex: NaiwaPalette.butter)
-    private static let shade = Color(dfyHex: NaiwaPalette.butterShade)
-    private static let milk = Color(dfyHex: NaiwaPalette.milk)
-    private static let iris = Color(dfyHex: NaiwaPalette.eye)
-    private static let rim = Color(dfyHex: NaiwaPalette.eyeRim)
-    private static let pupil = Color(dfyHex: NaiwaPalette.pupil)
-    private static let tongueColor = Color(dfyHex: NaiwaPalette.tongue)
-
-    var body: some View {
-        let s = size
-        let tile = RoundedRectangle(cornerRadius: s * 0.26, style: .continuous)
-        ZStack {
-            tile.fill(LinearGradient(colors: [Theme.dyn(NaiwaPalette.leaf), Theme.dyn(NaiwaPalette.leafDeep)],
-                                     startPoint: .top, endPoint: .bottom))
-            // 脑袋和身子
-            Ellipse()
-                .fill(LinearGradient(colors: [Self.butter, Self.shade], startPoint: .top, endPoint: .bottom))
-                .frame(width: s * 0.88, height: s * 0.64)
-                .position(x: s * 0.5, y: s * 0.74)
-            // 肚皮
-            Ellipse()
-                .fill(Self.milk)
-                .frame(width: s * 0.52, height: s * 0.30)
-                .position(x: s * 0.5, y: s * 1.02)
-            // 舌头：从嘴里往下伸
-            Capsule()
-                .fill(Self.tongueColor)
-                .frame(width: s * 0.12, height: s * 0.26)
-                .scaleEffect(x: 1, y: max(0.001, tongue), anchor: .top)
-                .position(x: s * 0.5, y: s * (0.705 + 0.13))
-                .opacity(tongue > 0.01 ? 1 : 0)
-            // 一字嘴
-            Capsule()
-                .fill(Self.pupil)
-                .frame(width: s * 0.20, height: max(1, s * 0.034))
-                .position(x: s * 0.5, y: s * 0.705)
-            eye(s).position(x: s * 0.29, y: s * 0.41)
-            eye(s).position(x: s * 0.71, y: s * 0.41)
-        }
-        .frame(width: s, height: s)
-        .clipShape(tile)
+/// 奶蛙头像：抠好图的奶蛙放在圆角底上（底色随深浅色变化，图本身不变）
+struct NaiwaArt: View {
+    enum Pose: String {
+        /// 基础版：托腮思考，一字坏笑
+        case calm = "naiwa-avatar"
+        /// 大笑奶蛙：捧着肚子大笑
+        case laugh = "naiwa-laugh"
+        /// 愤怒模式：通体变红
+        case angry = "naiwa-angry"
     }
 
-    private func eye(_ s: CGFloat) -> some View {
-        let d = s * 0.27
-        return ZStack {
-            // 凸起的眼眶，和身子同色
-            Circle().fill(Self.butter).frame(width: s * 0.37, height: s * 0.37)
-            ZStack {
-                Circle().fill(Self.iris)
-                Circle().strokeBorder(Self.rim, lineWidth: max(0.5, s * 0.016))
-                Circle().fill(Self.pupil).frame(width: d * 0.5, height: d * 0.5)
-                Circle().fill(Self.milk).frame(width: d * 0.18, height: d * 0.18).offset(x: d * 0.1, y: -d * 0.12)
+    var size: CGFloat
+    var pose: Pose
+
+    var body: some View {
+        let tile = RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+        ZStack {
+            tile.fill(LinearGradient(colors: [Theme.dyn(NaiwaPalette.tile), Theme.dyn(NaiwaPalette.tileDeep)],
+                                     startPoint: .top, endPoint: .bottom))
+            if let img = DafeiyuArt.image(pose.rawValue) ?? DafeiyuArt.image(Pose.calm.rawValue) {
+                Image(nsImage: img)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFill()
             }
-            .frame(width: d, height: d)
-            .overlay(alignment: .top) {
-                // 眼皮：半眯眼时盖住上半截
-                Rectangle().fill(Self.shade).frame(height: sleepy ? d * 0.5 : 0)
-            }
-            .clipShape(Circle())
-            .scaleEffect(x: 1, y: blink ? 0.1 : 1)
         }
+        .frame(width: size, height: size)
+        .clipShape(tile)
     }
 }
 

@@ -787,8 +787,8 @@
 "失败（退出码 %@）· 用时 %@" = "Failed (exit code %@) · took %@";
 "失败：%@" = "Failed: %@";
 "奶蛙" = "Milk Frog";
-"奶蛙正在吐舌头干饭（扫描 / 清理中）" = "Milk Frog is snapping up a meal (scanning / cleaning)";
-"奶蛙热得眯起了眼：CPU 温度或占用很高" = "Milk Frog is squinting from the heat: CPU temperature or usage is high";
+"奶蛙切换愤怒模式：CPU 温度或占用很高" = "Milk Frog switched to angry mode: CPU temperature or usage is high";
+"奶蛙笑着干饭（扫描 / 清理中）" = "Milk Frog is laughing through a meal (scanning / cleaning)";
 "奶黄" = "Butter";
 "好" = "OK";
 "媒体" = "Media";
@@ -907,6 +907,7 @@
 "平滑滚动 %@" = "Smooth scrolling: %@";
 "平滑滚动、侧键前进后退、按住拖动切换桌面" = "Smooth scrolling, side buttons for back / forward, hold and drag to switch Spaces";
 "平滑滚动、侧键和拖动手势 · 当前：%@" = "Smooth scrolling, side buttons and drag gestures · Currently: %@";
+"平静蓝" = "Calm Blue";
 "应用" = "App";
 "应用 %@ · 上次使用 %@" = "App: %@ · Last used: %@";
 "应用 / 包" = "App / Package";
@@ -995,6 +996,7 @@
 "总容量 %@" = "Capacity %@";
 "恢复推荐勾选" = "Restore Recommended";
 "恢复默认设置" = "Restore Defaults";
+"愤怒红" = "Angry Red";
 "慢" = "Slow";
 "慢慢滚时每一格走得更少，方便对齐；快速滚动不受影响" = "Each wheel notch moves less when you scroll slowly, for easier alignment; fast scrolling isn't affected";
 "我的文件" = "My Files";
@@ -1270,7 +1272,6 @@
 "每次打开终端都要等这么久。常见原因：~/.%@rc 里加载了 nvm、conda、oh-my-zsh 插件等。可以用 `%@ -i -c exit` 配合 zprof 找出慢的那一行。" = "You wait this long every time you open a terminal. Common causes: nvm, conda or oh-my-zsh plugins loaded in ~/.%@rc. Run `%@ -i -c exit` with zprof to find the slow line.";
 "每组至少需要保留一个文件" = "Each group must keep at least one file";
 "毫秒" = "Milliseconds";
-"池水" = "Pond";
 "沙滩" = "Sand";
 "沙盒容器" = "Sandbox containers";
 "沙盒应用缓存" = "Sandboxed app caches";
@@ -1327,7 +1328,6 @@
 "没能移到废纸篓：%@" = "Couldn't move to the Trash: %@";
 "没能结束：%@" = "Couldn't stop: %@";
 "没读到项目目录" = "Unknown project";
-"泥巴" = "Mud";
 "注意" = "Warning";
 "注销" = "Log Out";
 "浅色" = "Light";
@@ -1391,6 +1391,7 @@
 "滚动速度" = "Scroll speed";
 "滚动：平滑 %@、速度 %@" = "Scrolling: smoothness %@, speed %@";
 "滚得越快一格走得越远；连续快速拨动几次会逐步加速，方便翻长文档。" = "The faster you scroll, the farther each notch goes; several quick flicks in a row speed up progressively, handy for long documents.";
+"灭霸紫" = "Thanos Purple";
 "点击取消" = "Click to cancel";
 "点击后按下新的快捷键" = "Click, then press a new hotkey";
 "点击后按下要发送的快捷键" = "Click, then press the shortcut to send";
@@ -1488,7 +1489,6 @@
 "管理员命令执行失败" = "Administrator command failed";
 "管理员权限" = "Administrator privileges";
 "类型" = "Kind";
-"粉舌" = "Tongue Pink";
 "粘贴" = "Paste";
 "粘贴到 %@" = "Paste into %@";
 "精确滚动" = "Precise scrolling";

@@ -35,10 +35,10 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
 }
 
 /// 主题色（强调色），每种有深色 / 浅色两档，保证对比度。每个形象主题有自己的一组（ThemeSkin.accents）：
-/// 大肥鱼取自大肥鱼形象（海蓝……海藻），奶蛙取自奶蛙（蛙绿……泥巴）
+/// 大肥鱼取自大肥鱼形象（海蓝……海藻），奶蛙取自奶蛙和它的表情包“模式”（蛙绿、奶黄、愤怒红、平静蓝、灭霸紫、荷叶）
 enum ThemeAccent: String, CaseIterable, Identifiable {
     case whale, deepSea, mist, peach, caramel, seaweed
-    case frog, butter, tongue, lotus, pond, mud
+    case frog, butter, angry, calm, thanos, lotus
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -50,10 +50,10 @@ enum ThemeAccent: String, CaseIterable, Identifiable {
         case .seaweed: return L("海藻")
         case .frog: return L("蛙绿")
         case .butter: return L("奶黄")
-        case .tongue: return L("粉舌")
+        case .angry: return L("愤怒红")
+        case .calm: return L("平静蓝")
+        case .thanos: return L("灭霸紫")
         case .lotus: return L("荷叶")
-        case .pond: return L("池水")
-        case .mud: return L("泥巴")
         }
     }
     var pair: DafeiyuPalette.Pair {
@@ -66,10 +66,10 @@ enum ThemeAccent: String, CaseIterable, Identifiable {
         case .seaweed: return DafeiyuPalette.seaweed
         case .frog: return NaiwaPalette.frog
         case .butter: return NaiwaPalette.butterPair
-        case .tongue: return NaiwaPalette.tonguePair
+        case .angry: return NaiwaPalette.angry
+        case .calm: return NaiwaPalette.calm
+        case .thanos: return NaiwaPalette.thanos
         case .lotus: return NaiwaPalette.lotus
-        case .pond: return NaiwaPalette.pond
-        case .mud: return NaiwaPalette.mud
         }
     }
     /// 每种颜色只建一次（同一个颜色对象，SwiftUI 比较时不会当成变了）

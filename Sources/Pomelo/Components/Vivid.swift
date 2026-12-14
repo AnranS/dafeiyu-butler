@@ -282,7 +282,8 @@ final class DeepSeaView: NSView {
 
 /// 当前形象主题的头像：
 ///   · 大肥鱼：平时在水里轻轻浮动；扫描 / 清理时换成干饭图“嚼嚼嚼”；CPU 很烫时冒汗；清理完冒一串气泡
-///   · 奶蛙：平时浮动、隔几秒眨一下眼；扫描 / 清理时吐舌头干饭；CPU 很烫时半眯眼冒汗；清理完冒爱心
+///   · 奶蛙：平时是托腮思考的基础版、轻轻浮动；扫描 / 清理时捧腹大笑、笑得直抖；CPU 很烫时切换“愤怒模式”（变红、跺脚）；
+///     清理完冒一串爱心
 /// 每当有一次新的清理记录（任何模块）就庆祝一下。
 struct MascotView: View {
     enum Mood: Equatable { case idle, eating, hot }
@@ -304,7 +305,7 @@ struct MascotView: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if mood == .hot && !still {
+            if mood == .hot && !still && skin == .dafeiyu {
                 // 汗珠往下滑、变淡，然后瞬间回到起点再来一次
                 Image(systemName: "drop.fill")
                     .font(.system(size: size * 0.3))
@@ -325,8 +326,8 @@ struct MascotView: View {
         switch (skin, mood) {
         case (.dafeiyu, .eating): return L("大肥鱼正在干饭（扫描 / 清理中）")
         case (.dafeiyu, .hot): return L("大肥鱼热得冒汗：CPU 温度或占用很高")
-        case (.naiwa, .eating): return L("奶蛙正在吐舌头干饭（扫描 / 清理中）")
-        case (.naiwa, .hot): return L("奶蛙热得眯起了眼：CPU 温度或占用很高")
+        case (.naiwa, .eating): return L("奶蛙笑着干饭（扫描 / 清理中）")
+        case (.naiwa, .hot): return L("奶蛙切换愤怒模式：CPU 温度或占用很高")
         default: return Brand.name
         }
     }
@@ -355,19 +356,25 @@ struct MascotView: View {
     // MARK: 奶蛙
 
     @ViewBuilder private func naiwa(still: Bool) -> some View {
-        let hot = mood == .hot
-        if still {
-            NaiwaFace(size: size, sleepy: hot)
-        } else if mood == .eating {
-            // 干饭：舌头“嗖”地伸出去再收回来
-            bob(PhaseAnimator([false, true]) { out in
-                NaiwaFace(size: size, tongue: out ? 1 : 0)
-            } animation: { out in out ? .easeOut(duration: 0.14) : .easeIn(duration: 0.2).delay(0.18) })
-        } else {
-            // 平时：隔几秒眨一下眼
-            bob(PhaseAnimator([false, true]) { closed in
-                NaiwaFace(size: size, blink: closed, sleepy: hot)
-            } animation: { closed in closed ? .easeIn(duration: 0.07).delay(3.4) : .easeOut(duration: 0.12) })
+        switch (mood, still) {
+        case (.eating, false):
+            // 捧腹大笑：笑得一抖一抖
+            bob(NaiwaArt(size: size, pose: .laugh).phaseAnimator([false, true]) { c, shake in
+                c.scaleEffect(x: shake ? 1.05 : 0.98, y: shake ? 0.94 : 1.02, anchor: .bottom)
+                    .rotationEffect(.degrees(shake ? -4 : 3), anchor: .bottom)
+            } animation: { _ in .easeInOut(duration: 0.16) })
+        case (.hot, false):
+            // 愤怒模式：隔一会儿跺跺脚（左右快速晃三下）
+            bob(NaiwaArt(size: size, pose: .angry).phaseAnimator([0, 1, 2, 3, 4]) { c, step in
+                c.offset(x: [0, 1, -1, 1, 0][step] * size * 0.05)
+            } animation: { step in step == 1 ? .easeOut(duration: 0.06).delay(1.4) : .easeInOut(duration: 0.06) })
+        case (.eating, true):
+            NaiwaArt(size: size, pose: .laugh)
+        case (.hot, true):
+            NaiwaArt(size: size, pose: .angry)
+        default:
+            // 平时：托腮思考，轻轻浮动
+            if still { NaiwaArt(size: size, pose: .calm) } else { bob(NaiwaArt(size: size, pose: .calm)) }
         }
     }
 
@@ -401,7 +408,7 @@ private struct CelebrationBurst: View {
                             if hearts {
                                 Image(systemName: "heart.fill")
                                     .font(.system(size: size * s.d * 1.1))
-                                    .foregroundStyle(Color(dfyHex: NaiwaPalette.tongue))
+                                    .foregroundStyle(Color(dfyHex: NaiwaPalette.heart))
                             } else {
                                 Circle()
                                     .strokeBorder(Theme.mist, lineWidth: 1)

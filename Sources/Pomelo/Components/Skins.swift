@@ -4,7 +4,7 @@ import DafeiyuWidgetUI
 
 // 形象主题：一整套配色（底色、文字、主题色）+ 头像 + 背景氛围，在设置 › 通用 › 外观 和侧边栏的调色盘里切换。
 //   · 大肥鱼：海蓝色系，深色是深海、浅色是海雾白；头像是大肥鱼；背景是深海（光晕、光线、气泡）
-//   · 奶蛙：奶黄色系，深色是夜里的荷塘、浅色是奶白；头像是画出来的奶蛙；背景是荷塘（荷叶、水波、萤火虫）
+//   · 奶蛙：奶黄色系，深色是夜里的荷塘、浅色是奶白；头像是网上流行的奶蛙表情包；背景是荷塘（荷叶、水波、萤火虫）
 // 版式、控件、指标色（CPU 蓝、内存绿……）、语义色在两套主题里都一样，只换“皮”。
 
 enum ThemeSkin: String, CaseIterable, Identifiable {
@@ -22,7 +22,7 @@ enum ThemeSkin: String, CaseIterable, Identifiable {
     var accents: [ThemeAccent] {
         switch self {
         case .dafeiyu: return [.whale, .deepSea, .mist, .peach, .caramel, .seaweed]
-        case .naiwa: return [.frog, .butter, .tongue, .lotus, .pond, .mud]
+        case .naiwa: return [.frog, .butter, .angry, .calm, .thanos, .lotus]
         }
     }
 
