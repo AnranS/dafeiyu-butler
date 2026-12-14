@@ -516,7 +516,7 @@ final class AppModel {
     /// 从后台（菜单栏、启动器）打开主窗口；窗口已被真正关闭时让系统重新打开一个
     func openMainWindow() {
         if revealMainWindow() { return }
-        NSApp.setActivationPolicy(.regular)
+        SkinAppIcon.showInDock()
         NSApp.activate(ignoringOtherApps: true)
         NSWorkspace.shared.open(Bundle.main.bundleURL)
     }
@@ -539,7 +539,7 @@ final class AppModel {
     @discardableResult
     func revealMainWindow() -> Bool {
         guard let w = mainWindow else { return false }
-        NSApp.setActivationPolicy(.regular)
+        SkinAppIcon.showInDock()
         teardownWork?.cancel()
         if !mainContentAlive { mainContentAlive = true }
         mainWindowVisible = true
@@ -552,7 +552,7 @@ final class AppModel {
     /// 打开（或带到前台）主窗口；窗口已被真正关闭时才新建一个
     func showMainWindow(open: () -> Void) {
         if revealMainWindow() { return }
-        NSApp.setActivationPolicy(.regular)
+        SkinAppIcon.showInDock()
         open()
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -605,6 +605,8 @@ final class Preferences {
     var projectRoots: [String] { didSet { d.set(projectRoots, forKey: "projectRoots") } }
     var showMenuBarMonitor: Bool { didSet { d.set(showMenuBarMonitor, forKey: "showMenuBarMonitor") } }
     var menuBarItems: [String] { didSet { d.set(menuBarItems, forKey: "menuBarItems") } }
+    /// 菜单栏数字左边显示形象主题的小图标（胖鱼 / 奶蛙）
+    var menuBarMascot: Bool { didSet { d.set(menuBarMascot, forKey: "menuBarMascot") } }
     var monitorInterval: Double { didSet { d.set(monitorInterval, forKey: "monitorInterval") } }
     /// 点关闭按钮后常驻后台（不退出）
     var keepRunningInBackground: Bool { didSet { d.set(keepRunningInBackground, forKey: "keepRunningInBackground") } }
@@ -644,6 +646,7 @@ final class Preferences {
             d.set(accent, forKey: "accent." + oldValue)
             let s = themeSkin
             ThemeSkin.current = s
+            SkinAppIcon.apply(s)
             let remembered = ThemeAccent(rawValue: d.string(forKey: "accent." + s.rawValue) ?? "")
             accent = (remembered.flatMap { s.accents.contains($0) ? $0 : nil } ?? s.defaultAccent).rawValue
         }
@@ -664,6 +667,7 @@ final class Preferences {
             "largeFileMinMB": 100,
             "showMenuBarMonitor": true,
             "menuBarItems": ["network", "memory"],
+            "menuBarMascot": true,
             "monitorInterval": 2.0,
             "appearance": "dark",
             "keepRunningInBackground": true,
@@ -706,6 +710,7 @@ final class Preferences {
         showMenuBarMonitor = d.bool(forKey: "showMenuBarMonitor")
         // 2.1 开发版里的“磁盘已用百分比”改成“剩余百分比”
         menuBarItems = (d.stringArray(forKey: "menuBarItems") ?? ["network", "memory"]).map { $0 == "diskUsed" ? "diskPercent" : $0 }
+        menuBarMascot = d.bool(forKey: "menuBarMascot")
         notifyAIQuota = d.bool(forKey: "notifyAIQuota")
         notifyLowDisk = d.bool(forKey: "notifyLowDisk")
         autoCheckUpdates = d.bool(forKey: "autoCheckUpdates")

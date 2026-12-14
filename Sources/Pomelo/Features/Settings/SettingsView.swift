@@ -133,6 +133,12 @@ private struct GeneralSettingsForm: View {
                 if prefs.showMenuBarMonitor {
                     Text("菜单栏显示")
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), alignment: .leading)], alignment: .leading, spacing: 8) {
+                        // 形象主题的小图标（胖鱼 / 奶蛙），放在数字左边
+                        Toggle(L("形象图标"), isOn: Binding(get: { prefs.menuBarMascot }, set: {
+                            prefs.menuBarMascot = $0
+                            model.monitor.renderMenuBar()
+                        }))
+                        .toggleStyle(.checkbox)
                         ForEach(MenuBarItem.allCases) { item in
                             Toggle(item.title, isOn: Binding(
                                 get: { prefs.menuBarItems.contains(item.rawValue) },

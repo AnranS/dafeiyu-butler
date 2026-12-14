@@ -69,6 +69,8 @@ struct PomeloApp: App {
                 .momentsAppearance(model.prefs.appearanceMode.colorScheme)
         } label: {
             MenuBarIcon(monitor: model.monitor)
+                // 换形象主题后菜单栏的小图标马上跟着换，不用等下一次采样
+                .onChange(of: model.prefs.skin) { model.monitor.renderMenuBar() }
         }
         .menuBarExtraStyle(.window)
     }
@@ -110,6 +112,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.setActivationPolicy(.regular)
             NSApp.activate(ignoringOtherApps: true)
         }
+        // 程序坞图标跟着形象主题（奶蛙主题换成奶蛙图标）
+        SkinAppIcon.apply()
         // 只有从 App 包运行时才注册登录项（调试时直接运行可执行文件不注册）
         if Bundle.main.bundleIdentifier != nil {
             LoginItem.applyDefaultOnce()

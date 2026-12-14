@@ -114,13 +114,32 @@ extension AppModel {
                                    view: WidgetBoard(snapshot: snap, live: live).environment(\.colorScheme, dark ? .dark : .light),
                                    size: NSSize(width: 640, height: 830), dark: dark)
                     }
+                case "app-icon":
+                    // 奶蛙的程序坞图标（512 / 128 / 64 / 32）和两种菜单栏小图标，放在深浅两种底上
+                    let board = HStack(spacing: 0) {
+                        ForEach([false, true], id: \.self) { dark in
+                            HStack(alignment: .bottom, spacing: 18) {
+                                Image(nsImage: SkinAppIcon.naiwa).resizable().frame(width: 256, height: 256)
+                                Image(nsImage: SkinAppIcon.naiwa).resizable().frame(width: 64, height: 64)
+                                Image(nsImage: SkinAppIcon.naiwa).resizable().frame(width: 32, height: 32)
+                                Image(nsImage: SkinAppIcon.naiwa).resizable().frame(width: 16, height: 16)
+                                ForEach(ThemeSkin.allCases) { skin in
+                                    Image(nsImage: MenuBarLabelImage.make([MenuBarColumn(top: "↑ 12K", bottom: "↓ 3.4M", isNetwork: true)], glyph: skin))
+                                        .renderingMode(.template).foregroundStyle(dark ? Color.white : Color.black)
+                                }
+                            }
+                            .padding(24)
+                            .background(dark ? Color(white: 0.12) : Color(white: 0.93))
+                        }
+                    }
+                    await shot("app-icon", view: board, size: NSSize(width: 1240, height: 304), dark: false)
                 case "menubar":
                     // 菜单栏小字：上面是 SwiftUI 版，下面是 AppKit 画的（实际用的），放大 2 倍对比
                     monitor.beginDetail()
                     for _ in 0..<3 { monitor.tick(); await wait(0.6) }
                     let items = MenuBarItem.allCases
                     let cols = MenuBarColumn.make(snapshot: monitor.snapshot, items: items, aiRemaining: 37)
-                    let appkit = MenuBarLabelImage.make(cols)
+                    let appkit = MenuBarLabelImage.make(cols, glyph: ThemeSkin.current)
                     let board = VStack(alignment: .leading, spacing: 8) {
                         MenuBarLabelContent(snapshot: monitor.snapshot, items: items, aiRemaining: 37)
                         Image(nsImage: appkit)

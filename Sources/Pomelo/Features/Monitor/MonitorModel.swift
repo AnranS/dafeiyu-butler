@@ -119,20 +119,19 @@ final class MonitorModel {
 
     /// 上次画的内容：没变就不重画
     @ObservationIgnored private var lastColumns: [MenuBarColumn] = []
+    @ObservationIgnored private var lastGlyph: ThemeSkin?
 
     /// 用 AppKit 在 CPU 上画菜单栏的小字。
     /// 不用 SwiftUI 的 ImageRenderer：在 App 里它走 GPU（RenderBox），每 2 秒画一次会一直占着 270 MB 左右的显存池
     func renderMenuBar() {
         let items = prefs.menuBarItems.compactMap(MenuBarItem.init(rawValue:))
-        guard !items.isEmpty else {
-            menuBarImage = nil
-            lastColumns = []
-            return
-        }
-        let columns = MenuBarColumn.make(snapshot: snapshot, items: items, aiRemaining: aiRemaining())
-        guard columns != lastColumns || menuBarImage == nil else { return }
+        let columns = items.isEmpty ? [] : MenuBarColumn.make(snapshot: snapshot, items: items, aiRemaining: aiRemaining())
+        // 小图标：设置里关掉了、但一项数字都没选时也留着，不然菜单栏上什么都没有、点不到
+        let glyph: ThemeSkin? = prefs.menuBarMascot || columns.isEmpty ? prefs.themeSkin : nil
+        guard columns != lastColumns || glyph != lastGlyph || menuBarImage == nil else { return }
         lastColumns = columns
-        menuBarImage = MenuBarLabelImage.make(columns)
+        lastGlyph = glyph
+        menuBarImage = MenuBarLabelImage.make(columns, glyph: glyph)
     }
 }
 
@@ -178,12 +177,14 @@ struct MenuBarColumn: Equatable {
     }
 }
 
-/// 把几列小字画成菜单栏用的模板图（高 22pt，列间距 7pt；网速列宽 54pt、右对齐，其他列至少 28pt、居中）
+/// 把几列小字画成菜单栏用的模板图（高 22pt，列间距 7pt；网速列宽 54pt、右对齐，其他列至少 28pt、居中）。
+/// glyph 不为空时最左边先画形象主题的小图标（SkinGlyph，18pt，和数字隔 4pt）
 enum MenuBarLabelImage {
     static let height: CGFloat = 22
     static let spacing: CGFloat = 7
+    static let glyphGap: CGFloat = 4
 
-    static func make(_ columns: [MenuBarColumn]) -> NSImage {
+    static func make(_ columns: [MenuBarColumn], glyph: ThemeSkin? = nil) -> NSImage {
         let value = NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .semibold)
         let label = labelFont()
         struct Laid {
@@ -198,9 +199,17 @@ enum MenuBarLabelImage {
             let width = c.isNetwork ? 54 : max(28, ceil(max(top.size().width, bottom.size().width)))
             return Laid(top: top, bottom: bottom, width: width, alignRight: c.isNetwork)
         }
-        let total = laid.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(0, laid.count - 1))
+        let lead: CGFloat = glyph == nil ? 0 : SkinGlyph.size + (laid.isEmpty ? 0 : glyphGap)
+        let total = lead + laid.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(0, laid.count - 1))
         let image = NSImage(size: NSSize(width: max(1, total), height: height), flipped: true) { _ in
-            var x: CGFloat = 0
+            // 先画图标（里面会用清除混合挖眼睛，后画的文字不受影响）
+            if let glyph, let ctx = NSGraphicsContext.current?.cgContext {
+                ctx.saveGState()
+                ctx.translateBy(x: 0, y: (height - SkinGlyph.size) / 2)
+                SkinGlyph.draw(glyph, in: ctx)
+                ctx.restoreGState()
+            }
+            var x: CGFloat = lead
             for l in laid {
                 let s1 = l.top.size(), s2 = l.bottom.size()
                 // 两行叠在一起往里收 1pt，整体垂直居中

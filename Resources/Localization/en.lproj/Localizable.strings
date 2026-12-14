@@ -968,6 +968,7 @@
 "当前 %@%%" = "Currently %@%%";
 "当前时间戳（秒）· %@" = "Current timestamp (seconds) · %@";
 "形象主题" = "Character theme";
+"形象图标" = "Mascot icon";
 "彻底卸载应用及其残留" = "Fully uninstall apps and their leftovers";
 "彻底退出%@" = "Quit %@ Completely";
 "彻底退出%@（包括菜单栏监控）" = "Quit %@ completely (including the menu bar monitor)";
