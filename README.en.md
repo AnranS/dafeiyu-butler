@@ -5,9 +5,9 @@
 <h1 align="center">Dafeiyu</h1>
 
 <p align="center">
-  A native macOS disk cleaner — cleaning only, conservative by default, explainable and recoverable.<br>
-  <a href="https://anrans.github.io/pomelo/?lang=en"><b>Website</b></a> ·
-  <a href="https://anrans.github.io/pomelo/guide.html?lang=en"><b>User guide</b></a> ·
+  <b>Your Mac butler</b> (大肥鱼管家) — disk cleanup, system monitoring, dev environment, AI usage and everyday tools in one native app.<br>Cleaning is conservative by default, explainable and recoverable.<br>
+  <a href="https://anrans.github.io/dafeiyu-butler/?lang=en"><b>Website</b></a> ·
+  <a href="https://anrans.github.io/dafeiyu-butler/guide.html?lang=en"><b>User guide</b></a> ·
   <a href="README.md">简体中文</a>
 </p>
 
@@ -52,7 +52,7 @@ Desktop widgets (sample data):
 
 ## Features
 
-See the **[user guide](https://anrans.github.io/pomelo/guide.html?lang=en)** for step-by-step usage, default selection rules and the FAQ.
+See the **[user guide](https://anrans.github.io/dafeiyu-butler/guide.html?lang=en)** for step-by-step usage, default selection rules and the FAQ.
 
 
 | Module | What it does |
@@ -128,10 +128,10 @@ Continuous animations stop when "Reduce motion" is turned on in System Settings.
 **One command (recommended)** — run this in Terminal. It downloads the latest release, verifies its SHA-256, installs it to Applications and opens it:
 
 ```bash
-curl -fsSL https://anrans.github.io/pomelo/install.sh | bash
+curl -fsSL https://anrans.github.io/dafeiyu-butler/install.sh | bash
 ```
 
-**Or download the DMG** from [Releases](https://github.com/AnranS/pomelo/releases/latest) and drag Dafeiyu into Applications. Dafeiyu isn't signed with a paid Apple Developer ID, so macOS blocks the first launch: open System Settings › Privacy & Security and click "Open Anyway" near the bottom (only once), or run `xattr -dr com.apple.quarantine /Applications/Dafeiyu.app`.
+**Or download the DMG** from [Releases](https://github.com/AnranS/dafeiyu-butler/releases/latest) and drag Dafeiyu into Applications. Dafeiyu isn't signed with a paid Apple Developer ID, so macOS blocks the first launch: open System Settings › Privacy & Security and click "Open Anyway" near the bottom (only once), or run `xattr -dr com.apple.quarantine /Applications/Dafeiyu.app`.
 
 > Each release has a different ad-hoc signature, so tick Dafeiyu under Full Disk Access again after updating. To update, quit Dafeiyu completely ("Quit" in the menu bar panel or ⌥⌘Q) and run the command above again.
 
@@ -142,7 +142,7 @@ Cutting a release: `./scripts/make_release.sh` produces `Dafeiyu.dmg`, `Dafeiyu.
 Building requires Xcode 26 or later (Dafeiyu uses the Liquid Glass APIs from the macOS 26 SDK). The resulting app runs on macOS 14 and later, falling back to frosted glass on older systems.
 
 ```bash
-git clone https://github.com/AnranS/pomelo.git && cd pomelo
+git clone https://github.com/AnranS/dafeiyu-butler.git && cd dafeiyu-butler
 ./scripts/build_app.sh                 # builds build/Dafeiyu.app (native architecture)
 UNIVERSAL=1 ./scripts/build_app.sh     # Apple Silicon + Intel universal binary
 open build/Dafeiyu.app                  # run

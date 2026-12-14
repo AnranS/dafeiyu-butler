@@ -1,14 +1,14 @@
 #!/bin/bash
 # 大肥鱼管家（Dafeiyu）一行安装 / 更新：
-#   curl -fsSL https://anrans.github.io/pomelo/install.sh | bash
+#   curl -fsSL https://anrans.github.io/dafeiyu-butler/install.sh | bash
 #
 # 做的事情：从 GitHub Releases 下载最新的 Dafeiyu.zip → 校验 SHA-256 → 安装到 /Applications
 # （没有写权限时装到 ~/Applications）→ 打开。改名前的 Pomelo.app 会移到废纸篓。
 # 没有 Apple 开发者签名；用 curl 下载的文件不带“隔离”标记，所以装好可以直接打开，
-# 不会出现“无法验证开发者”的拦截。脚本源码：https://github.com/AnranS/pomelo/blob/main/docs/install.sh
+# 不会出现“无法验证开发者”的拦截。脚本源码：https://github.com/AnranS/dafeiyu-butler/blob/main/docs/install.sh
 set -euo pipefail
 
-BASE="https://github.com/AnranS/pomelo/releases/latest/download"
+BASE="https://github.com/AnranS/dafeiyu-butler/releases/latest/download"
 DEST="${DAFEIYU_INSTALL_DIR:-${POMELO_INSTALL_DIR:-/Applications}}"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then

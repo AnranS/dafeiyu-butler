@@ -5,9 +5,9 @@
 <h1 align="center">大肥鱼管家</h1>
 
 <p align="center">
-  一个原生 macOS 磁盘清理工具 —— 只做清理，默认保守，可解释、可恢复。<br>
-  <a href="https://anrans.github.io/pomelo/"><b>官网</b></a> ·
-  <a href="https://anrans.github.io/pomelo/guide.html"><b>使用指南</b></a> ·
+  <b>你的 Mac 管家</b> —— 磁盘清理、系统监控、开发环境、AI 用量和日常效率工具，一个原生 App 全管了。<br>清理默认保守，可解释、可恢复。<br>
+  <a href="https://anrans.github.io/dafeiyu-butler/"><b>官网</b></a> ·
+  <a href="https://anrans.github.io/dafeiyu-butler/guide.html"><b>使用指南</b></a> ·
   <a href="README.en.md">English</a>
 </p>
 
@@ -52,7 +52,7 @@
 
 ## 功能
 
-每个模块的详细用法、默认勾选规则和常见问题见 **[使用指南](https://anrans.github.io/pomelo/guide.html)**。
+每个模块的详细用法、默认勾选规则和常见问题见 **[使用指南](https://anrans.github.io/dafeiyu-butler/guide.html)**。
 
 
 | 模块 | 做什么 |
@@ -128,10 +128,10 @@
 **一行命令（推荐）**：在“终端”里运行，会下载最新版、校验 SHA-256、安装到“应用程序”并打开：
 
 ```bash
-curl -fsSL https://anrans.github.io/pomelo/install.sh | bash
+curl -fsSL https://anrans.github.io/dafeiyu-butler/install.sh | bash
 ```
 
-**或者下载 DMG**：从 [Releases](https://github.com/AnranS/pomelo/releases/latest) 下载 `Dafeiyu.dmg`，把大肥鱼管家拖进“应用程序”。大肥鱼管家没有付费的 Apple 开发者签名，第一次打开会被系统拦下：到 系统设置 › 隐私与安全性，在页面下方点“仍要打开”即可（只需一次），或在终端执行 `xattr -dr com.apple.quarantine /Applications/Dafeiyu.app`。
+**或者下载 DMG**：从 [Releases](https://github.com/AnranS/dafeiyu-butler/releases/latest) 下载 `Dafeiyu.dmg`，把大肥鱼管家拖进“应用程序”。大肥鱼管家没有付费的 Apple 开发者签名，第一次打开会被系统拦下：到 系统设置 › 隐私与安全性，在页面下方点“仍要打开”即可（只需一次），或在终端执行 `xattr -dr com.apple.quarantine /Applications/Dafeiyu.app`。
 
 > 每个新版本的临时签名都不同，更新后需要在“完全磁盘访问权限”里重新勾选一次大肥鱼管家。更新方法：彻底退出大肥鱼管家（菜单栏面板“退出”或 ⌥⌘Q），再运行一次上面的命令。
 
@@ -142,7 +142,7 @@ curl -fsSL https://anrans.github.io/pomelo/install.sh | bash
 构建需要 Xcode 26 及以上（用到了 macOS 26 SDK 的 Liquid Glass 接口）；生成的 App 可在 macOS 14 及以上运行，旧系统自动退回毛玻璃效果。
 
 ```bash
-git clone https://github.com/AnranS/pomelo.git && cd pomelo
+git clone https://github.com/AnranS/dafeiyu-butler.git && cd dafeiyu-butler
 ./scripts/build_app.sh                 # 生成 build/Dafeiyu.app（本机架构）
 UNIVERSAL=1 ./scripts/build_app.sh     # Apple 芯片 + Intel 通用二进制
 open build/Dafeiyu.app                  # 运行

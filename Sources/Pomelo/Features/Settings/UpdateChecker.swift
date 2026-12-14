@@ -19,8 +19,8 @@ final class UpdateChecker {
     @ObservationIgnored unowned let app: AppModel
     @ObservationIgnored private var timer: Timer?
 
-    static let latestAPI = URL(string: "https://api.github.com/repos/AnranS/pomelo/releases/latest")!
-    static let releasesPage = URL(string: "https://github.com/AnranS/pomelo/releases/latest")!
+    static let latestAPI = URL(string: "https://api.github.com/repos/AnranS/dafeiyu-butler/releases/latest")!
+    static let releasesPage = URL(string: "https://github.com/AnranS/dafeiyu-butler/releases/latest")!
     static var currentVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
 
     init(app: AppModel) { self.app = app }

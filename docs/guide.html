@@ -42,7 +42,7 @@
         <button type="button" data-lang="zh" aria-pressed="true">中文</button>
         <button type="button" data-lang="en" aria-pressed="false">EN</button>
       </div>
-      <a class="btn small" href="https://github.com/AnranS/pomelo">GitHub</a>
+      <a class="btn small" href="https://github.com/AnranS/dafeiyu-butler">GitHub</a>
     </div>
   </div>
 </nav>
@@ -92,17 +92,17 @@
       </ul>
       <h3>方式一：一行命令安装（推荐）</h3>
       <p>打开“终端”，运行：</p>
-      <pre><span class="p">$ </span>curl -fsSL https://anrans.github.io/pomelo/install.sh | bash</pre>
-      <p>脚本会从 GitHub Releases 下载最新版，校验 SHA-256，安装到“应用程序”（没有写权限时装到 <code>~/Applications</code>），然后打开大肥鱼管家。以后想更新，先彻底退出大肥鱼管家，再运行同一条命令即可。<a href="https://github.com/AnranS/pomelo/blob/main/docs/install.sh">脚本源码</a>。</p>
+      <pre><span class="p">$ </span>curl -fsSL https://anrans.github.io/dafeiyu-butler/install.sh | bash</pre>
+      <p>脚本会从 GitHub Releases 下载最新版，校验 SHA-256，安装到“应用程序”（没有写权限时装到 <code>~/Applications</code>），然后打开大肥鱼管家。以后想更新，先彻底退出大肥鱼管家，再运行同一条命令即可。<a href="https://github.com/AnranS/dafeiyu-butler/blob/main/docs/install.sh">脚本源码</a>。</p>
       <h3>方式二：下载 DMG</h3>
       <ol>
-        <li>从 <a href="https://github.com/AnranS/pomelo/releases/latest">GitHub Releases</a> 下载 <code>Dafeiyu.dmg</code>，打开后把大肥鱼管家拖进“应用程序”。</li>
+        <li>从 <a href="https://github.com/AnranS/dafeiyu-butler/releases/latest">GitHub Releases</a> 下载 <code>Dafeiyu.dmg</code>，打开后把大肥鱼管家拖进“应用程序”。</li>
         <li>第一次打开时，系统会提示无法验证大肥鱼管家（它没有付费的 Apple 开发者签名）。点“完成”。</li>
         <li>打开 系统设置 › 隐私与安全性，在页面下方找到关于大肥鱼管家的提示，点 <strong>仍要打开</strong> 并输入密码。之后就能正常打开了。</li>
       </ol>
       <p class="note">也可以在终端执行 <code>xattr -dr com.apple.quarantine /Applications/Dafeiyu.app</code> 去掉下载标记。这两种做法都只是告诉系统“我信任这个 App”，代码是开源的，可以先看再装。</p>
       <h3>方式三：从源码构建</h3>
-      <pre><span class="p">$ </span>git clone https://github.com/AnranS/pomelo.git &amp;&amp; cd pomelo
+      <pre><span class="p">$ </span>git clone https://github.com/AnranS/dafeiyu-butler.git &amp;&amp; cd dafeiyu-butler
 <span class="p">$ </span>./scripts/build_app.sh                 <span class="c"># 生成 build/Dafeiyu.app</span>
 <span class="p">$ </span>UNIVERSAL=1 ./scripts/build_app.sh     <span class="c"># 可选：Apple 芯片 + Intel 通用版</span>
 <span class="p">$ </span>cp -R build/Dafeiyu.app /Applications/  <span class="c"># 安装到“应用程序”</span></pre>
@@ -128,17 +128,17 @@
       </ul>
       <h3>Option 1: one-line install (recommended)</h3>
       <p>Open Terminal and run:</p>
-      <pre><span class="p">$ </span>curl -fsSL https://anrans.github.io/pomelo/install.sh | bash</pre>
-      <p>The script downloads the latest release from GitHub Releases, verifies its SHA-256, installs it to Applications (or <code>~/Applications</code> if that isn't writable) and opens Dafeiyu. To update later, quit Dafeiyu completely and run the same command again. <a href="https://github.com/AnranS/pomelo/blob/main/docs/install.sh">Script source</a>.</p>
+      <pre><span class="p">$ </span>curl -fsSL https://anrans.github.io/dafeiyu-butler/install.sh | bash</pre>
+      <p>The script downloads the latest release from GitHub Releases, verifies its SHA-256, installs it to Applications (or <code>~/Applications</code> if that isn't writable) and opens Dafeiyu. To update later, quit Dafeiyu completely and run the same command again. <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/docs/install.sh">Script source</a>.</p>
       <h3>Option 2: download the DMG</h3>
       <ol>
-        <li>Download <code>Dafeiyu.dmg</code> from <a href="https://github.com/AnranS/pomelo/releases/latest">GitHub Releases</a>, open it and drag Dafeiyu into Applications.</li>
+        <li>Download <code>Dafeiyu.dmg</code> from <a href="https://github.com/AnranS/dafeiyu-butler/releases/latest">GitHub Releases</a>, open it and drag Dafeiyu into Applications.</li>
         <li>On first launch macOS says it can't verify Dafeiyu (it isn't signed with a paid Apple Developer ID). Click "Done".</li>
         <li>Open System Settings › Privacy &amp; Security, find the message about Dafeiyu near the bottom, click <strong>Open Anyway</strong> and enter your password. From then on it opens normally.</li>
       </ol>
       <p class="note">Alternatively run <code>xattr -dr com.apple.quarantine /Applications/Dafeiyu.app</code> in Terminal to clear the download flag. Either way you're telling macOS you trust this app — the code is open source, so feel free to read it first.</p>
       <h3>Option 3: build from source</h3>
-      <pre><span class="p">$ </span>git clone https://github.com/AnranS/pomelo.git &amp;&amp; cd pomelo
+      <pre><span class="p">$ </span>git clone https://github.com/AnranS/dafeiyu-butler.git &amp;&amp; cd dafeiyu-butler
 <span class="p">$ </span>./scripts/build_app.sh                 <span class="c"># builds build/Dafeiyu.app</span>
 <span class="p">$ </span>UNIVERSAL=1 ./scripts/build_app.sh     <span class="c"># optional: Apple Silicon + Intel</span>
 <span class="p">$ </span>cp -R build/Dafeiyu.app /Applications/  <span class="c"># install</span></pre>
@@ -1020,9 +1020,9 @@ docker compose restart "$1"</pre>
   <div class="wrap">
     <span><span lang="zh-CN">大肥鱼管家 · MIT 许可</span><span lang="en">Dafeiyu · MIT License</span></span>
     <span>
-      <a href="https://github.com/AnranS/pomelo">GitHub</a> ·
+      <a href="https://github.com/AnranS/dafeiyu-butler">GitHub</a> ·
       <a href="./" data-keep-lang><span lang="zh-CN">首页</span><span lang="en">Home</span></a> ·
-      <a href="https://github.com/AnranS/pomelo/issues"><span lang="zh-CN">反馈问题</span><span lang="en">Report an issue</span></a>
+      <a href="https://github.com/AnranS/dafeiyu-butler/issues"><span lang="zh-CN">反馈问题</span><span lang="en">Report an issue</span></a>
     </span>
   </div>
 </footer>

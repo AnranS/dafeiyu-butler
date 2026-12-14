@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="zh-CN" data-lang="zh"
-      data-title-zh="大肥鱼管家 · Mac 清理、开发环境与效率工具"
-      data-title-en="Dafeiyu · Mac cleanup, dev environment and productivity">
+      data-title-zh="大肥鱼管家 · 你的 Mac 管家：清理、监控、开发环境与 AI 用量"
+      data-title-en="Dafeiyu · Your Mac butler: cleanup, monitoring, dev environment and AI usage">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>大肥鱼管家 · Mac 清理、开发环境与效率工具</title>
-<meta name="description" content="大肥鱼管家（Dafeiyu）：原生 SwiftUI 的 macOS 工具。智能清理、空间透镜、大文件、重复文件、相似照片、应用卸载、项目清理与菜单栏系统监控，以及开发环境、项目、端口与扩展管理。Dafeiyu is a native SwiftUI disk cleaner and developer toolbox for macOS.">
+<title>大肥鱼管家 · 你的 Mac 管家：清理、监控、开发环境与 AI 用量</title>
+<meta name="description" content="大肥鱼管家（Dafeiyu）：原生 SwiftUI 的 macOS 工具。智能清理、空间透镜、大文件、重复文件、相似照片、应用卸载、项目清理与菜单栏系统监控，以及开发环境、项目、端口与扩展管理。Dafeiyu is your Mac butler: a native SwiftUI app for cleanup, monitoring, dev environments and AI usage.">
 <meta name="theme-color" content="#0b0b0d">
-<meta property="og:title" content="大肥鱼管家 Dafeiyu · Mac 清理与开发效率工具">
-<meta property="og:description" content="默认保守、可解释、可恢复的 macOS 磁盘清理工具 · Conservative, explainable, recoverable disk cleaning for macOS.">
-<meta property="og:image" content="https://anrans.github.io/pomelo/assets/clean-dark.png">
+<meta property="og:title" content="大肥鱼管家 Dafeiyu · 你的 Mac 管家 · Your Mac butler">
+<meta property="og:description" content="磁盘清理、系统监控、开发环境、AI 用量和效率工具，一个原生 App 全管了 · Cleanup, monitoring, dev environment, AI usage and everyday tools in one native macOS app.">
+<meta property="og:image" content="https://anrans.github.io/dafeiyu-butler/assets/clean-dark.png">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/icon-256.png">
@@ -50,7 +50,7 @@
         <button type="button" data-lang="zh" aria-pressed="true">中文</button>
         <button type="button" data-lang="en" aria-pressed="false">EN</button>
       </div>
-      <a class="btn small" href="https://github.com/AnranS/pomelo" aria-label="GitHub">
+      <a class="btn small" href="https://github.com/AnranS/dafeiyu-butler" aria-label="GitHub">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
         GitHub
       </a>
@@ -381,9 +381,9 @@
         <h3><span lang="zh-CN">安装（推荐用一行命令）</span><span lang="en">Install (one command recommended)</span></h3>
         <p lang="zh-CN">在“终端”里运行，会下载最新版、校验 SHA-256、安装到“应用程序”并打开：</p>
         <p lang="en">Run this in Terminal. It downloads the latest release, verifies its SHA-256, installs it to Applications and opens it:</p>
-        <pre><span class="p">$ </span>curl -fsSL https://anrans.github.io/pomelo/install.sh | bash</pre>
-        <p lang="zh-CN" style="margin-top:14px">也可以 <a href="https://github.com/AnranS/pomelo/releases/latest"><strong>下载 DMG</strong></a>，把大肥鱼管家拖进“应用程序”。大肥鱼管家没有付费的 Apple 开发者签名，第一次打开会被系统拦下：到 系统设置 › 隐私与安全性，在页面下方点 <strong>仍要打开</strong> 即可（只需一次）。想自己编译请看 <a href="https://github.com/AnranS/pomelo#构建与安装">从源码构建</a>。</p>
-        <p lang="en" style="margin-top:14px">Or <a href="https://github.com/AnranS/pomelo/releases/latest"><strong>download the DMG</strong></a> and drag Dafeiyu into Applications. Dafeiyu isn't signed with a paid Apple Developer ID, so macOS blocks the first launch: open System Settings › Privacy &amp; Security and click <strong>Open Anyway</strong> near the bottom (only once). To compile it yourself, see <a href="https://github.com/AnranS/pomelo/blob/main/README.en.md#build-from-source">build from source</a>.</p>
+        <pre><span class="p">$ </span>curl -fsSL https://anrans.github.io/dafeiyu-butler/install.sh | bash</pre>
+        <p lang="zh-CN" style="margin-top:14px">也可以 <a href="https://github.com/AnranS/dafeiyu-butler/releases/latest"><strong>下载 DMG</strong></a>，把大肥鱼管家拖进“应用程序”。大肥鱼管家没有付费的 Apple 开发者签名，第一次打开会被系统拦下：到 系统设置 › 隐私与安全性，在页面下方点 <strong>仍要打开</strong> 即可（只需一次）。想自己编译请看 <a href="https://github.com/AnranS/dafeiyu-butler#构建与安装">从源码构建</a>。</p>
+        <p lang="en" style="margin-top:14px">Or <a href="https://github.com/AnranS/dafeiyu-butler/releases/latest"><strong>download the DMG</strong></a> and drag Dafeiyu into Applications. Dafeiyu isn't signed with a paid Apple Developer ID, so macOS blocks the first launch: open System Settings › Privacy &amp; Security and click <strong>Open Anyway</strong> near the bottom (only once). To compile it yourself, see <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/README.en.md#build-from-source">build from source</a>.</p>
       </div>
       <div class="glass step">
         <h3><span lang="zh-CN">授予“完全磁盘访问权限”</span><span lang="en">Grant Full Disk Access</span></h3>
@@ -397,8 +397,8 @@
       </div>
     </div>
     <p class="note info" style="margin-top:20px">
-      <span lang="zh-CN">更详细的步骤、每个模块的用法和常见问题，请看 <a href="guide.html" data-keep-lang>使用指南</a>。所有版本见 <a href="https://github.com/AnranS/pomelo/releases">GitHub Releases</a>。</span>
-      <span lang="en">For step-by-step instructions, every module and the FAQ, see the <a href="guide.html" data-keep-lang>user guide</a>. All versions are on <a href="https://github.com/AnranS/pomelo/releases">GitHub Releases</a>.</span>
+      <span lang="zh-CN">更详细的步骤、每个模块的用法和常见问题，请看 <a href="guide.html" data-keep-lang>使用指南</a>。所有版本见 <a href="https://github.com/AnranS/dafeiyu-butler/releases">GitHub Releases</a>。</span>
+      <span lang="en">For step-by-step instructions, every module and the FAQ, see the <a href="guide.html" data-keep-lang>user guide</a>. All versions are on <a href="https://github.com/AnranS/dafeiyu-butler/releases">GitHub Releases</a>.</span>
     </p>
   </div>
 </section>
@@ -407,10 +407,10 @@
   <div class="wrap">
     <span><span lang="zh-CN">大肥鱼管家 · MIT 许可</span><span lang="en">Dafeiyu · MIT License</span></span>
     <span>
-      <a href="https://github.com/AnranS/pomelo">GitHub</a> ·
+      <a href="https://github.com/AnranS/dafeiyu-butler">GitHub</a> ·
       <a href="guide.html" data-keep-lang><span lang="zh-CN">使用指南</span><span lang="en">Guide</span></a> ·
-      <a href="https://github.com/AnranS/pomelo/blob/main/CREDITS.md"><span lang="zh-CN">致谢</span><span lang="en">Credits</span></a> ·
-      <a href="https://github.com/AnranS/pomelo/blob/main/README.en.md">README</a>
+      <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/CREDITS.md"><span lang="zh-CN">致谢</span><span lang="en">Credits</span></a> ·
+      <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/README.en.md">README</a>
     </span>
   </div>
 </footer>

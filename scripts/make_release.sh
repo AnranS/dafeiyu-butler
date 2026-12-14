@@ -2,7 +2,7 @@
 # 打发布包：Apple 芯片 + Intel 通用版，临时签名（ad-hoc）
 #   ./scripts/make_release.sh
 # 产物在 build/release/：Dafeiyu.dmg、Dafeiyu.zip、SHA256SUMS.txt
-# 文件名不带版本号，这样 https://github.com/AnranS/pomelo/releases/latest/download/Dafeiyu.zip 永远指向最新版
+# 文件名不带版本号，这样 https://github.com/AnranS/dafeiyu-butler/releases/latest/download/Dafeiyu.zip 永远指向最新版
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

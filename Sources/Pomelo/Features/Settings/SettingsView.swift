@@ -335,9 +335,9 @@ private struct AboutSettingsForm: View {
                         .font(.geistMono(11.5)).foregroundStyle(Theme.ink3).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
                 }
                 HStack {
-                    Button("官网") { open("https://anrans.github.io/pomelo/") }
-                    Button("使用指南") { open("https://anrans.github.io/pomelo/guide.html") }
-                    Button("源代码") { open("https://github.com/AnranS/pomelo") }
+                    Button("官网") { open("https://anrans.github.io/dafeiyu-butler/") }
+                    Button("使用指南") { open("https://anrans.github.io/dafeiyu-butler/guide.html") }
+                    Button("源代码") { open("https://github.com/AnranS/dafeiyu-butler") }
                 }
             }
             Section("说明") {

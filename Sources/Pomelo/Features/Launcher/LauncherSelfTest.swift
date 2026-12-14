@@ -159,7 +159,7 @@ extension LauncherController {
                   sourceBundleID: "com.apple.dt.Xcode", sourceName: "Xcode"),
             .init(kind: .files, files: ["/Applications/Safari.app"], date: now.addingTimeInterval(-3600 * 3),
                   sourceBundleID: "com.apple.finder", sourceName: "访达"),
-            .init(kind: .text, text: "https://anrans.github.io/pomelo/", date: now.addingTimeInterval(-86_400 - 100),
+            .init(kind: .text, text: "https://anrans.github.io/dafeiyu-butler/", date: now.addingTimeInterval(-86_400 - 100),
                   sourceBundleID: "com.apple.Safari", sourceName: "Safari"),
         ]
     }
