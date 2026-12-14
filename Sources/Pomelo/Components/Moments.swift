@@ -406,8 +406,10 @@ struct BreathOrb: View {
             layer(Circle().strokeBorder(Theme.accent.opacity(0.5), lineWidth: 1.5), diameter: size,
                   range: 0.62...1, delay: 0.25)
             if glassCore {
-                layer(Circle().fill(Theme.accent.opacity(scheme == .dark ? 0.55 : 0.82))
-                        .glassCircle(tint: Theme.accent.opacity(scheme == .dark ? 0.7 : 0.9), interactive: true)
+                // 很亮的主题色（奶蛙的奶条黄等）在深色下半透明会发浑，和浅色外观一样用接近实色
+                let solid = scheme == .light || ThemeAccent.current.prefersDarkText
+                layer(Circle().fill(Theme.accent.opacity(solid ? 0.82 : 0.55))
+                        .glassCircle(tint: Theme.accent.opacity(solid ? 0.9 : 0.7), interactive: true)
                         .shadow(color: Theme.accent.opacity(0.45), radius: 24),
                       diameter: size * 0.52, range: coreRange, delay: 0)
             } else {

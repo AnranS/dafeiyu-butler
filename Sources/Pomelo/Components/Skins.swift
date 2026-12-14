@@ -4,7 +4,8 @@ import DafeiyuWidgetUI
 
 // 形象主题：一整套配色（底色、文字、主题色）+ 头像 + 背景氛围，在设置 › 通用 › 外观 和侧边栏的调色盘里切换。
 //   · 大肥鱼：海蓝色系，深色是深海、浅色是海雾白；头像是大肥鱼；背景是深海（光晕、光线、气泡）
-//   · 奶蛙：奶黄色系，深色是夜里的荷塘、浅色是奶白；头像是网上流行的奶蛙表情包；背景是荷塘（荷叶、水波、萤火虫）
+//   · 奶蛙：取自奶家人的奶节生态设计，深色是奶节黑、浅色是奶油白，主题色默认奶条黄；头像是网上流行的奶蛙表情包；
+//     背景是奶节氛围（奶黄 / 奶橙 / 嫩绿的光晕、上浮的奶泡，深色下暗处偶尔睁开的绿眼睛）
 // 版式、控件、指标色（CPU 蓝、内存绿……）、语义色在两套主题里都一样，只换“皮”。
 
 enum ThemeSkin: String, CaseIterable, Identifiable {
@@ -22,7 +23,7 @@ enum ThemeSkin: String, CaseIterable, Identifiable {
     var accents: [ThemeAccent] {
         switch self {
         case .dafeiyu: return [.whale, .deepSea, .mist, .peach, .caramel, .seaweed]
-        case .naiwa: return [.frog, .butter, .angry, .calm, .thanos, .lotus]
+        case .naiwa: return [.naiYellow, .frog, .naiOrange, .naiPink, .calm, .angry]
         }
     }
 
@@ -47,7 +48,16 @@ enum ThemeSkin: String, CaseIterable, Identifiable {
     var glows: [Color] {
         switch self {
         case .dafeiyu: return [Theme.accent, Theme.mist, Theme.seaweed]
-        case .naiwa: return [Theme.accent, Theme.dyn(NaiwaPalette.butterPair), Theme.dyn(NaiwaPalette.lotus)]
+        case .naiwa: return [Theme.accent, Theme.dyn(NaiwaPalette.orangePair), Theme.dyn(0xBDDC97, 0x9CCB6A)]
+        }
+    }
+
+    /// 窗口底的不透明度：大肥鱼是“深海里的玻璃”，多透一点桌面；
+    /// 奶蛙学奶节图标那种干净的奶节黑 / 奶油白底，压得更实，桌面颜色不往上泛
+    func backdropDim(_ dim: Double) -> Double {
+        switch self {
+        case .dafeiyu: return dim
+        case .naiwa: return dim + (1 - dim) * 0.5
         }
     }
 

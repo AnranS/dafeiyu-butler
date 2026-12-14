@@ -5,7 +5,7 @@ import QuartzCore
 import SwiftUI
 
 // 让界面“活”起来的几样效果，跟着当前形象主题（ThemeSkin）的配色走，不另起一套风格：
-//   · AmbientLayer     背景氛围（窗口和菜单栏面板的底）：大肥鱼是深海（DeepSeaLayer），奶蛙是荷塘（PondLayer，Naiwa.swift）
+//   · AmbientLayer     背景氛围（窗口和菜单栏面板的底）：大肥鱼是深海（DeepSeaLayer），奶蛙是奶节氛围（NaijieLayer，Naiwa.swift）
 //   · MascotView       会动的头像：平时轻轻浮动，扫描 / 清理时干饭，CPU 很烫时冒汗，清理完庆祝一下
 //   · rollingNumber    数字变化时逐位滚动
 //   · Theme.fill       进度条、圆环用的同色渐变
@@ -42,7 +42,7 @@ extension Theme {
 
 // MARK: - 背景氛围
 
-/// 当前形象主题的背景氛围：大肥鱼是深海，奶蛙是荷塘
+/// 当前形象主题的背景氛围：大肥鱼是深海，奶蛙是奶节氛围
 struct AmbientLayer: View {
     var dark: Bool
     var animated: Bool
@@ -50,7 +50,7 @@ struct AmbientLayer: View {
     var body: some View {
         switch ThemeSkin.current {
         case .dafeiyu: DeepSeaLayer(dark: dark, animated: animated)
-        case .naiwa: PondLayer(dark: dark, animated: animated)
+        case .naiwa: NaijieLayer(dark: dark, animated: animated)
         }
     }
 }

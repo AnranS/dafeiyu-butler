@@ -65,7 +65,7 @@ struct PomeloApp: App {
             MonitorPopover()
                 .environment(model)
                 .background(GlassBackdrop(dim: 0.5))
-                .id(model.prefs.themeID)   // 背景也要跟着换（深海 / 荷塘），所以 id 加在背景外面
+                .id(model.prefs.themeID)   // 背景也要跟着换（深海 / 奶节氛围），所以 id 加在背景外面
                 .momentsAppearance(model.prefs.appearanceMode.colorScheme)
         } label: {
             MenuBarIcon(monitor: model.monitor)

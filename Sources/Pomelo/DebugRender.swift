@@ -243,7 +243,7 @@ extension AppModel {
                                 Text(verbatim: Brand.name).font(.uiTitle3).foregroundStyle(Theme.ink)
                             }
                             SkinPicker(selection: .constant(.naiwa))
-                            AccentSwatches(skin: .naiwa, selection: .constant(.frog))
+                            AccentSwatches(skin: .naiwa, selection: .constant(.naiYellow))
                             HStack(spacing: 10) {
                                 Text(verbatim: "Aa 文字").foregroundStyle(Theme.ink)
                                 Text(verbatim: "次要").foregroundStyle(Theme.ink2)
@@ -258,19 +258,19 @@ extension AppModel {
                         await shot(dark ? "naiwa-faces" : "naiwa-faces-light", view: view, size: NSSize(width: 520, height: 400), dark: dark)
                     }
                     prefs.skin = saved
-                case "pond":
-                    // 荷塘背景：开着动画放 2.5 秒，再把图层树当前那一帧（presentation）画出来，能看到水波和萤火虫
+                case "naijie":
+                    // 奶节氛围背景：开着动画放 2.5 秒，再把图层树当前那一帧（presentation）画出来，能看到奶泡和暗处的眼睛
                     let saved = prefs.skin
                     prefs.skin = "naiwa"
                     for dark in [true, false] {
-                        let v = PondView(frame: NSRect(x: 0, y: 0, width: 380, height: 640))
+                        let v = NaijieView(frame: NSRect(x: 0, y: 0, width: 380, height: 640))
                         let glows = resolvedColors(ThemeSkin.naiwa.glows, dark: dark)
-                        let leaf = resolvedColors([Theme.dyn(NaiwaPalette.leaf), Theme.dyn(NaiwaPalette.vein)], dark: dark)
+                        let foam = resolvedColors([Theme.dyn(NaiwaPalette.belly, NaiwaPalette.orange)], dark: dark)[0]
                         let page = resolvedColors([Theme.page], dark: dark)[0]
                         window.setContentSize(NSSize(width: 380, height: 640))
                         window.contentView = v
                         window.orderFrontRegardless()
-                        v.configure(.init(glows: glows, leaf: leaf[0], vein: leaf[1], dark: dark, animated: true))
+                        v.configure(.init(glows: glows, foam: foam, dark: dark, animated: true))
                         v.layout()
                         await wait(2.5)
                         guard let ctx = CGContext(data: nil, width: 760, height: 1280, bitsPerComponent: 8, bytesPerRow: 0,
@@ -282,8 +282,8 @@ extension AppModel {
                         (v.layer?.presentation() ?? v.layer)?.render(in: ctx)
                         if let img = ctx.makeImage(),
                            let png = NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:]) {
-                            try? png.write(to: URL(fileURLWithPath: Paths.join(outDir, dark ? "pond.png" : "pond-light.png")))
-                            log("saved \(dark ? "pond" : "pond-light").png")
+                            try? png.write(to: URL(fileURLWithPath: Paths.join(outDir, dark ? "naijie.png" : "naijie-light.png")))
+                            log("saved \(dark ? "naijie" : "naijie-light").png")
                         }
                     }
                     prefs.skin = saved

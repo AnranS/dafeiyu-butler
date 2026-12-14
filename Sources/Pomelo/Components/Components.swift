@@ -320,8 +320,9 @@ struct HeroScanButton: View {
                 BreathOrb(size: 210, coreRange: 0.9...1, glassCore: true)
                 Text(title)
                     .font(.geist(20, .semibold))
-                    .foregroundStyle(.white)
-                    .shadow(color: Theme.shade(0.25), radius: 2, y: 1)
+                    // 很亮的主题色上用深色字（奶蛙）
+                    .foregroundStyle(ThemeAccent.current.prefersDarkText ? Theme.onAccent : .white)
+                    .shadow(color: Theme.shade(ThemeAccent.current.prefersDarkText ? 0 : 0.25), radius: 2, y: 1)
             }
             .scaleEffect(hover ? 1.03 : 1)
             .animation(Motion.spring(0.45), value: hover)

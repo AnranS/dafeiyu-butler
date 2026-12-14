@@ -786,10 +786,11 @@
 "失败  %@：%@" = "Failed  %@: %@";
 "失败（退出码 %@）· 用时 %@" = "Failed (exit code %@) · took %@";
 "失败：%@" = "Failed: %@";
+"奶条黄" = "Naitiao Yellow";
+"奶橙" = "Milk Orange";
 "奶蛙" = "Milk Frog";
 "奶蛙切换愤怒模式：CPU 温度或占用很高" = "Milk Frog switched to angry mode: CPU temperature or usage is high";
 "奶蛙笑着干饭（扫描 / 清理中）" = "Milk Frog is laughing through a meal (scanning / cleaning)";
-"奶黄" = "Butter";
 "好" = "OK";
 "媒体" = "Media";
 "存在多个相同版本 (%@ %@) 的运行时" = "Multiple runtimes of the same version (%@ %@) are installed";
@@ -1391,7 +1392,6 @@
 "滚动速度" = "Scroll speed";
 "滚动：平滑 %@、速度 %@" = "Scrolling: smoothness %@, speed %@";
 "滚得越快一格走得越远；连续快速拨动几次会逐步加速，方便翻长文档。" = "The faster you scroll, the farther each notch goes; several quick flicks in a row speed up progressively, handy for long documents.";
-"灭霸紫" = "Thanos Purple";
 "点击取消" = "Click to cancel";
 "点击后按下新的快捷键" = "Click, then press a new hotkey";
 "点击后按下要发送的快捷键" = "Click, then press the shortcut to send";
@@ -1489,6 +1489,7 @@
 "管理员命令执行失败" = "Administrator command failed";
 "管理员权限" = "Administrator privileges";
 "类型" = "Kind";
+"粉奶" = "Pink Milk";
 "粘贴" = "Paste";
 "粘贴到 %@" = "Paste into %@";
 "精确滚动" = "Precise scrolling";
@@ -1572,10 +1573,9 @@
 "自己装的" = "On Request";
 "自由线程版" = "Free-threaded build";
 "节奏正常" = "On pace";
-"荷叶" = "Lily Pad";
 "菜单栏显示" = "Show in menu bar";
 "菜单栏监控" = "Menu Bar Monitor";
-"蛙绿" = "Frog Green";
+"蛙眼绿" = "Frog-eye Green";
 "蜂窝网络" = "Cellular";
 "被 %@%@ 依赖" = "Required by %@%@";
 "被压缩" = "Compressed";

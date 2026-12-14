@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 // 液态玻璃（Liquid Glass）：
-//   · 窗口底：透出桌面（behind-window 模糊）+ 压暗 + 当前形象主题的背景氛围（大肥鱼是深海：漂移的光晕、斜照的光线、上浮的气泡；奶蛙是荷塘：荷叶、水波、萤火虫），给玻璃“可折射的东西”
+//   · 窗口底：透出桌面（behind-window 模糊）+ 压暗 + 当前形象主题的背景氛围（大肥鱼是深海：漂移的光晕、斜照的光线、上浮的气泡；奶蛙是奶节氛围：奶黄 / 奶橙 / 嫩绿的光晕、上浮的奶泡、暗处的绿眼睛），给玻璃“可折射的东西”
 //   · 侧边栏、卡片、底部操作栏、菜单栏面板：玻璃面板
 //   · 主按钮、扫描球：可交互的彩色玻璃
 // macOS 26+ 用系统的 glassEffect；更早的系统退回到毛玻璃材质 + 高光描边，外观接近。
@@ -28,7 +28,7 @@ struct VisualEffectBackground: NSViewRepresentable {
     }
 }
 
-/// 整个窗口 / 面板的底：桌面模糊 + 压暗 + 背景氛围（深海或荷塘，见 Vivid.swift / Naiwa.swift）。
+/// 整个窗口 / 面板的底：桌面模糊 + 压暗 + 背景氛围（深海或奶节氛围，见 Vivid.swift / Naiwa.swift）。
 /// 动画交给 Core Animation、帧率压低；“减弱动态效果”时静止。
 struct GlassBackdrop: View {
     /// 压暗（浅色下是提亮）程度：越大越不透（文字越清楚）
@@ -40,7 +40,7 @@ struct GlassBackdrop: View {
     var body: some View {
         ZStack {
             VisualEffectBackground()
-            Theme.page.opacity(scheme == .dark ? dim : dim * 0.85)
+            Theme.page.opacity(ThemeSkin.current.backdropDim(scheme == .dark ? dim : dim * 0.85))
             if glows {
                 // 光晕颜色跟着形象主题走（ThemeSkin.glows）
                 AmbientLayer(dark: scheme == .dark, animated: !reduceMotion)

@@ -82,60 +82,65 @@ public extension Color {
     }
 }
 
-// 奶蛙配色：网上流行的奶蛙（奶龙的网友二创变体）——奶黄的梨形身子、奶白大肚皮、长在脑袋两侧的绿圈黑瞳小眼睛、
-//   深棕灰的手；表情包里还有换身体颜色的“模式”（愤怒红、平静蓝、灭霸紫……），主题色按这些取。
-//   深色外观是夜里的荷塘（墨绿底、奶白字），浅色外观是奶白（奶油底、深橄榄棕字）。
+// 奶蛙配色：取自奶家人的“奶节生态”设计（把常用 App 图标奶蛙化：黑色圆角底 + 亮奶黄的 3D 身子 + 绿色凸眼，
+//   横幅用奶黄→嫩绿、奶黄→奶橙的渐变，“奶条”是奶条黄底）和《奶蛙学》教材（奶油色纸张）。
+//   奶蛙本身：黄色梨形身体、浅奶色腹区、绿色凸眼、褐色手足；表情包里还有换身体颜色的“模式”（愤怒红、平静蓝、粉色型……）。
+//   深色外观是“奶节黑”（近纯黑底、奶白字），浅色外观是“奶油白”（奶油纸色底、深棕黑字）。
 //   形象主题选“奶蛙”时 App 用这一套（见 Skins.swift）。
 
 public enum NaiwaPalette {
-    // MARK: 形象原色（从表情包图取色）
+    // MARK: 形象原色（从奶节生态的图标和表情包取色）
 
-    /// 奶黄：身子
-    public static let body: UInt32 = 0xEFD475
-    /// 奶白：肚皮
-    public static let belly: UInt32 = 0xF4E7C0
-    /// 手：深棕灰
-    public static let hand: UInt32 = 0x87673C
-    /// 眼圈的绿
-    public static let eye: UInt32 = 0xA9D57F
+    /// 奶条黄：“奶条”标识的底色，奶节生态里最亮的那个黄
+    public static let naitiao: UInt32 = 0xFCC811
+    /// 奶黄：3D 奶蛙的身子
+    public static let body: UInt32 = 0xFDD762
+    /// 奶橙：“今日奶条”横幅底部的橙
+    public static let orange: UInt32 = 0xEE9F15
+    /// 嫩绿：横幅里奶黄过渡到的那个绿
+    public static let sprout: UInt32 = 0xBDDC97
+    /// 浅奶色：肚皮
+    public static let belly: UInt32 = 0xF6E6B5
+    /// 蛙眼绿：眼圈
+    public static let eye: UInt32 = 0xA8D86E
+    /// 瞳孔
+    public static let pupil: UInt32 = 0x111110
     /// 庆祝时冒的爱心
-    public static let heart: UInt32 = 0xF2788C
+    public static let heart: UInt32 = 0xF06A9B
 
-    // MARK: 主题色（深色外观亮一点、浅色外观深一点，白字放在上面也看得清）
+    // MARK: 主题色（按钮上一律用深色字，和黑底黄蛙的图标一个意思；浅色外观的档位也保证深色字看得清）
 
-    /// 蛙绿：眼圈的绿（默认）
-    public static let frog = DafeiyuPalette.Pair(0xA6DA7C, 0x4A8A2A)
-    /// 奶黄：基础版的身子
-    public static let butterPair = DafeiyuPalette.Pair(0xF2D67A, 0xA27510)
-    /// 愤怒红：愤怒模式
-    public static let angry = DafeiyuPalette.Pair(0xFF7A6B, 0xD23A2E)
-    /// 平静蓝：平静模式
-    public static let calm = DafeiyuPalette.Pair(0x6EC3FF, 0x1675C9)
-    /// 灭霸紫：灭霸模式
-    public static let thanos = DafeiyuPalette.Pair(0xC49BFF, 0x7B45D6)
-    /// 荷叶
-    public static let lotus = DafeiyuPalette.Pair(0x74D3A4, 0x14805A)
-    /// 荷叶（背景里漂着的叶子）
-    public static let leaf = DafeiyuPalette.Pair(0x3E6334, 0x8CC56A)
-    /// 荷叶的叶脉（深色外观比叶子亮，浅色外观比叶子深）
-    public static let vein = DafeiyuPalette.Pair(0x7DB65A, 0x5E9A46)
-    /// 头像的圆角底
-    public static let tile = DafeiyuPalette.Pair(0x24331F, 0xE8F0D4)
-    public static let tileDeep = DafeiyuPalette.Pair(0x172114, 0xD2E2B4)
+    /// 奶条黄（默认）
+    public static let yellow = DafeiyuPalette.Pair(0xFFD43B, 0xF5BC0A)
+    /// 蛙眼绿
+    public static let frog = DafeiyuPalette.Pair(0xB5E36A, 0x7CC23A)
+    /// 奶橙
+    public static let orangePair = DafeiyuPalette.Pair(0xFFB02E, 0xEE9F15)
+    /// 粉奶（粉色型奶蛙）
+    public static let pink = DafeiyuPalette.Pair(0xFF9EC4, 0xF06A9B)
+    /// 平静蓝（平静模式）
+    public static let calm = DafeiyuPalette.Pair(0x6EC8FF, 0x2E9BE8)
+    /// 愤怒红（愤怒模式）
+    public static let angry = DafeiyuPalette.Pair(0xFF7A6B, 0xF0503C)
+    /// 主题色上的字：深棕黑
+    public static let onAccent = DafeiyuPalette.Pair(0x1C1505, 0x1C1505)
+    /// 头像的圆角底：深色外观是奶节图标那样的黑，浅色外观是白
+    public static let tile = DafeiyuPalette.Pair(0x23221E, 0xFFFFFF)
+    public static let tileDeep = DafeiyuPalette.Pair(0x0C0C0B, 0xF4ECD6)
 
     // MARK: 底色与文字
 
-    /// 页面底色：深色是夜里的荷塘，浅色是奶白
-    public static let page = DafeiyuPalette.Pair(0x0C110B, 0xF9F4E2)
-    public static let card = DafeiyuPalette.Pair(0x131A11, 0xFFFDF4)
-    public static let surface = DafeiyuPalette.Pair(0x182116, 0xF5EFDB)
-    public static let surface2 = DafeiyuPalette.Pair(0x232E1F, 0xEAE2C5)
-    public static let raised = DafeiyuPalette.Pair(0x1F291B, 0xFFFFFF)
-    public static let hover = DafeiyuPalette.Pair(0x1A2317, 0xF0E9D1)
-    /// 文字：深色外观用奶白，浅色外观用深橄榄棕，不用纯黑
-    public static let ink = DafeiyuPalette.Pair(0xF6F0D6, 0x2D2915)
-    public static let ink2 = DafeiyuPalette.Pair(0xDAD6B6, 0x4B452E)
-    public static let ink3 = DafeiyuPalette.Pair(0xA4A68A, 0x7B7457)
+    /// 页面底色：深色是奶节黑，浅色是奶油纸色
+    public static let page = DafeiyuPalette.Pair(0x0B0B0A, 0xFBF6E9)
+    public static let card = DafeiyuPalette.Pair(0x141412, 0xFFFDF7)
+    public static let surface = DafeiyuPalette.Pair(0x1A1916, 0xF7F0DC)
+    public static let surface2 = DafeiyuPalette.Pair(0x26241F, 0xEFE4C4)
+    public static let raised = DafeiyuPalette.Pair(0x201F1B, 0xFFFFFF)
+    public static let hover = DafeiyuPalette.Pair(0x181714, 0xF5EDD5)
+    /// 文字：深色外观用奶白，浅色外观用深棕黑，不用纯黑
+    public static let ink = DafeiyuPalette.Pair(0xFFF7E0, 0x231C0D)
+    public static let ink2 = DafeiyuPalette.Pair(0xE9DFC4, 0x4A3F28)
+    public static let ink3 = DafeiyuPalette.Pair(0xA8A08A, 0x7E735A)
     /// 投影：浅色外观带一点暖棕
-    public static let shadow = DafeiyuPalette.Pair(0x000000, 0x4A3A10)
+    public static let shadow = DafeiyuPalette.Pair(0x000000, 0x5A4410)
 }

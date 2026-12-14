@@ -7,7 +7,7 @@ import DafeiyuWidgetUI
 // 版式和控件取自 UI Moments（https://github.com/guanmo-ai/ui-moments，MIT）：
 // 卡片“舞台 + 标题条”、Geist / Geist Mono 字体、cubic-bezier(.16,1,.3,1) 缓动。
 // 深色 / 浅色两套令牌，底色和文字跟着形象主题（Skins.swift）：大肥鱼是海蓝色系（DafeiyuPalette，深海 / 海雾白），
-//   奶蛙是奶黄色系（NaiwaPalette，夜荷塘 / 奶白）。
+//   奶蛙取自奶家人的奶节生态设计（NaiwaPalette，奶节黑 / 奶油白）。
 //   · 主题色（每个形象主题一组，可切换）：主按钮、开关、勾选、进度、选中态
 //   · 指标色：CPU / GPU / 内存 / 磁盘 / 网络 / 温度 / 电池各有固定颜色，所有页面一致
 //   · 语义色：安全绿、注意黄、危险红
@@ -35,10 +35,10 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
 }
 
 /// 主题色（强调色），每种有深色 / 浅色两档，保证对比度。每个形象主题有自己的一组（ThemeSkin.accents）：
-/// 大肥鱼取自大肥鱼形象（海蓝……海藻），奶蛙取自奶蛙和它的表情包“模式”（蛙绿、奶黄、愤怒红、平静蓝、灭霸紫、荷叶）
+/// 大肥鱼取自大肥鱼形象（海蓝……海藻），奶蛙取自奶家人的奶节生态设计和表情包“模式”（奶条黄、蛙眼绿、奶橙、粉奶、平静蓝、愤怒红）
 enum ThemeAccent: String, CaseIterable, Identifiable {
     case whale, deepSea, mist, peach, caramel, seaweed
-    case frog, butter, angry, calm, thanos, lotus
+    case naiYellow, frog, naiOrange, naiPink, calm, angry
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -48,12 +48,12 @@ enum ThemeAccent: String, CaseIterable, Identifiable {
         case .peach: return L("珊瑚")
         case .caramel: return L("沙滩")
         case .seaweed: return L("海藻")
-        case .frog: return L("蛙绿")
-        case .butter: return L("奶黄")
-        case .angry: return L("愤怒红")
+        case .naiYellow: return L("奶条黄")
+        case .frog: return L("蛙眼绿")
+        case .naiOrange: return L("奶橙")
+        case .naiPink: return L("粉奶")
         case .calm: return L("平静蓝")
-        case .thanos: return L("灭霸紫")
-        case .lotus: return L("荷叶")
+        case .angry: return L("愤怒红")
         }
     }
     var pair: DafeiyuPalette.Pair {
@@ -64,14 +64,28 @@ enum ThemeAccent: String, CaseIterable, Identifiable {
         case .peach: return DafeiyuPalette.peachy
         case .caramel: return DafeiyuPalette.caramelPair
         case .seaweed: return DafeiyuPalette.seaweed
+        case .naiYellow: return NaiwaPalette.yellow
         case .frog: return NaiwaPalette.frog
-        case .butter: return NaiwaPalette.butterPair
-        case .angry: return NaiwaPalette.angry
+        case .naiOrange: return NaiwaPalette.orangePair
+        case .naiPink: return NaiwaPalette.pink
         case .calm: return NaiwaPalette.calm
-        case .thanos: return NaiwaPalette.thanos
-        case .lotus: return NaiwaPalette.lotus
+        case .angry: return NaiwaPalette.angry
         }
     }
+
+    /// 主题色上用深色字（奶蛙的几种颜色都很亮：实色底 + 深色字，像奶节生态黑底黄蛙的图标）；
+    /// 大肥鱼的主题色在浅色外观里够深，用白字
+    var prefersDarkText: Bool {
+        switch self {
+        case .naiYellow, .frog, .naiOrange, .naiPink, .calm, .angry: return true
+        default: return false
+        }
+    }
+    private static let onColors: [ThemeAccent: Color] = Dictionary(uniqueKeysWithValues: allCases.map {
+        ($0, $0.prefersDarkText ? Theme.dyn(NaiwaPalette.onAccent) : Theme.dyn(0x0B0B0D, 0xFFFFFF))
+    })
+    /// 放在主题色上的字和图标
+    var onColor: Color { Self.onColors[self] ?? Theme.dyn(0x0B0B0D, 0xFFFFFF) }
     /// 每种颜色只建一次（同一个颜色对象，SwiftUI 比较时不会当成变了）
     private static let colors: [ThemeAccent: Color] = Dictionary(uniqueKeysWithValues: allCases.map { ($0, Theme.dyn($0.pair)) })
     var color: Color { Self.colors[self] ?? Theme.dyn(pair) }
@@ -123,7 +137,7 @@ enum Theme {
     /// 当前形象主题的底色和文字（换主题时整棵视图按新的 id 重建，重新取这里的值）
     private static var skin: SkinTokens { ThemeSkin.current.tokens }
 
-    // 页面与表面：大肥鱼是深海 / 海雾白，奶蛙是夜荷塘 / 奶白
+    // 页面与表面：大肥鱼是深海 / 海雾白，奶蛙是奶节黑 / 奶油白
     static var page: Color { skin.page }
     static var page2: Color { skin.page2 }          // 卡片底色
     static var surface: Color { skin.surface }      // 卡片“舞台”区
@@ -131,7 +145,7 @@ enum Theme {
     static var raised: Color { skin.raised }        // 按钮 / 旋钮
     static var hover: Color { skin.hover }
 
-    // 文字：浅色外观用深海蓝墨色 / 深橄榄棕
+    // 文字：浅色外观用深海蓝墨色 / 深棕黑
     static var ink: Color { skin.ink }
     static var ink2: Color { skin.ink2 }
     static var ink3: Color { skin.ink3 }
@@ -148,7 +162,7 @@ enum Theme {
     // 强调色（用户可在主题里切换）
     static var accent: Color { ThemeAccent.current.color }
     static var accentSoft: Color { accent.opacity(0.22) }
-    static let onAccent = dyn(0x0B0B0D, 0xFFFFFF)
+    static var onAccent: Color { ThemeAccent.current.onColor }
 
     // 语义色
     static let ok = dyn(0x4ADE80, 0x16A34A)
@@ -310,7 +324,7 @@ struct StudioButtonStyle: ButtonStyle {
                 .frame(height: large ? 40 : 28)
                 .foregroundStyle(foreground)
                 .background { Capsule().fill(background) }
-                .modifier(PrimaryGlass(on: glassy, light: scheme == .light))
+                .modifier(PrimaryGlass(on: glassy, light: solidPrimary))
                 .modifier(SecondaryGlass(on: secondaryGlassy))
                 .overlay {
                     if kind == .secondary {
@@ -341,9 +355,14 @@ struct StudioButtonStyle: ButtonStyle {
             return false
         }
 
+        /// 主按钮用接近实色的底：浅色外观（半透明会被冲淡），以及奶蛙这类很亮的主题色（配深色字）
+        private var solidPrimary: Bool { scheme == .light || ThemeAccent.current.prefersDarkText }
+
         private var foreground: Color {
             switch kind {
-            case .primary: return glassy ? .white : Theme.onAccent.opacity(enabled ? 1 : 0.5)
+            case .primary:
+                if glassy { return ThemeAccent.current.prefersDarkText ? Theme.onAccent : .white }
+                return Theme.onAccent.opacity(enabled ? 1 : 0.5)
             case .secondary, .quiet: return (hover ? Theme.ink : Theme.ink2).opacity(enabled ? 1 : 0.4)
             }
         }
@@ -353,7 +372,7 @@ struct StudioButtonStyle: ButtonStyle {
             case .primary:
                 // 浅色模式下半透明的蓝色会被浅色背景冲淡、白字看不清，所以用实色
                 guard glassy else { return enabled ? Theme.accent : Theme.ink4 }
-                return scheme == .light ? Theme.accent.opacity(hover ? 1 : 0.92) : Theme.accent.opacity(hover ? 0.5 : 0.38)
+                return solidPrimary ? Theme.accent.opacity(hover ? 1 : 0.92) : Theme.accent.opacity(hover ? 0.5 : 0.38)
             case .secondary:
                 // 玻璃本身已经有底色，叠一层很淡的就够了
                 if secondaryGlassy { return Theme.overlay(hover ? 0.08 : 0.02) }
