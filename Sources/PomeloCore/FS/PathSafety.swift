@@ -105,6 +105,40 @@ public enum PathSafety {
         guard path.hasPrefix("/") else { return .refused(L("不是绝对路径")) }
         let comps = path.split(separator: "/", omittingEmptySubsequences: false)
         if comps.contains("..") || comps.contains(".") { return .refused(L("路径包含 . 或 ..")) }
+        let written = checkLocation(path, origin: origin, mode: mode)
+        guard written.isAllowed else { return written }
+        // 上面查的是路径的“写法”。上级目录里有符号链接时，真正被删掉的东西在别处：
+        // ~/link/Library（link 指向主目录）写法上不在保护名单里，删的却是 ~/Library；/etc/hosts 其实是 /private/etc/hosts。
+        // 所以把上级目录解析成真实位置，再查一遍
+        guard let real = resolvedLocation(path), comparisonKey(real) != comparisonKey(path) else { return .allowed }
+        // 自动规则干脆不经过符号链接干活：规则的路径是我们自己拼的，中间冒出符号链接说明有别的东西动过这里
+        if origin == .rule { return .refused(L("路径经过符号链接")) }
+        return checkLocation(real, origin: origin, mode: mode)
+    }
+
+    /// 路径真正落在哪儿：上级目录里的符号链接全部解析掉，最后一段保持原样
+    ///（删一个符号链接只是删掉链接本身，不会动它指向的东西，所以最后一段不解析）。上级目录不存在时返回 nil
+    static func resolvedLocation(_ path: String) -> String? {
+        guard path != "/", let parent = Paths.realpath(Paths.parent(path)) else { return nil }
+        let real = normalize(Paths.canonical(Paths.join(parent, Paths.name(path))))
+        // 主目录本身就经过符号链接的机器（主目录放在别的卷上）：换回平时的写法，保护名单才对得上
+        if let realHome, Paths.isSameOrDescendant(real, of: realHome) { return home + real.dropFirst(realHome.count) }
+        return real
+    }
+
+    /// 主目录解析掉符号链接之后的写法；和平时的写法一样时为 nil
+    static let realHome: String? = {
+        guard let r = Paths.realpath(home).map({ normalize(Paths.canonical($0)) }), r != home else { return nil }
+        return r
+    }()
+
+    /// 比较两个写法是不是同一个位置：不分大小写、不分 Unicode 的合成 / 分解写法
+    static func comparisonKey(_ path: String) -> String {
+        path.precomposedStringWithCanonicalMapping.lowercased()
+    }
+
+    /// 按位置判断（纯字符串比较，path 已经规范化过）
+    static func checkLocation(_ path: String, origin: Origin, mode: CleanTarget.Mode) -> Verdict {
         let lower = path.lowercased()
 
         for t in forbiddenTrees where Paths.isSameOrDescendant(lower, of: t) {

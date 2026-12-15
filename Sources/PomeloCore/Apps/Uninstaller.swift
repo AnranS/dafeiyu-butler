@@ -277,6 +277,71 @@ public struct OrphanGroup: Identifiable, Hashable, Sendable {
 
 public enum OrphanFinder {
     public static func find(catalog: AppCatalog, ownBundleID: String, cancel: CancelToken? = nil) -> [OrphanGroup] {
+        guard var groups = candidates(catalog: catalog, ownBundleID: ownBundleID, cancel: cancel) else { return [] }
+
+        let all = groups.flatMap { $0.value }
+        let sizes = ParallelSizer.sizes(all.map { SizeRequest(path: $0.path) }, cancel: cancel)
+        var sizeByPath: [String: Int64] = [:]
+        for (i, l) in all.enumerated() { sizeByPath[l.path] = sizes[i].bytes }
+
+        // 扩展的分组并入宿主应用（tv.danmaku.bilianime.widget → tv.danmaku.bilianime）
+        for key in groups.keys.sorted(by: { $0.count > $1.count }) {
+            var parts = key.split(separator: ".").map(String.init)
+            while parts.count > 3 {
+                parts.removeLast()
+                let parentKey = parts.joined(separator: ".")
+                if groups[parentKey] != nil, let items = groups.removeValue(forKey: key) {
+                    groups[parentKey, default: []] += items
+                    break
+                }
+            }
+        }
+
+        var result: [OrphanGroup] = []
+        for (key, items) in groups {
+            var withSizes = items.map { l -> Leftover in var c = l; c.size = sizeByPath[l.path] ?? 0; return c }
+            withSizes.sort { $0.size > $1.size }
+            let g = OrphanGroup(identifier: key, displayName: displayName(for: key), items: withSizes)
+            // 只有一个很小的偏好设置文件的，不打扰用户
+            if g.size < 20_000 { continue }
+            result.append(g)
+        }
+        return result.sorted { $0.size > $1.size }
+    }
+
+    public struct Recheck: Sendable {
+        /// 现在仍然是残留、可以照常删除的
+        public var removable: [Leftover] = []
+        /// 这次不动的：路径 + 给用户看的原因
+        public var skipped: [RemovalReport.Failure] = []
+        /// 对应的应用现在装着的那几组（OrphanGroup.id）
+        public var staleGroups: Set<String> = []
+    }
+
+    public static var installedAgainReason: String { L("对应的应用现在装着，这已经不是残留，已跳过") }
+
+    /// 删除前再对一遍：残留列表可能是很久以前查的，期间把应用装回来了，它的数据就不能再当残留删。
+    /// 用刚读的应用索引重新找一遍候选；一组里只要有一项不再是残留，整组都不动
+    public static func recheck(_ groups: [OrphanGroup], catalog: AppCatalog, ownBundleID: String) -> Recheck {
+        let still = Set((candidates(catalog: catalog, ownBundleID: ownBundleID) ?? [:]).values.flatMap { $0.map(\.path) })
+        var out = Recheck()
+        for g in groups {
+            let present = g.items.filter { Paths.exists($0.path) }
+            for item in g.items where !Paths.exists(item.path) {
+                out.skipped.append(.init(path: item.path, reason: StaleCheck.missingReason))
+            }
+            if present.allSatisfy({ still.contains($0.path) }) {
+                out.removable += present
+            } else {
+                out.staleGroups.insert(g.id)
+                out.skipped += present.map { .init(path: $0.path, reason: installedAgainReason) }
+            }
+        }
+        return out
+    }
+
+    /// 不属于任何已安装应用的数据，按应用标识分组（还没算大小、没合并扩展、没过滤）。取消时返回 nil
+    static func candidates(catalog: AppCatalog, ownBundleID: String, cancel: CancelToken? = nil) -> [String: [Leftover]]? {
         var groups: [String: [Leftover]] = [:]
         var lsCache: [String: Bool] = [:]
         func installed(_ bid: String) -> Bool {
@@ -295,7 +360,7 @@ public enum OrphanFinder {
         }
 
         for loc in LeftoverFinder.locations where !loc.admin {
-            if cancel?.isCancelled == true { return [] }
+            if cancel?.isCancelled == true { return nil }
             for entry in Paths.children(loc.path) {
                 let p = Paths.join(loc.path, entry)
                 var ident = LeftoverFinder.stem(entry)
@@ -330,35 +395,7 @@ public enum OrphanFinder {
                 }
             }
         }
-
-        let all = groups.flatMap { $0.value }
-        let sizes = ParallelSizer.sizes(all.map { SizeRequest(path: $0.path) }, cancel: cancel)
-        var sizeByPath: [String: Int64] = [:]
-        for (i, l) in all.enumerated() { sizeByPath[l.path] = sizes[i].bytes }
-
-        // 扩展的分组并入宿主应用（tv.danmaku.bilianime.widget → tv.danmaku.bilianime）
-        for key in groups.keys.sorted(by: { $0.count > $1.count }) {
-            var parts = key.split(separator: ".").map(String.init)
-            while parts.count > 3 {
-                parts.removeLast()
-                let parentKey = parts.joined(separator: ".")
-                if groups[parentKey] != nil, let items = groups.removeValue(forKey: key) {
-                    groups[parentKey, default: []] += items
-                    break
-                }
-            }
-        }
-
-        var result: [OrphanGroup] = []
-        for (key, items) in groups {
-            var withSizes = items.map { l -> Leftover in var c = l; c.size = sizeByPath[l.path] ?? 0; return c }
-            withSizes.sort { $0.size > $1.size }
-            let g = OrphanGroup(identifier: key, displayName: displayName(for: key), items: withSizes)
-            // 只有一个很小的偏好设置文件的，不打扰用户
-            if g.size < 20_000 { continue }
-            result.append(g)
-        }
-        return result.sorted { $0.size > $1.size }
+        return groups
     }
 
     /// SDK / 命令行工具使用的标识，不属于任何应用
@@ -391,6 +428,17 @@ public enum OrphanFinder {
 }
 
 public enum Uninstaller {
+    /// 卸载前先让应用退出。它不肯退出（比如弹着“要保存吗”）就不能往下做：一边运行一边被搬走本体和数据，
+    /// 应用会出错，数据也会被它重新写出来。这时返回一份只有这条失败的报告；已经退出（或本来没在运行）返回 nil
+    public static func quitBeforeUninstall(_ app: InstalledApp, timeout: TimeInterval = 10) -> RemovalReport? {
+        guard RunningApps.isRunning(app.bundleID),
+              !RunningApps.quit([app.bundleID], timeout: timeout).isEmpty else { return nil }
+        var report = RemovalReport()
+        report.failures.append(.init(path: app.path,
+                                     reason: L("“\(app.name)”没有退出（可能有未保存的内容），这次没有卸载。请先手动退出它再试")))
+        return report
+    }
+
     /// 卸载：应用与残留都移到废纸篓（系统目录中的残留通过管理员权限移动），可以恢复。
     public static func uninstall(app: InstalledApp?, leftovers: [Leftover], cancel: CancelToken? = nil) -> RemovalReport {
         var report = RemovalReport()
@@ -438,9 +486,14 @@ public enum Uninstaller {
                     report.failures.append(.init(path: l.path, reason: L("已拒绝：受保护的位置")))
                     continue
                 }
-                for c in AdminRunner.commands(for: t, method: .trash) {
-                    adminJobs.append(AdminJob(command: c, bytes: l.size, label: l.path))
+                let cmds = AdminRunner.commands(for: t, method: .trash)
+                if cmds.isEmpty {
+                    // 钉不住它所在的目录（上级目录进不去、解析掉符号链接后落在受保护的位置……）：不交给 root，但要说明没处理，
+                    // 不能悄悄略过
+                    report.failures.append(.init(path: l.path, reason: L("无法安全地交给管理员处理，已跳过")))
+                    continue
                 }
+                for c in cmds { adminJobs.append(AdminJob(command: c, bytes: l.size, label: l.path)) }
                 continue
             }
             var r = remover.remove(CleanTarget(path: l.path, mode: .item), method: .trash, origin: .user, cancel: cancel)

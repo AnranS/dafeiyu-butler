@@ -21,6 +21,10 @@ final class DuplicatesViewModel {
     var progress: DuplicateFinder.Progress?
     var resultSheet: ReportBox?
     var warning: String?
+    /// 等用户确认的删除
+    var deleteRequest: DeleteRequest?
+    /// 正在删除时的进度（底部操作栏显示它）
+    private(set) var deleting: DeleteProgress?
 
     @ObservationIgnored private var cancel = CancelToken()
 
@@ -37,6 +41,8 @@ final class DuplicatesViewModel {
     var markedReclaimable: Int64 { markedFiles.reduce(0) { $0 + $1.reclaimable } }
 
     func scan() {
+        // 正在删除时不能重新扫描：删除结束后要按原来的分组收尾
+        guard phase != .deleting else { return }
         cancel.cancel()
         let token = CancelToken()
         cancel = token
@@ -93,31 +99,56 @@ final class DuplicatesViewModel {
         }
     }
 
-    func delete() {
-        let files = markedFiles
-        guard !files.isEmpty else { return }
-        // 再次确认每组都留了至少一个
+    /// 再次确认每组都留了至少一个
+    private func everyGroupKeepsOne() -> Bool {
         for g in groups where g.files.allSatisfy({ marked.contains($0.path) }) {
             warning = L("“\(g.files[0].name)”这一组所有副本都被勾选了，请至少保留一个")
-            return
+            return false
         }
+        return true
+    }
+
+    /// 点“移到废纸篓”：先弹确认框
+    func requestDelete() {
+        let files = markedFiles
+        guard phase == .ready, !files.isEmpty, everyGroupKeepsOne() else { return }
+        deleteRequest = DeleteRequest(count: files.count, bytes: markedReclaimable, method: .trash)
+    }
+
+    func delete() {
+        // 正在删的时候不能再来一次
+        guard phase == .ready, everyGroupKeepsOne() else { return }
+        let marked = self.marked
+        let plans = groups.compactMap { g -> StaleCheck.Group? in
+            let remove = g.files.filter { marked.contains($0.path) }
+            guard !remove.isEmpty else { return nil }
+            return StaleCheck.Group(remove: remove.map { .init(path: $0.path, stamp: $0.stamp) },
+                                    keep: g.files.filter { !marked.contains($0.path) }.map { .init(path: $0.path, stamp: $0.stamp) })
+        }
+        guard !plans.isEmpty else { return }
+        let progress = DeleteProgress(method: .trash)
+        deleting = progress
         phase = .deleting
         Task {
-            let report = await Task.detached(priority: .userInitiated) { () -> RemovalReport in
-                let remover = Remover()
-                var r = RemovalReport()
-                for f in files { r.merge(remover.remove(CleanTarget(path: f.path), method: .trash, origin: .user)) }
-                return r
-            }.value
-            let gone = Set(files.map(\.path).filter { !Paths.exists($0) })
+            // 结果可能是很久以前扫出来的：轮到哪一组，就先核对这一组。要删的那份变过就不删；
+            // 同一组里打算留下的那几份都变了或没了，这一组一个也不删（剩下的可能是唯一的原件）
+            let outcome = await DeleteFlow.run(progress, total: plans.reduce(0) { $0 + $1.remove.count },
+                                               steps: plans.map { g -> DeleteFlow.Step in { StaleCheck.plan(groups: [g]) } })
+            // 删掉的、扫描后变过的都不再是这一组的成员；只剩一份的组也就不是“重复”了
+            let dropped = outcome.gone.union(outcome.plan.invalid)
             self.groups = self.groups.compactMap { g in
                 var g = g
-                g.files.removeAll { gone.contains($0.path) }
+                g.files.removeAll { dropped.contains($0.path) }
                 return g.files.count > 1 ? g : nil
             }
-            self.marked.subtract(gone)
-            self.resultSheet = ReportBox(report: report)
-            self.app.recordCleanup(module: AppSection.duplicates.titleKey, report: report, items: gone.count)
+            self.marked.formIntersection(Set(self.groups.flatMap { $0.files.map(\.path) }))
+            // 打算留下的那份变了、被拿出这一组之后，剩下的可能全是勾着的：这一组的勾去掉，重新决定留哪个
+            for g in self.groups where g.files.allSatisfy({ self.marked.contains($0.path) }) {
+                for f in g.files { self.marked.remove(f.path) }
+            }
+            self.resultSheet = ReportBox(report: outcome.report, note: outcome.note())
+            self.app.recordCleanup(module: AppSection.duplicates.titleKey, report: outcome.report, items: outcome.gone.count)
+            self.deleting = nil
             self.phase = .ready
         }
     }
@@ -150,7 +181,7 @@ struct DuplicatesView: View {
                         }
                     if vm.phase != .scanning {
                         PrimaryButton(title: vm.phase == .idle ? L("开始扫描") : L("重新扫描"), symbol: "magnifyingglass",
-                                      disabled: vm.roots.isEmpty) { vm.scan() }
+                                      disabled: vm.roots.isEmpty || vm.phase == .deleting) { vm.scan() }
                     }
                 }
             }
@@ -178,14 +209,16 @@ struct DuplicatesView: View {
             }
         }
         .quickLookPreview($previewURL)
-        .sheet(item: $vm.resultSheet) { box in ResultSheet(report: box.report) { vm.resultSheet = nil } }
+        .sheet(item: $vm.resultSheet) { box in ResultSheet(report: box.report, note: box.note) { vm.resultSheet = nil } }
+        .deleteConfirmation($vm.deleteRequest) { _ in vm.delete() }
         .alert(vm.warning ?? "", isPresented: Binding(get: { vm.warning != nil }, set: { if !$0 { vm.warning = nil } })) {
             Button("好") { vm.warning = nil }
         }
     }
 
     private var results: some View {
-        VStack(spacing: 0) {
+        let busy = vm.phase == .deleting
+        return VStack(spacing: 0) {
             HStack {
                 Text("\(vm.groups.count) 组重复文件，最多可释放 \(ByteFormat.string(vm.totalWasted))")
                     .font(.uiCallout.weight(.medium))
@@ -199,18 +232,24 @@ struct DuplicatesView: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 10)
+            .disabled(busy)
             List {
                 ForEach(vm.groups) { g in
                     DuplicateGroupRow(vm: vm, group: g, previewURL: $previewURL)
                 }
             }
             .listStyle(.inset)
+            .lockedWhileDeleting(busy)
             ActionBar {
                 Text("只自动勾选照片、视频、文档等；勾选的文件会移到废纸篓，每组至少保留一份").font(.uiCaption).foregroundStyle(Theme.ink3)
             } trailing: {
-                Text("已勾选 \(vm.marked.count) 个 · 可释放 \(ByteFormat.string(vm.markedReclaimable))").foregroundStyle(Theme.ink3)
-                PrimaryButton(title: L("移到废纸篓"), symbol: "trash", disabled: vm.marked.isEmpty || vm.phase == .deleting) {
-                    vm.delete()
+                if let progress = vm.deleting {
+                    DeletingBar(progress: progress)
+                } else {
+                    Text("已勾选 \(vm.marked.count) 个 · 可释放 \(ByteFormat.string(vm.markedReclaimable))").foregroundStyle(Theme.ink3)
+                    PrimaryButton(title: L("移到废纸篓"), symbol: "trash", disabled: vm.marked.isEmpty) {
+                        vm.requestDelete()
+                    }
                 }
             }
         }
@@ -245,6 +284,7 @@ struct DuplicateGroupRow: View {
                         .frame(width: 20, height: 20).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .help(isExpanded ? "收起" : "展开")
             }
             if isExpanded {
                 ForEach(group.files) { f in
@@ -289,6 +329,11 @@ final class SimilarViewModel {
     var sensitivity: SimilarImageFinder.Sensitivity = .normal
     var progress: SimilarImageFinder.Progress?
     var resultSheet: ReportBox?
+    var warning: String?
+    /// 等用户确认的删除
+    var deleteRequest: DeleteRequest?
+    /// 正在删除时的进度（底部操作栏显示它）
+    private(set) var deleting: DeleteProgress?
 
     @ObservationIgnored private var cancel = CancelToken()
 
@@ -302,6 +347,8 @@ final class SimilarViewModel {
     var markedSize: Int64 { groups.flatMap(\.images).filter { marked.contains($0.path) }.reduce(0) { $0 + $1.fileSize } }
 
     func scan() {
+        // 正在删除时不能重新扫描：删除结束后要按原来的分组收尾
+        guard phase != .deleting else { return }
         cancel.cancel()
         let token = CancelToken()
         cancel = token
@@ -336,28 +383,57 @@ final class SimilarViewModel {
             marked.remove(img.path)
         } else if g.images.filter({ $0.path != img.path }).contains(where: { !marked.contains($0.path) }) {
             marked.insert(img.path)
+        } else {
+            // 每组至少保留一张（和重复文件页一样说明原因，不能点了没反应）
+            warning = L("每组至少需要保留一个文件")
         }
     }
 
+    /// 换了相似度：已经有结果（或正在扫）就按新的相似度重新扫一遍，免得上面选的和下面列的对不上
+    func sensitivityChanged() {
+        if phase == .ready || phase == .scanning { scan() }
+    }
+
+    /// 点“移到废纸篓”：先弹确认框
+    func requestDelete() {
+        let count = groups.flatMap(\.images).filter { marked.contains($0.path) }.count
+        guard phase == .ready, count > 0 else { return }
+        deleteRequest = DeleteRequest(count: count, bytes: markedSize, method: .trash, unit: .photos)
+    }
+
     func delete() {
-        let paths = Array(marked)
+        // 正在删的时候不能再来一次
+        guard phase == .ready else { return }
+        let marked = self.marked
+        let plans = groups.compactMap { g -> StaleCheck.Group? in
+            let remove = g.images.filter { marked.contains($0.path) }
+            guard !remove.isEmpty else { return nil }
+            return StaleCheck.Group(remove: remove.map { .init(path: $0.path, stamp: $0.stamp) },
+                                    keep: g.images.filter { !marked.contains($0.path) }.map { .init(path: $0.path, stamp: $0.stamp) })
+        }
+        guard !plans.isEmpty else { return }
+        let progress = DeleteProgress(method: .trash)
+        deleting = progress
         phase = .deleting
         Task {
-            let report = await Task.detached(priority: .userInitiated) { () -> RemovalReport in
-                let remover = Remover()
-                var r = RemovalReport()
-                for p in paths { r.merge(remover.remove(CleanTarget(path: p), method: .trash, origin: .user)) }
-                return r
-            }.value
-            let gone = Set(paths.filter { !Paths.exists($0) })
+            // 结果可能是很久以前扫出来的：轮到哪一组，就先核对这一组。要删的那张变过就不删；
+            // 同一组里打算留下的都变了或没了，这一组一张也不删
+            let outcome = await DeleteFlow.run(progress, total: plans.reduce(0) { $0 + $1.remove.count },
+                                               steps: plans.map { g -> DeleteFlow.Step in { StaleCheck.plan(groups: [g]) } })
+            let dropped = outcome.gone.union(outcome.plan.invalid)
             self.groups = self.groups.compactMap { g in
                 var g = g
-                g.images.removeAll { gone.contains($0.path) }
+                g.images.removeAll { dropped.contains($0.path) }
                 return g.images.count > 1 ? g : nil
             }
-            self.marked.subtract(gone)
-            self.resultSheet = ReportBox(report: report)
-            self.app.recordCleanup(module: AppSection.similarPhotos.titleKey, report: report, items: gone.count)
+            self.marked.formIntersection(Set(self.groups.flatMap { $0.images.map(\.path) }))
+            // 打算留下的那张变了、被拿出这一组之后，剩下的可能全是勾着的：这一组的勾去掉，重新决定留哪张
+            for g in self.groups where g.images.allSatisfy({ self.marked.contains($0.path) }) {
+                for img in g.images { self.marked.remove(img.path) }
+            }
+            self.resultSheet = ReportBox(report: outcome.report, note: outcome.note())
+            self.app.recordCleanup(module: AppSection.similarPhotos.titleKey, report: outcome.report, items: outcome.gone.count)
+            self.deleting = nil
             self.phase = .ready
         }
     }
@@ -373,13 +449,15 @@ struct SimilarView: View {
             ModuleHeader(section: .similarPhotos) {
                 HStack(spacing: 10) {
                     LeafTabs(options: SimilarImageFinder.Sensitivity.allCases.map { ($0, $0.title) }, selection: $vm.sensitivity)
+                        .disabled(vm.phase == .deleting)
+                        .onChange(of: vm.sensitivity) { vm.sensitivityChanged() }
                     Button { showRoots.toggle() } label: { Label("\(vm.roots.count) 个位置", systemImage: "folder") }
                         .popover(isPresented: $showRoots) {
                             FolderListEditor(paths: Binding(get: { vm.roots }, set: { vm.roots = $0 })).padding().frame(width: 360)
                         }
                     if vm.phase != .scanning {
                         PrimaryButton(title: vm.phase == .idle ? L("开始扫描") : L("重新扫描"), symbol: "magnifyingglass",
-                                      disabled: vm.roots.isEmpty) { vm.scan() }
+                                      disabled: vm.roots.isEmpty || vm.phase == .deleting) { vm.scan() }
                     }
                 }
             }
@@ -402,6 +480,7 @@ struct SimilarView: View {
                 if vm.groups.isEmpty {
                     EmptyResultView(title: L("没有发现相似照片"), message: L("可以尝试“宽松”相似度，或添加其他文件夹。"))
                 } else {
+                    let busy = vm.phase == .deleting
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 14) {
                             ForEach(vm.groups) { g in
@@ -410,20 +489,29 @@ struct SimilarView: View {
                         }
                         .padding(20)
                     }
+                    .lockedWhileDeleting(busy)
                     ActionBar {
-                        Button("照片每组只保留最佳") { vm.autoSelect() }
-                        Button("全不选") { vm.marked = [] }
+                        Button("照片每组只保留最佳") { vm.autoSelect() }.disabled(busy)
+                        Button("全不选") { vm.marked = [] }.disabled(busy)
                     } trailing: {
-                        Text("已勾选 \(vm.marked.count) 张 · \(ByteFormat.string(vm.markedSize))").foregroundStyle(Theme.ink3)
-                        PrimaryButton(title: L("移到废纸篓"), symbol: "trash", disabled: vm.marked.isEmpty || vm.phase == .deleting) {
-                            vm.delete()
+                        if let progress = vm.deleting {
+                            DeletingBar(progress: progress)
+                        } else {
+                            Text("已勾选 \(vm.marked.count) 张 · \(ByteFormat.string(vm.markedSize))").foregroundStyle(Theme.ink3)
+                            PrimaryButton(title: L("移到废纸篓"), symbol: "trash", disabled: vm.marked.isEmpty) {
+                                vm.requestDelete()
+                            }
                         }
                     }
                 }
             }
         }
         .quickLookPreview($previewURL)
-        .sheet(item: $vm.resultSheet) { box in ResultSheet(report: box.report) { vm.resultSheet = nil } }
+        .sheet(item: $vm.resultSheet) { box in ResultSheet(report: box.report, note: box.note) { vm.resultSheet = nil } }
+        .deleteConfirmation($vm.deleteRequest) { _ in vm.delete() }
+        .alert(vm.warning ?? "", isPresented: Binding(get: { vm.warning != nil }, set: { if !$0 { vm.warning = nil } })) {
+            Button("好") { vm.warning = nil }
+        }
     }
 }
 

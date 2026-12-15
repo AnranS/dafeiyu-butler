@@ -58,7 +58,7 @@
 | 模块 | 做什么 |
 |---|---|
 | **智能清理** | 一键扫描可清理文件，按类别展示：应用缓存、浏览器缓存、聊天与办公软件（飞书 / 微信 / QQ / 企业微信 / 钉钉 / Telegram）、开发工具（Xcode、模拟器运行时、真机安装缓存、npm / pnpm / pip / uv / Gradle / Go / Cargo / CocoaPods / Homebrew / Docker / Android 模拟器……）、日志与崩溃报告、临时文件、安装包与固件、废纸篓、邮件附件、iOS 备份、Time Machine 本地快照。自动识别 Chromium / Electron 应用（Chrome、飞书、Notion、Cursor、VS Code 等）的缓存与离线网页缓存，以及自动更新器残留（ShipIt / Sparkle / 旧版 CLI）。 |
-| **空间透镜** | 并行扫描整个主目录或整块磁盘，用两层方块图 + 排序列表展示，逐层点进去，找到真正占空间的东西；支持快速查看、在访达中显示、删除。 |
+| **空间透镜** | 并行扫描整个主目录或整块磁盘，用两层方块图 + 排序列表展示，逐层点进去，找到真正占空间的东西；支持快速查看、在访达中显示、删除。外置硬盘、U 盘、SD 卡和网络共享也能分析：首页的“其他磁盘”列出每个盘的剩余容量，点“分析”即可（APFS、HFS+、ExFAT、FAT、NTFS 只读、SMB 都行）；侧边栏和菜单栏面板也显示它们还剩多少。 |
 | **大文件** | 找出 ≥ 50 MB～5 GB 的文件，按类型 / 位置（我的文件 / 应用数据）/ 上次使用时间筛选；空格键快速查看。照片图库不可在此删除。 |
 | **重复文件** | 大小 → 头尾哈希 → 完整 SHA-256 三级比对；识别 APFS 克隆（删了也不释放空间）；跳过 git 仓库、依赖与构建目录、程序库；只对照片 / 视频 / 文档 / 安装包等自动勾选，每组至少保留一份。 |
 | **相似照片** | 用系统 Vision 特征向量在本机分析，找出连拍、重复保存、轻微裁剪的照片，每组保留分辨率最高的一张。 |
@@ -265,7 +265,7 @@ swift test                             # 单元测试（只在临时目录里创
 | `listening_ports` | 正在监听的端口：进程、命令行、工作目录、对应的容器 |
 | `dev_services` | Homebrew 服务、Docker / colima / OrbStack 容器、LaunchAgents |
 | `installed_packages` | 编辑器扩展、Homebrew、全局包、各 AI 工具配置的 MCP 服务器 |
-| `disk_overview` | 磁盘余量，智能清理能清出多少（按类别），可选项目构建产物 |
+| `disk_overview` | 磁盘余量（启动盘，以及外置硬盘和网络共享），智能清理能清出多少（按类别），可选项目构建产物 |
 | `system_status` | CPU、GPU、内存压力、温度、网络和磁盘读写、电池、占用最高的进程 |
 | `ai_usage` | AI 订阅还剩多少：每个窗口已用 / 剩余、重置时间、节奏、照现在的速度多久用完；今天 / 7 天 / 30 天的 token 消耗，近 7 天按模型 |
 
@@ -378,7 +378,7 @@ dafeiyu tree ~         # 主目录里最大的子项
 dafeiyu large ~ 500    # ≥500 MB 的文件
 dafeiyu projects ~     # 项目构建产物
 dafeiyu leftovers com.example.SomeApp
-dafeiyu disk           # 磁盘容量
+dafeiyu disk           # 磁盘容量：启动盘、外置硬盘、网络共享（要分析某个盘：dafeiyu tree /Volumes/<名字>）
 dafeiyu trash <路径>…  # 移到废纸篓（可恢复；系统和受保护目录会被拒绝）
 dafeiyu ai             # AI 用量：订阅还剩多少、token 消耗
 dafeiyu statusline     # 给 Claude Code 当状态栏命令：存下订阅额度，显示一行状态（-- 后面接原来的命令）

@@ -42,6 +42,7 @@
 "%@\n可以从废纸篓恢复。" = "%@\nYou can restore it from the Trash.";
 "%@  %@  %@ 个文件" = "%@  %@  %@ files";
 "%@  %@ 个文件  %@ 个目录无法读取" = "%@  %@ files  %@ unreadable folders";
+"%@  可用 %@ / 共 %@（剩余 %@%%）  %@  %@" = "%@  %@ available / %@ total (%@%% free)  %@  %@";
 "%@  可用 %@ / 共 %@（可清除 %@）" = "%@  %@ available / %@ total (%@ purgeable)";
 "%@ %@ 模拟器运行时" = "%@ %@ simulator runtime";
 "%@ %@：%@（暂不支持）" = "%@ %@: %@ (not supported yet)";
@@ -53,6 +54,7 @@
 "%@ · %@有改动" = "%@ · Last changed: %@";
 "%@ · %lld 项" = "%@ · %lld items";
 "%@ · 上次使用：%@" = "%@ · Last used: %@";
+"%@ · 可用 %@ / 共 %@（剩余 %lld%%）" = "%@ · %@ available / %@ total (%lld%% free)";
 "%@ · 启动 %@ ms" = "%@ · startup %@ ms";
 "%@ · 已用 %@%% · 共 %@" = "%@ · %@%% used · %@ total";
 "%@ · 显存 %@" = "%@ · VRAM %@";
@@ -60,6 +62,7 @@
 "%@ · 测试文件 %@ · %@" = "%@ · %@ test file · %@";
 "%@ · 版本 %@" = "%@ · Version %@";
 "%@ · 释放 %@" = "%@ · freed %@";
+"%@ 不是 UTF-8 编码，为了不弄坏它没有改动" = "%@ isn't UTF-8 encoded, so it was left unchanged to avoid damaging it";
 "%@ 个" = "%@";
 "%@ 个仓库" = "%@ repos";
 "%@ 个位置" = "%@ locations";
@@ -68,14 +71,17 @@
 "%@ 个字符 · %@ 行" = "%@ characters · %@ lines";
 "%@ 个已被新版本替代的软件包" = "%@ packages superseded by newer versions";
 "%@ 个应用正在运行" = "%@ apps running";
+"%@ 个应用现在已经装回来了，它们的数据没有动。" = "%@ apps have been installed again, so their data was left untouched.";
 "%@ 个归档" = "%@ archives";
 "%@ 个文件" = "%@ files";
+"%@ 个文件在扫描后有变化，已跳过。" = "%@ files changed after the scan and were skipped.";
 "%@ 个文件：" = "%@ files: ";
 "%@ 个月前" = "%@ mo ago";
 "%@ 个模拟器对应的系统版本已不存在" = "%@ simulators whose OS version is no longer installed";
 "%@ 个正在监听 · %@ 个进程 · 每 5 秒刷新" = "%@ listening · %@ processes · refreshes every 5 seconds";
 "%@ 个目录" = "%@ folders";
 "%@ 个目录。" = "%@ folders.";
+"%@ 个目录在扫描后有变化，已跳过。" = "%@ folders changed after the scan and were skipped.";
 "%@ 个运行中 / 共 %@ 个" = "%@ running / %@ total";
 "%@ 个需要处理" = "%@ to fix";
 "%@ 个项目" = "%@ items";
@@ -133,12 +139,15 @@
 "%@ 的日志" = "Logs for %@";
 "%@ 的校验值" = "the checksum for %@";
 "%@ 离线网页缓存" = "%@ offline web cache";
+"%@ 秒前" = "%@ sec ago";
 "%@ 端侧 AI 模型" = "%@ on-device AI model";
 "%@ 组" = "%@ groups";
 "%@ 组，最多可释放 %@" = "%@ groups, up to %@ can be freed";
 "%@ 缓存" = "%@ cache";
 "%@ 要求 %@ %@" = "%@ requires %@ %@";
 "%@ 要求 %@ %@，本机没有符合的版本（到“开发环境”里安装）" = "%@ requires %@ %@, but no matching version is installed (install one in “Dev Environment”)";
+"%@ 里大肥鱼管家那一段的开头、结尾标记不成对，请先手动修好（或把那一段整个删掉）再试" = "The start and end markers of the Dafeiyu section in %@ don't match. Fix them by hand (or delete that whole section) and try again";
+"%@ 里的 %@ 不是单独一段写的，没法自动修改，请手动编辑" = "%2$@ in %1$@ isn't written as a section of its own, so it can't be changed automatically. Please edit it by hand";
 "%@ 额度已重置" = "%@ quota has reset";
 "%@ 额度用完了" = "%@ quota is used up";
 "%@%@ · 备份于 %@" = "%@%@ · Backed up %@";
@@ -154,6 +163,8 @@
 "%@（新建配置）" = "%@ (New Config)";
 "%@：%@" = "%@: %@";
 "%@：%@%% → %@" = "%@: %@%% → %@";
+"%@：%@，共 %@" = "%@: %@, %@ total";
+"%@：%@，剩余 %@%%" = "%@: %@, %@%% free";
 "%@：git fetch" = "%@: git fetch";
 "%@：git pull" = "%@: git pull";
 "%@：现在用 %@" = "%@: currently %@";
@@ -166,9 +177,7 @@
 "%lld 个文件，共 %@" = "%lld files, %@ in total";
 "%lld 个项目，共 %@" = "%lld projects, %@ in total";
 "%lld 个（当前用户）" = "%lld (current user)";
-"%lld 分钟前" = "%lld min ago";
 "%lld 张相似图片 · 可释放 %@" = "%lld similar images · %@ can be freed";
-"%lld 秒前" = "%lld sec ago";
 "%lld 组重复文件，最多可释放 %@" = "%lld groups of duplicates, up to %@ can be freed";
 "%lld 项 · 已选 %@" = "%lld items · %@ selected";
 "%lld 项正常" = "%lld Passed";
@@ -315,6 +324,7 @@
 "Review and clean in Dafeiyu › Smart Clean (智能清理) (`open \"dafeiyu://junk?scan=1\"`) and Project Cleanup (项目清理) (`open \"dafeiyu://projects?scan=1\"`). Dafeiyu asks for confirmation, and personal data goes to the Trash first." = "Review and clean in Dafeiyu › Smart Clean (`open \"dafeiyu://junk?scan=1\"`) and Project Cleanup (`open \"dafeiyu://projects?scan=1\"`). Dafeiyu asks for confirmation, and personal data goes to the Trash first.";
 "Rust 工具链 %@" = "Rust toolchain %@";
 "Rust 编译产物" = "Rust build artifacts";
+"SD 卡" = "SD Card";
 "Safari 缓存" = "Safari cache";
 "Service Worker / CacheStorage：网页的离线资源" = "Service Worker / CacheStorage: offline resources for web pages";
 "Spotlight 索引 · 主目录" = "Spotlight index · home folder";
@@ -370,6 +380,8 @@
 "shell %@（启动 %@ ms）  开发环境目录 %@" = "Shell: %@ (startup %@ ms)  Dev environment folder: %@";
 "tox 环境" = "tox environments";
 "uv 管理（安装目录：%@）" = "Managed by uv (install folder: %@)";
+"uv 缓存" = "uv Cache";
+"uvx / uv tool run 的运行环境也在这里，删除后下次运行要重新下载；更推荐运行 uv cache prune" = "The environments for uvx / uv tool run live here too; once deleted they're downloaded again on the next run. Running uv cache prune is the better choice";
 "xwechat_files/*/cache（按月份存放的缩略图等）" = "xwechat_files/*/cache (thumbnails etc., stored by month)";
 "| 内存 %@/%@ 压力%@ 交换 %@" = "| memory %@/%@ pressure %@ swap %@";
 "| 电池 %@" = "| battery %@";
@@ -386,6 +398,9 @@
 "· 聊天文件、安装包、设备备份等个人数据默认移到废纸篓，可以恢复。" = "· Personal data such as chat files, installers and device backups is moved to the Trash by default and can be restored.";
 "“%@”上的废纸篓" = "Trash on “%@”";
 "“%@”不是能搜的标签" = "“%@” isn't a searchable tag";
+"“%@”可能还有文件正在使用：%@" = "Files on “%@” may still be in use: %@";
+"“%@”已经不在了，可能在扫描之后被移走或删除。" = "“%@” is no longer there. It may have been moved or deleted after the scan.";
+"“%@”没有退出（可能有未保存的内容），这次没有卸载。请先手动退出它再试" = "“%@” didn't quit (it may have unsaved changes), so nothing was uninstalled. Quit it manually and try again";
 "“%@”这一组所有副本都被勾选了，请至少保留一个" = "All copies in the “%@” group are selected — keep at least one";
 "“确定”= 按 bundle id 精确匹配；“很可能”= 按名称匹配；“可能”= 与同开发者其他应用共享" = "“Certain” = exact bundle ID match; “Likely” = name match; “Possible” = shared with other apps from the same developer";
 "“项目”页和“项目清理”都在这些文件夹里找 git 仓库和构建产物，改完后到“项目”页点“重新扫描”。" = "“Projects” and “Project Cleanup” look for git repos and build artifacts in these folders. After changing them, click “Rescan” on the “Projects” page.";
@@ -399,6 +414,7 @@
 "、反转方向" = ", reverse direction";
 "、模拟触控板" = ", trackpad simulation";
 "一天最多向 GitHub 查一次最新版本号，不会自动下载或安装，也不发送任何个人信息。" = "Asks GitHub for the latest version number at most once a day. Nothing is downloaded or installed automatically, and no personal information is sent.";
+"上一张" = "Previous";
 "上一首" = "Previous Track";
 "上传" = "Upload";
 "上次" = "Last run";
@@ -482,6 +498,8 @@
 "从 %@ 卸载 %@" = "Uninstall %2$@ from %1$@";
 "从 Mac Mouse Fix 导入设置" = "Import Settings from Mac Mouse Fix";
 "从 launchd 卸载这个后台任务（到下次登录前有效；文件保留）。" = "Unloads this background task from launchd (until your next login; the file is kept).";
+"从下面正在看的这一页里挑一张换上" = "Pick one from the page shown below";
+"从列表中移除" = "Remove from List";
 "从未使用" = "Never";
 "以下应用正在运行，清理它们的缓存前最好先退出：" = "These apps are running, so it's best to quit them before cleaning their caches:";
 "以后忽略此位置" = "Ignore This Location";
@@ -494,9 +512,9 @@
 "会写进 %@（已有的配置都保留，写之前先备份）。" = "This writes to %@ (all existing settings are kept, and the file is backed up first).";
 "会升级 %@ 个包，可能需要几分钟。" = "This will upgrade %@ packages and may take a few minutes.";
 "会卸载 %@。" = "This will uninstall %@.";
-"会在 %@ 末尾追加 [mcp_servers.%@]（先备份）。" = "This will append [mcp_servers.%2$@] to the end of %1$@ (backed up first).";
 "会执行下面的命令%@：" = "This will run the command below%@:";
 "会执行：" = "This will run:";
+"会把 [mcp_servers.%@] 写进 %@：已有这一段就原地更新，没有就加在末尾（先备份）。" = "This writes [mcp_servers.%@] into %@: an existing section is updated in place, otherwise it's added at the end (backed up first).";
 "会把这个目录移到废纸篓%@，可以恢复：" = "This folder will be moved to the Trash%@, where you can restore it:";
 "会把这个程序移到废纸篓：" = "This program will be moved to the Trash:";
 "会新建 %@（放大肥鱼管家安装的 Node、Go 等），并在下面的文件末尾加一行 source（先备份）：" = "This creates %@ (for the Node, Go and other tools Dafeiyu installs) and adds a source line to the end of these files (backed up first):";
@@ -555,6 +573,7 @@
 "全部类型" = "All Kinds";
 "全部退出" = "Quit All";
 "共 %@" = "%@ total";
+"共 %@ · 剩余 %@%%" = "%@ total · %@%% free";
 "共 %@ 个，%@" = "%@ files, %@ in total";
 "共 %@。这些项目会移到废纸篓，可以恢复。" = "%@ in total. These items will be moved to the Trash and can be restored.";
 "共 %@，可清除 %@" = "%@ · %@ purgeable";
@@ -574,14 +593,17 @@
 "关闭状态" = "Off state";
 "关闭窗口后常驻后台" = "Keep running after closing the window";
 "关闭鼠标增强" = "Turn Off Mouse Enhancements";
+"其中 %@ 个不在当前筛选出的列表里，也会一起处理。" = "%@ of them aren't in the currently filtered list and will be processed as well.";
 "其他" = "Other";
 "其他应用目录中的日志" = "Logs in other app folders";
+"其他磁盘" = "Other Disks";
 "其余 %@ 个较小的文件" = "%@ smaller files";
 "内存" = "Memory";
 "内存占用最高：" = "Top memory:";
 "内容" = "Content";
 "内容完全相同的文件" = "Files with identical content";
 "内建显示器" = "Built-in Display";
+"内置" = "Internal";
 "再次连接对应系统版本的设备时，Xcode 会重新准备（需要几分钟）" = "When you connect a device running that OS version again, Xcode prepares it again (takes a few minutes)";
 "再点一下取消" = "Click again to cancel";
 "写 %@ · 读 %@" = "Write %@ · Read %@";
@@ -591,6 +613,7 @@
 "准备中…" = "Preparing…";
 "几乎相同" = "Nearly Identical";
 "出处" = "Source";
+"分析" = "Analyze";
 "分析主目录" = "Analyze Home Folder";
 "分析整个磁盘" = "Analyze Entire Disk";
 "切换到浅色" = "Switch to light mode";
@@ -632,6 +655,7 @@
 "剩 %@%%" = "%@%% left";
 "剩余" = "Left";
 "剩余 %@%%" = "%@%% free";
+"剩余 %lld%%" = "%lld%% free";
 "剪贴板历史" = "Clipboard History";
 "加到 %@" = "Add to %@";
 "加到 Claude Code" = "Add to Claude Code";
@@ -640,6 +664,7 @@
 "动作" = "Action";
 "动物" = "Animals";
 "勾选不活跃项目" = "Select Inactive Projects";
+"勾选列表里的全部文件" = "Select every file in the list";
 "勾选所选文件" = "Check Selected Files";
 "勾选的 %@ 个相关项目（%@）都会移到废纸篓，可以恢复；系统目录中的项目需要输入管理员密码。" = "The %@ selected related items (%@) will be moved to the Trash and can be restored; items in system folders require your administrator password.";
 "包含应用数据，删除可能影响应用" = "Includes app data; deleting it may affect apps";
@@ -693,9 +718,11 @@
 "只留下 %@" = "Keep only %@";
 "只自动勾选照片、视频、文档等；勾选的文件会移到废纸篓，每组至少保留一份" = "Only photos, videos, documents and the like are selected automatically; selected files are moved to the Trash, and at least one copy in each group is kept";
 "只要至少 4K 的图（横屏 3840×2160 以上，竖屏 2160×3840 以上）。二次元来自 Danbooru，只要全年龄（rating:g）的图，再滤掉漫画、设定图和不适合放在桌面上的；版权归各画师，只供个人当壁纸用，每张都能点出处看原帖。必应每日一图：最近两周来自必应，更早的按 GitHub 上 niumoo/bing-wallpaper 每天记下的列表从必应下载，必应注明这些图只能用作壁纸，版权归各摄影师和图片社；分类按标题里的词归，难免有分错的。维基精选来自维基共享资源的精选图片（Featured pictures），按分类随机挑，每张图的作者和许可证不同，卡片上写着，出处页有完整署名。主题壁纸用两套形象主题的配色在本机画，不联网。设过的壁纸存在 ~/Library/Application Support/Dafeiyu/Wallpapers（不在收藏里的最多留 24 张），缩略图缓存在 ~/Library/Caches/Dafeiyu/Wallpapers。系统只给当前这个桌面（空间）换壁纸：切到别的桌面时，那里如果还是这里设过的壁纸，会同步成最新的一张，你在别处单独设的壁纸不会被改。只在打开这一页或开了自动换时联网，请求里不带任何个人信息。" = "Only images of at least 4K are shown (landscape 3840×2160 or larger, portrait 2160×3840 or larger). Anime art comes from Danbooru, all-ages (rating:g) only, with comics, reference sheets and anything unsuited to a desktop filtered out; copyright belongs to the artists, for personal wallpaper use only, and every image links to its original post. Bing daily images: the last two weeks come from Bing, older ones are downloaded from Bing using the daily list kept on GitHub by niumoo/bing-wallpaper. Bing states these images may be used as wallpaper only; copyright belongs to the photographers and agencies. Categories are guessed from words in the titles, so some may be off. Wiki Featured comes from the Featured pictures on Wikimedia Commons, picked at random per category; each image has its own author and license, shown on its card, with full attribution on its source page. Theme wallpapers are drawn on this Mac in the two theme palettes, with no network. Wallpapers you set are stored in ~/Library/Application Support/Dafeiyu/Wallpapers (up to 24 kept besides favorites), and thumbnails are cached in ~/Library/Caches/Dafeiyu/Wallpapers. macOS only changes the wallpaper of the current desktop (Space): when you switch to another desktop that still shows a wallpaper set here, it's synced to the latest one; wallpapers you set elsewhere are left alone. The network is used only while this page is open or auto-change is on, and requests carry no personal information.";
+"只读" = "Read-Only";
 "只读卷" = "Read-only volume";
 "只读本机文件：Codex 的会话记录、Claude Code 状态栏存下的额度、Persona 汇总的额度（装了 Persona 时），以及 Claude Code、Codex 会话记录里的用量数字。不读、也不发送任何登录凭据，不保存对话内容。额度的算法参考 Persona：同一账号按“窗口长度 + 重置时间”合并，节奏按时间均匀消耗来比。" = "Only local files are read: Codex session logs, limits saved by the Claude Code status line, limits collected by Persona (if installed), and the usage numbers in Claude Code and Codex session logs. No login credentials are read or sent, and no conversation content is saved. The limit logic follows Persona: windows of one account are merged by “window length + reset time”, and pace is compared with even use over time.";
 "可从云端重新下载" = "Can be downloaded again from the cloud";
+"可以从废纸篓里放回原处；清空废纸篓后才会真正释放空间。" = "You can put them back from the Trash; space is only freed once the Trash is emptied.";
 "可以尝试“宽松”相似度，或添加其他文件夹。" = "Try “Loose” similarity, or add other folders.";
 "可以把 %@ 加进 PATH。" = "You can add %@ to PATH.";
 "可以把它链接到 /Library/Java/JavaVirtualMachines（需要管理员密码，Homebrew 的安装说明里也是这么做的）。" = "You can link it into /Library/Java/JavaVirtualMachines (requires an administrator password; Homebrew's install notes do the same).";
@@ -723,6 +750,7 @@
 "合计" = "Total";
 "合计 %@" = "Total: %@";
 "同一个目录被加了多次（通常是好几个安装脚本都往配置文件里写了同一行）。不影响使用，但 PATH 变长、排查问题更难。" = "The same folder was added more than once (usually several install scripts wrote the same line to your config files). It doesn't break anything, but PATH gets longer and problems are harder to track down.";
+"同一组里打算留下的文件已被修改或删除，为了不删掉最后一份，已跳过" = "The files you meant to keep in this group were modified or deleted, so this was skipped to avoid deleting the last copy";
 "同时按住 %@" = "While holding %@";
 "同时搜索文件" = "Also search files";
 "名字" = "Name";
@@ -744,6 +772,7 @@
 "启动器" = "Launcher";
 "启动器快捷键、剪贴板、清理方式" = "Launcher hotkey, clipboard, cleanup method";
 "启动失败：%@" = "Couldn't start: %@";
+"启动盘" = "Startup Disk";
 "启动盘剩余不到 20 GB 或 10% 时提醒，一天最多一次；点通知打开智能清理。" = "Alerts you when free space on the startup disk drops below 20 GB or 10%, at most once a day. Click the notification to open Smart Clean.";
 "启动项 / 后台服务" = "Launch items / background services";
 "启用" = "Load";
@@ -810,6 +839,7 @@
 "外接显示器的硬件亮度、对比度，键盘亮度键" = "Hardware brightness and contrast for external displays, keyboard brightness keys";
 "外接显示器通过 DDC/CI 直接调节显示器的硬件亮度（和按显示器上的按钮一样），不会损失画质。读不到时：在显示器的菜单里打开“DDC/CI”；部分显示器在 HDR 模式下会锁定亮度；通过扩展坞、DisplayLink 或部分 HDMI 转接连接时可能不支持，这时改用软件调暗（只能调暗，退出大肥鱼管家后恢复）。内建屏和苹果显示器使用系统亮度。" = "External displays are adjusted through DDC/CI, which sets the monitor's own hardware brightness (just like pressing the buttons on the monitor), with no loss of image quality. If brightness can't be read: turn on “DDC/CI” in the monitor's menu; some monitors lock brightness in HDR mode; connections through a dock, DisplayLink or some HDMI adapters may not be supported, in which case software dimming is used instead (dims only, restored when Dafeiyu quits). Built-in and Apple displays use the system brightness.";
 "外接磁盘上被删除的文件" = "Files deleted from an external disk";
+"外置" = "External";
 "外观" = "Appearance";
 "外观、权限、清理方式、启动器、开发工具" = "Appearance, permissions, cleanup method, launcher, developer tools";
 "多个按键组合的拖动 / 滚动（暂不支持）" = "Drag / scroll with multiple buttons combined (not supported yet)";
@@ -875,7 +905,9 @@
 "容器" = "Containers";
 "容器 %@" = "Container %@";
 "宽松" = "Loose";
+"对应的应用现在装着，这已经不是残留，已跳过" = "The app is installed again, so this is no longer a leftover; skipped";
 "对比度" = "Contrast";
+"导入并替换" = "Import and Replace";
 "导航" = "Navigation";
 "将扫描以下位置，按安全程度自动勾选：" = "Scans the following locations and pre-selects items by safety level:";
 "少女" = "Girls";
@@ -895,6 +927,7 @@
 "已下载的安装包" = "Downloaded packages";
 "已停止" = "Stopped";
 "已停止容器中的数据会丢失" = "Data in stopped containers will be lost";
+"已停止，剩下的没有处理。" = "Stopped. The remaining items were left untouched.";
 "已停用 Mac Mouse Fix（到下次登录前有效）。要彻底不用它，在 Mac Mouse Fix 里关闭“启用 Mac Mouse Fix”，或在“应用卸载”里卸载它。" = "Mac Mouse Fix is disabled (until your next login). To stop using it for good, turn off “Enable Mac Mouse Fix” in Mac Mouse Fix, or uninstall it in “Uninstaller”.";
 "已停用的输入源" = "Disabled input source";
 "已关闭" = "Off";
@@ -948,6 +981,7 @@
 "已用 %@%%" = "%@%% used";
 "已移到废纸篓  %@" = "Moved to Trash  %@";
 "已移到废纸篓：%@" = "Moved to Trash: %@";
+"已经不像构建产物了（对应的项目文件不在了），已跳过" = "No longer looks like a build artifact (its project file is gone); skipped";
 "已经安装过了：%@" = "Already installed: %@";
 "已结束 %@" = "Stopped %@";
 "已获得完全磁盘访问权限" = "Full Disk Access granted";
@@ -1069,6 +1103,7 @@
 "恢复默认" = "Restore Defaults";
 "恢复默认的快捷链接？" = "Restore default quicklinks?";
 "恢复默认设置" = "Restore Defaults";
+"恢复默认设置？" = "Restore default settings?";
 "愤怒红" = "Angry Red";
 "慢" = "Slow";
 "慢慢滚时每一格走得更少，方便对齐；快速滚动不受影响" = "Each wheel notch moves less when you scroll slowly, for easier alignment; fast scrolling isn't affected";
@@ -1081,7 +1116,9 @@
 "所有显示器亮度 %@%%" = "All Displays: Brightness %@%%";
 "所有显示器亮度设为 %@%%" = "All Displays: Set Brightness to %@%%";
 "所有网卡" = "all NICs";
+"所有鼠标设置都会回到默认值，现在的 %lld 条按键规则会换成默认的那几条。鼠标增强的开关不变。" = "All mouse settings will return to their defaults, and your %lld current button rules will be replaced with the default ones. The main Mouse switch stays as it is.";
 "所选位置中没有内容相同的文件。" = "No files with identical content in the selected locations.";
+"所选位置里没有大于 %@ MB 的文件。可以调低大小，或添加其他文件夹后重新扫描。" = "There are no files larger than %@ MB in the selected locations. Lower the size, or add other folders and scan again.";
 "打开" = "Open";
 "打开 %@" = "Open %@";
 "打开 / 关闭鼠标增强" = "Turn mouse enhancements on / off";
@@ -1116,6 +1153,8 @@
 "扩展与包" = "Extensions & Packages";
 "扫描" = "Scan";
 "扫描中…" = "Scanning…";
+"扫描之后“%@”已经变了，请重新扫描后再删除。" = "“%@” has changed since the scan. Scan again before deleting it.";
+"扫描后被修改过，已跳过（重新扫描后再处理；文件一直在变的话，先退出正在用它的应用）" = "Modified after the scan, so it was skipped (scan again to handle it; if the file keeps changing, first quit the app that's using it)";
 "找不到 %@" = "Couldn't find %@";
 "找不到 %@。" = "Can't find %@.";
 "找不到 JDK" = "No JDK found";
@@ -1127,6 +1166,8 @@
 "找出相似的照片" = "Find similar photos";
 "把 %@ 加到 Claude Code" = "Add %@ to Claude Code";
 "把 %@ 装到 %@" = "Install %@ in %@";
+"把 %lld 个文件（%@）移到废纸篓？" = "Move %lld files (%@) to the Trash?";
+"把 %lld 张照片（%@）移到废纸篓？" = "Move %lld photos (%@) to the Trash?";
 "把 Homebrew 挪到系统目录前面" = "Move Homebrew Ahead of System Folders";
 "把“%@”移到废纸篓？" = "Move “%@” to the Trash?";
 "把大肥鱼管家接入 Claude Code" = "Connect Dafeiyu to Claude Code";
@@ -1165,6 +1206,7 @@
 "换一张" = "Next";
 "换一张壁纸" = "Next wallpaper";
 "换一组气泡的位置" = "Shuffle the bubbles";
+"换回上一次设的那张" = "Switch back to the previous wallpaper";
 "换形象主题或深浅外观时，跟着换上对应的主题壁纸" = "Switch to the matching theme wallpaper when the theme or light/dark appearance changes";
 "排除%@处" = "%@ excluded";
 "接入" = "Connect";
@@ -1173,6 +1215,7 @@
 "接入 Claude Code 的订阅额度" = "Connect Claude Code Subscription Limits";
 "接入失败，详情见任务输出" = "Couldn't connect. See the task output for details";
 "接入失败：%@" = "Couldn't connect: %@";
+"推出" = "Eject";
 "推出所有磁盘" = "Eject All Disks";
 "提交时会用电脑名拼出来的身份。运行 `git config --global user.name \"你的名字\"` 和 `git config --global user.email 邮箱` 设置。" = "Commits will use an identity made up from your computer name. Set them with `git config --global user.name \"Your Name\"` and `git config --global user.email you@example.com`.";
 "提示" = "Info";
@@ -1192,6 +1235,7 @@
 "收到的工作文件本身，请确认已另存" = "These are the received work files themselves; make sure you've saved them elsewhere";
 "收到的文件本身，请确认已另存" = "These are the received files themselves; make sure you've saved them elsewhere";
 "收藏" = "Favorites";
+"收藏和记录的文件读不出来，已经另存了一份（Wallpapers 文件夹里的 library.json.corrupt-…），这次先从空的开始" = "The favorites and history file couldn't be read. A copy was saved (library.json.corrupt-… in the Wallpapers folder), and this session starts from an empty library";
 "收藏里还没有壁纸" = "No favorite wallpapers yet";
 "收起" = "Collapse";
 "收起数字，只显示头像" = "Collapse the numbers, show only the avatar";
@@ -1199,7 +1243,6 @@
 "收起菜单栏上的数字，只留头像（右键点菜单栏图标也可以）" = "Collapse the menu bar numbers and keep only the avatar (or right-click the menu bar icon)";
 "散热%@" = "Thermal: %@";
 "散热状态：%@" = "Thermal state: %@";
-"数值" = "Value";
 "整个磁盘" = "Entire Disk";
 "整个磁盘（%@）" = "Entire Disk (%@)";
 "文件" = "Files";
@@ -1214,7 +1257,9 @@
 "新的 UUID（每次打开都不同）" = "New UUID (different every time)";
 "无" = "no";
 "无法创建文件夹：%@" = "Couldn't create the folder: %@";
+"无法安全地交给管理员处理，已跳过" = "Couldn't be handed to the administrator safely, so it was skipped";
 "无法恢复。" = "This can't be undone.";
+"无法推出" = "Couldn't Eject";
 "无法新建示例脚本：%@" = "Couldn't create the example script: %@";
 "无法移到废纸篓" = "Couldn't move to the Trash";
 "无法解析登录 shell 的输出（退出码 %@）" = "Couldn't parse the login shell's output (exit code %@)";
@@ -1245,6 +1290,7 @@
 "显示隐藏文件" = "Show Hidden Files";
 "智能清理" = "Smart Clean";
 "智能缩放" = "Smart Zoom";
+"更多操作" = "More Actions";
 "更推荐运行 conda clean --all" = "Running conda clean --all is the better option";
 "更新" = "Update";
 "更新 Rust 工具链" = "Update Rust Toolchains";
@@ -1272,6 +1318,7 @@
 "服务与容器" = "Services & Containers";
 "服务与端口" = "Services & Ports";
 "服务器没有正常返回" = "The server didn't respond properly";
+"服务器返回的名字不合规，已放弃安装：%@" = "The server returned an invalid name, so the installation was abandoned: %@";
 "未保存的内容会丢失。" = "Unsaved changes will be lost.";
 "未保存的内容可能会丢失。" = "Unsaved changes may be lost.";
 "未加载" = "Not loaded";
@@ -1317,9 +1364,13 @@
 "模拟触控板" = "Trackpad simulation";
 "横向滚动" = "Horizontal scrolling";
 "横屏" = "Landscape";
+"正在停止…" = "Stopping…";
+"正在停用…" = "Disabling…";
 "正在分析“%@”…" = "Analyzing “%@”…";
 "正在分析图片…" = "Analyzing images…";
 "正在分析图片（%@/%@）" = "Analyzing images (%@/%@)";
+"正在删除“%@”…" = "Deleting “%@”…";
+"正在删除…" = "Deleting…";
 "正在加载…" = "Loading…";
 "正在卸载…" = "Uninstalling…";
 "正在工作" = "Running";
@@ -1344,8 +1395,11 @@
 "正在比较相似度" = "Comparing similarity";
 "正在测%@… %@%%" = "%@ in progress… %@%%";
 "正在清理…" = "Cleaning…";
+"正在清空废纸篓…" = "Emptying the Trash…";
+"正在清除…" = "Clearing…";
 "正在监听的端口、容器、Homebrew 服务、后台任务" = "Listening ports, containers, Homebrew services, background tasks";
 "正在监听的端口、还有没提交改动的项目" = "Listening ports and projects with uncommitted changes";
+"正在移到废纸篓…" = "Moving to Trash…";
 "正在统计…" = "Collecting data…";
 "正在获取版本列表…" = "Fetching versions…";
 "正在计算：%@" = "Measuring: %@";
@@ -1388,6 +1442,7 @@
 "没有发现相似照片" = "No similar photos found";
 "没有发现重复文件" = "No duplicates found";
 "没有发现问题" = "No problems found";
+"没有取到可以安装的版本" = "Couldn't get the list of installable versions";
 "没有可以退出的应用" = "No apps to quit";
 "没有可推出的磁盘" = "No disks to eject";
 "没有在监听的端口" = "No ports listening";
@@ -1404,6 +1459,7 @@
 "没有找到“%@”" = "No results for “%@”";
 "没有找到可清理的项目产物" = "No project artifacts to clean up";
 "没有找到命令行工具，不能在这里安装 / 卸载" = "No CLI found; can't install / uninstall here";
+"没有找到大文件" = "No Large Files Found";
 "没有找到常用的编辑器（VS Code、Cursor、Zed、Xcode、JetBrains 系列…）" = "No common editors found (VS Code, Cursor, Zed, Xcode, JetBrains IDEs…)";
 "没有找到应用：%@" = "App not found: %@";
 "没有找到显示器：%@" = "Display not found: %@";
@@ -1463,6 +1519,7 @@
 "添加文件夹…" = "Add Folder…";
 "清理" = "Cleanup";
 "清理 %@" = "Clean %@";
+"清理中途停下了，没清到的都没有动。点“完成”后会重新扫描一遍" = "Cleaning was stopped partway; anything not yet cleaned was left untouched. Click “Done” to scan again";
 "清理前自动退出相关应用" = "Quit related apps automatically before cleaning";
 "清理前自动退出这些应用" = "Quit these apps before cleaning";
 "清理完成" = "Cleanup complete";
@@ -1472,6 +1529,7 @@
 "清理旧版本扩展" = "Clean Up Old Extension Versions";
 "清理构建产物…" = "Clean Up Build Artifacts…";
 "清理记录" = "Cleanup History";
+"清理过程中这个位置发生了变化，为安全起见已跳过" = "This location changed during cleaning and was skipped to be safe";
 "清理项目里的依赖与构建产物" = "Clean up dependencies and build artifacts in your projects";
 "清空" = "Clear";
 "清空 %lld 条记录" = "Clear %lld Entries";
@@ -1515,19 +1573,21 @@
 "现在清理一次" = "Clean Now";
 "现在用的是别的状态栏命令" = "Another status line command is in use";
 "现在的壁纸" = "Current wallpaper";
+"现在的滚动设置和 %lld 条按键规则会换成 Mac Mouse Fix 里的。" = "Your current scrolling settings and %lld button rules will be replaced with those from Mac Mouse Fix.";
 "珊瑚" = "Coral";
 "用 %@ 打开" = "Open in %@";
 "用 API Key 或第三方网关登录时，Claude Code 没有订阅额度，状态栏输入里也没有这一项。" = "When Claude Code signs in with an API key or a third-party gateway, it has no subscription limits, and the status line input doesn’t include them.";
 "用 Claude Code 自己的命令把大肥鱼管家加到用户级配置，所有项目都能用。" = "Adds Dafeiyu to your user-level config with Claude Code's own command, so it's available in all projects.";
 "用 Claude Code 自己的命令添加到用户级配置（命令里含原始配置，可能有密钥，所以这里不显示）。" = "Adds it to your user-level config with Claude Code's own command (the command contains the raw config, which may include secrets, so it isn't shown here).";
 "用 Homebrew 安装 %@" = "Install %@ with Homebrew";
+"用 Mac Mouse Fix 的设置替换现在的设置？" = "Replace the current settings with those from Mac Mouse Fix?";
 "用%@卸载…" = "Uninstall with %@…";
 "用%@搜索“%@”" = "Search %@ for “%@”";
 "用于扫描邮件、Safari、微信等受保护目录。在“系统设置 › 隐私与安全性 › 完全磁盘访问权限”中打开大肥鱼管家。" = "Needed to scan protected folders such as Mail, Safari and WeChat. Turn on Dafeiyu in “System Settings › Privacy & Security › Full Disk Access”.";
 "用得偏快" = "Ahead of pace";
 "用得偏慢" = "Behind pace";
 "用户 %@ · 系统 %@" = "User %@ · Sys %@";
-"用法：dafeiyu <命令> [参数]      （除 trash 外只读，不会删除任何文件）\n\n  junk [-v]              智能清理预览：列出所有可清理项目（-v 显示每个位置）\n  tree [路径]            空间分析：列出目录下最大的子项（默认主目录）\n  large [路径] [MB]      大文件（默认主目录，≥500 MB）\n  dup [路径]             重复文件（默认 ~/Downloads）\n  similar [路径]         相似照片（默认 ~/Pictures）\n  apps                   已安装应用及大小\n  leftovers <bundle id>  某个应用的相关文件\n  orphans                已删除应用留下的残留\n  projects [路径]        项目依赖与构建产物（默认主目录）\n  size <路径>            计算占用空间\n  monitor                采样 CPU / 内存 / 网络 / 磁盘读写（菜单栏监控的数据）\n  disk                   磁盘容量与可用空间\n  version                版本号\n  trash <路径>...        把指定的文件 / 文件夹移到废纸篓（可恢复；系统和受保护目录会被拒绝）\n%@\n\n  加 --json 输出机器可读的 JSON（junk / tree / large / apps / leftovers / projects / disk / monitor / version / trash），\n  供脚本和其他工具使用。" = "Usage: dafeiyu <command> [arguments]      (read-only except for trash; never deletes any files)\n\n  junk [-v]              Smart Clean preview: list all cleanable items (-v shows every location)\n  tree [path]            Space analysis: list the largest items in a folder (default: home folder)\n  large [path] [MB]      Large Files (default: home folder, ≥500 MB)\n  dup [path]             Duplicates (default: ~/Downloads)\n  similar [path]         Similar Photos (default: ~/Pictures)\n  apps                   Installed apps and their sizes\n  leftovers <bundle id>  Files related to an app\n  orphans                Leftovers from deleted apps\n  projects [path]        Project dependencies and build artifacts (default: home folder)\n  size <path>            Calculate disk usage\n  monitor                Sample CPU / memory / network / disk I/O (same data as the menu bar monitor)\n  disk                   Disk capacity and available space\n  version                Version number\n  trash <path>...        Move the given files / folders to the Trash (recoverable; system and protected folders are refused)\n%@\n\n  Add --json for machine-readable JSON output (junk / tree / large / apps / leftovers / projects / disk / monitor / version / trash),\n  for scripts and other tools.";
+"用法：dafeiyu <命令> [参数]      （除 trash 外只读，不会删除任何文件）\n\n  junk [-v]              智能清理预览：列出所有可清理项目（-v 显示每个位置）\n  tree [路径]            空间分析：列出目录下最大的子项（默认主目录）\n  large [路径] [MB]      大文件（默认主目录，≥500 MB）\n  dup [路径]             重复文件（默认 ~/Downloads）\n  similar [路径]         相似照片（默认 ~/Pictures）\n  apps                   已安装应用及大小\n  leftovers <bundle id>  某个应用的相关文件\n  orphans                已删除应用留下的残留\n  projects [路径]        项目依赖与构建产物（默认主目录）\n  size <路径>            计算占用空间\n  monitor                采样 CPU / 内存 / 网络 / 磁盘读写（菜单栏监控的数据）\n  disk [-a]              磁盘容量与可用空间：启动盘、外置硬盘、网络共享（-a 连磁盘映像和隐藏的卷也列出来）；\n                         要分析某个盘里是什么占了空间：dafeiyu tree /Volumes/<名字>\n  version                版本号\n  trash <路径>...        把指定的文件 / 文件夹移到废纸篓（可恢复；系统和受保护目录会被拒绝）\n%@\n\n  加 --json 输出机器可读的 JSON（junk / tree / large / apps / leftovers / projects / disk / monitor / version / trash），\n  供脚本和其他工具使用。" = "Usage: dafeiyu <command> [arguments]      (read-only except for trash; never deletes any files)\n\n  junk [-v]              Smart Clean preview: list all cleanable items (-v shows every location)\n  tree [path]            Space analysis: list the largest items in a folder (default: home folder)\n  large [path] [MB]      Large Files (default: home folder, ≥500 MB)\n  dup [path]             Duplicates (default: ~/Downloads)\n  similar [path]         Similar Photos (default: ~/Pictures)\n  apps                   Installed apps and their sizes\n  leftovers <bundle id>  Files related to an app\n  orphans                Leftovers from deleted apps\n  projects [path]        Project dependencies and build artifacts (default: home folder)\n  size <path>            Calculate disk usage\n  monitor                Sample CPU / memory / network / disk I/O (same data as the menu bar monitor)\n  disk [-a]              Disk capacity and available space: startup disk, external drives, network shares (-a also lists disk images and hidden volumes);\n                         to see what's taking up space on a drive: dafeiyu tree /Volumes/<name>\n  version                Version number\n  trash <path>...        Move the given files / folders to the Trash (recoverable; system and protected folders are refused)\n%@\n\n  Add --json for machine-readable JSON output (junk / tree / large / apps / leftovers / projects / disk / monitor / version / trash),\n  for scripts and other tools.";
 "用空间透镜分析" = "Analyze with Space Lens";
 "用过 Codex，或在大肥鱼管家的“AI 用量”里接入 Claude Code 后显示" = "Shows up after you use Codex, or connect Claude Code in Dafeiyu’s “AI Usage”";
 "用这个编辑器打开" = "Open Projects With";
@@ -1550,6 +1610,7 @@
 "看二次元" = "Open Anime";
 "看清是什么占满了磁盘" = "See what's filling up your disk";
 "看清楚是什么占满了磁盘" = "See what's filling up your disk";
+"看看“%@”里是什么占了空间" = "See what's taking up space on “%@”";
 "真机安装增量缓存" = "Device install delta cache";
 "睡眠" = "Sleep";
 "知乎" = "Zhihu";
@@ -1608,7 +1669,6 @@
 "粘贴" = "Paste";
 "粘贴到 %@" = "Paste into %@";
 "精确滚动" = "Precise scrolling";
-"系列" = "Series";
 "系统" = "System";
 "系统临时文件" = "System temporary files";
 "系统壁纸" = "System wallpaper";
@@ -1683,6 +1743,7 @@
 "聊天软件" = "Chat apps";
 "联动内存" = "Wired memory";
 "聚焦搜索" = "Spotlight";
+"能换的只有现在这一张" = "The current wallpaper is the only one available";
 "能效核" = "E-cores";
 "能效核 %@" = "%@ E-cores";
 "脚本" = "Scripts";
@@ -1726,6 +1787,7 @@
 "设到" = "Set on";
 "设置" = "Settings";
 "设置 ANDROID_HOME" = "Set ANDROID_HOME";
+"设置…" = "Settings…";
 "设置失败：%@。建议先把大肥鱼管家拷贝到“应用程序”文件夹再开启。" = "Couldn't change the setting: %@. Copy Dafeiyu to the Applications folder first, then turn it on.";
 "访达 / iTunes 更新设备时下载的固件" = "Firmware downloaded by Finder / iTunes when updating devices";
 "访达不再显示隐藏文件" = "Finder no longer shows hidden files";
@@ -1801,6 +1863,7 @@
 "近期使用的设备调试符号" = "Recently used device debug symbols";
 "近期活跃" = "Recently active";
 "返回（Esc）" = "Back (Esc)";
+"还有 %lld 个磁盘" = "%lld more disks";
 "还有 %lld 项" = "%lld More";
 "还没有剪贴板记录" = "No clipboard history yet";
 "还没有开发环境目录：先在上面点“建立开发环境目录”" = "No dev environment folder yet: use “Set Up Dev Environment Folder” above first";
@@ -1817,6 +1880,7 @@
 "这个快捷键" = "This hotkey";
 "这个文件夹里的脚本会出现在启动器里（⌥空格 后输入脚本名）。在脚本开头的注释里写 @dafeiyu.title、@dafeiyu.mode（silent 只提示结果 / output 显示输出 / terminal 在终端里运行）、@dafeiyu.argument（需要参数）、@dafeiyu.confirm（运行前确认）等，示例脚本里有完整说明。" = "Scripts in this folder show up in the launcher (press ⌥Space, then type the script name). In the comments at the top of a script, add @dafeiyu.title, @dafeiyu.mode (silent shows only the result / output shows the output / terminal runs it in a terminal), @dafeiyu.argument (takes an argument), @dafeiyu.confirm (confirm before running) and more; the example script explains them all.";
 "这个标签下没有全年龄的 4K 图" = "No all-ages 4K images for this tag";
+"这个进程已经退出了" = "This process has already exited";
 "这些位置（及其子目录）在智能清理中永远不会被扫描或删除。" = "These locations (and their subfolders) are never scanned or deleted by Smart Clean.";
 "这些失效的链接会移到废纸篓（可以恢复）：" = "These broken links will be moved to the Trash (you can restore them):";
 "这些文件以应用标识命名，但对应的应用已不在这台 Mac 上。默认不勾选，请逐项确认。" = "These files are named after an app identifier, but that app is no longer on this Mac. They aren't selected by default; review each one.";
@@ -1831,6 +1895,7 @@
 "这里的 %@ 张都是横屏的，切到“横屏”看" = "All %@ here are landscape — switch to “Landscape” to see them";
 "这里的 %@ 张都是竖屏的，切到“竖屏”看" = "All %@ here are portrait — switch to “Portrait” to see them";
 "进程" = "Processes";
+"进程号 %@ 现在是另一个进程了，请刷新列表后再试" = "PID %@ now belongs to a different process. Refresh the list and try again";
 "连拍、重复保存的相似图片" = "Similar images from bursts and repeated saves";
 "连接正常：%@ 个工具，协议 %@" = "Connection OK: %@ tools, protocol %@";
 "退出" = "Quit";
@@ -1968,6 +2033,7 @@
 "（更新包缓存）" = " (update cache)";
 "（没读到项目目录）" = "(unknown project)";
 "（空白文本）" = "(Blank text)";
+"（配置内容不显示）" = "(configuration hidden)";
 "（需要管理员密码）" = " (requires administrator password)";
 "，" = ", ";
 "；" = "; ";

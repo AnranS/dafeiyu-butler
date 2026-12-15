@@ -9,9 +9,14 @@ struct WallpaperView: View {
         let m = model.wallpaper
         VStack(spacing: 0) {
             ModuleHeader(section: .wallpaper) {
-                Button { m.next() } label: { Label(L("换一张"), systemImage: "shuffle") }
+                Button { m.previous() } label: { Label(L("上一张"), systemImage: "arrow.uturn.backward") }
+                    .buttonStyle(StudioButtonStyle(kind: .secondary))
+                    .disabled(m.applyingID != nil || m.previousItem == nil)
+                    .help(L("换回上一次设的那张"))
+                Button { m.nextOnPage() } label: { Label(L("换一张"), systemImage: "shuffle") }
                     .buttonStyle(StudioButtonStyle(kind: .primary))
                     .disabled(m.applyingID != nil)
+                    .help(L("从下面正在看的这一页里挑一张换上"))
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {

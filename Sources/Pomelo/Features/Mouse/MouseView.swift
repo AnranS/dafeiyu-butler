@@ -66,6 +66,8 @@ private struct Titled: View {
 
 private struct MouseStatusSection: View {
     @Environment(AppModel.self) private var model
+    @State private var confirmReset = false
+    @State private var confirmImport = false
 
     var body: some View {
         let m = model.mouse
@@ -82,7 +84,8 @@ private struct MouseStatusSection: View {
             } else if m.mmfRunning {
                 StatusRow(symbol: "exclamationmark.triangle.fill", color: Theme.warn, title: L("Mac Mouse Fix 正在运行，大肥鱼管家先暂停"),
                           detail: L("两个工具同时接管鼠标会互相干扰。停用 Mac Mouse Fix 后，大肥鱼管家的鼠标增强会自动开始工作。")) {
-                    Button("停用 Mac Mouse Fix") { m.pauseMacMouseFix() }
+                    Button(m.pausingMMF ? "正在停用…" : "停用 Mac Mouse Fix") { m.pauseMacMouseFix() }
+                        .disabled(m.pausingMMF)
                     Button("打开 Mac Mouse Fix") { m.openMacMouseFix() }
                 }
             } else if m.running {
@@ -101,11 +104,25 @@ private struct MouseStatusSection: View {
             }
             HStack(spacing: 8) {
                 if m.mmfInstalled {
-                    Button("从 Mac Mouse Fix 导入设置") { m.importFromMacMouseFix() }
-                        .help("读取 Mac Mouse Fix 的滚动和按键设置（只读，不会修改它）")
+                    Button("从 Mac Mouse Fix 导入设置") {
+                        // 导入会把滚动设置和按键规则整个换掉：自己改过的先问一句，还是默认设置的直接导入
+                        if m.isCustomized { confirmImport = true } else { m.importFromMacMouseFix() }
+                    }
+                    .help("读取 Mac Mouse Fix 的滚动和按键设置（只读，不会修改它）")
                 }
-                Button("恢复默认设置") { m.resetToDefaults() }
+                Button("恢复默认设置") { confirmReset = true }
+                    .disabled(!m.isCustomized)
                 Spacer()
+            }
+            .confirmationDialog("恢复默认设置？", isPresented: $confirmReset, titleVisibility: .visible) {
+                Button("恢复默认设置", role: .destructive) { m.resetToDefaults() }
+            } message: {
+                Text("所有鼠标设置都会回到默认值，现在的 \(m.settings.remaps.count) 条按键规则会换成默认的那几条。鼠标增强的开关不变。")
+            }
+            .confirmationDialog("用 Mac Mouse Fix 的设置替换现在的设置？", isPresented: $confirmImport, titleVisibility: .visible) {
+                Button("导入并替换") { m.importFromMacMouseFix() }
+            } message: {
+                Text("现在的滚动设置和 \(m.settings.remaps.count) 条按键规则会换成 Mac Mouse Fix 里的。")
             }
         }
     }
@@ -553,6 +570,7 @@ private struct MouseAdvancedSection: View {
                             Image(systemName: "minus.circle.fill").foregroundStyle(Theme.ink3)
                         }
                         .buttonStyle(.plain)
+                        .help("从列表中移除")
                     }
                     .font(.uiCallout)
                 }

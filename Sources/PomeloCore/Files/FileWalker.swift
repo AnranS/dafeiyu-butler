@@ -9,7 +9,7 @@ public struct WalkOptions: Sendable {
     public var excludedPaths: Set<String> = []
     /// 不进入的目录名
     public var excludedNames: Set<String> = []
-    public var workers = 8
+    public var workers = WalkTuning.workers
     /// 跳过 git 仓库（代码项目里的“重复”文件往往是有意为之，删除会破坏项目）
     public var skipGitRepositories = false
 

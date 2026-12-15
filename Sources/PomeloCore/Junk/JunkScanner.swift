@@ -105,18 +105,18 @@ public final class JunkScanner: @unchecked Sendable {
     /// 按优先级认领路径：被更早认领的路径包含的目标会被丢弃；包含更早认领路径的目标会把它们加入排除列表。
     /// 同一 groupKey 的条目合并为一个。
     static func resolveClaims(_ candidates: [JunkItem], ignored: [String]) -> [JunkItem] {
-        var claimed: [String] = ignored
+        var claimed = ClaimedPaths(ignored)
         var indexByKey: [String: Int] = [:]
         var output: [JunkItem] = []
         for var item in candidates {
             var kept: [JunkTarget] = []
             for jt in item.targets {
                 var t = jt.target
-                if claimed.contains(where: { Paths.isSameOrDescendant(t.path, of: $0) }) { continue }
-                let inner = claimed.filter { Paths.isDescendant($0, of: t.path) }
+                if claimed.covers(t.path) { continue }
+                let inner = claimed.descendants(of: t.path)
                 if !inner.isEmpty { t.excluded = Array(Set(t.excluded + inner)).sorted() }
                 kept.append(JunkTarget(target: t))
-                claimed.append(t.path)
+                claimed.insert(t.path)
             }
             if kept.isEmpty && item.commands.isEmpty { continue }
             item.targets = kept
@@ -167,7 +167,8 @@ public final class JunkCleaner: @unchecked Sendable {
                       progress: @escaping @Sendable (Progress) -> Void, cancel: CancelToken) -> RemovalReport {
         var report = RemovalReport()
         let remover = Remover()
-        struct AdminJob { let command: [String]; let bytes: Int64; let method: RemovalMethod; let label: String }
+        /// target：这条命令是为哪个目标生成的（清理命令没有目标）
+        struct AdminJob { let command: [String]; let bytes: Int64; let method: RemovalMethod; let label: String; var target: CleanTarget? = nil }
         var adminJobs: [AdminJob] = []
         let ordered = JunkCleaner.executionOrder(items)
         let totalSteps = max(1, ordered.reduce(0) { $0 + $1.targets.count + $1.commands.count })
@@ -188,10 +189,10 @@ public final class JunkCleaner: @unchecked Sendable {
                     let share = remaining / Int64(max(1, r.permissionDenied.count))
                     var retried: [String] = []
                     for t in r.permissionDenied {
-                        let cmds = AdminRunner.commands(for: t, method: method)
+                        let cmds = AdminRunner.commands(for: t, method: method, origin: .rule)
                         if cmds.isEmpty { continue }   // 无法安全表达，保留为失败
                         retried.append(t.path)
-                        for c in cmds { adminJobs.append(AdminJob(command: c, bytes: share, method: method, label: t.path)) }
+                        for c in cmds { adminJobs.append(AdminJob(command: c, bytes: share, method: method, label: t.path, target: t)) }
                     }
                     // 交给管理员重试的路径先不算失败，结果以管理员命令为准
                     r.failures.removeAll { f in retried.contains { Paths.isSameOrDescendant(f.path, of: $0) } }
@@ -223,6 +224,16 @@ public final class JunkCleaner: @unchecked Sendable {
             }
         }
         if !adminJobs.isEmpty && !cancel.isCancelled {
+            // 这些命令是前面边清理边攒下来的，离检查路径已经过去了一阵子（清理本身可能要几分钟）。
+            // 交给 root 之前逐个再核对一遍：路径还通得过安全检查、所在的目录还是当时那一个；对不上的不交出去，记为失败。
+            // （密码框开着的那段时间由命令自己把关：root 进到目录之后会先核对目录的身份，见 AdminRunner.pin）
+            adminJobs = adminJobs.filter { job in
+                guard let target = job.target, !AdminRunner.stillValid(job.command, for: target, origin: .rule) else { return true }
+                report.failures.append(.init(path: job.label, reason: L("清理过程中这个位置发生了变化，为安全起见已跳过")))
+                return false
+            }
+        }
+        if !adminJobs.isEmpty && !cancel.isCancelled {
             progress(Progress(title: L("等待管理员授权…"), fraction: 1, freedBytes: report.freedBytes))
             let outcome = AdminRunner.run(commands: adminJobs.map(\.command),
                                           prompt: L("大肥鱼管家需要管理员权限来清理系统级文件。"))
@@ -242,5 +253,65 @@ public final class JunkCleaner: @unchecked Sendable {
             }
         }
         return report
+    }
+}
+
+/// 已经认领的路径。认领时每个目标都要问两件事：它是不是在某个已认领路径之下、哪些已认领路径在它之下。
+/// 逐个比较是平方级的（废纸篓里几千个零散文件时要比上千万次，每次还要拼一个字符串）；
+/// 这里前一问沿着祖先逐级查集合，后一问在有序数组里二分，几千个目标也是瞬间。
+/// 比较用的是统一成 NFC 的写法（同一个名字的两种 Unicode 写法算同一个路径，和 String.hasPrefix 的判断一致）
+struct ClaimedPaths {
+    private var keys: Set<String> = []
+    /// 按 key 的 UTF-8 字节排序：同一前缀的路径一定连在一起
+    private var sorted: [(key: String, path: String)] = []
+
+    init(_ paths: [String]) {
+        for p in paths { insert(p) }
+    }
+
+    /// 去掉末尾的斜杠（根目录除外）、统一成 NFC
+    private static func key(_ p: String) -> String {
+        var s = Substring(p)
+        while s.count > 1 && s.hasSuffix("/") { s = s.dropLast() }
+        return String(s).precomposedStringWithCanonicalMapping
+    }
+
+    mutating func insert(_ path: String) {
+        let k = Self.key(path)
+        guard keys.insert(k).inserted else { return }
+        sorted.insert((k, path), at: lowerBound(k))
+    }
+
+    /// path 是否等于某个已认领的路径、或者在它之下
+    func covers(_ path: String) -> Bool {
+        var k = Self.key(path)
+        while true {
+            if keys.contains(k) { return true }
+            guard k.count > 1, let slash = k.lastIndex(of: "/") else { return false }
+            k = slash == k.startIndex ? "/" : String(k[..<slash])
+        }
+    }
+
+    /// 已认领的路径里位于 path 之下的那些（不含它自己）
+    func descendants(of path: String) -> [String] {
+        let base = Self.key(path)
+        let prefix = Array((base == "/" ? "/" : base + "/").utf8)
+        var out: [String] = []
+        var i = lowerBound(String(decoding: prefix, as: UTF8.self))
+        while i < sorted.count, sorted[i].key.utf8.starts(with: prefix) {
+            if sorted[i].key != base { out.append(sorted[i].path) }
+            i += 1
+        }
+        return out
+    }
+
+    /// 有序数组里第一个不小于 k 的位置
+    private func lowerBound(_ k: String) -> Int {
+        var lo = 0, hi = sorted.count
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if sorted[mid].key.utf8.lexicographicallyPrecedes(k.utf8) { lo = mid + 1 } else { hi = mid }
+        }
+        return lo
     }
 }

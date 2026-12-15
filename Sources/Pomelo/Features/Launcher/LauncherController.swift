@@ -252,6 +252,10 @@ final class LauncherController {
         let flags = e.modifierFlags.intersection([.command, .option, .control, .shift])
         let isReturn = code == kVK_Return || code == kVK_ANSI_KeypadEnter
 
+        // 按住回车不放时系统会连发按键，连发的那几下一律不算：否则第一下弹出确认框（清空废纸篓、关机、强制退出……），
+        // 后面连发的就替用户点了“确认”；不用确认的操作也会被连着执行好几遍。要松开再按一次才算
+        if isReturn && e.isARepeat { return true }
+
         if let c = confirming {
             if isReturn { confirming = nil; confirmPending(c) }
             else if code == kVK_Escape { confirming = nil }

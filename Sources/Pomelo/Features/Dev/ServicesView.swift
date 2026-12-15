@@ -23,7 +23,7 @@ final class ServicesModel {
 
     init(app: AppModel) { self.app = app }
 
-    /// 页面打开时每 5 秒刷新端口
+    /// 页面看得见时每 5 秒刷新端口（每次要跑两遍 lsof 加一遍 ps；窗口关到后台、被挡住时停掉）
     func appear() {
         refresh(all: true)
         timer?.invalidate()
@@ -41,7 +41,7 @@ final class ServicesModel {
         guard !refreshing else { return }
         refreshing = true
         Task.detached(priority: .userInitiated) {
-            let env = await MainActor.run { self.env }
+            let env = await self.app.loginEnvironment()
             var ports = Ports.listening()
             let containers: ContainersScan?
             if all { containers = Containers.scan(env: env) } else { containers = await MainActor.run { self.containers } }
@@ -83,7 +83,8 @@ final class ServicesModel {
         tasks.ask(force ? L("强制结束 \(p.process)") : L("结束 \(p.process)"),
                   message: force ? L("立即结束 \(what)，进程来不及保存数据。") : L("向 \(what) 发送结束信号，让它自己退出。"),
                   detail: p.command, button: force ? L("强制结束") : L("结束"), destructive: true) { [weak self] in
-            if let error = Ports.terminate(p.pid, force: force) { self?.notice = L("没能结束：\(error)") }
+            // 按列表里的这一项结束：确认框可能开了很久，进程号被别的进程接手的话不发信号
+            if let error = Ports.terminate(p, force: force) { self?.notice = L("没能结束：\(error)") }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { self?.refresh(all: false) } }
         }
     }
@@ -186,8 +187,9 @@ struct ServicesView: View {
                 }
             }
         }
-        .onAppear { m.appear() }
-        .onDisappear { m.disappear() }
+        .whileOnScreen { visible in
+            if visible { m.appear() } else { m.disappear() }
+        }
     }
 }
 

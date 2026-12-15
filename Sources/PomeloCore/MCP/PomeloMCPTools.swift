@@ -380,9 +380,9 @@ public enum PomeloMCP {
         if info != nil {
             queue.async(group: group) { status.withLock { $0 = Repos.status(root, env: env) } }
             queue.async(group: group) {
-                let r = env.run("git", ["--no-optional-locks", "-C", root, "log", "-5", "--format=%h%x09%cr%x09%s"], timeout: 8)
-                guard r.ok else { return }
-                let list = r.stdout.split(separator: "\n").compactMap { line -> CommitOut? in
+                // 和 status 一样带着防护跑（仓库自带的配置不可信，见 Repos.guardArguments）
+                guard let log = Repos.recentLog(root, count: 5, format: "%h%x09%cr%x09%s", env: env) else { return }
+                let list = log.split(separator: "\n").compactMap { line -> CommitOut? in
                     let parts = line.split(separator: "\t", maxSplits: 2, omittingEmptySubsequences: false)
                     guard parts.count == 3 else { return nil }
                     return CommitOut(hash: String(parts[0]), date: String(parts[1]), subject: String(parts[2]))
@@ -710,8 +710,22 @@ public enum PomeloMCP {
         let artifacts: [String]
     }
 
+    /// 启动盘以外的卷：外置硬盘、U 盘、网络共享
+    struct VolumeOut: Encodable {
+        let name: String
+        let mountPath: String
+        let kind: String
+        let fileSystem: String
+        let total: String
+        let free: String
+        let freePercent: Int
+        let freeBytes: Int64
+        let readOnly: Bool
+    }
+
     struct DiskOverviewOut: Encodable {
         let disk: DiskOut
+        let otherVolumes: [VolumeOut]?
         let fullDiskAccess: Bool
         let cleanable: CleanableOut
         let projectBuildArtifacts: [ArtifactProjectOut]?
@@ -723,7 +737,8 @@ public enum PomeloMCP {
         MCPTool(
             name: "disk_overview", title: L("磁盘与可清理空间"),
             description: """
-            Disk capacity and free space, plus what Dafeiyu's Smart Clean scan finds that can be cleaned (app and browser caches, \
+            Disk capacity and free space of the startup disk and of any external drives and network shares (otherVolumes), \
+            plus what Dafeiyu's Smart Clean scan finds that can be cleaned on the startup disk (app and browser caches, \
             developer caches such as Xcode DerivedData, simulators, npm/pnpm/pip/Gradle/Go/Cargo/Homebrew/Docker, logs, \
             installers, Trash, ...), grouped by category with sizes and safety. Optionally also build artifacts \
             (node_modules, target, .venv, ...) in the user's projects. Takes a few seconds to tens of seconds. Nothing is deleted.
@@ -735,6 +750,7 @@ public enum PomeloMCP {
         ) { args in
             let s = settings()
             let disk = DiskInfo.current()
+            let others = Volumes.mounted().filter { $0.kind != .startup }
             let fda = Permissions.hasFullDiskAccess()
             let projects = Locked<[DevProject]?>(nil)
             let group = DispatchGroup()
@@ -762,6 +778,11 @@ public enum PomeloMCP {
                 disk: DiskOut(volume: disk.volumeName, total: ByteFormat.string(disk.total), free: ByteFormat.string(disk.free),
                               used: ByteFormat.string(disk.used), purgeable: ByteFormat.string(disk.purgeable),
                               usedPercent: Int((disk.usedFraction * 100).rounded()), freeBytes: disk.free),
+                otherVolumes: others.isEmpty ? nil : others.map { v in
+                    VolumeOut(name: v.name, mountPath: v.mountPath, kind: v.kind.rawValue, fileSystem: v.fileSystemName,
+                              total: ByteFormat.string(v.total), free: ByteFormat.string(v.free), freePercent: v.freePercent,
+                              freeBytes: v.free, readOnly: v.isReadOnly)
+                },
                 fullDiskAccess: fda,
                 cleanable: CleanableOut(
                     total: ByteFormat.string(total), selectedByDefault: ByteFormat.string(selected), categories: categories,

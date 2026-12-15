@@ -58,7 +58,7 @@ See the **[user guide](https://anrans.github.io/dafeiyu-butler/guide.html?lang=e
 | Module | What it does |
 |---|---|
 | **Smart Clean** (智能清理) | One scan finds everything cleanable, grouped by category: app caches, browser caches, chat & office apps (Feishu/Lark, WeChat, QQ, WeCom, DingTalk, Telegram), developer tools (Xcode, simulator runtimes, device support, npm / pnpm / pip / uv / Gradle / Go / Cargo / CocoaPods / Homebrew / Docker / Android emulators…), logs & crash reports, temporary files, installers & firmware, Trash, mail attachments, iOS backups and Time Machine local snapshots. Detects Chromium/Electron apps (Chrome, Feishu, Notion, Cursor, VS Code…) and their offline web caches, plus auto-updater leftovers (ShipIt / Sparkle / old CLI versions). |
-| **Space Lens** (空间透镜) | Scans your home folder or a whole disk in parallel and shows a two-level treemap plus a sorted list. Drill down level by level to find what really takes up space; Quick Look, Reveal in Finder and delete from there. |
+| **Space Lens** (空间透镜) | Scans your home folder or a whole disk in parallel and shows a two-level treemap plus a sorted list. Drill down level by level to find what really takes up space; Quick Look, Reveal in Finder and delete from there. External drives, USB sticks, SD cards and network shares work too: "Other disks" (其他磁盘) on the start page lists each one with its free space and an Analyze button (APFS, HFS+, ExFAT, FAT, read-only NTFS, SMB); the sidebar and the menu bar panel show how much is left on them as well. |
 | **Large Files** (大文件) | Finds files from ≥ 50 MB up to 5 GB, filtered by kind, location (my files / app data) and last-used date; press Space for Quick Look. Photo libraries cannot be deleted here. |
 | **Duplicates** (重复文件) | Three-stage comparison: size → head/tail hash → full SHA-256. Recognizes APFS clones (deleting them frees nothing), skips git repos, dependency/build folders and libraries, auto-selects only photos/videos/documents/installers, and always keeps at least one copy per group. |
 | **Similar Photos** (相似照片) | On-device analysis with Vision feature prints finds bursts, re-saves and slight crops, keeping the highest-resolution photo in each group. |
@@ -265,11 +265,11 @@ Under the hood: a `CGEventTap` on its own thread plus a `CADisplayLink` animatio
 | `listening_ports` | Listening ports with process, command line, working directory and container |
 | `dev_services` | Homebrew services, Docker / colima / OrbStack containers, LaunchAgents |
 | `installed_packages` | Editor extensions, Homebrew, global packages, MCP servers configured in other AI tools |
-| `disk_overview` | Free space and what Smart Clean can reclaim (by category), optionally project build artifacts |
+| `disk_overview` | Free space (startup disk, plus external drives and network shares) and what Smart Clean can reclaim (by category), optionally project build artifacts |
 | `system_status` | CPU, GPU, memory pressure, temperatures, network and disk throughput, battery, top processes |
 | `ai_usage` | AI subscription quota: used / remaining, reset time, pace and time to run out for each window; tokens today / 7 / 30 days, top models over 7 days |
 
-**Setup**: Settings › Develop › AI tools (MCP) lists the tools it detects with a "Connect" button — Claude Code via its own `claude mcp add-json --scope user`; Cursor, VS Code, Windsurf, Claude Desktop and Gemini CLI by writing their MCP config file, Codex by appending to `~/.codex/config.toml`, always with a backup first. "Test" actually launches the server, handshakes and lists the tools. Manual setup:
+**Setup**: Settings › Develop › AI tools (MCP) lists the tools it detects with a "Connect" button — Claude Code via its own `claude mcp add-json --scope user`; Cursor, VS Code, Windsurf, Claude Desktop and Gemini CLI by writing their MCP config file, Codex by editing `~/.codex/config.toml` (an existing entry is updated in place), always with a backup first. "Test" actually launches the server, handshakes and lists the tools. Manual setup:
 
 ```json
 {
@@ -378,7 +378,7 @@ dafeiyu tree ~         # largest items in your home folder
 dafeiyu large ~ 500    # files ≥ 500 MB
 dafeiyu projects ~     # project build artifacts
 dafeiyu leftovers com.example.SomeApp
-dafeiyu disk           # disk capacity
+dafeiyu disk           # disk capacity: startup disk, external drives, network shares (to analyze one: dafeiyu tree /Volumes/<name>)
 dafeiyu trash <path>…  # move to Trash (recoverable; system and protected folders are refused)
 dafeiyu ai             # AI usage: subscription quota left, token usage
 dafeiyu statusline     # Claude Code status line command: saves subscription limits, prints one status line (put your original command after --)

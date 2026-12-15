@@ -17,8 +17,40 @@ struct MenuBarIcon: View {
     }
 }
 
+/// 菜单栏面板的外壳：面板关着的时候把里面的内容整个卸掉，只留一块同样大小的空白占位。
+/// MenuBarExtra 的窗口打开过一次之后一直留着，关闭只是隐藏，里面的 onDisappear 不会触发——不卸掉的话，
+/// 每次采样整块面板都会在看不见的地方重排重画（数字滚动、头像动画都在 CPU 上画），常驻后台时白白占着半个核。
+/// 卸掉之后内容的 onAppear / onDisappear 也就跟着面板的开关走了（进程列表只在面板开着时采样）
+struct MonitorPopoverHost: View {
+    @Environment(AppModel.self) private var model
+    /// 内容上一次的高度：卸掉后按这个高度占位，下次打开时面板大小不跳
+    @State private var contentHeight: CGFloat = 0
+
+    var body: some View {
+        let monitor = model.monitor
+        ZStack {
+            if monitor.popoverMounted {
+                MonitorPopover()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+            } else {
+                Color.clear.frame(width: MonitorPopover.width, height: contentHeight > 0 ? contentHeight : 420)
+            }
+        }
+        // 背景一直留着（静态的图层，不花 CPU）：面板一出来就有底，不会先闪一下空白
+        .background(GlassBackdrop(dim: 0.5))
+        .environment(\.windowOnScreen, monitor.popoverOnScreen)
+        .background(WindowVisibilityReader { onScreen in
+            monitor.popoverWindowChanged(onScreen: onScreen)
+            // 面板在后台时不刷新外置盘的剩余空间，打开时补一次
+            if onScreen { model.refreshVolumes() }
+        })
+    }
+}
+
 /// 点开菜单栏后的监控面板
 struct MonitorPopover: View {
+    static let width: CGFloat = 380
+
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
     @State private var processTab = 0
@@ -59,7 +91,7 @@ struct MonitorPopover: View {
             }
         }
         .padding(.vertical, 14)
-        .frame(width: 380)
+        .frame(width: MonitorPopover.width)
         .onAppear {
             monitor.beginDetail()
             model.display.refresh()   // 用户可能按过显示器上的按钮，打开时重新读一次
@@ -131,7 +163,7 @@ struct MonitorPopover: View {
     /// 大肥鱼的状态：扫描 / 清理时干饭，CPU 很烫或很忙时冒汗
     private var mascotMood: MascotView.Mood {
         if model.junk.phase == .scanning || model.junk.phase == .cleaning { return .eating }
-        if let s = monitor.snapshot, (s.sensors.cpu ?? 0) >= 90 || s.cpu.total >= 0.9 { return .hot }
+        if monitor.isHot { return .hot }
         return .idle
     }
 
@@ -161,6 +193,10 @@ struct MonitorPopover: View {
                     Text("共 \(ByteFormat.string(s.disk.total))")
                 }
                 .font(.uiCaption).foregroundStyle(Theme.ink3)
+                // 外置硬盘、U 盘、网络共享的剩余空间
+                ForEach(model.volumes.prefix(4)) { v in
+                    VolumePanelRow(volume: v)
+                }
                 HStack {
                     if model.junk.phase == .results && model.junk.totalSize > 0 {
                         Text("上次扫描可清理 \(ByteFormat.string(model.junk.totalSize))")
@@ -573,14 +609,19 @@ struct Sparkline: View {
     }
 }
 
-/// 转动的风扇图标（macOS 15+ 用系统的旋转符号动画）
+/// 转动的风扇图标。转动交给 Core Animation（见 LayerLoop）：系统的旋转符号动画（symbolEffect）每一帧都要主线程更新，
+/// 风扇一直在转的机器上，面板和监控页开着就一直占 CPU
 struct SpinningFan: View {
     let spinning: Bool
+    /// 图标字号（内容在独立的图层里，读不到外面的字体，要写明）
+    var size: CGFloat = 10.5
+
     var body: some View {
-        if #available(macOS 15.0, *) {
-            Image(systemName: "fanblades").symbolEffect(.rotate, isActive: spinning).foregroundStyle(Theme.fan)
-        } else {
-            Image(systemName: "fanblades").foregroundStyle(Theme.fan)
+        let side = (size * 1.5).rounded()
+        LayerLoop(spinning ? [.spin(duration: 2.4)] : [], width: side, height: side) {
+            Image(systemName: "fanblades").font(.system(size: size)).foregroundStyle(Theme.fan)
         }
+        .frame(width: side, height: side)
+        .allowsHitTesting(false)
     }
 }

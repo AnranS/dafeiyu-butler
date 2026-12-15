@@ -1,4 +1,3 @@
-import Charts
 import PomeloCore
 import SwiftUI
 
@@ -8,7 +7,6 @@ struct MonitorPage: View {
     @State private var sortOrder = [KeyPathComparator(\ProcessStat.cpu, order: .reverse)]
     @State private var search = ""
     @State private var selection: Int32?
-    @State private var counting = false
     /// 调试：离屏渲染时不使用滚动视图和表格
     var previewMode = false
 
@@ -75,16 +73,10 @@ struct MonitorPage: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .onAppear { setCounting(model.mainWindowVisible) }
-        .onDisappear { setCounting(false) }
-        // 窗口被关到后台时暂停进程采样，回到前台再恢复
-        .onChange(of: model.mainWindowVisible) { _, visible in setCounting(visible) }
-    }
-
-    /// 是否作为“详情查看者”（需要采样进程列表）；保证 begin / end 成对
-    private func setCounting(_ on: Bool) {
-        if on && !counting { monitor.beginDetail(); counting = true }
-        else if !on && counting { monitor.endDetail(); counting = false }
+        // 页面看不见（切到别的页、窗口关到后台、被完全挡住、最小化）时暂停进程采样和界面刷新，看得见了再恢复
+        .whileOnScreen { visible in
+            if visible { monitor.beginDetail() } else { monitor.endDetail() }
+        }
     }
 
     // MARK: 概览
@@ -236,7 +228,7 @@ struct MonitorPage: View {
                     }
                     ForEach(t.fans) { f in
                         HStack(spacing: 6) {
-                            SpinningFan(spinning: f.rpm > 0)
+                            SpinningFan(spinning: f.rpm > 0, size: 13)
                             Text("风扇 \(f.index + 1)").foregroundStyle(Theme.ink3)
                             Text("\(Int(f.rpm)) RPM").monospacedDigit()
                         }
@@ -386,8 +378,19 @@ struct MonitorPage: View {
     private func pct(_ v: Double) -> String { "\(Int((v * 100).rounded()))%" }
 }
 
-/// 历史曲线（Swift Charts）。横轴为“多少秒前”。
+/// 历史曲线，横轴为“多少秒前”。自己用路径画（网格线、渐变面积、曲线、坐标轴文字），不用 Swift Charts：
+/// 那个每次刷新要把几千个点逐个重建，6 张图一起刷新时渲染缓存会占掉约 300 MB 内存、十几个百分点的 CPU
 struct HistoryChart: View {
+    /// 横轴上“多久以前”的文字。刻度落在 59 秒、119 秒这种位置上时按半分钟取整，
+    /// 不然会出现“1 分钟前”旁边紧挨着“59 秒前”
+    static func agoLabel(_ secs: Int) -> String {
+        if secs <= 0 { return L("现在") }
+        if secs < 55 { return L("\(secs) 秒前") }
+        let minutes = (Double(secs) / 30).rounded() / 2
+        if minutes == minutes.rounded() { return L("\(Int(minutes)) 分钟前") }
+        return L("\(String(format: "%.1f", minutes)) 分钟前")
+    }
+
     struct Series: Identifiable {
         var id: String { name }
         let name: String
@@ -403,52 +406,108 @@ struct HistoryChart: View {
     var body: some View {
         let span = Double(MonitorModel.historyLength - 1) * interval
         let peak = max(series.flatMap(\.values).max() ?? 0, 1)
-        Chart {
-            ForEach(series) { s in
-                ForEach(Array(s.values.enumerated()), id: \.offset) { i, v in
-                    let x = Double(i - (s.values.count - 1)) * interval
-                    // 面积：同色渐变，越往下越透明（渐变按整个绘图区对齐，多条曲线的淡出位置一致）
-                    AreaMark(x: .value("时间", x), y: .value("数值", v), series: .value("系列", s.name), stacking: .unstacked)
-                        .foregroundStyle(LinearGradient(colors: [s.color.opacity(0.34), s.color.opacity(0.02)],
-                                                        startPoint: .top, endPoint: .bottom))
-                        .alignsMarkStylesWithPlotArea()
-                        .interpolationMethod(.monotone)
-                    LineMark(x: .value("时间", x), y: .value("数值", v))
-                        .foregroundStyle(by: .value("系列", s.name))
-                        .lineStyle(StrokeStyle(lineWidth: 2))
-                        .interpolationMethod(.monotone)
-                }
-            }
-        }
-        .chartForegroundStyleScale(domain: series.map(\.name), range: series.map(\.color))
-        .chartLegend(series.count > 1 ? .visible : .hidden)
-        .chartLegend(position: .bottom, alignment: .leading, spacing: 10) {
-            HStack(spacing: 14) {
-                ForEach(series) { s in
-                    HStack(spacing: 5) {
-                        Capsule().fill(s.color).frame(width: 10, height: 3)
-                        Text(s.name).font(.geist(11)).foregroundStyle(Theme.ink3)
+        let top = maxY ?? peak * 1.15
+        let ticks = Self.ticks(upTo: top)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: 6) {
+                // 纵轴文字：和对应的网格线对齐
+                GeometryReader { g in
+                    ForEach(ticks, id: \.self) { v in
+                        Text(format(v)).font(.geistMono(9.5)).foregroundStyle(Theme.ink4)
+                            .fixedSize()
+                            .frame(width: g.size.width, alignment: .trailing)
+                            .position(x: g.size.width / 2, y: g.size.height * (1 - v / top))
                     }
                 }
+                .frame(width: labelWidth(ticks))
+                GeometryReader { g in
+                    plot(in: g.size, top: top, ticks: ticks)
+                }
+            }
+            // 横轴文字：6 个刻度，最右边是“现在”
+            HStack(spacing: 0) {
+                Color.clear.frame(width: labelWidth(ticks) + 6, height: 1)
+                GeometryReader { g in
+                    ForEach(0..<6, id: \.self) { i in
+                        let secs = Int(span * Double(5 - i) / 5)
+                        Text(Self.agoLabel(secs))
+                            .font(.geistMono(9.5)).foregroundStyle(Theme.ink4)
+                            .fixedSize()
+                            // 两头的文字往里靠，不伸出图外
+                            .frame(width: 80, alignment: i == 0 ? .leading : i == 5 ? .trailing : .center)
+                            .position(x: g.size.width * CGFloat(i) / 5 + (i == 0 ? 40 : i == 5 ? -40 : 0), y: 6)
+                    }
+                }
+                .frame(height: 12)
+            }
+            if series.count > 1 {
+                HStack(spacing: 14) {
+                    ForEach(series) { s in
+                        HStack(spacing: 5) {
+                            Capsule().fill(s.color).frame(width: 10, height: 3)
+                            Text(s.name).font(.geist(11)).foregroundStyle(Theme.ink3)
+                        }
+                    }
+                }
+                .padding(.leading, labelWidth(ticks) + 6)
+                .padding(.top, 2)
             }
         }
-        .chartXScale(domain: -span...0)
-        .chartYScale(domain: 0...(maxY ?? peak * 1.15))
-        .chartXAxis {
-            AxisMarks(values: .stride(by: span / 5)) { v in
-                AxisGridLine().foregroundStyle(Theme.line)
-                AxisValueLabel {
-                    let secs = Int(-(v.as(Double.self) ?? 0))
-                    Text(secs == 0 ? "现在" : secs >= 60 ? "\(secs / 60) 分钟前" : "\(secs) 秒前")
-                        .font(.geistMono(9.5)).foregroundStyle(Theme.ink4)
+    }
+
+    /// 图本身：网格线 + 每条曲线（渐变面积和线）
+    private func plot(in size: CGSize, top: Double, ticks: [Double]) -> some View {
+        let w = size.width, h = size.height
+        let step = w / CGFloat(MonitorModel.historyLength - 1)
+        return ZStack {
+            Path { p in
+                for v in ticks {
+                    let y = h * (1 - v / top)
+                    p.move(to: CGPoint(x: 0, y: y))
+                    p.addLine(to: CGPoint(x: w, y: y))
+                }
+                for i in 0...5 {
+                    let x = w * CGFloat(i) / 5
+                    p.move(to: CGPoint(x: x, y: 0))
+                    p.addLine(to: CGPoint(x: x, y: h))
+                }
+            }
+            .stroke(Theme.line, lineWidth: 1)
+            ForEach(series) { s in
+                let points = s.values.enumerated().map { i, v in
+                    CGPoint(x: w - CGFloat(s.values.count - 1 - i) * step, y: h * (1 - CGFloat(min(max(v, 0), top) / top)))
+                }
+                if points.count > 1, let first = points.first, let last = points.last {
+                    let line = Sparkline.smooth(points)
+                    // 面积：同色渐变，越往下越透明（渐变按整个绘图区对齐，多条曲线的淡出位置一致）
+                    Path { p in
+                        p.addPath(line)
+                        p.addLine(to: CGPoint(x: last.x, y: h))
+                        p.addLine(to: CGPoint(x: first.x, y: h))
+                        p.closeSubpath()
+                    }
+                    .fill(LinearGradient(colors: [s.color.opacity(0.34), s.color.opacity(0.02)],
+                                         startPoint: UnitPoint(x: 0.5, y: 0), endPoint: UnitPoint(x: 0.5, y: 1)))
+                    line.stroke(s.color, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                 }
             }
         }
-        .chartYAxis {
-            AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { v in
-                AxisGridLine().foregroundStyle(Theme.line)
-                AxisValueLabel { Text(format(v.as(Double.self) ?? 0)).font(.geistMono(9.5)).foregroundStyle(Theme.ink4) }
-            }
-        }
+        .frame(width: w, height: h)
+        .clipped()
+    }
+
+    /// 纵轴文字那一列的宽度：按最长的那个算（等宽字体，每个字符约 5.8pt）
+    private func labelWidth(_ ticks: [Double]) -> CGFloat {
+        let longest = ticks.map { format($0).count }.max() ?? 2
+        return CGFloat(longest) * 5.8 + 2
+    }
+
+    /// 纵轴刻度：0 到 top 之间取 4 段左右的整数刻度（步长是 1 / 2 / 2.5 / 5 × 10ⁿ）
+    static func ticks(upTo top: Double) -> [Double] {
+        guard top > 0, top.isFinite else { return [0] }
+        let raw = top / 4
+        let magnitude = pow(10, floor(log10(raw)))
+        let step = [1, 2, 2.5, 5, 10].map { $0 * magnitude }.first { $0 >= raw } ?? raw
+        return stride(from: 0, through: top * 1.0001, by: step).map { $0 }
     }
 }

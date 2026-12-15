@@ -126,7 +126,9 @@ public final class SystemSampler: @unchecked Sendable {
         nanosPerTick = tb.denom == 0 ? 1 : Double(tb.numer) / Double(tb.denom)
     }
 
-    public func sample(includeProcesses: Bool) -> MonitorSnapshot {
+    /// - Parameter sensorInterval: 温度和风扇最多多久读一次。读一遍要几十次 SMC 调用（约 7 ms），
+    ///   没有界面在看、菜单栏也不显示温度的时候可以放慢
+    public func sample(includeProcesses: Bool, sensorInterval: Double = 3.9) -> MonitorSnapshot {
         let now = ProcessInfo.processInfo.systemUptime
         // “可清除空间”计算较慢（约 8 ms，还会唤醒系统的 cache_delete 服务），2 分钟刷新一次
         let refreshPurgeable = now - purgeableTime > 120
@@ -142,8 +144,8 @@ public final class SystemSampler: @unchecked Sendable {
         s.diskIO = sampleDiskIO(now: now)
         s.battery = SystemSampler.battery()
         s.gpu = GPUReader.read()
-        // 温度和风扇变化慢，最多每 4 秒读一次
-        if now - sensorTime >= 3.9 {
+        // 温度和风扇变化慢，最多每 4 秒读一次（后台更慢，见 sensorInterval）
+        if now - sensorTime >= sensorInterval {
             lastSensors = smc.read()
             sensorTime = now
         }
@@ -251,33 +253,64 @@ public final class SystemSampler: @unchecked Sendable {
         name.hasPrefix("en") || name.hasPrefix("pdp_ip")
     }
 
+    private static let physicalIndexCache = Locked<(time: Double, indexes: Set<UInt32>)>((-1000, []))
+
+    /// 物理网卡的接口序号。
+    ///
+    /// 以前每次采样对每个接口调一次 if_indextoname 来按名字判断，而它每调一次都把全部接口枚举一遍：
+    /// 机器上有几十个接口（VPN、桥接、隔空投送……）时，光这一项就占了后台采样的大半时间（约 1.6 ms / 次）。
+    /// 现在一次 if_nameindex 把名字都拿到，序号缓存 10 秒（插拔网卡、开关热点后序号会变）
+    static func physicalInterfaceIndexes(now: Double = ProcessInfo.processInfo.systemUptime) -> Set<UInt32> {
+        physicalIndexCache.withLock { cache in
+            if now - cache.time < 10, now >= cache.time { return cache.indexes }
+            var set = Set<UInt32>()
+            if let list = if_nameindex() {
+                var p = list
+                while p.pointee.if_index != 0, let name = p.pointee.if_name {
+                    if isPhysicalInterface(String(cString: name)) { set.insert(p.pointee.if_index) }
+                    p += 1
+                }
+                if_freenameindex(list)
+            }
+            cache = (now, set)
+            return set
+        }
+    }
+
     static func interfaceCounters() -> (up: UInt64, down: UInt64) {
+        let physical = physicalInterfaceIndexes()
         var mib: [Int32] = [CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, 0]
-        var len = 0
-        guard sysctl(&mib, 6, nil, &len, nil, 0) == 0, len > 0 else { return (0, 0) }
-        let buf = UnsafeMutableRawPointer.allocate(byteCount: len, alignment: 8)
-        defer { buf.deallocate() }
-        guard sysctl(&mib, 6, buf, &len, nil, 0) == 0 else { return (0, 0) }
-        var up: UInt64 = 0, down: UInt64 = 0
-        var offset = 0
-        var name = [CChar](repeating: 0, count: Int(IF_NAMESIZE) + 1)
-        while offset + MemoryLayout<if_msghdr>.size <= len {
-            let hdr = (buf + offset).loadUnaligned(as: if_msghdr.self)
-            let msgLen = Int(hdr.ifm_msglen)
-            if msgLen <= 0 { break }
-            if Int32(hdr.ifm_type) == RTM_IFINFO2 && offset + MemoryLayout<if_msghdr2>.size <= len {
-                let h2 = (buf + offset).loadUnaligned(as: if_msghdr2.self)
-                if if_indextoname(UInt32(h2.ifm_index), &name) != nil {
-                    let n = String(cString: name)
-                    if isPhysicalInterface(n) {
+        // 直接给一块够大的缓冲区，不先问一遍长度（问长度和取数据一样要把接口走一遍）；不够大再加
+        var capacity = 64 * 1024
+        for _ in 0..<3 {
+            let buf = UnsafeMutableRawPointer.allocate(byteCount: capacity, alignment: 8)
+            defer { buf.deallocate() }
+            var len = capacity
+            if sysctl(&mib, 6, buf, &len, nil, 0) != 0 {
+                if errno == ENOMEM {
+                    capacity *= 4
+                    continue
+                }
+                return (0, 0)
+            }
+            var up: UInt64 = 0, down: UInt64 = 0
+            var offset = 0
+            while offset + MemoryLayout<if_msghdr>.size <= len {
+                let hdr = (buf + offset).loadUnaligned(as: if_msghdr.self)
+                let msgLen = Int(hdr.ifm_msglen)
+                if msgLen <= 0 { break }
+                if Int32(hdr.ifm_type) == RTM_IFINFO2 && offset + MemoryLayout<if_msghdr2>.size <= len {
+                    let h2 = (buf + offset).loadUnaligned(as: if_msghdr2.self)
+                    if physical.contains(UInt32(h2.ifm_index)) {
                         up &+= h2.ifm_data.ifi_obytes
                         down &+= h2.ifm_data.ifi_ibytes
                     }
                 }
+                offset += msgLen
             }
-            offset += msgLen
+            return (up, down)
         }
-        return (up, down)
+        return (0, 0)
     }
 
     private func sampleNetwork(now: Double) -> NetworkStat {

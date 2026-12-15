@@ -10,10 +10,21 @@ struct SpaceLensView: View {
     var body: some View {
         VStack(spacing: 0) {
             ModuleHeader(section: .spaceLens) {
-                if vm.phase != .scanning {
+                if vm.phase != .scanning, vm.deleting == nil {
                     Menu {
                         Button("主目录") { vm.scan(path: Paths.home) }
                         Button("整个磁盘（\(model.disk.volumeName)）") { vm.scan(path: SpaceLensViewModel.dataVolume) }
+                        // 外置硬盘、U 盘、网络共享
+                        if !model.volumes.isEmpty {
+                            Divider()
+                            ForEach(model.volumes) { v in
+                                Button {
+                                    vm.scan(path: v.mountPath)
+                                } label: {
+                                    Label(L("\(v.name)（可用 \(ByteFormat.string(v.free))）"), systemImage: v.symbol)
+                                }
+                            }
+                        }
                         Divider()
                         Button("选择文件夹…") {
                             if let p = FinderActions.chooseFolders(message: L("选择要分析的文件夹"), multiple: false).first {
@@ -62,7 +73,17 @@ struct SpaceLensView: View {
         }
     }
 
+    /// 外置盘多的时候一屏放不下，所以整页可以滚动；内容少时仍然上下居中
     private var idle: some View {
+        GeometryReader { geo in
+            ScrollView {
+                idleContent.frame(maxWidth: .infinity, minHeight: geo.size.height)
+            }
+        }
+        .onAppear { model.refreshVolumes() }
+    }
+
+    private var idleContent: some View {
         VStack(spacing: 26) {
             Spacer()
             HeroIcon(symbol: "circle.hexagongrid.fill")
@@ -78,6 +99,9 @@ struct SpaceLensView: View {
                 .controlSize(.large)
             }
             DiskSummaryCard(disk: model.disk).frame(maxWidth: 560)
+            if !model.volumes.isEmpty {
+                VolumeListCard(volumes: model.volumes) { vm.scan(path: $0.mountPath) }.frame(maxWidth: 560)
+            }
             FullDiskAccessBanner().frame(maxWidth: 760)
             Spacer()
         }
@@ -103,13 +127,21 @@ struct SpaceLensView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(vm.rootTitle) · \(ByteFormat.string(vm.root?.size ?? 0)) · \(vm.root?.fileCount ?? 0) 个文件 · 用时 \(Int(vm.scanDuration)) 秒")
                             .font(.uiCaption)
+                        if let v = vm.scannedVolume {
+                            // 分析的是一整个外置盘：顺便说一下这个盘还剩多少
+                            Text("\(v.summary) · 可用 \(ByteFormat.string(v.free)) / 共 \(ByteFormat.string(v.total))（剩余 \(v.freePercent)%）")
+                                .font(.uiCaption).foregroundStyle(v.isLow ? Theme.danger : Theme.ink3)
+                        }
                         if vm.unaccountedBytes > 1_000_000_000 {
                             Text("另有约 \(ByteFormat.string(vm.unaccountedBytes)) 未能统计（系统文件、无权限目录、本地快照等）")
                                 .font(.uiCaption).foregroundStyle(Theme.ink3)
                         }
                     }
                 } trailing: {
-                    if let sel = vm.selected, sel.kind != .aggregate {
+                    if let name = vm.deleting {
+                        ProgressView().controlSize(.small)
+                        Text("正在删除“\(name)”…").font(.uiCallout).lineLimit(1)
+                    } else if let sel = vm.selected, sel.kind != .aggregate {
                         Text("\(sel.displayName) · \(ByteFormat.string(sel.size))").font(.uiCallout).lineLimit(1)
                         Button("在访达中显示") { FinderActions.reveal(Paths.canonical(sel.path)) }
                         if vm.isProtectedLibrary(sel) {
@@ -243,12 +275,29 @@ struct TreemapView: View {
         let colorIndex: Int
     }
 
-    @State private var hover: Tile?
-    @State private var hoverPoint: CGPoint = .zero
+    /// 鼠标停在哪一块上。单独放在一个可观察对象里：鼠标每动一下只有提示气泡跟着重画；
+    /// 方块图本身只在“停在哪个顶层方块上”变了的时候才重画（以前每动一下都把几百个方块重新排一遍、重画一遍）
+    @Observable
+    final class Hover {
+        var tile: Tile?
+        var point: CGPoint = .zero
+        /// 高亮的顶层方块
+        var topID: ObjectIdentifier?
+    }
+
+    /// 排好的方块：节点、内容版本、大小都没变就直接用上一次的
+    final class LayoutCache {
+        var key: (ObjectIdentifier, Int, CGSize)?
+        var tiles: [Tile] = []
+    }
+
+    @State private var hover = Hover()
+    @State private var cache = LayoutCache()
 
     var body: some View {
         GeometryReader { geo in
-            let tiles = layout(in: CGRect(origin: .zero, size: geo.size))
+            let tiles = cachedLayout(size: geo.size)
+            let highlightID = hover.topID
             ZStack(alignment: .topLeading) {
                 Canvas { ctx, _ in
                     for t in tiles {
@@ -259,7 +308,7 @@ struct TreemapView: View {
                         let opacity = t.depth == 0 ? 0.30 : (t.node.isContainer ? 0.55 : 0.80)
                         ctx.fill(path, with: .color(base.opacity(opacity)))
                         if t.depth == 0 {
-                            let highlighted = t.node.id == selectedID || hover?.top.id == t.node.id
+                            let highlighted = t.node.id == selectedID || highlightID == t.node.id
                             ctx.stroke(path, with: .color(highlighted ? Theme.ink : base.opacity(0.5)), lineWidth: highlighted ? 2 : 1)
                             if r.width > 70 && r.height > 34 {
                                 let title = Text(t.node.displayName).font(.geist(11, .semibold)).foregroundStyle(Theme.ink)
@@ -272,30 +321,19 @@ struct TreemapView: View {
                         }
                     }
                 }
-                if let hover {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(hover.node.displayName).font(.uiCaption.weight(.semibold)).lineLimit(1)
-                        Text(ByteFormat.string(hover.node.size)).font(.uiCaption2).foregroundStyle(Theme.ink3)
-                        if hover.depth > 0 {
-                            Text("位于 \(hover.top.displayName)").font(.uiCaption2).foregroundStyle(Theme.ink3).lineLimit(1)
-                        }
-                    }
-                    .padding(8)
-                    .background(Theme.raised, in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line, lineWidth: 1))
-                    .frame(maxWidth: 260, alignment: .leading)
-                    .offset(x: min(hoverPoint.x + 14, max(0, geo.size.width - 270)), y: min(hoverPoint.y + 14, max(0, geo.size.height - 70)))
-                    .allowsHitTesting(false)
-                }
+                TreemapTooltip(hover: hover, bounds: geo.size)
             }
             .contentShape(Rectangle())
             .onContinuousHover { phase in
                 switch phase {
                 case .active(let p):
-                    hoverPoint = p
-                    hover = tiles.last { $0.rect.contains(p) }
+                    let t = tiles.last { $0.rect.contains(p) }
+                    hover.point = p
+                    if hover.tile?.node !== t?.node { hover.tile = t }
+                    if hover.topID != t?.top.id { hover.topID = t?.top.id }
                 case .ended:
-                    hover = nil
+                    if hover.tile != nil { hover.tile = nil }
+                    if hover.topID != nil { hover.topID = nil }
                 }
             }
             .onTapGesture { location in
@@ -304,6 +342,15 @@ struct TreemapView: View {
                 }
             }
         }
+    }
+
+    private func cachedLayout(size: CGSize) -> [Tile] {
+        let key = (ObjectIdentifier(node), version, size)
+        if let k = cache.key, k == key { return cache.tiles }
+        let tiles = layout(in: CGRect(origin: .zero, size: size))
+        cache.key = key
+        cache.tiles = tiles
+        return tiles
     }
 
     private func layout(in rect: CGRect) -> [Tile] {
@@ -326,5 +373,29 @@ struct TreemapView: View {
             }
         }
         return tiles
+    }
+}
+
+/// 鼠标旁边的提示气泡：跟着鼠标走，单独一个视图，不带着方块图一起重画
+private struct TreemapTooltip: View {
+    let hover: TreemapView.Hover
+    let bounds: CGSize
+
+    var body: some View {
+        if let tile = hover.tile {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(tile.node.displayName).font(.uiCaption.weight(.semibold)).lineLimit(1)
+                Text(ByteFormat.string(tile.node.size)).font(.uiCaption2).foregroundStyle(Theme.ink3)
+                if tile.depth > 0 {
+                    Text("位于 \(tile.top.displayName)").font(.uiCaption2).foregroundStyle(Theme.ink3).lineLimit(1)
+                }
+            }
+            .padding(8)
+            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line, lineWidth: 1))
+            .frame(maxWidth: 260, alignment: .leading)
+            .offset(x: min(hover.point.x + 14, max(0, bounds.width - 270)), y: min(hover.point.y + 14, max(0, bounds.height - 70)))
+            .allowsHitTesting(false)
+        }
     }
 }

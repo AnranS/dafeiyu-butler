@@ -29,17 +29,29 @@ struct PomeloApp: App {
                     Color.clear
                 }
             }
+                .environment(\.windowOnScreen, model.mainWindowOnScreen)
                 .environment(model)
                 .frame(minWidth: 1080, minHeight: 680)
                 .background(WindowAccessor { window in
                     model.registerMainWindow(window)
                 })
+                // 窗口被挡住 / 收进程序坞 / 在别的桌面时，停掉里面的动画和监控刷新
+                .background(WindowVisibilityReader { model.mainWindowOnScreenChanged($0) })
                 .task { await model.bootstrap() }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1240, height: 780)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            // ⌘, 是 Mac 上打开设置的通用快捷键：这里的设置是主窗口里的一页
+            CommandGroup(replacing: .appSettings) {
+                Button("设置…") {
+                    model.section = .settings
+                    _ = model.revealMainWindow()
+                    NSApp.activate(ignoringOtherApps: true)
+                }
+                .keyboardShortcut(",", modifiers: .command)
+            }
             CommandGroup(replacing: .appTermination) {
                 if model.prefs.showMenuBarMonitor && model.prefs.keepRunningInBackground {
                     Button("退出主界面（菜单栏继续运行）") { NSApp.terminate(nil) }
@@ -63,9 +75,9 @@ struct PomeloApp: App {
         MenuBarExtra(isInserted: Binding(get: { model.prefs.showMenuBarMonitor && AppDelegate.wantsMenuBarItem },
                                          // 调试截图时图标没放上去，系统会回写 false，别让它改掉设置
                                          set: { if AppDelegate.wantsMenuBarItem { model.setMenuBarMonitor(enabled: $0) } })) {
-            MonitorPopover()
+            // 面板关着时里面的内容是卸掉的（见 MonitorPopoverHost）
+            MonitorPopoverHost()
                 .environment(model)
-                .background(GlassBackdrop(dim: 0.5))
                 .id(model.prefs.themeID)   // 背景也要跟着换（深海 / 奶节氛围），所以 id 加在背景外面
                 .momentsAppearance(model.prefs.appearanceMode.colorScheme)
         } label: {
@@ -124,8 +136,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // 程序坞图标跟着形象主题（奶蛙主题换成奶蛙图标）
         SkinAppIcon.apply()
-        // 只有从 App 包运行时才注册登录项（调试时直接运行可执行文件不注册）
-        if Bundle.main.bundleIdentifier != nil {
+        // 只有正式的 App 包才注册登录项（调试时直接运行可执行文件、截图 / 探针用的临时测试包都不注册）
+        if Bundle.main.bundleIdentifier == Brand.bundleID {
             LoginItem.applyDefaultOnce()
             LoginItem.refreshLocationIfMoved()
         }

@@ -113,7 +113,7 @@ extension LauncherController {
             if !p.isProtected {
                 actions.append(LauncherAction(title: L("结束 \(p.process)（pid \(p.pid)）"), symbol: "xmark.octagon", destructive: true,
                                               confirm: LauncherConfirm(title: L("结束 \(p.process)？"), message: p.command ?? "pid \(p.pid)", button: L("结束"))) {
-                    if let e = Ports.terminate(p.pid, force: false) { return .toast(L("没能结束：\(e)")) }
+                    if let e = Ports.terminate(p, force: false) { return .toast(L("没能结束：\(e)")) }
                     LauncherDevCache.shared.portsAt = .distantPast
                     return .closeWithHUD(L("已结束 \(p.process)"))
                 })

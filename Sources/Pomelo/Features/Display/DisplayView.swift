@@ -123,16 +123,21 @@ struct SliderRow: View {
 
     var body: some View {
         // 表单里一行 = 标题 + 右侧内容；滑块给固定宽度，否则会缩成很短一截
+        // 读不到当前值（显示器不支持、还在检测）时不能按 −/+：那样是从 0 开始加减，
+        // 点一下 + 会把屏幕直接设成最暗的一档，点 − 则是全黑
+        let unknown = value == nil
         LabeledContent {
             HStack(spacing: 10) {
-                Button { set((value ?? 0) - DisplayController.step) } label: { Image(systemName: symbolLow) }
+                Button { if let value { set(value - DisplayController.step) } } label: { Image(systemName: symbolLow) }
                     .buttonStyle(.plain).foregroundStyle(Theme.ink3).help("调低一档")
+                    .disabled(unknown).opacity(unknown ? 0.4 : 1)
                 Slider(value: Binding(get: { value ?? 0 }, set: { set($0) }), in: 0...100)
                     .tint(Theme.amber)
-                    .disabled(value == nil)
+                    .disabled(unknown)
                     .frame(width: 380)
-                Button { set((value ?? 0) + DisplayController.step) } label: { Image(systemName: symbolHigh) }
+                Button { if let value { set(value + DisplayController.step) } } label: { Image(systemName: symbolHigh) }
                     .buttonStyle(.plain).foregroundStyle(Theme.ink3).help("调高一档")
+                    .disabled(unknown).opacity(unknown ? 0.4 : 1)
                 Text(value.map { "\(Int($0.rounded()))%" } ?? "—")
                     .font(.geistMono(12)).foregroundStyle(Theme.ink2)
                     .frame(width: 40, alignment: .trailing)

@@ -87,8 +87,22 @@ public struct LargeFile: Identifiable, Hashable, Sendable {
     public let isPackage: Bool
     public let kind: FileKind
     public let location: Location
+    /// 扫描到它那一刻的指纹：删除前拿它核对文件有没有变过（见 StaleCheck）
+    public let stamp: FileStamp
 
     public var effectiveLastUse: Date { max(lastOpenedDate ?? .distantPast, modificationDate) }
+
+    /// 按磁盘上现在的样子重新填一遍（大小、修改时间、指纹）。删除前发现文件变了时用它更新列表里的这一行；
+    /// 文件不在了，或者文件和文件夹互相换了，返回 nil。包（文件夹）的大小要整个重算，这里沿用旧值
+    public func refreshed() -> LargeFile? {
+        var st = stat()
+        guard lstat(path, &st) == 0 else { return nil }
+        let now = FileStamp(st)
+        guard now.isDirectory == isPackage else { return nil }
+        return LargeFile(path: path, name: name, size: isPackage ? size : Int64(st.st_blocks) * 512,
+                         modificationDate: Date(timeIntervalSince1970: Double(st.st_mtimespec.tv_sec)),
+                         lastOpenedDate: lastOpenedDate, isPackage: isPackage, kind: kind, location: location, stamp: now)
+    }
 
     /// 照片 / 音乐 / TV 图库：必须在对应 App 中管理，不允许在这里删除
     public var isMediaLibrary: Bool {
@@ -120,21 +134,24 @@ public enum LargeFileFinder {
                             var local: [LargeFile] = []
                             for e in files where e.allocatedSize >= minSize {
                                 let p = Paths.join(dir, e.name)
+                                // 取不到指纹 = 刚列出来就不见了，不用列
+                                guard let stamp = FileStamp.current(p), !stamp.isDirectory else { continue }
                                 local.append(LargeFile(
                                     path: p, name: e.name, size: e.allocatedSize,
                                     modificationDate: Date(timeIntervalSince1970: e.modificationTime),
                                     lastOpenedDate: nil, isPackage: false,
-                                    kind: FileKind.classify(name: e.name, isPackage: false), location: location(p)))
+                                    kind: FileKind.classify(name: e.name, isPackage: false), location: location(p), stamp: stamp))
                             }
                             if !local.isEmpty { found.withLock { $0.append(contentsOf: local) } }
                         },
                         onPackage: { path, e in
                             let size = SizeCalculator().size(of: path, cancel: cancel).bytes
-                            guard size >= minSize else { return }
+                            guard size >= minSize, let stamp = FileStamp.current(path), stamp.isDirectory else { return }
                             let f = LargeFile(path: path, name: e.name, size: size,
                                               modificationDate: Date(timeIntervalSince1970: e.modificationTime),
                                               lastOpenedDate: nil, isPackage: true,
-                                              kind: FileKind.classify(name: e.name, isPackage: true), location: location(path))
+                                              kind: FileKind.classify(name: e.name, isPackage: true), location: location(path),
+                                              stamp: stamp)
                             found.withLock { $0.append(f) }
                         })
         var results = found.withLock { $0 }

@@ -100,8 +100,10 @@ final class ReposModel {
         while statusRunning < 4, !statusQueue.isEmpty {
             let path = statusQueue.removeFirst()
             statusRunning += 1
-            let env = env
+            let cached = app.devEnv.env
             Task.detached(priority: .utility) {
+                // 还没解析过登录环境时要跑一次登录 shell，放在后台做
+                let env = cached ?? LoginEnvironment.current()
                 let s = Repos.status(path, env: env)
                 await MainActor.run {
                     if let s { self.statuses[path] = s }

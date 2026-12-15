@@ -388,44 +388,51 @@ struct CheckStroke: Shape {
 // MARK: - Breath Orb（呼吸球）
 
 /// 中心实心墨点 + 两圈淡色细环，8 秒一呼一吸（scale .62 ↔ 1，ease-in-out），三层错开 0.25s。
-/// 用 repeatForever 动画而不是逐帧重绘，空闲时几乎不占 CPU。
+/// 三层各自是一个图层，呼吸交给 Core Animation（见 LayerLoop），停在这一页时 App 不用每帧重画。
 struct BreathOrb: View {
     var size: CGFloat = 130
     /// 中心实心球的呼吸幅度（上面放文字时调小）
     var coreRange: ClosedRange<CGFloat> = 0.62...1
     /// 中心球用彩色液态玻璃（放文字的大按钮用）
     var glassCore = false
-    @State private var inhale = false
+    /// 整体缩放（按钮悬停 / 按下的反馈；SwiftUI 的 scaleEffect 对图层视图不起作用，所以从这里传）
+    var scale: CGFloat = 1
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            layer(Circle().strokeBorder(Theme.accent.opacity(0.22), lineWidth: 1.5), diameter: size * 1.12,
-                  range: 0.62...1, delay: 0.5)
-            layer(Circle().strokeBorder(Theme.accent.opacity(0.5), lineWidth: 1.5), diameter: size,
-                  range: 0.62...1, delay: 0.25)
+            layer(diameter: size * 1.12, range: 0.62...1, delay: 0.5) {
+                Circle().strokeBorder(Theme.accent.opacity(0.22), lineWidth: 1.5)
+            }
+            layer(diameter: size, range: 0.62...1, delay: 0.25) {
+                Circle().strokeBorder(Theme.accent.opacity(0.5), lineWidth: 1.5)
+            }
             if glassCore {
                 // 很亮的主题色（奶蛙的奶条黄等）在深色下半透明会发浑，和浅色外观一样用接近实色
                 let solid = scheme == .light || ThemeAccent.current.prefersDarkText
-                layer(Circle().fill(Theme.accent.opacity(solid ? 0.82 : 0.55))
+                // 四周留出投影的位置
+                layer(diameter: size * 0.52, range: coreRange, delay: 0, margin: 34) {
+                    Circle().fill(Theme.accent.opacity(solid ? 0.82 : 0.55))
                         .glassCircle(tint: Theme.accent.opacity(solid ? 0.9 : 0.7), interactive: true)
-                        .shadow(color: Theme.accent.opacity(0.45), radius: 24),
-                      diameter: size * 0.52, range: coreRange, delay: 0)
+                        .shadow(color: Theme.accent.opacity(0.45), radius: 24)
+                }
             } else {
-                layer(Circle().fill(Theme.accent), diameter: size * 0.52, range: coreRange, delay: 0)
+                layer(diameter: size * 0.52, range: coreRange, delay: 0) { Circle().fill(Theme.accent) }
             }
         }
         .frame(width: size * 1.12, height: size * 1.12)
         .allowsHitTesting(false)
-        .onAppear { if !reduceMotion { inhale = true } }
     }
 
-    private func layer(_ shape: some View, diameter: CGFloat, range: ClosedRange<CGFloat>, delay: Double) -> some View {
-        shape
-            .frame(width: diameter, height: diameter)
-            .scaleEffect(reduceMotion ? range.upperBound : (inhale ? range.upperBound : range.lowerBound))
-            .animation(.easeInOut(duration: 4).repeatForever(autoreverses: true).delay(delay), value: inhale)
+    private func layer(diameter: CGFloat, range: ClosedRange<CGFloat>, delay: Double, margin: CGFloat = 0,
+                       @ViewBuilder shape: @escaping () -> some View) -> some View {
+        let side = diameter + margin * 2
+        // 整体缩放按整个球的中心来：每一层都以自己的中心缩放，三层同心，效果一样
+        return LayerLoop([.breathe(from: range.lowerBound, to: range.upperBound, duration: 4, delay: delay)],
+                         width: side, height: side, scale: scale) {
+            shape().frame(width: diameter, height: diameter).frame(width: side, height: side)
+        }
+        .frame(width: side, height: side)
     }
 }
 
@@ -438,9 +445,11 @@ struct TideProgress: View {
     var size: CGFloat = 116
     var label: String? = nil
     @State private var sim = TideSim()
+    @Environment(\.windowOnScreen) private var onScreen
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
+        // 窗口不在屏幕上时停下来（看不见还每秒画 30 次没有意义）
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !onScreen)) { ctx in
             let _ = sim.step(to: fraction, now: ctx.date)
             Canvas { context, canvasSize in
                 let s = canvasSize.width

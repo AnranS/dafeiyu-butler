@@ -122,13 +122,15 @@ struct LauncherSection: Identifiable {
 
 // MARK: - 数据目录
 
-/// 启动器的数据（剪贴板历史、使用记录）所在的目录。调试渲染和自检时换成临时目录：
+/// 启动器的数据（剪贴板历史、使用记录）所在的目录。调试渲染、自检和空闲探针时换成临时目录：
 /// 调试包的偏好（保留天数）和正式 App 不同，不能让它去整理、改写真实的剪贴板历史
+/// （空闲探针会把启动器和剪贴板记录都真的跑起来，以前它读写的就是正式的那份）
 enum LauncherStorage {
     static let directory: String = {
         #if DEBUG
         let args = CommandLine.arguments
-        if args.contains("-PomeloRenderPages") || args.contains("-PomeloLauncherSelfTest") {
+        if args.contains("-PomeloRenderPages") || args.contains("-PomeloLauncherSelfTest") || args.contains("-PomeloIdleProbe") {
+            removeStaleDebugDirectories()
             let dir = Paths.join(NSTemporaryDirectory(), "dafeiyu-launcher-debug-\(getpid())")
             try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
             return dir
@@ -144,6 +146,20 @@ enum LauncherStorage {
         try? FileManager.default.removeItem(atPath: directory)
         #endif
     }
+
+    #if DEBUG
+    /// 以前的调试运行没来得及删的临时目录（被中途结束时会剩下，里面可能有那次运行期间复制过的内容）：放了一小时以上的清掉
+    private static func removeStaleDebugDirectories() {
+        let tmp = NSTemporaryDirectory()
+        let fm = FileManager.default
+        for name in (try? fm.contentsOfDirectory(atPath: tmp)) ?? [] where name.hasPrefix("dafeiyu-launcher-debug-") {
+            let path = Paths.join(tmp, name)
+            guard let modified = (try? fm.attributesOfItem(atPath: path))?[.modificationDate] as? Date,
+                  Date().timeIntervalSince(modified) > 3600 else { continue }
+            try? fm.removeItem(atPath: path)
+        }
+    }
+    #endif
 }
 
 // MARK: - 记住用过什么、用什么查询找到的（排序用）
@@ -160,7 +176,9 @@ final class LauncherMemoryStore {
         let dir = URL(fileURLWithPath: LauncherStorage.directory)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         url = dir.appendingPathComponent("launcher-memory.json")
-        if let data = try? Data(contentsOf: url), let m = try? JSONDecoder().decode(LauncherMemory.self, from: data) {
+        // 文件在却解不开时（写坏了、被别的版本写成不认识的格式），JSONFile 先把它改名留一份
+        // （launcher-memory.json.corrupt-…）：以前是当成空的继续用，下一次保存就把原来的记忆盖掉了
+        if let m = JSONFile.load(LauncherMemory.self, from: url.path) {
             memory = m
         } else if let data = try? Data(contentsOf: dir.appendingPathComponent("launcher-usage.json")),
                   let old = try? JSONDecoder().decode([String: OldRecord].self, from: data) {

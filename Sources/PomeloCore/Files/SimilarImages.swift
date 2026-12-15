@@ -11,6 +11,8 @@ public struct SimilarImage: Identifiable, Hashable, Sendable {
     public let pixelWidth: Int
     public let pixelHeight: Int
     public let date: Date
+    /// 分析这张图片那一刻的指纹：删除前拿它核对文件有没有再变过（见 StaleCheck）
+    public let stamp: FileStamp
     public var pixels: Int { pixelWidth * pixelHeight }
 }
 
@@ -100,9 +102,12 @@ public enum SimilarImageFinder {
             while i < files.count && !cancel.isCancelled {
                 autoreleasepool {
                     let (path, e) = files[i]
-                    if let (vec, wpx, hpx) = featurePrint(path: path) {
+                    // 读图前后各取一次指纹：对不上说明分析的过程中文件被改了，这张不算
+                    if let before = FileStamp.current(path), !before.isDirectory,
+                       let (vec, wpx, hpx) = featurePrint(path: path), FileStamp.current(path) == before {
                         let img = SimilarImage(path: path, name: e.name, fileSize: e.allocatedSize, pixelWidth: wpx,
-                                               pixelHeight: hpx, date: Date(timeIntervalSince1970: max(e.creationTime, 0)))
+                                               pixelHeight: hpx, date: Date(timeIntervalSince1970: max(e.creationTime, 0)),
+                                               stamp: before)
                         entries.withLock { $0[i] = Entry(image: img, vector: vec) }
                     }
                 }

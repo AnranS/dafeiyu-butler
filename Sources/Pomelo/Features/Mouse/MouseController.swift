@@ -21,6 +21,8 @@ final class MouseController {
     var notice: String?
     /// 设置页正在识别按键
     var capturingButton = false
+    /// 正在停用 Mac Mouse Fix（launchctl 在后台跑，这期间按钮不能再点）
+    private(set) var pausingMMF = false
 
     @ObservationIgnored unowned let app: AppModel
     @ObservationIgnored private let sink = SystemEventSink()
@@ -136,6 +138,20 @@ final class MouseController {
         engine.apply(settings)
     }
 
+    /// 除了总开关以外，有没有改过设置。恢复默认、导入会把这些整个换掉，改过的要先问一句
+    var isCustomized: Bool {
+        // 按键规则的 id 是随机生成的（默认那几条每次启动都不一样），只比内容
+        func comparable(_ s: MouseSettings) -> MouseSettings {
+            var s = s
+            let fixed = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+            s.remaps = s.remaps.map { var r = $0; r.id = fixed; return r }
+            return s
+        }
+        var defaults = MouseSettings()
+        defaults.enabled = settings.enabled
+        return comparable(settings) != comparable(defaults)
+    }
+
     func resetToDefaults() {
         change {
             let enabled = $0.enabled
@@ -181,20 +197,26 @@ final class MouseController {
 
     /// 停掉 Mac Mouse Fix 的后台程序（本次登录有效；它是 launchd 常驻任务，直接退出会被立刻拉起）
     func pauseMacMouseFix() {
+        guard !pausingMMF else { return }
+        pausingMMF = true
         let target = "gui/\(getuid())/\(MacMouseFixImport.helperBundleID)"
-        let r = Shell.run("/bin/launchctl", ["bootout", target], timeout: 10)
-        for app in NSRunningApplication.runningApplications(withBundleIdentifier: MacMouseFixImport.helperBundleID) {
-            app.terminate()
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                self.update()
-                if self.mmfRunning {
-                    self.notice = L("没能停用 Mac Mouse Fix（\(r.stderr.trimmingCharacters(in: .whitespacesAndNewlines))）。请打开 Mac Mouse Fix，在“通用”里关闭“启用 Mac Mouse Fix”。")
-                } else {
-                    self.notice = L("已停用 Mac Mouse Fix（到下次登录前有效）。要彻底不用它，在 Mac Mouse Fix 里关闭“启用 Mac Mouse Fix”，或在“应用卸载”里卸载它。")
-                }
+        Task { [weak self] in
+            // launchctl 卡住时最多要等 10 秒：不能在主线程上等，否则整个界面（连同正在接管的鼠标滚动）一起卡住
+            let r = await Task.detached(priority: .userInitiated) {
+                Shell.run("/bin/launchctl", ["bootout", target], timeout: 10)
+            }.value
+            for app in NSRunningApplication.runningApplications(withBundleIdentifier: MacMouseFixImport.helperBundleID) {
+                app.terminate()
+            }
+            // 等它真的退出再看结果
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            guard let self else { return }
+            self.pausingMMF = false
+            self.update()
+            if self.mmfRunning {
+                self.notice = L("没能停用 Mac Mouse Fix（\(r.stderr.trimmingCharacters(in: .whitespacesAndNewlines))）。请打开 Mac Mouse Fix，在“通用”里关闭“启用 Mac Mouse Fix”。")
+            } else {
+                self.notice = L("已停用 Mac Mouse Fix（到下次登录前有效）。要彻底不用它，在 Mac Mouse Fix 里关闭“启用 Mac Mouse Fix”，或在“应用卸载”里卸载它。")
             }
         }
     }

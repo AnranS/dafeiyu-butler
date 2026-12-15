@@ -63,6 +63,9 @@ final class EnvironmentModel {
                 self.managed = managed
                 self.lastScan = Date()
                 self.phase = .ready
+                // Python 能装哪些版本要问 uv，得等登录环境解析出来。第一次打开页面时环境还没好，
+                // 以前就不去取了，“安装新版本”菜单一直停在“正在获取版本列表…”
+                if (self.pythonVersions ?? []).isEmpty, env.which("uv") != nil { self.loadReleases(.python) }
             }
         }
     }
@@ -180,7 +183,9 @@ final class EnvironmentModel {
                     let r = GoDist.featured(try await GoDist.releases(mirror: mirror))
                     await MainActor.run { self.goReleases = r }
                 case .python:
-                    let r = env.map(VersionCommands.uvAvailable) ?? []
+                    // 登录环境还没解析出来就先不取（检测完会再来一次），别把“没取到”当成结果记下来
+                    guard let env else { break }
+                    let r = VersionCommands.uvAvailable(env: env)
                     await MainActor.run { self.pythonVersions = r }
                 default:
                     break

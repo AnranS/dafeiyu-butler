@@ -35,7 +35,8 @@ let usage = L("""
   projects [路径]        项目依赖与构建产物（默认主目录）
   size <路径>            计算占用空间
   monitor                采样 CPU / 内存 / 网络 / 磁盘读写（菜单栏监控的数据）
-  disk                   磁盘容量与可用空间
+  disk [-a]              磁盘容量与可用空间：启动盘、外置硬盘、网络共享（-a 连磁盘映像和隐藏的卷也列出来）；
+                         要分析某个盘里是什么占了空间：dafeiyu tree /Volumes/<名字>
   version                版本号
   trash <路径>...        把指定的文件 / 文件夹移到废纸篓（可恢复；系统和受保护目录会被拒绝）
 \(ExtraCommands.usage)
@@ -218,6 +219,12 @@ case "monitor":
 case "disk":
     let d = DiskInfo.current()
     print(L("\(d.volumeName)  可用 \(ByteFormat.string(d.free)) / 共 \(ByteFormat.string(d.total))（可清除 \(ByteFormat.string(d.purgeable))）"))
+    // 外置硬盘、U 盘、网络共享（-a 连挂载的磁盘映像、不在访达里显示的卷也列出来）
+    let all = args.contains("-a")
+    let others = Volumes.mounted(includeDiskImages: all, includeHidden: all).filter { $0.kind != .startup }
+    for v in others {
+        print(L("\(v.name)  可用 \(ByteFormat.string(v.free)) / 共 \(ByteFormat.string(v.total))（剩余 \(v.freePercent)%）  \(v.summary)  \(v.mountPath)"))
+    }
 
 case "version":
     print("dafeiyu \(version)")

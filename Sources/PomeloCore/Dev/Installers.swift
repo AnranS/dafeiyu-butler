@@ -36,6 +36,8 @@ public enum InstallError: Error, LocalizedError {
     case notFound(String)
     case exists(String)
     case extract(String)
+    /// 服务器给的版本号 / 文件名不是普通的名字（带斜杠、.. 之类）
+    case invalidName(String)
     case cancelled
 
     public var errorDescription: String? {
@@ -45,6 +47,7 @@ public enum InstallError: Error, LocalizedError {
         case .notFound(let what): return L("找不到 \(what)")
         case .exists(let path): return L("已经安装过了：\(Paths.display(path))")
         case .extract(let msg): return L("解压失败：\(msg)")
+        case .invalidName(let name): return L("服务器返回的名字不合规，已放弃安装：\(name)")
         case .cancelled: return L("已取消")
         }
     }
@@ -146,6 +149,29 @@ enum Archive {
         return Paths.join(tmp, top[0])
     }
 
+    /// 服务器给的版本号、文件名要拼进本地路径和下载地址，只认普通的名字：字母或数字开头，后面只有字母、数字和 . _ + -，
+    /// 不能有连着的两个点。斜杠、开头的点、.. 一律不要——不然镜像站（或者被劫持的连接）返回一个 "../../x"，
+    /// 东西就解压到开发环境目录外面去了。
+    /// 这里特意不用正则：ICU 的 $ 在结尾的换行符前面也算匹配，"v1.2.3\n" 会被放进来
+    static func isSafeName(_ s: String) -> Bool {
+        let bytes = Array(s.utf8)
+        guard let first = bytes.first, bytes.count <= 128 else { return false }
+        func alphanumeric(_ b: UInt8) -> Bool { (48...57).contains(b) || (65...90).contains(b) || (97...122).contains(b) }
+        guard alphanumeric(first) else { return false }
+        var previous: UInt8 = 0
+        for b in bytes {
+            guard alphanumeric(b) || b == 46 || b == 95 || b == 43 || b == 45 else { return false }   // . _ + -
+            if b == 46 && previous == 46 { return false }
+            previous = b
+        }
+        return true
+    }
+
+    /// 把不合规的名字放进报错信息之前：截短，控制字符和非 ASCII 换成问号（它是别人给的，不能原样显示）
+    static func printable(_ s: String) -> String {
+        String(String.UnicodeScalarView(s.unicodeScalars.prefix(60).map { (32...126).contains($0.value) ? $0 : "?" }))
+    }
+
     static var cacheDirectory: String {
         let dir = Brand.cache("Downloads")
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
@@ -213,19 +239,24 @@ public enum NodeDist {
     /// 下载、校验、解压到 root/node/<版本>，返回安装目录
     public static func install(_ version: String, root: String, mirror: DevMirror, cancel: CancelToken,
                                log: @escaping @Sendable (String) -> Void) async throws -> String {
+        // 版本号来自服务器的 index.json，下面要拼进安装目录和下载地址
+        guard Archive.isSafeName(version) else { throw InstallError.invalidName(Archive.printable(version)) }
         let dest = Paths.join(root, "node", version)
         guard !Paths.exists(dest) else { throw InstallError.exists(dest) }
         let file = "node-\(version)-\(platform).tar.xz"
         let base = "\(mirror.nodeBase)/\(version)"
+        guard let sumsURL = URL(string: "\(base)/SHASUMS256.txt"), let fileURL = URL(string: "\(base)/\(file)") else {
+            throw InstallError.invalidName(Archive.printable(version))
+        }
         log(L("读取校验值 SHASUMS256.txt"))
-        let (sums, response) = try await URLSession.shared.data(from: URL(string: "\(base)/SHASUMS256.txt")!)
+        let (sums, response) = try await URLSession.shared.data(from: sumsURL)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw InstallError.http((response as? HTTPURLResponse)?.statusCode ?? 0, "\(base)/SHASUMS256.txt") }
         guard let expected = String(decoding: sums, as: UTF8.self).split(separator: "\n")
             .first(where: { $0.hasSuffix("  " + file) })?.split(separator: " ").first.map(String.init) else {
             throw InstallError.notFound(L("\(file) 的校验值"))
         }
         let tmp = URL(fileURLWithPath: Paths.join(Archive.cacheDirectory, file))
-        let downloaded = try await Downloader.download(URL(string: "\(base)/\(file)")!, to: tmp, cancel: cancel, log: log)
+        let downloaded = try await Downloader.download(fileURL, to: tmp, cancel: cancel, log: log)
         defer { try? FileManager.default.removeItem(at: downloaded) }
         log(L("校验 SHA-256"))
         guard try Archive.sha256(downloaded) == expected else { throw InstallError.checksum(file) }
@@ -294,10 +325,15 @@ public enum GoDist {
         guard let file = release.files.first(where: { $0.os == "darwin" && $0.arch == arch && $0.kind == "archive" }) else {
             throw InstallError.notFound(L("\(release.version) 的 macOS 安装包"))
         }
+        // 版本号和文件名都来自服务器的清单，下面要拼进安装目录、缓存里的文件名和下载地址
+        guard Archive.isSafeName(release.number) else { throw InstallError.invalidName(Archive.printable(release.version)) }
+        guard Archive.isSafeName(file.filename), let fileURL = URL(string: "\(mirror.goDownload)/\(file.filename)") else {
+            throw InstallError.invalidName(Archive.printable(file.filename))
+        }
         let dest = Paths.join(root, "go", release.number)
         guard !Paths.exists(dest) else { throw InstallError.exists(dest) }
         let tmp = URL(fileURLWithPath: Paths.join(Archive.cacheDirectory, file.filename))
-        let downloaded = try await Downloader.download(URL(string: "\(mirror.goDownload)/\(file.filename)")!, to: tmp, cancel: cancel, log: log)
+        let downloaded = try await Downloader.download(fileURL, to: tmp, cancel: cancel, log: log)
         defer { try? FileManager.default.removeItem(at: downloaded) }
         log(L("校验 SHA-256"))
         guard try Archive.sha256(downloaded) == file.sha256 else { throw InstallError.checksum(file.filename) }

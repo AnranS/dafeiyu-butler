@@ -276,19 +276,33 @@ final class RuleEngineTests: XCTestCase {
     }
 
     func testAdminCommandsKeepTargetRules() {
+        // 命令先进到目标所在的目录、核对目录的身份，再用相对路径操作（见 AdminRunner.pin），所以只比后半截
         let item = AdminRunner.commands(for: CleanTarget(path: "/Library/Logs/x"), method: .permanent)
-        XCTAssertEqual(item, [["/usr/bin/find", "/Library/Logs/x", "-xdev", "-delete"]])
+        XCTAssertEqual(item.count, 1)
+        XCTAssertEqual(item.first.map { Array($0.suffix(6)) },
+                       ["/Library/Logs", AdminRunner.directoryIdentity("/Library/Logs") ?? "?", "/usr/bin/find", "./x", "-xdev", "-delete"])
         let contents = AdminRunner.commands(for: CleanTarget(path: "/Library/Logs", mode: .contents), method: .permanent)
         XCTAssertEqual(contents.first?.contains("-mindepth"), true, "清空内容不能删除目录本身")
+        XCTAssertEqual(contents.first?.contains("./Logs"), true)
         let aged = AdminRunner.commands(for: CleanTarget(path: "/private/var/log", mode: .contents, olderThanDays: 7), method: .permanent)
         XCTAssertEqual(aged.first?.contains("+7"), true)
         XCTAssertTrue(AdminRunner.commands(for: CleanTarget(path: "/a", excluded: ["/a/b"]), method: .permanent).isEmpty,
                       "有排除路径时不生成管理员命令")
         XCTAssertTrue(AdminRunner.commands(for: CleanTarget(path: "/a", mode: .contents), method: .trash).isEmpty,
                       "“清空内容”不能用整体移动来实现")
-        let m1 = AdminRunner.commands(for: CleanTarget(path: "/x/one/Same Name"), method: .trash)
-        let m2 = AdminRunner.commands(for: CleanTarget(path: "/x/two/Same Name"), method: .trash)
-        XCTAssertEqual(m1.first?[1], "-n", "移到废纸篓时绝不覆盖")
+        XCTAssertTrue(AdminRunner.commands(for: CleanTarget(path: "/no-such-dir-\(UUID().uuidString)/x"), method: .permanent).isEmpty,
+                      "所在的目录不存在（钉不住）时不生成命令")
+        // 同名项目要放在真实存在的目录里（不存在的目录钉不住）
+        let base = Paths.realpath(NSTemporaryDirectory()) ?? NSTemporaryDirectory()
+        let root = Paths.join(base, "pomelo-admin-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(atPath: root) }
+        for name in ["one", "two"] {
+            try? FileManager.default.createDirectory(atPath: Paths.join(root, name), withIntermediateDirectories: true)
+        }
+        let m1 = AdminRunner.commands(for: CleanTarget(path: Paths.join(root, "one/Same Name")), method: .trash)
+        let m2 = AdminRunner.commands(for: CleanTarget(path: Paths.join(root, "two/Same Name")), method: .trash)
+        XCTAssertEqual(m1.first.map { Array($0.suffix(4).prefix(3)) }, ["/bin/mv", "-n", "./Same Name"], "移到废纸篓时绝不覆盖")
+        XCTAssertNotNil(m2.first)
         XCTAssertNotEqual(m1.first?.last, m2.first?.last, "同一批里的同名项目不能落到同一个位置")
     }
 

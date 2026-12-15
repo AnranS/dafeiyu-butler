@@ -27,13 +27,22 @@ struct JunkView: View {
                 }
             case .cleaning:
                 ModuleHeader(section: .junk)
-                ScanningView(title: L("正在清理…"), detail: vm.cleanProgress?.title ?? "",
+                // 清理可以中途停下（手上这个文件删完就停）；按了之后按钮收起来，等它停稳
+                ScanningView(title: vm.stoppingClean ? L("正在停止…") : L("正在清理…"), detail: vm.cleanProgress?.title ?? "",
                              fraction: vm.cleanProgress?.fraction,
-                             bigNumber: ByteFormat.string(vm.cleanProgress?.freedBytes ?? 0))
+                             bigNumber: ByteFormat.string(vm.cleanProgress?.freedBytes ?? 0),
+                             onCancel: vm.stoppingClean ? nil : { vm.cancelClean() })
             case .done:
                 if let report = vm.report {
                     CleanResultView(report: report, onDone: { vm.finish() },
-                                    onEmptyTrash: report.trashedBytes > 0 ? { vm.emptyTrash() } : nil)
+                                    onEmptyTrash: report.trashedBytes > 0 ? { await vm.emptyTrash() } : nil)
+                        .safeAreaInset(edge: .top, spacing: 0) {
+                            if vm.stoppedEarly {
+                                Label(L("清理中途停下了，没清到的都没有动。点“完成”后会重新扫描一遍"), systemImage: "stop.circle")
+                                    .font(.uiCallout).foregroundStyle(Theme.ink3)
+                                    .padding(.top, 22)
+                            }
+                        }
                 }
             }
         }

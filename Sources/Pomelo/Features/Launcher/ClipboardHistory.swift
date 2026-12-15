@@ -62,6 +62,8 @@ final class ClipboardHistory {
 
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastChange = NSPasteboard.general.changeCount
+    /// 上一次清理过期记录的时间（常驻后台时每小时清一次）
+    @ObservationIgnored private var lastPrune = Date()
     /// 自己写入剪贴板时的 changeCount（不要把它再记一遍）
     @ObservationIgnored private var ownChange: Int?
     @ObservationIgnored let directory: URL
@@ -73,9 +75,11 @@ final class ClipboardHistory {
     @ObservationIgnored private var terminateObserver: NSObjectProtocol?
     /// 放回剪贴板的图片按需提供 TIFF（留着引用，直到下一次复制）
     @ObservationIgnored private var tiffProvider: TIFFProvider?
+    /// 预览图的内存缓存：最多 40 张、约 64 MB（一张 900 像素的预览图解码后最多 3 MB 出头）
     @ObservationIgnored private let thumbnails: NSCache<NSUUID, NSImage> = {
         let c = NSCache<NSUUID, NSImage>()
         c.countLimit = 40
+        c.totalCostLimit = 64 << 20
         return c
     }()
 
@@ -86,6 +90,8 @@ final class ClipboardHistory {
     static let searchPrefix = 4_000
     /// 预览图的最长边（像素）
     nonisolated static let thumbnailPixels = 900
+    /// 没人引用的图片至少放这么久才清（秒）
+    nonisolated static let orphanGrace: TimeInterval = 600
     /// 写盘在后台按顺序进行
     nonisolated private static let ioQueue = DispatchQueue(label: "app.dafeiyu.clipboard.io", qos: .utility)
 
@@ -114,9 +120,16 @@ final class ClipboardHistory {
         let fm = FileManager.default
         try? fm.createDirectory(at: imagesDir, withIntermediateDirectories: true)
         try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
-        if let data = try? Data(contentsOf: fileURL),
-           let list = try? JSONDecoder().decode([Entry].self, from: data) {
-            entries = list
+        if let data = try? Data(contentsOf: fileURL) {
+            if let list = try? JSONDecoder().decode([Entry].self, from: data) {
+                // 同一个 id 只留第一条（文件被手动改过、合并过时可能重复；列表和搜索都按 id 认条目）
+                var seen = Set<UUID>()
+                entries = list.filter { seen.insert($0.id).inserted }
+            } else {
+                // 解不开：从空的开始，原文件直接删掉、不留底（别的数据文件会改名留一份，这里不行：
+                // 剪贴板里的内容不能比保留期限活得更久）。没人引用的图片在下面的 prune 里清掉
+                try? fm.removeItem(at: fileURL)
+            }
         }
         prune()
         rebuildSearchKeys()
@@ -148,6 +161,8 @@ final class ClipboardHistory {
     // MARK: 记录
 
     func poll() {
+        // 过期的记录以前只在启动、改保留天数时清：App 在后台一开好几天，期间到期的记录就一直留着。每小时看一次
+        if Date().timeIntervalSince(lastPrune) > 3600, prune() { save() }
         let pb = NSPasteboard.general
         guard pb.changeCount != lastChange else { return }
         lastChange = pb.changeCount
@@ -190,7 +205,8 @@ final class ClipboardHistory {
                 e.imageWidth = stored.width
                 e.imageHeight = stored.height
                 if let thumb = stored.thumbnail {
-                    self.thumbnails.setObject(NSImage(cgImage: thumb, size: NSSize(width: thumb.width, height: thumb.height)), forKey: e.id as NSUUID)
+                    self.thumbnails.setObject(NSImage(cgImage: thumb, size: NSSize(width: thumb.width, height: thumb.height)), forKey: e.id as NSUUID,
+                                              cost: thumb.width * thumb.height * 4)
                 }
                 self.insert(e)
             }
@@ -258,7 +274,8 @@ final class ClipboardHistory {
     }
 
     private func rebuildSearchKeys() {
-        searchKeys = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, Self.searchKey($0)) })
+        // 不用 uniqueKeysWithValues：万一有重复的 id，那个写法会直接让 App 崩在启动时
+        searchKeys = Dictionary(entries.map { ($0.id, Self.searchKey($0)) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// 内容（前 searchPrefix 个字符）包含查询的记录
@@ -288,7 +305,7 @@ final class ClipboardHistory {
         }.value
         guard let image else { return nil }
         let ns = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
-        thumbnails.setObject(ns, forKey: e.id as NSUUID)
+        thumbnails.setObject(ns, forKey: e.id as NSUUID, cost: image.width * image.height * 4)
         return ns
     }
 
@@ -386,15 +403,53 @@ final class ClipboardHistory {
         if let url = imageURL(e) { try? FileManager.default.removeItem(at: url) }
     }
 
-    /// 删除超过保留期限的记录和没人引用的图片
-    func prune() {
+    /// 删除超过保留期限的记录和没人引用的图片。返回有没有删掉记录
+    @discardableResult
+    func prune() -> Bool {
+        lastPrune = Date()
         let cutoff = Date().addingTimeInterval(-Double(max(1, retentionDays)) * 86_400)
         let old = entries.filter { $0.date < cutoff }
-        guard !old.isEmpty else { return }
-        entries.removeAll { $0.date < cutoff }
-        for e in old {
-            searchKeys[e.id] = nil
-            deleteImage(e)
+        if !old.isEmpty {
+            entries.removeAll { $0.date < cutoff }
+            for e in old {
+                searchKeys[e.id] = nil
+                thumbnails.removeObject(forKey: e.id as NSUUID)
+                deleteImage(e)
+            }
+        }
+        removeOrphanImages()
+        return !old.isEmpty
+    }
+
+    /// images/ 里没有任何记录引用的图片：图片写好了、记录还没来得及存就退出了，或者 history.json 读不出来时会剩下，
+    /// 以前没人清，会一直留在磁盘上
+    private func removeOrphanImages() {
+        let referenced = Set(entries.compactMap(\.image))
+        let dir = imagesDir
+        let file = fileURL
+        Self.ioQueue.async {
+            // 磁盘上那份 history.json 引用的图片也算在内：万一同时开着另一个大肥鱼管家，它记的条目这边不知道，
+            // 不能把人家的图片当成没人要的删了。文件在却读不出来时，这一轮不清，宁可多留
+            var keep = referenced
+            if FileManager.default.fileExists(atPath: file.path) {
+                guard let data = try? Data(contentsOf: file),
+                      let list = try? JSONDecoder().decode([Entry].self, from: data) else { return }
+                keep.formUnion(list.compactMap(\.image))
+            }
+            Self.removeOrphanImages(in: dir, referenced: keep, olderThan: Date().addingTimeInterval(-Self.orphanGrace))
+        }
+    }
+
+    /// 删掉 dir 里不在 referenced 里、而且修改时间早于 olderThan 的普通文件。
+    /// 刚写的不动：图片先落盘，记录稍后才插进列表（另一个正在运行的大肥鱼管家刚记的也一样）
+    nonisolated static func removeOrphanImages(in dir: URL, referenced: Set<String>, olderThan: Date) {
+        let fm = FileManager.default
+        for name in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] where !referenced.contains(name) {
+            let path = dir.appendingPathComponent(name).path
+            guard let attrs = try? fm.attributesOfItem(atPath: path),
+                  attrs[.type] as? FileAttributeType == .typeRegular,
+                  let modified = attrs[.modificationDate] as? Date, modified < olderThan else { continue }
+            try? fm.removeItem(atPath: path)
         }
     }
 

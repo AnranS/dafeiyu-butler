@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 enum DevRules {
@@ -185,10 +186,18 @@ enum DevRules {
         add("deno", L("Deno 缓存"), "~/Library/Caches/deno", ctx.contents(["~/Library/Caches/deno"]))
         add("node-gyp", L("node-gyp / Electron 下载缓存"), L("原生模块头文件与 Electron 二进制"),
             ctx.contents(["~/Library/Caches/node-gyp", "~/Library/Caches/electron", "~/Library/Caches/electron-builder"]))
-        add("pip", L("Python 包缓存"), "pip / Poetry / Pipenv / uv",
+        add("pip", L("Python 包缓存"), "pip / Poetry / Pipenv",
             // 注意：~/Library/Caches/pypoetry/virtualenvs 是 Poetry 的虚拟环境，不能当缓存删
             ctx.contents(["~/Library/Caches/pip", "~/Library/Caches/pypoetry/cache", "~/Library/Caches/pypoetry/artifacts",
-                          "~/Library/Caches/pipenv", "~/.cache/uv", "~/Library/Caches/uv", "~/.cache/pip"]))
+                          "~/Library/Caches/pipenv", "~/.cache/pip"]))
+        // uv 的缓存里不只是下载过的包：uvx / uv tool run / uv run --with 的运行环境也建在里面
+        //（很多 MCP 服务器就是用 uvx 启动、一直开着的），uv 的文档也说不要直接动缓存目录。
+        // 所以单独列一项、默认不勾选；有程序正从里面跑的时候整个不动（见 uvCacheTargets）
+        let uv = ctx.contents(["~/.cache/uv", "~/Library/Caches/uv"])
+        if !uv.isEmpty {
+            add("uv", L("uv 缓存"), "~/.cache/uv", uvCacheTargets(uv, running: RunningTools.current()),
+                safety: .caution, note: L("uvx / uv tool run 的运行环境也在这里，删除后下次运行要重新下载；更推荐运行 uv cache prune"))
+        }
         add("conda", L("Conda 包缓存"), L("pkgs 目录"),
             ctx.contents(["~/miniconda3/pkgs", "~/anaconda3/pkgs", "~/opt/anaconda3/pkgs", "~/opt/miniconda3/pkgs", "~/miniforge3/pkgs", "~/mambaforge/pkgs", "~/.conda/pkgs"]),
             safety: .caution, note: L("更推荐运行 conda clean --all"))
@@ -230,6 +239,17 @@ enum DevRules {
             safety: .caution, note: L("删除后需要完整重新构建"))
         add("unity", L("Unity 缓存"), "~/Library/Unity/cache", ctx.contents(["~/Library/Unity/cache", "~/Library/Caches/com.unity3d.UnityEditor"]))
         return items
+    }
+
+    /// uv 缓存的清理目标。有进程正从缓存里跑（uvx 启动的工具）时，把目录里的东西全部排除：
+    /// 这一项照样“认领”目录（不然后面的通用缓存规则会把它当成普通缓存、默认勾选），但什么都不删——大小是 0，也就不会显示出来
+    static func uvCacheTargets(_ targets: [CleanTarget], running: RunningTools) -> [CleanTarget] {
+        targets.map { target in
+            guard running.uses(target.path) else { return target }
+            var t = target
+            t.excluded = Paths.children(t.path).map { Paths.join(t.path, $0) }
+            return t
+        }
     }
 
     // MARK: - Homebrew
@@ -382,9 +402,10 @@ enum DevRules {
         (L("Cursor Agent 旧版本"), "~/.local/share/cursor-agent/versions", ["~/.local/bin/cursor-agent", "~/.local/bin/agent"]),
     ]
 
-    static func oldToolVersions(_ ctx: JunkContext) -> [JunkItem] {
+    static func oldToolVersions(_ ctx: JunkContext, tools: [(title: String, dir: String, launchers: [String])] = versionedTools,
+                                running: @autoclosure () -> RunningTools = RunningTools.current()) -> [JunkItem] {
         var items: [JunkItem] = []
-        for tool in versionedTools {
+        for tool in tools {
             let dir = Paths.expand(tool.dir)
             let versions = Paths.children(dir).filter { !$0.hasPrefix(".") }.map { Paths.join(dir, $0) }
             guard versions.count > 1 else { continue }
@@ -396,6 +417,9 @@ enum DevRules {
             if let newest = versions.max(by: { (Paths.modificationDate($0) ?? .distantPast) < (Paths.modificationDate($1) ?? .distantPast) }) {
                 keep.insert(newest)
             }
+            // 还开着的会话正在用的版本也留着：自动更新只是把启动器指向了新版本，之前开的会话跑的还是旧版本的文件
+            let inUse = running()
+            for v in versions where inUse.uses(v) { keep.insert(v) }
             let old = versions.filter { !keep.contains($0) }
             guard !old.isEmpty else { continue }
             items.append(JunkItem(
@@ -427,9 +451,21 @@ enum DevRules {
         return dirs
     }
 
-    static func obsoleteEditorExtensions(_ ctx: JunkContext) -> [JunkItem] {
+    /// 扩展目录所在的点目录 → 编辑器的 bundle id。扩展是在编辑器开着的时候更新的，被标成废弃的旧版本往往还加载着，
+    /// 要等编辑器重启才真的不用了：带上 bundle id，清理前会提示先退出编辑器，自动清理在编辑器开着时也会跳过
+    static let editorBundleIDs: [String: [String]] = [
+        ".vscode": ["com.microsoft.VSCode"], ".vscode-insiders": ["com.microsoft.VSCodeInsiders"],
+        ".vscode-oss": ["com.vscodium"], ".cursor": ["com.todesktop.230313mzl4w4u92"],
+        ".windsurf": ["com.exafunction.windsurf"], ".trae": ["com.trae.app"], ".trae-cn": ["cn.trae.app"],
+        ".antigravity": ["com.google.antigravity"],
+    ]
+
+    static func obsoleteEditorExtensions(_ ctx: JunkContext, candidates: [String]? = nil,
+                                         running: @autoclosure () -> RunningTools = RunningTools.current()) -> [JunkItem] {
         var targets: [CleanTarget] = []
-        for dir in editorExtensionCandidates() {
+        var bundleIDs = Set<String>()
+        var inUse: RunningTools?
+        for dir in candidates ?? editorExtensionCandidates() {
             let file = Paths.join(dir, ".obsolete")
             guard let data = FileManager.default.contents(atPath: file),
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
@@ -437,14 +473,20 @@ enum DevRules {
                 // 只接受普通的扩展目录名，防止 .obsolete 里出现路径
                 guard !name.contains("/"), !name.hasPrefix("."), !name.isEmpty else { continue }
                 let p = Paths.join(dir, name)
-                if Paths.isDirectory(p) && !Paths.isSymlink(p) { targets.append(CleanTarget(path: p)) }
+                guard Paths.isDirectory(p), !Paths.isSymlink(p) else { continue }
+                // 旧版本扩展启动的语言服务器之类还在跑：先不删
+                if inUse == nil { inUse = running() }
+                if inUse?.uses(p) == true { continue }
+                targets.append(CleanTarget(path: p))
+                bundleIDs.formUnion(editorBundleIDs[Paths.name(Paths.parent(dir))] ?? [])
             }
         }
         guard !targets.isEmpty else { return [] }
         return [JunkItem(
             id: "dev.editor.obsolete", category: .developer, title: L("编辑器的旧版扩展"),
             detail: L("VS Code / Cursor 等更新扩展后遗留的旧版本（\(targets.count) 个）"), icon: .symbol("puzzlepiece.extension"),
-            targets: targets, safety: .safe, note: L("编辑器已标记为废弃，本来会在下次启动时自己删除"))]
+            targets: targets, safety: .safe, note: L("编辑器已标记为废弃，本来会在下次启动时自己删除"),
+            bundleIDs: bundleIDs.sorted())]
     }
 
     static func misc(_ ctx: JunkContext) -> [JunkItem] {
@@ -455,5 +497,56 @@ enum DevRules {
                                   icon: .app("com.docker.docker"), targets: dockerLogs, safety: .safe))
         }
         return items
+    }
+}
+
+/// 现在有哪些进程在跑、各自是从哪儿启动的。清“旧版本”“工具自己的运行环境”之前先看一眼：还有人在用的不能删。
+/// 只在内存里比对路径，不显示、不保存
+struct RunningTools: Sendable {
+    /// 可执行文件的真实路径（proc_pidpath）
+    var executables: [String]
+    /// 完整命令行（ps）。脚本交给解释器跑、或者通过符号链接启动时，路径只出现在命令行里
+    ///（比如 uvx 建的环境里，bin/python 是指向别处的链接）
+    var commandLines: [String]
+
+    init(executables: [String] = [], commandLines: [String] = []) {
+        self.executables = executables
+        self.commandLines = commandLines
+    }
+
+    /// 有没有进程是从 path 启动的：可执行文件就是它 / 在它里面，或者命令行里提到了它或它里面的路径
+    func uses(_ path: String) -> Bool {
+        var forms = [path]
+        if let real = Paths.realpath(path), real != path { forms.append(real) }
+        for p in forms {
+            let inside = p.hasSuffix("/") ? p : p + "/"
+            if executables.contains(where: { $0 == p || $0.hasPrefix(inside) }) { return true }
+            if commandLines.contains(where: { line in
+                line.contains(inside) || line == p || line.hasPrefix(p + " ") || line.hasSuffix(" " + p) || line.contains(" " + p + " ")
+            }) { return true }
+        }
+        return false
+    }
+
+    private static let cache = Locked<(at: Date, value: RunningTools)?>(nil)
+
+    /// 当前的进程快照（几秒内重复问只查一次：一次扫描里好几条规则都要用）
+    static func current(maxAge: TimeInterval = 3) -> RunningTools {
+        if let c = cache.withLock({ $0 }), Date().timeIntervalSince(c.at) < maxAge { return c.value }
+        var executables: [String] = []
+        let estimate = proc_listallpids(nil, 0)
+        if estimate > 0 {
+            var pids = [Int32](repeating: 0, count: Int(estimate) + 64)
+            let n = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<Int32>.size))
+            var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
+            for pid in pids.prefix(Int(max(0, n))) where pid > 0 {
+                if proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 { executables.append(String(cString: buffer)) }
+            }
+        }
+        let ps = Shell.run("/bin/ps", ["-axww", "-o", "command="], timeout: 10)
+        let lines = ps.stdout.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        let value = RunningTools(executables: executables, commandLines: lines)
+        cache.withLock { $0 = (Date(), value) }
+        return value
     }
 }

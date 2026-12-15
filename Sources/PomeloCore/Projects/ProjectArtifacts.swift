@@ -87,7 +87,7 @@ public enum ProjectArtifactFinder {
         let throttle = Throttle(interval: 0.1)
         let home = Paths.home
 
-        runWorkers(count: 8, name: "projects") { _ in
+        runWorkers(count: WalkTuning.workers, name: "projects") { _ in
             let reader = BulkDirectoryReader()
             while let (dir, depth, repo) = queue.pop() {
                 if cancel.isCancelled { queue.stop(); break }
@@ -164,6 +164,37 @@ public enum ProjectArtifactFinder {
             }
         }
         return nil
+    }
+
+    // MARK: 删除前再确认
+
+    public static var noLongerArtifactReason: String { L("已经不像构建产物了（对应的项目文件不在了），已跳过") }
+
+    /// 这个目录现在还算不算“可以重新生成的产物”：还是个真目录（不是符号链接），名字、同级的项目文件、
+    /// 目录里的标志文件都还对得上扫描时的那条规则。
+    /// 扫描结果可能放了很久：比如 build.gradle 早就删了，build/ 里现在放的是别的东西，这时就不能再当产物删
+    public static func stillQualifies(_ artifact: ProjectArtifact) -> Bool {
+        guard Paths.isDirectory(artifact.path) else { return false }
+        let names = Set(Paths.children(Paths.parent(artifact.path)))
+        return match(artifact.name, names: names, dirPath: artifact.path)?.kind == artifact.kind
+    }
+
+    /// 删除前核对一批产物目录（和 StaleCheck.plan 同样的结果格式）
+    public static func recheck(_ artifacts: [ProjectArtifact]) -> StaleCheck.Plan {
+        var plan = StaleCheck.Plan()
+        for a in artifacts {
+            if stillQualifies(a) {
+                plan.removable.append(a.path)
+            } else if Paths.exists(a.path) {
+                plan.skipped.append(.init(path: a.path, reason: noLongerArtifactReason))
+                plan.invalid.insert(a.path)
+                plan.staleCount += 1
+            } else {
+                plan.skipped.append(.init(path: a.path, reason: StaleCheck.missingReason))
+                plan.invalid.insert(a.path)
+            }
+        }
+        return plan
     }
 
     /// git 仓库最近一次活动（提交、切换分支、拉取）。

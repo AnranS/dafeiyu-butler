@@ -31,8 +31,10 @@ struct AIUsageView: View {
                 .padding(24)
             }
         }
-        .onAppear { m.appear() }
-        .onDisappear { m.disappear() }
+        // 窗口关到后台、被挡住时也算“没在看”：回到 5 分钟刷新一次
+        .whileOnScreen { visible in
+            if visible { m.appear() } else { m.disappear() }
+        }
     }
 }
 

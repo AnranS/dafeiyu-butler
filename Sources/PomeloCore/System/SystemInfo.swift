@@ -85,9 +85,18 @@ public enum RunningApps {
         for app in apps { app.terminate() }
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
-            if apps.allSatisfy({ $0.isTerminated }) { return [] }
+            if apps.allSatisfy(hasExited) { return [] }
             Thread.sleep(forTimeInterval: 0.2)
         }
-        return Array(Set(apps.filter { !$0.isTerminated }.compactMap { $0.bundleIdentifier }))
+        return Array(Set(apps.filter { !hasExited($0) }.compactMap { $0.bundleIdentifier }))
+    }
+
+    /// 这个应用的进程是不是已经没了。isTerminated 只在主线程的运行循环转起来时才更新（主线程正忙、
+    /// 或者命令行里根本没有运行循环时会一直是 false），所以再直接问一次内核：进程号已经不存在也算退出了
+    private static func hasExited(_ app: NSRunningApplication) -> Bool {
+        if app.isTerminated { return true }
+        let pid = app.processIdentifier
+        guard pid > 0 else { return false }
+        return kill(pid, 0) != 0 && errno == ESRCH
     }
 }

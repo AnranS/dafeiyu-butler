@@ -14,17 +14,21 @@ final class DevTaskCenter {
 
         let id = UUID()
         let title: String
-        /// 实际执行的命令（给用户看）
+        /// 给用户看的命令。一般就是实际执行的那条；命令里带着密钥时是不含密钥的写法（见 sensitive）
         let commandLine: String?
+        /// 实际执行的命令里带着密钥（比如 MCP 服务器配置里的 env）：真实的命令行不显示、不留在这里，
+        /// “复制输出”时按敏感内容放进剪贴板
+        let sensitive: Bool
         private(set) var lines: [String] = []
         var state: State = .running
         let started = Date()
         var finished: Date?
         @ObservationIgnored let cancel = CancelToken()
 
-        init(title: String, commandLine: String?) {
+        init(title: String, commandLine: String?, sensitive: Bool = false) {
             self.title = title
             self.commandLine = commandLine
+            self.sensitive = sensitive
         }
 
         func append(_ line: String) {
@@ -55,10 +59,13 @@ final class DevTaskCenter {
 
     // MARK: 运行
 
-    /// 运行一条命令（在登录环境里），结束后回调是否成功
-    func run(_ title: String, argv: [String], env: LoginEnvironment, extraEnv: [String: String] = [:], cwd: String? = nil,
-             then: (@MainActor (Bool) -> Void)? = nil) {
-        let task = begin(title, commandLine: argv.map(Shell.quote).joined(separator: " "))
+    /// 运行一条命令（在登录环境里），结束后回调是否成功。
+    /// - Parameter display: 控制台里显示的命令。命令行里带着密钥时（比如把别的工具的 MCP 服务器配置原样交给 claude mcp add-json，
+    ///   配置的 env 里可能有 token）传一个不含密钥的写法：真实的 argv 只交给进程，不显示、不留在最近的操作记录里，
+    ///   “复制输出”也不会把它带出去。不传就显示完整的命令
+    func run(_ title: String, argv: [String], display: String? = nil, env: LoginEnvironment, extraEnv: [String: String] = [:],
+             cwd: String? = nil, then: (@MainActor (Bool) -> Void)? = nil) {
+        let task = begin(title, commandLine: display ?? argv.map(Shell.quote).joined(separator: " "), sensitive: display != nil)
         var environment = env.processEnvironment
         environment.merge(extraEnv) { _, new in new }
         let cancel = task.cancel
@@ -113,8 +120,8 @@ final class DevTaskCenter {
         }
     }
 
-    private func begin(_ title: String, commandLine: String?) -> TaskRun {
-        let task = TaskRun(title: title, commandLine: commandLine)
+    private func begin(_ title: String, commandLine: String?, sensitive: Bool = false) -> TaskRun {
+        let task = TaskRun(title: title, commandLine: commandLine, sensitive: sensitive)
         current = task
         showConsole = true
         history.insert(task, at: 0)
@@ -139,6 +146,9 @@ final class DevTaskCenter {
 
 struct TaskConsoleView: View {
     @Environment(AppModel.self) private var model
+
+    /// 剪贴板里“这是敏感内容，别记下来”的标记（ClipboardHistory.skippedTypes 里也认这个）
+    static let concealedType = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
 
     var body: some View {
         let center = model.tasks
@@ -184,8 +194,13 @@ struct TaskConsoleView: View {
                 }
                 HStack {
                     Button("复制输出") {
+                        let item = NSPasteboardItem()
+                        item.setString((task.commandLine.map { "$ " + $0 + "\n" } ?? "") + task.output, forType: .string)
+                        // 带密钥的命令，输出里也可能回显配置：标成敏感内容（nspasteboard.org 的约定），
+                        // 剪贴板历史（我们自己的和别的工具的）就不会把它记下来
+                        if task.sensitive { item.setString("", forType: TaskConsoleView.concealedType) }
                         NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString((task.commandLine.map { "$ " + $0 + "\n" } ?? "") + task.output, forType: .string)
+                        NSPasteboard.general.writeObjects([item])
                     }
                     Spacer()
                     if task.isRunning {

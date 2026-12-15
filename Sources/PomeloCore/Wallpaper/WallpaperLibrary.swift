@@ -136,9 +136,8 @@ public struct WallpaperLibrary: Codable, Sendable {
     public static var libraryPath: String { Brand.support("Wallpapers/library.json") }
 
     public static func load(from path: String = libraryPath) -> WallpaperLibrary {
-        guard let data = FileManager.default.contents(atPath: path),
-              let lib = try? JSONDecoder().decode(WallpaperLibrary.self, from: data) else { return WallpaperLibrary() }
-        return lib
+        // 解不开的文件会被改名留底（见 JSONFile），不会被下一次保存直接盖掉
+        JSONFile.load(WallpaperLibrary.self, from: path) ?? WallpaperLibrary()
     }
 
     public func save(to path: String = WallpaperLibrary.libraryPath) {

@@ -264,6 +264,7 @@
         <li>每个文件夹只单独列出最大的 60 个文件，其余合并为“其余 N 个较小的文件”。应用、图库等“包”显示为一项，但仍可以点进去。</li>
         <li>照片、音乐、TV、iMovie 图库不能在这里删除，请在对应 App 中管理。</li>
         <li>扫描整个磁盘时，系统文件、无权限目录、本地快照等算不到的部分会在底部显示为“另有约 X 未能统计”。</li>
+        <li><strong>外置硬盘、U 盘、SD 卡、网络共享</strong>：插上之后，首页的“其他磁盘”会列出每个盘的剩余容量，点 <strong>分析</strong> 就扫描这个盘（APFS、HFS+、ExFAT、FAT、只读的 NTFS、SMB 共享都可以）；“…”菜单里可以在访达中显示或推出。侧边栏左下角和菜单栏面板也会显示这些盘还剩多少。装软件时挂载的磁盘映像（.dmg）不会列出来。</li>
       </ul>
     </div>
     <div lang="en">
@@ -277,6 +278,7 @@
         <li>Each folder lists its 60 largest files individually; the rest are grouped as "N smaller files". Packages such as apps and libraries appear as one item but can still be opened.</li>
         <li>Photos, Music, TV and iMovie libraries can't be deleted here — manage them in their own apps.</li>
         <li>For whole-disk scans, space that can't be measured (system files, unreadable folders, local snapshots) is shown at the bottom as "about X not measured".</li>
+        <li><strong>External drives, USB sticks, SD cards and network shares</strong>: once connected, "Other disks" (其他磁盘) on the start page lists each one with its free space; click <strong>Analyze</strong> (分析) to scan it (APFS, HFS+, ExFAT, FAT, read-only NTFS and SMB shares all work). The "…" menu reveals it in Finder or ejects it. The bottom of the sidebar and the menu bar panel also show how much is left on these disks. Disk images mounted to install software (.dmg) are not listed.</li>
       </ul>
     </div>
 
@@ -863,7 +865,7 @@ docker compose restart "$1"</pre>
         <tr><td><code>listening_ports</code></td><td>正在监听的端口：进程、命令行、工作目录、容器</td></tr>
         <tr><td><code>dev_services</code></td><td>Homebrew 服务、容器、LaunchAgents</td></tr>
         <tr><td><code>installed_packages</code></td><td>编辑器扩展、Homebrew、全局包、各 AI 工具配置的 MCP 服务器</td></tr>
-        <tr><td><code>disk_overview</code></td><td>磁盘余量、智能清理能清出多少（按类别），可选项目构建产物</td></tr>
+        <tr><td><code>disk_overview</code></td><td>磁盘余量（启动盘、外置硬盘和网络共享）、智能清理能清出多少（按类别），可选项目构建产物</td></tr>
         <tr><td><code>system_status</code></td><td>CPU、GPU、内存压力、温度、网络和磁盘读写、电池、占用最高的进程</td></tr>
       </table>
       <h3>接入</h3>
@@ -885,7 +887,7 @@ docker compose restart "$1"</pre>
         <tr><td><code>listening_ports</code></td><td>Listening ports with process, command line, working directory and container</td></tr>
         <tr><td><code>dev_services</code></td><td>Homebrew services, containers, LaunchAgents</td></tr>
         <tr><td><code>installed_packages</code></td><td>Editor extensions, Homebrew, global packages, MCP servers configured in other AI tools</td></tr>
-        <tr><td><code>disk_overview</code></td><td>Free space and what Smart Clean can reclaim by category, optionally project build artifacts</td></tr>
+        <tr><td><code>disk_overview</code></td><td>Free space (startup disk, external drives and network shares) and what Smart Clean can reclaim by category, optionally project build artifacts</td></tr>
         <tr><td><code>system_status</code></td><td>CPU, GPU, memory pressure, temperatures, network and disk throughput, battery, top processes</td></tr>
       </table>
       <h3>Connecting</h3>

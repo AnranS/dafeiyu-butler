@@ -20,13 +20,18 @@ final class UninstallerViewModel {
     var tab: Tab = .apps
     var apps: [AppEntry] = []
     var loadingApps = false
+    /// 点了“重新读取”，还没读完（按钮转圈）。页面自己在后台对列表时不转
+    private(set) var reloading = false
     var search = ""
     var sortKey: SortKey = .size
     var selectedAppID: String?
     var leftovers: [Leftover] = []
     var checkedLeftovers: Set<String> = []
     var loadingLeftovers = false
+    /// “应用本体”那一行的勾：勾着是卸载，去掉就只清除数据
     var includeApp = true
+    /// 确认框问的这一次要不要连应用本体一起移走（“仅清除数据”按钮不动上面的勾，只把这里设成 false）
+    var removeAppOnConfirm = true
 
     var orphans: [OrphanGroup] = []
     var checkedOrphans: Set<String> = []
@@ -61,28 +66,79 @@ final class UninstallerViewModel {
 
     var totalUninstallSize: Int64 { (includeApp ? (selectedApp?.size ?? 0) : 0) + checkedLeftoverSize }
 
-    func loadApps(force: Bool = false) {
-        guard !loadingApps, apps.isEmpty || force else { return }
+    /// 正在读的时候又来了一次请求：读完再照这个来一遍（否则刚装好的应用、刚点的“重新读取”会被吞掉）
+    @ObservationIgnored private var queuedReload: (force: Bool, freshCatalog: Bool)?
+
+    /// 读已安装的应用。App 常驻后台，列表可能是几天前读的，所以页面每次回到眼前都会调一次：
+    /// - 平时：对一遍现在装着哪些应用（应用索引超过 catalogMaxAge 秒才重读）。还在的沿用已经算好的大小，
+    ///   只给新出现的应用算大小；删掉的从列表里拿走
+    /// - force（点“重新读取”）：应用索引、大小、上次使用时间全部重读
+    /// - freshCatalog：只强制重读应用索引（要找的应用不在列表里，多半是刚装的）
+    func loadApps(force: Bool = false, freshCatalog: Bool = false, catalogMaxAge: TimeInterval = 30) {
+        if force { reloading = true }
+        if loadingApps {
+            if force || freshCatalog {
+                queuedReload = (force || queuedReload?.force == true, freshCatalog || queuedReload?.freshCatalog == true)
+            }
+            return
+        }
         loadingApps = true
+        let known = Dictionary(apps.map { ($0.app.path, $0) }, uniquingKeysWith: { a, _ in a })
         Task {
-            let catalog = await app.loadCatalog(force: force)
+            let catalog = await app.loadCatalog(force: force || freshCatalog, maxAge: catalogMaxAge)
             let own = app.ownBundleID
             let list = AppInventory.uninstallableApps(catalog: catalog, ownBundleID: own)
-            self.apps = list.map { AppEntry(app: $0, size: 0, lastUsed: nil) }
-            if let bid = self.pendingBundleID {
-                self.pendingBundleID = nil
-                if let e = self.entry(bundleID: bid) { self.select(e.id) }
+            // 算过的大小先沿用，列表不会闪成一排“…”
+            let next = list.map {
+                AppEntry(app: $0, size: known[$0.path]?.size ?? 0, lastUsed: known[$0.path]?.lastUsed, teamID: known[$0.path]?.teamID)
             }
-            let sizes = await Task.detached(priority: .userInitiated) { AppInventory.sizes(of: list) }.value
-            let used = await Task.detached(priority: .utility) { () -> [String: Date] in
-                var out: [String: Date] = [:]
-                for a in list { if let d = AppInventory.lastUsed(a.path) { out[a.path] = d } }
-                return out
-            }.value
-            self.apps = list.map { AppEntry(app: $0, size: sizes[$0.path] ?? 0, lastUsed: used[$0.path]) }
+            // 没变就不写：页面每次回到眼前都会跑到这里，白写一次，整个列表就要跟着重算一遍
+            if next != self.apps { self.apps = next }
+            if let bid = self.pendingBundleID {
+                if let e = self.entry(bundleID: bid) {
+                    self.pendingBundleID = nil
+                    self.select(e.id)
+                } else if self.queuedReload == nil {
+                    // 后面没有排着的重读了，还是找不到：不等了（留着的话，哪天装上了选中项会突然跳过去）
+                    self.pendingBundleID = nil
+                }
+            }
+            let fresh = force ? list : list.filter { known[$0.path] == nil }
+            if !fresh.isEmpty {
+                let sizes = await Task.detached(priority: .userInitiated) { AppInventory.sizes(of: fresh) }.value
+                let used = await Task.detached(priority: .utility) { () -> [String: Date] in
+                    var out: [String: Date] = [:]
+                    for a in fresh { if let d = AppInventory.lastUsed(a.path) { out[a.path] = d } }
+                    return out
+                }.value
+                // 按现在的列表更新（算大小的这段时间里可能刚卸载了一个，不能把它写回来）
+                let measured = Set(fresh.map(\.path))
+                self.apps = self.apps.map { e in
+                    guard measured.contains(e.app.path) else { return e }
+                    return AppEntry(app: e.app, size: sizes[e.app.path] ?? e.size, lastUsed: used[e.app.path])
+                }
+            }
             self.loadingApps = false
-            if self.selectedAppID == nil { self.selectedAppID = self.visibleApps.first?.id; self.loadLeftovers() }
+            // 还没选，或者选中的应用已经不在了（在别处被删了）：选第一个
+            if self.selectedApp == nil {
+                self.selectedAppID = self.visibleApps.first?.id
+                self.loadLeftovers()
+            }
+            if let next = self.queuedReload {
+                self.queuedReload = nil
+                self.loadApps(force: next.force, freshCatalog: next.freshCatalog)
+            } else {
+                self.reloading = false
+            }
         }
+    }
+
+    /// 页面回到眼前（切到这一页、窗口重新打开），或者从别的 App 切回来：多半刚在访达里装了、删了应用，
+    /// 把列表对一遍。应用索引几秒内刚读过就不重读（这几个时机常常一起来）。
+    /// 正在卸载时不动：输管理员密码的那个框也会让 App 失去、再拿回焦点，这时候换列表会把正在处理的应用换掉
+    func refreshWhenBack() {
+        guard !working else { return }
+        loadApps(catalogMaxAge: 3)
     }
 
     func select(_ id: String?) {
@@ -103,8 +159,9 @@ final class UninstallerViewModel {
         if let e = entry(bundleID: bundleID) {
             select(e.id)
         } else {
+            // 列表里没有：多半是列表读完之后才装的，重读一遍应用索引再找
             pendingBundleID = bundleID
-            loadApps()
+            loadApps(freshCatalog: true)
         }
     }
 
@@ -137,36 +194,39 @@ final class UninstallerViewModel {
     }
 
     func uninstall() {
-        guard let entry = selectedApp else { return }
-        let removeApp = includeApp
+        guard !working, let entry = selectedApp else { return }
+        let removeApp = removeAppOnConfirm
         let chosen = leftovers.filter { checkedLeftovers.contains($0.path) }
+        guard removeApp || !chosen.isEmpty else { return }
         working = true
         Task {
             let report = await Task.detached(priority: .userInitiated) { () -> RemovalReport in
-                if removeApp && RunningApps.isRunning(entry.app.bundleID) {
-                    _ = RunningApps.quit([entry.app.bundleID], timeout: 10)
-                }
+                // 应用不肯退出（比如弹着“要保存吗”）就不往下做，什么都不删
+                if removeApp, let refused = Uninstaller.quitBeforeUninstall(entry.app) { return refused }
                 return Uninstaller.uninstall(app: removeApp ? entry.app : nil, leftovers: chosen)
             }.value
             self.working = false
             self.resultSheet = ReportBox(report: report)
             self.app.recordCleanup(module: AppSection.uninstaller.titleKey, report: report, items: chosen.count + (removeApp ? 1 : 0))
+            // 卸载的这会儿用户可能已经点到别的应用上了：那就不动选中项，也不重读它的相关项目
+            let wasSelected = self.selectedAppID == entry.id
             if removeApp && !Paths.exists(entry.app.path) {
                 self.apps.removeAll { $0.id == entry.id }
-                self.selectedAppID = self.visibleApps.first?.id
+                if self.selectedApp == nil { self.selectedAppID = self.visibleApps.first?.id }
                 _ = await self.app.loadCatalog(force: true)
             }
-            self.loadLeftovers()
+            if wasSelected { self.loadLeftovers() }
         }
     }
 
     // MARK: 残留
 
     func loadOrphans() {
-        guard !loadingOrphans else { return }
+        guard !loadingOrphans, !working else { return }
         loadingOrphans = true
         Task {
-            let catalog = await app.loadCatalog()
+            // 一定用刚读的应用索引：拿旧索引判断，刚装的应用的数据会被当成“已删除应用的残留”
+            let catalog = await app.loadCatalog(force: true)
             let own = app.ownBundleID
             let result = await Task.detached(priority: .userInitiated) {
                 OrphanFinder.find(catalog: catalog, ownBundleID: own)
@@ -191,28 +251,44 @@ final class UninstallerViewModel {
     var checkedOrphanItems: [Leftover] { orphans.flatMap(\.items).filter { checkedOrphans.contains($0.path) } }
 
     func deleteOrphans() {
-        let items = checkedOrphanItems
+        guard !working, !loadingOrphans else { return }
+        let checked = checkedOrphans
+        let groups = orphans.compactMap { g -> OrphanGroup? in
+            var g = g
+            g.items.removeAll { !checked.contains($0.path) }
+            return g.items.isEmpty ? nil : g
+        }
+        guard !groups.isEmpty else { return }
         working = true
         Task {
-            let report = await Task.detached(priority: .userInitiated) {
-                Uninstaller.uninstall(app: nil, leftovers: items)
+            // 残留列表可能是很久以前查的：期间把应用装回来了，它的数据就不再是残留。
+            // 用刚读的应用索引再对一遍，对应的应用现在装着的那几组不删
+            let catalog = await app.loadCatalog(force: true)
+            let own = app.ownBundleID
+            let (report, stale, gone) = await Task.detached(priority: .userInitiated) { () -> (RemovalReport, Set<String>, Set<String>) in
+                let check = OrphanFinder.recheck(groups, catalog: catalog, ownBundleID: own)
+                var report = Uninstaller.uninstall(app: nil, leftovers: check.removable)
+                report.failures.insert(contentsOf: check.skipped, at: 0)
+                let paths = groups.flatMap { $0.items.map(\.path) }
+                return (report, check.staleGroups, Set(paths.filter { !Paths.exists($0) }))
             }.value
             self.working = false
-            self.resultSheet = ReportBox(report: report)
-            self.app.recordCleanup(module: LKey("应用残留"), report: report, items: items.count)
-            let gone = Set(items.map(\.path).filter { !Paths.exists($0) })
+            self.resultSheet = ReportBox(report: report, note: stale.isEmpty ? nil : L("\(stale.count) 个应用现在已经装回来了，它们的数据没有动。"))
+            self.app.recordCleanup(module: LKey("应用残留"), report: report, items: gone.count)
             self.orphans = self.orphans.compactMap { g in
+                if stale.contains(g.id) { return nil }
                 var g = g
                 g.items.removeAll { gone.contains($0.path) }
                 return g.items.isEmpty ? nil : g
             }
-            self.checkedOrphans.subtract(gone)
+            self.checkedOrphans.formIntersection(Set(self.orphans.flatMap { $0.items.map(\.path) }))
         }
     }
 }
 
 struct UninstallerView: View {
     @Bindable var vm: UninstallerViewModel
+    @Environment(\.windowOnScreen) private var windowOnScreen
 
     var body: some View {
         VStack(spacing: 0) {
@@ -224,11 +300,16 @@ struct UninstallerView: View {
             case .orphans: orphansTab
             }
         }
-        .onAppear { vm.loadApps() }
+        // 应用是在别处装、删的，这里不会自己知道：切到这一页、窗口重新打开时对一遍……
+        .whileOnScreen { visible in if visible { vm.refreshWhenBack() } }
+        // ……窗口一直开着、从访达切回来时也对一遍
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            if windowOnScreen { vm.refreshWhenBack() }
+        }
         .onChange(of: vm.tab) { if vm.tab == .orphans && !vm.orphansLoaded { vm.loadOrphans() } }
-        .sheet(item: $vm.resultSheet) { box in ResultSheet(report: box.report) { vm.resultSheet = nil } }
+        .sheet(item: $vm.resultSheet) { box in ResultSheet(report: box.report, note: box.note) { vm.resultSheet = nil } }
         .confirmationDialog(confirmTitle, isPresented: $vm.confirmUninstall, titleVisibility: .visible) {
-            Button(vm.includeApp ? "卸载" : "清除数据", role: .destructive) { vm.uninstall() }
+            Button(vm.removeAppOnConfirm ? "卸载" : "清除数据", role: .destructive) { vm.uninstall() }
         } message: {
             Text(confirmMessage)
         }
@@ -241,15 +322,16 @@ struct UninstallerView: View {
 
     private var confirmTitle: String {
         guard let a = vm.selectedApp else { return "" }
-        return vm.includeApp ? L("卸载“\(a.app.name)”？") : L("清除“\(a.app.name)”的数据？")
+        return vm.removeAppOnConfirm ? L("卸载“\(a.app.name)”？") : L("清除“\(a.app.name)”的数据？")
     }
 
     private var confirmMessage: String {
+        let removeApp = vm.removeAppOnConfirm
         var lines: [String] = []
-        if vm.includeApp { lines.append(L("应用本体会移到废纸篓。")) }
+        if removeApp { lines.append(L("应用本体会移到废纸篓。")) }
         lines.append(L("勾选的 \(vm.checkedLeftovers.count) 个相关项目（\(ByteFormat.string(vm.checkedLeftoverSize))）都会移到废纸篓，可以恢复；系统目录中的项目需要输入管理员密码。"))
-        if vm.isSelectedAppRunning && vm.includeApp { lines.append(L("应用正在运行，将先退出它。")) }
-        if !vm.includeApp { lines.append(L("清除数据后，应用会回到首次启动时的状态（登录、设置都会丢失）。")) }
+        if vm.isSelectedAppRunning && removeApp { lines.append(L("应用正在运行，将先退出它。")) }
+        if !removeApp { lines.append(L("清除数据后，应用会回到首次启动时的状态（登录、设置都会丢失）。")) }
         return lines.joined(separator: "\n")
     }
 
@@ -265,6 +347,17 @@ struct UninstallerView: View {
                     }
                     .labelsHidden()
                     .frame(width: 110)
+                    // 页面回到眼前时会自己对一遍列表；也可以手动重读（连大小、上次使用时间一起重算）
+                    Button { vm.loadApps(force: true) } label: {
+                        if vm.reloading {
+                            ProgressView().controlSize(.small).frame(width: 16, height: 16)
+                        } else {
+                            Image(systemName: "arrow.clockwise").frame(width: 16, height: 16)
+                        }
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(vm.reloading || vm.working)
+                    .help("重新读取")
                 }
                 .padding(10)
                 List(selection: Binding(get: { vm.selectedAppID }, set: { vm.select($0) })) {
@@ -358,7 +451,7 @@ struct UninstallerView: View {
                                     Spacer()
                                     Text(ByteFormat.string(l.size)).font(.uiCaption.monospacedDigit()).foregroundStyle(Theme.ink3)
                                     Button { FinderActions.reveal(l.path) } label: { Image(systemName: "magnifyingglass") }
-                                        .buttonStyle(.borderless)
+                                        .buttonStyle(.borderless).help("在访达中显示")
                                 }
                             }
                         }
@@ -366,18 +459,26 @@ struct UninstallerView: View {
                 }
             }
             .listStyle(.inset)
+            .disabled(vm.working)
             ActionBar {
                 Text("合计 \(ByteFormat.string(vm.totalUninstallSize))").font(.uiCallout.weight(.medium))
             } trailing: {
-                Button("仅清除数据") {
-                    vm.includeApp = false
-                    vm.confirmUninstall = true
+                // “应用本体”那一行的勾说了算：勾着，主按钮是“卸载”，旁边另有“仅清除数据”；
+                // 去掉勾，主按钮就是“清除数据”（以前不管勾没勾，点“卸载”都会把应用删掉）
+                if vm.includeApp {
+                    Button("仅清除数据") {
+                        vm.removeAppOnConfirm = false
+                        vm.confirmUninstall = true
+                    }
+                    .disabled(vm.checkedLeftovers.isEmpty || vm.working || entry.isProtected)
+                    .help("保留应用，删除它的缓存、设置与数据（相当于重置）")
                 }
-                .disabled(vm.checkedLeftovers.isEmpty || vm.working || entry.isProtected)
-                .help("保留应用，删除它的缓存、设置与数据（相当于重置）")
-                PrimaryButton(title: vm.working ? L("正在卸载…") : L("卸载"), symbol: "trash",
-                              disabled: vm.working || vm.loadingLeftovers || entry.isProtected) {
-                    vm.includeApp = true
+                PrimaryButton(title: vm.working ? (vm.removeAppOnConfirm ? L("正在卸载…") : L("正在清除…"))
+                                                : (vm.includeApp ? L("卸载") : L("清除数据")),
+                              symbol: "trash",
+                              disabled: vm.working || vm.loadingLeftovers || entry.isProtected
+                                  || (!vm.includeApp && vm.checkedLeftovers.isEmpty)) {
+                    vm.removeAppOnConfirm = vm.includeApp
                     vm.confirmUninstall = true
                 }
             }
@@ -398,6 +499,7 @@ struct UninstallerView: View {
                         .font(.uiCallout).foregroundStyle(Theme.ink3)
                     Spacer()
                     Button { vm.loadOrphans() } label: { Label("重新扫描", systemImage: "arrow.clockwise") }
+                        .disabled(vm.working)
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
@@ -424,6 +526,7 @@ struct UninstallerView: View {
                                         .frame(width: 20, height: 20).contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
+                                .help(expanded ? "收起" : "展开")
                             }
                             if expanded {
                                 ForEach(g.items) { l in
@@ -436,7 +539,7 @@ struct UninstallerView: View {
                                         Spacer()
                                         Text(ByteFormat.string(l.size)).font(.uiCaption.monospacedDigit()).foregroundStyle(Theme.ink3)
                                         Button { FinderActions.reveal(l.path) } label: { Image(systemName: "magnifyingglass") }
-                                            .buttonStyle(.borderless)
+                                            .buttonStyle(.borderless).help("在访达中显示")
                                     }
                                     .padding(.leading, 30)
                                 }
@@ -446,13 +549,19 @@ struct UninstallerView: View {
                     }
                 }
                 .listStyle(.inset)
+                .disabled(vm.working)
                 ActionBar {
                     Text("共 \(vm.orphans.count) 个应用的残留，\(ByteFormat.string(vm.orphans.reduce(0) { $0 + $1.size }))")
                         .font(.uiCallout).foregroundStyle(Theme.ink3)
                 } trailing: {
-                    Text("已勾选 \(ByteFormat.string(vm.checkedOrphanItems.reduce(0) { $0 + $1.size }))").foregroundStyle(Theme.ink3)
-                    PrimaryButton(title: L("删除所选"), symbol: "trash", disabled: vm.checkedOrphans.isEmpty || vm.working) {
-                        vm.confirmOrphans = true
+                    if vm.working {
+                        ProgressView().controlSize(.small)
+                        Text("正在移到废纸篓…").font(.uiCallout)
+                    } else {
+                        Text("已勾选 \(ByteFormat.string(vm.checkedOrphanItems.reduce(0) { $0 + $1.size }))").foregroundStyle(Theme.ink3)
+                        PrimaryButton(title: L("删除所选"), symbol: "trash", disabled: vm.checkedOrphans.isEmpty) {
+                            vm.confirmOrphans = true
+                        }
                     }
                 }
             }

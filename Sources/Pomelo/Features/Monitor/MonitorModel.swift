@@ -33,6 +33,11 @@ enum MenuBarItem: String, CaseIterable, Identifiable {
 }
 
 /// 菜单栏监控：定时采样，生成菜单栏上的小图，给监控面板提供数据。
+///
+/// 常驻后台时每 2 秒采样一次，但只有菜单栏上那张小图需要跟着变。所以数据分两份：
+///   · latest / store      每次采样都更新，不通知界面（画菜单栏、给桌面小组件用）
+///   · snapshot / xxHistory 界面读的那份，只在有界面在看（菜单栏面板开着、监控页在屏幕上）时才更新
+/// 没人看的时候界面那份不动，SwiftUI 就没有任何东西需要重算、重画。
 @MainActor
 @Observable
 final class MonitorModel {
@@ -48,20 +53,81 @@ final class MonitorModel {
     var gpuTempHistory: [Double] = []
     /// 菜单栏上显示的图（模板图，自动适配深浅色菜单栏）
     var menuBarImage: NSImage?
+    /// CPU 很烫或很忙（头像据此冒汗）。变了才赋值，头像不用跟着每次采样重画
+    private(set) var isHot = false
 
-    /// 有详情界面（菜单栏面板 / 监控页）打开时才采样进程列表；平时只采样几项计数器，开销很小
+    /// 最新一次采样（不通知界面）
+    @ObservationIgnored private(set) var latest: MonitorSnapshot?
+    /// 历史曲线一直攒着（不通知界面），有界面打开时一次交出去
+    private struct Histories {
+        var cpu: [Double] = [], memory: [Double] = [], down: [Double] = [], up: [Double] = []
+        var diskRead: [Double] = [], diskWrite: [Double] = [], gpu: [Double] = []
+        var cpuTemp: [Double] = [], gpuTemp: [Double] = []
+    }
+    @ObservationIgnored private var store = Histories()
+
+    /// 有详情界面（菜单栏面板 / 监控页）打开时才采样进程列表、才更新界面读的那份数据；平时只采样几项计数器，开销很小
     private(set) var detailViewers = 0
     var showsDetail: Bool { detailViewers > 0 }
 
     func beginDetail() {
         detailViewers += 1
+        publish()   // 后台攒着的最新数据先交出去，界面一出来就是新的
         if timer == nil { start() } else { tick() }
+        // 进程的 CPU 占用要两次采样相减才有：刚打开时补采一次，不用等满一个周期
+        if detailViewers == 1 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, self.showsDetail, self.timer != nil else { return }
+                    self.tick()
+                }
+            }
+        }
     }
 
     func endDetail() {
         detailViewers = max(0, detailViewers - 1)
         // 菜单栏没开、也没有界面在看时，停止采样
         if detailViewers == 0 && !prefs.showMenuBarMonitor { stop() }
+    }
+
+    // MARK: 菜单栏面板的内容
+
+    /// 菜单栏面板里的内容要不要挂着：只在面板开着（或正要打开）时挂。
+    /// MenuBarExtra 的窗口打开过一次就一直留着，关闭只是隐藏，SwiftUI 不会触发 onDisappear——
+    /// 内容不卸掉的话，它会在看不见的窗口里一直重排重画（实测占掉半个核）
+    private(set) var popoverMounted = false
+    /// 面板的窗口现在是否在屏幕上（背景动画据此停下来）
+    private(set) var popoverOnScreen = false
+    @ObservationIgnored private var popoverPending: DispatchWorkItem?
+
+    /// 左键点了菜单栏图标：面板马上要打开，先把内容挂上，这样面板出现的第一帧就是完整的
+    private func popoverWillOpen() {
+        guard !popoverMounted else { return }
+        popoverMounted = true
+        // 没打开成就再卸掉
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.popoverPending = nil
+                if !self.popoverOnScreen { self.popoverMounted = false }
+            }
+        }
+        popoverPending?.cancel()
+        popoverPending = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: work)
+    }
+
+    /// 面板的窗口显示 / 隐藏了（MonitorPopoverHost 盯着窗口报上来）
+    func popoverWindowChanged(onScreen: Bool) {
+        if popoverOnScreen != onScreen { popoverOnScreen = onScreen }
+        if onScreen {
+            popoverPending?.cancel()
+            popoverPending = nil
+            if !popoverMounted { popoverMounted = true }
+        } else if popoverPending == nil, popoverMounted {
+            popoverMounted = false
+        }
     }
 
     /// 收起 / 展开菜单栏上的数字（收起后只留头像）：右键点菜单栏图标、面板标题栏的按钮、设置里都能切换
@@ -99,6 +165,9 @@ final class MonitorModel {
         case .leftMouseUp where swallowLeftUp:
             swallowLeftUp = false
             return true
+        case .leftMouseDown:
+            popoverWillOpen()
+            return false
         default:
             return false
         }
@@ -153,9 +222,13 @@ final class MonitorModel {
         guard !sampling else { return }
         sampling = true
         let withProcesses = showsDetail
+        // 温度、风扇读一遍要几十次 SMC 调用：有界面在看、或者菜单栏上显示温度时 4 秒一次，否则 15 秒一次
+        // （后台只用它来判断“是不是很烫”和画历史曲线）
+        let showsTemperature = !prefs.menuBarCollapsed && prefs.menuBarItems.contains(MenuBarItem.temperature.rawValue)
+        let sensorInterval = withProcesses || showsTemperature ? 3.9 : 15
         let sampler = self.sampler
         queue.async {
-            let s = sampler.sample(includeProcesses: withProcesses)
+            let s = sampler.sample(includeProcesses: withProcesses, sensorInterval: sensorInterval)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { self.apply(s) }
             }
@@ -164,21 +237,39 @@ final class MonitorModel {
 
     private func apply(_ s: MonitorSnapshot) {
         sampling = false
-        snapshot = s
+        latest = s
         func push(_ arr: inout [Double], _ v: Double) {
             arr.append(v)
             if arr.count > MonitorModel.historyLength { arr.removeFirst(arr.count - MonitorModel.historyLength) }
         }
-        push(&cpuHistory, s.cpu.total)
-        push(&memoryHistory, s.memory.usedFraction)
-        push(&downHistory, s.network.download)
-        push(&upHistory, s.network.upload)
-        push(&diskReadHistory, s.diskIO.read)
-        push(&diskWriteHistory, s.diskIO.write)
-        push(&gpuHistory, s.gpu?.utilization ?? 0)
-        if let t = s.sensors.cpu { push(&cpuTempHistory, t) }
-        if let t = s.sensors.gpu { push(&gpuTempHistory, t) }
+        push(&store.cpu, s.cpu.total)
+        push(&store.memory, s.memory.usedFraction)
+        push(&store.down, s.network.download)
+        push(&store.up, s.network.upload)
+        push(&store.diskRead, s.diskIO.read)
+        push(&store.diskWrite, s.diskIO.write)
+        push(&store.gpu, s.gpu?.utilization ?? 0)
+        if let t = s.sensors.cpu { push(&store.cpuTemp, t) }
+        if let t = s.sensors.gpu { push(&store.gpuTemp, t) }
+        let hot = (s.sensors.cpu ?? 0) >= 90 || s.cpu.total >= 0.9
+        if hot != isHot { isHot = hot }
+        if showsDetail { publish() }
         renderMenuBar()
+    }
+
+    /// 把最新数据交给界面读的那份（只在有界面在看时调用）
+    private func publish() {
+        guard let latest else { return }
+        snapshot = latest
+        cpuHistory = store.cpu
+        memoryHistory = store.memory
+        downHistory = store.down
+        upHistory = store.up
+        diskReadHistory = store.diskRead
+        diskWriteHistory = store.diskWrite
+        gpuHistory = store.gpu
+        cpuTempHistory = store.cpuTemp
+        gpuTempHistory = store.gpuTemp
     }
 
     /// 上次画的内容：没变就不重画
@@ -199,7 +290,7 @@ final class MonitorModel {
         // 收起时只留头像，不显示数字
         let collapsed = items.isEmpty || prefs.menuBarCollapsed
         updateTokenSpeed(running: !collapsed && items.contains(.aiSpeed))
-        let columns = collapsed ? [] : MenuBarColumn.make(snapshot: snapshot, items: items, aiRemaining: aiRemaining(),
+        let columns = collapsed ? [] : MenuBarColumn.make(snapshot: latest, items: items, aiRemaining: aiRemaining(),
                                                           aiSpeed: tokenSpeed?.speed())
         // 头像：设置里关掉了、但一项数字都没选（或收起了）时也留着，不然菜单栏上什么都没有、点不到
         let avatar: ThemeSkin? = prefs.menuBarMascot || columns.isEmpty ? prefs.themeSkin : nil

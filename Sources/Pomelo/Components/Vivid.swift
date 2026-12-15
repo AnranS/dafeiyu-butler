@@ -296,30 +296,32 @@ struct MascotView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let still = reduceMotion
         let skin = ThemeSkin.current
-        Group {
-            switch skin {
-            case .dafeiyu: dafeiyu(still: still)
-            case .naiwa: naiwa(still: still)
-            }
-        }
-        .overlay(alignment: .topTrailing) {
-            if mood == .hot && !still && skin == .dafeiyu {
-                // 汗珠往下滑、变淡，然后瞬间回到起点再来一次
-                Image(systemName: "drop.fill")
-                    .font(.system(size: size * 0.3))
-                    .foregroundStyle(Theme.mist)
-                    .phaseAnimator([false, true]) { c, down in
-                        c.offset(x: size * 0.08, y: down ? size * 0.32 : -size * 0.02).opacity(down ? 0 : 0.95)
-                    } animation: { down in down ? .easeIn(duration: 1.1) : nil }
+        // 浮动、干饭这些循环动作交给 Core Animation（见 LayerLoop）：SwiftUI 自己做的话，窗口开着就一直占 CPU。
+        // “减弱动态效果”时、窗口不在屏幕上时 LayerLoop 自己会停
+        LayerLoop(motions(skin), width: size, height: size) { art(skin) }
+            .frame(width: size, height: size)
+            .allowsHitTesting(false)
+            .overlay(alignment: .topTrailing) {
+                if mood == .hot && !reduceMotion && skin == .dafeiyu {
+                    // 汗珠往下滑、变淡，然后瞬间回到起点再来一次
+                    let drop = size * 0.3
+                    LayerLoop([.drip(from: -size * 0.02, to: size * 0.32, duration: 1.1)], width: drop * 1.4, height: drop * 1.4) {
+                        Image(systemName: "drop.fill")
+                            .font(.system(size: drop))
+                            .foregroundStyle(Theme.mist)
+                    }
+                    .frame(width: drop * 1.4, height: drop * 1.4)
+                    .offset(x: size * 0.08 + drop * 0.2, y: -drop * 0.2)
+                    .allowsHitTesting(false)
                     .transition(.opacity)
+                }
             }
-        }
-        .overlay(alignment: .top) {
-            CelebrationBurst(size: size, trigger: celebrate, enabled: !still, hearts: skin == .naiwa)
-        }
-        .help(help(skin))
+            .overlay(alignment: .top) {
+                CelebrationBurst(size: size, trigger: celebrate, enabled: !reduceMotion, hearts: skin == .naiwa)
+            }
+            // 头像本身不接收点击，说明文字挂在一块透明的面上
+            .overlay { Color.clear.contentShape(Rectangle()).help(help(skin)) }
     }
 
     private func help(_ skin: ThemeSkin) -> String {
@@ -332,57 +334,39 @@ struct MascotView: View {
         }
     }
 
-    // MARK: 大肥鱼
+    /// 头像的画面（静止的一张；动作在 motions 里）
+    @ViewBuilder private func art(_ skin: ThemeSkin) -> some View {
+        switch skin {
+        case .dafeiyu:
+            // 平时是头像，扫描 / 清理时换成干饭图
+            SkinAvatar.dafeiyuImage(mood == .eating ? "dafeiyu-meal" : "dafeiyu-avatar")
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+                .frame(width: size, height: size)
+                .clipShape(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
+        case .naiwa:
+            // 平时托腮思考，扫描 / 清理时捧腹大笑，CPU 很烫时是愤怒模式
+            NaiwaArt(size: size, pose: mood == .eating ? .laugh : mood == .hot ? .angry : .calm)
+        }
+    }
 
-    @ViewBuilder private func dafeiyu(still: Bool) -> some View {
-        let face = SkinAvatar.dafeiyuImage(mood == .eating ? "dafeiyu-meal" : "dafeiyu-avatar")
-            .resizable()
-            .interpolation(.high)
-            .scaledToFit()
-            .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
-        if still {
-            face
-        } else if mood == .eating {
+    /// 动作：外层都是上下浮动、轻轻摆头；里层按状态加一个
+    private func motions(_ skin: ThemeSkin) -> [LoopMotion] {
+        let bob = LoopMotion.bob(offset: size * 0.05, degrees: 3, duration: 2.6)
+        switch (skin, mood) {
+        case (.dafeiyu, .eating):
             // 干饭：一压一弹
-            bob(face.phaseAnimator([false, true]) { c, squash in
-                c.scaleEffect(x: squash ? 1.06 : 1, y: squash ? 0.93 : 1, anchor: .bottom)
-            } animation: { _ in .easeInOut(duration: 0.26) })
-        } else {
-            bob(face)
-        }
-    }
-
-    // MARK: 奶蛙
-
-    @ViewBuilder private func naiwa(still: Bool) -> some View {
-        switch (mood, still) {
-        case (.eating, false):
+            return [bob, .squash(x: 1...1.06, y: 0.93...1, duration: 0.26)]
+        case (.naiwa, .eating):
             // 捧腹大笑：笑得一抖一抖
-            bob(NaiwaArt(size: size, pose: .laugh).phaseAnimator([false, true]) { c, shake in
-                c.scaleEffect(x: shake ? 1.05 : 0.98, y: shake ? 0.94 : 1.02, anchor: .bottom)
-                    .rotationEffect(.degrees(shake ? -4 : 3), anchor: .bottom)
-            } animation: { _ in .easeInOut(duration: 0.16) })
-        case (.hot, false):
+            return [bob, .squash(x: 0.98...1.05, y: 0.94...1.02, degrees: -4...3, duration: 0.16)]
+        case (.naiwa, .hot):
             // 愤怒模式：隔一会儿跺跺脚（左右快速晃三下）
-            bob(NaiwaArt(size: size, pose: .angry).phaseAnimator([0, 1, 2, 3, 4]) { c, step in
-                c.offset(x: [0, 1, -1, 1, 0][step] * size * 0.05)
-            } animation: { step in step == 1 ? .easeOut(duration: 0.06).delay(1.4) : .easeInOut(duration: 0.06) })
-        case (.eating, true):
-            NaiwaArt(size: size, pose: .laugh)
-        case (.hot, true):
-            NaiwaArt(size: size, pose: .angry)
+            return [bob, .stomp(offset: size * 0.05, pause: 1.4)]
         default:
-            // 平时：托腮思考，轻轻浮动
-            if still { NaiwaArt(size: size, pose: .calm) } else { bob(NaiwaArt(size: size, pose: .calm)) }
+            return [bob]
         }
-    }
-
-    /// 平时：上下浮动、轻轻摆头
-    private func bob(_ v: some View) -> some View {
-        v.phaseAnimator([false, true]) { c, up in
-            c.offset(y: up ? -size * 0.05 : size * 0.05).rotationEffect(.degrees(up ? 3 : -3))
-        } animation: { _ in .easeInOut(duration: 2.6) }
     }
 }
 

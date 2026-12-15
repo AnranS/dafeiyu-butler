@@ -261,13 +261,38 @@ struct DiskJSON: Encodable {
     let used: Int64
     let purgeable: Int64
     let usedFraction: Double
+    /// 启动盘以外的卷：外置硬盘、U 盘、网络共享（只有 `disk` 命令带，监控采样里没有）
+    var volumes: [VolumeJSON]?
 
     init(_ d: DiskInfo) {
         volumeName = d.volumeName; total = d.total; free = d.free; used = d.used
         purgeable = d.purgeable; usedFraction = d.usedFraction
     }
 
-    static func run() { JSONOut.emit(DiskJSON(DiskInfo.current())) }
+    static func run() {
+        var out = DiskJSON(DiskInfo.current())
+        out.volumes = Volumes.mounted().filter { $0.kind != .startup }.map(VolumeJSON.init)
+        JSONOut.emit(out)
+    }
+}
+
+struct VolumeJSON: Encodable {
+    let name: String
+    let mountPath: String
+    let kind: String
+    let fileSystem: String
+    let connection: String?
+    let total: Int64
+    let free: Int64
+    let used: Int64
+    let usedFraction: Double
+    let readOnly: Bool
+
+    init(_ v: VolumeInfo) {
+        name = v.name; mountPath = v.mountPath; kind = v.kind.rawValue; fileSystem = v.fileSystemName
+        connection = v.connection; total = v.total; free = v.free; used = v.used
+        usedFraction = v.usedFraction; readOnly = v.isReadOnly
+    }
 }
 
 struct MonitorJSON: Encodable {

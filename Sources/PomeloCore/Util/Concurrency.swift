@@ -94,6 +94,13 @@ final class WorkQueue<T>: @unchecked Sendable {
     }
 }
 
+/// 遍历目录用几个线程。实测（258 万个文件的主目录，30 核）：1 线程 86 秒，4 线程 26 秒，8 线程 20.6 秒，
+/// 16 线程 19.1 秒，32 线程 20.1 秒——8 个以后墙上时间不再变短，内核里的锁争用却让 CPU 时间从 91 秒涨到 219 秒。
+/// 所以上限定在 8：一样快，少烧一多半 CPU，扫描时机器不卡、风扇不转
+public enum WalkTuning {
+    public static let workers = min(8, max(2, ProcessInfo.processInfo.activeProcessorCount))
+}
+
 /// 用固定数量的线程跑 worker，直到 queue 结束。
 func runWorkers(count: Int, name: String, _ body: @escaping @Sendable (Int) -> Void) {
     let group = DispatchGroup()

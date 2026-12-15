@@ -48,28 +48,38 @@ final class AutoCleaner {
         running = true
         let token = CancelToken()
         cancel = token
-        let ignored = app.prefs.ignoredPaths
         let fda = Permissions.hasFullDiskAccess()
         let own = app.ownBundleID
         Task {
+            // 智能清理页正在扫描或清理：等它做完再开始。两边同时删同一批缓存，结果会互相打架
+            // （“现在清理一次”以前不看这个，只有定时的那条路看）
+            while !token.isCancelled, app.junk.phase == .scanning || app.junk.phase == .cleaning {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            }
+            let ignored = app.prefs.ignoredPaths
             let catalog = await app.loadCatalog()
             let (report, count) = await Task.detached(priority: .utility) { () -> (RemovalReport, Int) in
                 let ctx = JunkContext(catalog: catalog, ignoredPaths: ignored, hasFullDiskAccess: fda, ownBundleID: own)
                 let items = JunkScanner(context: ctx).scan(progress: { _ in }, cancel: token)
                 guard !token.isCancelled else { return (RemovalReport(), 0) }
-                // 清理前再看一次哪些应用开着
-                let pick = AutoClean.eligible(items, running: RunningApps.runningBundleIDs(), own: own)
+                // 清理前再看一次哪些应用开着；忽略列表也读现在的（扫描这段时间里新加的位置同样不能删）
+                let current = await MainActor.run { self.app.prefs.ignoredPaths }
+                let eligible = AutoClean.eligible(items, running: RunningApps.runningBundleIDs(), own: own)
+                let pick = current == ignored ? eligible : JunkIgnoreList.apply(current, to: eligible)
                 guard !pick.isEmpty else { return (RemovalReport(), 0) }
                 let r = JunkCleaner().clean(items: pick, trashUserData: true, allowAdmin: false, progress: { _ in }, cancel: token)
                 return (r, pick.count)
             }.value
             running = false
+            // 真清掉的都记进清理记录（哪怕清到一半被取消了）
+            if count > 0 { app.recordCleanup(module: LKey("自动清理"), report: report, items: count) }
+            // 中途被取消的（关掉了开关）不算跑过一次：以前照样记成“刚清过”，重新打开开关后要等满一个周期才会再清
+            guard !token.isCancelled else { return }
             let prefs = app.prefs
             prefs.autoCleanLastDate = Date()
             prefs.autoCleanLastFreed = report.freedBytes
             prefs.autoCleanLastItems = count
             guard count > 0 else { return }
-            app.recordCleanup(module: LKey("自动清理"), report: report, items: count)
             // 太少就不打扰
             if report.freedBytes >= 50 * 1_000_000 {
                 app.notifier.post(id: "autoclean", title: L("自动清理完成"),

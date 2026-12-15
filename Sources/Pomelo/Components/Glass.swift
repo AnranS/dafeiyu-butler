@@ -29,21 +29,22 @@ struct VisualEffectBackground: NSViewRepresentable {
 }
 
 /// 整个窗口 / 面板的底：桌面模糊 + 压暗 + 背景氛围（深海或奶节氛围，见 Vivid.swift / Naiwa.swift）。
-/// 动画交给 Core Animation、帧率压低；“减弱动态效果”时静止。
+/// 动画交给 Core Animation、帧率压低；“减弱动态效果”时、窗口不在屏幕上时静止。
 struct GlassBackdrop: View {
     /// 压暗（浅色下是提亮）程度：越大越不透（文字越清楚）
     var dim: Double = 0.62
     var glows = true
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.windowOnScreen) private var onScreen
 
     var body: some View {
         ZStack {
             VisualEffectBackground()
             Theme.page.opacity(ThemeSkin.current.backdropDim(scheme == .dark ? dim : dim * 0.85))
             if glows {
-                // 光晕颜色跟着形象主题走（ThemeSkin.glows）
-                AmbientLayer(dark: scheme == .dark, animated: !reduceMotion)
+                // 光晕颜色跟着形象主题走（ThemeSkin.glows）；窗口不在屏幕上时停下来
+                AmbientLayer(dark: scheme == .dark, animated: !reduceMotion && onScreen)
                     .allowsHitTesting(false)
             }
         }

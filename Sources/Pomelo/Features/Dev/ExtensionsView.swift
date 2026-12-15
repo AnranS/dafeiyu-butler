@@ -40,7 +40,7 @@ final class ExtensionsModel {
         guard !loading.contains(tab) else { return }
         loading.insert(tab)
         Task.detached(priority: .userInitiated) {
-            let env = await MainActor.run { self.env }
+            let env = await self.app.loginEnvironment()
             switch tab {
             case .editors:
                 let r = EditorExtensions.scan(env: env)
@@ -144,10 +144,12 @@ final class ExtensionsModel {
             tasks.ask(L("加到 Claude Code"), message: L("用 Claude Code 自己的命令添加到用户级配置（命令里含原始配置，可能有密钥，所以这里不显示）。"),
                       button: L("添加")) { [weak self] in
                 guard let self else { return }
-                self.tasks.run(L("把 \(server.name) 加到 Claude Code"), argv: argv, env: self.env) { _ in self.load(.mcp) }
+                // 最后一个参数是整份配置（env 里可能有密钥）：控制台和操作记录里只显示不带它的写法
+                let shown = (argv.dropLast().map(Shell.quote) + [L("（配置内容不显示）")]).joined(separator: " ")
+                self.tasks.run(L("把 \(server.name) 加到 Claude Code"), argv: argv, display: shown, env: self.env) { _ in self.load(.mcp) }
             }
         case .codexTOML:
-            tasks.ask(L("加到 \(client.name)"), message: L("会在 \(Paths.display(client.configFile)) 末尾追加 [mcp_servers.\(server.name)]（先备份）。"), button: L("添加")) { [weak self] in
+            tasks.ask(L("加到 \(client.name)"), message: L("会把 [mcp_servers.\(server.name)] 写进 \(Paths.display(client.configFile))：已有这一段就原地更新，没有就加在末尾（先备份）。"), button: L("添加")) { [weak self] in
                 do {
                     try MCPConfigs.addToCodex(name: server.name, server: obj, file: client.configFile)
                     self?.app.devEnv.notice = L("已把 \(server.name) 加到 \(client.name)，重新打开 \(client.name) 生效")
@@ -364,6 +366,7 @@ private struct BrewTab: View {
                         }
                     } label: { Image(systemName: "ellipsis.circle") }
                         .menuStyle(.borderlessButton).fixedSize()
+                        .help("更多操作")
                 }
                 if let e = scan.error { Text(e).font(.uiCaption).foregroundStyle(Theme.warn) }
                 let list = scan.packages.filter { p in
@@ -434,6 +437,7 @@ private struct BrewRow: View {
                 }
             } label: { Image(systemName: "ellipsis") }
                 .menuStyle(.borderlessButton).fixedSize()
+                .help("更多操作")
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 46)

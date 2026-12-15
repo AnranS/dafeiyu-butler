@@ -412,21 +412,55 @@ struct HeroScanButton: View {
 
     var body: some View {
         Button(action: action) {
-            ZStack {
-                BreathOrb(size: 210, coreRange: 0.9...1, glassCore: true)
-                Text(title)
-                    .font(.geist(20, .semibold))
-                    // 很亮的主题色上用深色字（奶蛙）
-                    .foregroundStyle(ThemeAccent.current.prefersDarkText ? Theme.onAccent : .white)
-                    .shadow(color: Theme.shade(ThemeAccent.current.prefersDarkText ? 0 : 0.25), radius: 2, y: 1)
-            }
-            .scaleEffect(hover ? 1.03 : 1)
-            .animation(Motion.spring(0.45), value: hover)
-            .contentShape(Circle().scale(0.6))
+            HeroScanLabel(title: title, hover: hover)
         }
-        .buttonStyle(PressScaleStyle())
+        .buttonStyle(HeroPressStyle())
         .onHover { hover = $0 }
         .frame(width: 240, height: 240)
+    }
+}
+
+/// 扫描按钮的样子：呼吸球 + 文字。呼吸球是图层视图（SwiftUI 的 scaleEffect 对它不起作用），
+/// 所以悬停放大、按下缩小都算成一个倍数传给它，文字用同一个倍数
+private struct HeroScanLabel: View {
+    let title: String
+    let hover: Bool
+    @Environment(\.heroPressed) private var pressed
+
+    var body: some View {
+        let scale: CGFloat = (hover ? 1.03 : 1) * (pressed ? 0.95 : 1)
+        ZStack {
+            BreathOrb(size: 210, coreRange: 0.9...1, glassCore: true, scale: scale)
+            Text(title)
+                .font(.geist(20, .semibold))
+                // 很亮的主题色上用深色字（奶蛙）
+                .foregroundStyle(ThemeAccent.current.prefersDarkText ? Theme.onAccent : .white)
+                .shadow(color: Theme.shade(ThemeAccent.current.prefersDarkText ? 0 : 0.25), radius: 2, y: 1)
+                .scaleEffect(scale)
+                .animation(Motion.spring(0.45), value: scale)
+        }
+        .opacity(pressed ? 0.85 : 1)
+        .animation(pressed ? Motion.press : Motion.release, value: pressed)
+        .contentShape(Circle().scale(0.6))
+    }
+}
+
+private struct HeroPressedKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// 扫描按钮是否正被按着（HeroPressStyle 传给按钮的内容）
+    fileprivate var heroPressed: Bool {
+        get { self[HeroPressedKey.self] }
+        set { self[HeroPressedKey.self] = newValue }
+    }
+}
+
+/// 扫描按钮的按压效果：不加底色，只把“按着”告诉内容，由内容自己缩放、变淡
+private struct HeroPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.environment(\.heroPressed, configuration.isPressed)
     }
 }
 
@@ -640,14 +674,43 @@ struct FolderListEditor: View {
     }
 }
 
+/// 清空废纸篓（永久删除里面的所有内容），几个结果页共用
+enum TrashEmptier {
+    static func run() async -> RemovalReport {
+        await Task.detached(priority: .userInitiated) {
+            Remover().remove(CleanTarget(path: Paths.join(Paths.home, ".Trash"), mode: .contents, allowUnlock: true),
+                             method: .permanent, origin: .rule)
+        }.value
+    }
+
+    /// 把清空的结果并进之前那次清理的报告：全删掉了才去掉“已移到废纸篓”那一块；没删掉的列进失败项目，按钮留着可以再试
+    static func merge(_ emptied: RemovalReport, into report: inout RemovalReport) {
+        report.freedBytes += emptied.freedBytes
+        if emptied.failures.isEmpty && emptied.permissionDenied.isEmpty {
+            report.trashedBytes = 0
+        } else {
+            report.failures += emptied.failures
+        }
+    }
+
+    /// 确认框里的说明：废纸篓里现在有多少个项目（读不到就不写数目）
+    @MainActor static var confirmMessage: String {
+        L10n.sentences(SystemCommands.trashCount.map { L("废纸篓里的 \($0) 个项目会被永久删除，") } ?? L("废纸篓里的所有项目会被永久删除，"),
+                       L("无法恢复。"))
+    }
+}
+
 /// 结果页：清理完成（白色墨水圆 + 描线画出的对勾，对应 Download Ring 的完成态）
 struct CleanResultView: View {
     let report: RemovalReport
     var onDone: () -> Void
-    var onEmptyTrash: (() -> Void)? = nil
+    /// 清空废纸篓（永久删除，包括以前放进去的东西）：点了先确认，执行期间按钮换成进度
+    var onEmptyTrash: (() async -> Void)? = nil
 
     @State private var showFailures = false
     @State private var drawn = false
+    @State private var confirmEmptyTrash = false
+    @State private var emptyingTrash = false
 
     var body: some View {
         VStack(spacing: 18) {
@@ -675,8 +738,16 @@ struct CleanResultView: View {
                     Text("\(ByteFormat.string(report.trashedBytes)) 已移到废纸篓")
                         .font(report.freedBytes > 0 ? .uiTitle3 : .geist(26, .semibold))
                     Text("清空废纸篓后才会真正释放这部分空间").font(.uiCallout).foregroundStyle(Theme.ink3)
-                    if let onEmptyTrash {
-                        Button("立即清空废纸篓", action: onEmptyTrash).padding(.top, 4)
+                    if onEmptyTrash != nil {
+                        if emptyingTrash {
+                            HStack(spacing: 8) {
+                                ProgressView().controlSize(.small)
+                                Text("正在清空废纸篓…").font(.uiCallout).foregroundStyle(Theme.ink3)
+                            }
+                            .padding(.top, 4)
+                        } else {
+                            Button("立即清空废纸篓") { confirmEmptyTrash = true }.padding(.top, 4)
+                        }
                     }
                 }
             }
@@ -705,9 +776,23 @@ struct CleanResultView: View {
                 }
             }
             PrimaryButton(title: L("完成"), action: onDone).padding(.top, 6)
+                .keyboardShortcut(.defaultAction)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(30)
+        // 清空废纸篓会连以前放进去的东西一起永久删除，先问一句（和启动器里的“清空废纸篓”一样）
+        .confirmationDialog(L("清空废纸篓？"), isPresented: $confirmEmptyTrash, titleVisibility: .visible) {
+            Button(L("清空废纸篓"), role: .destructive) {
+                guard let onEmptyTrash, !emptyingTrash else { return }
+                emptyingTrash = true
+                Task {
+                    await onEmptyTrash()
+                    emptyingTrash = false
+                }
+            }
+        } message: {
+            Text(TrashEmptier.confirmMessage)
+        }
     }
 }
 

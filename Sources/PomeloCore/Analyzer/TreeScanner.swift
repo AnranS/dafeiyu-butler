@@ -98,7 +98,7 @@ public enum TreeScanner {
     public struct Options: Sendable {
         /// 每个目录保留的最大文件节点数，其余汇总为一个节点（控制内存）
         public var filesPerDirectory = 60
-        public var workers = max(4, ProcessInfo.processInfo.activeProcessorCount)
+        public var workers = WalkTuning.workers
         public init() {}
     }
 

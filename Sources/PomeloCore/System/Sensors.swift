@@ -122,6 +122,7 @@ public final class SMCReader: @unchecked Sendable {
     private var connection: io_connect_t = 0
     private var groups: [String: [Key]] = [:]
     private var fanKeys: [(actual: Key, min: Key?, max: Key?)] = []
+    private var fanLimits: [Int: (Double, Double)] = [:]
     private var prepared = false
 
     public init() {
@@ -247,7 +248,15 @@ public final class SMCReader: @unchecked Sendable {
         s.battery = avg("b")?.0
         for (i, f) in fanKeys.enumerated() {
             if let rpm = read(f.actual) {
-                s.fans.append(FanStat(index: i, rpm: rpm, minRPM: f.min.flatMap(read) ?? 0, maxRPM: f.max.flatMap(read) ?? 0))
+                // 最低 / 最高转速是风扇的固定参数，读到过一次就不再读
+                let limits: (Double, Double)
+                if let known = fanLimits[i] {
+                    limits = known
+                } else {
+                    limits = (f.min.flatMap(read) ?? 0, f.max.flatMap(read) ?? 0)
+                    if limits.1 > 0 { fanLimits[i] = limits }
+                }
+                s.fans.append(FanStat(index: i, rpm: rpm, minRPM: limits.0, maxRPM: limits.1))
             }
         }
         return s

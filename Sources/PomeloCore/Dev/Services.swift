@@ -23,6 +23,11 @@ public struct ListeningPort: Codable, Sendable, Identifiable, Hashable {
     public var container: String?
     /// 系统进程或受保护的软件：不提供结束
     public var isProtected: Bool = false
+    /// 进程的启动时间（Unix 秒）。进程号会被系统回收再用，结束之前靠它核对“现在这个进程号还是不是列表里的那个进程”。
+    /// 只在内存里用，不进 JSON（命令行 / MCP 的输出不变）
+    public var startedAt: Double? = nil
+
+    enum CodingKeys: String, CodingKey { case port, addresses, pid, process, user, command, cwd, container, isProtected }
 
     /// 只在本机能访问
     public var isLocalOnly: Bool { addresses.allSatisfy { $0.hasPrefix("127.") || $0 == "[::1]" || $0 == "localhost" } }
@@ -33,8 +38,26 @@ public enum Ports {
     public static func listening(enrich: Bool = true) -> [ListeningPort] {
         let r = Shell.run("/usr/sbin/lsof", ["-nP", "-iTCP", "-sTCP:LISTEN", "-F", "pcLn"], timeout: 10)
         var ports = parse(r.stdout)
+        var started: [Int32: Double] = [:]
+        for i in ports.indices {
+            let pid = ports[i].pid
+            if started[pid] == nil, let t = startTime(of: pid) { started[pid] = t }
+            ports[i].startedAt = started[pid]
+        }
         if enrich { ports = self.enrich(ports) }
         return ports
+    }
+
+    /// 进程的启动时间（Unix 秒，精确到微秒）；进程不在了返回 nil
+    static func startTime(of pid: Int32) -> Double? {
+        guard pid > 0 else { return nil }
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        guard sysctl(&mib, UInt32(mib.count), &info, &size, nil, 0) == 0, size >= MemoryLayout<kinfo_proc>.stride,
+              info.kp_proc.p_pid == pid else { return nil }
+        let t = info.kp_proc.p_un.__p_starttime
+        return Double(t.tv_sec) + Double(t.tv_usec) / 1_000_000
     }
 
     /// 解析 `lsof -F pcLn`：p 进程号、c 进程名、L 用户、n 地址:端口
@@ -98,11 +121,26 @@ public enum Ports {
         }
     }
 
-    /// 结束进程：先 SIGTERM，force 时 SIGKILL。返回错误说明
+    /// 结束进程：先 SIGTERM，force 时 SIGKILL。返回错误说明。
+    /// 只凭进程号，不知道它还是不是当初看到的那个进程——界面上请用下面带 ListeningPort 的那个
     public static func terminate(_ pid: Int32, force: Bool) -> String? {
         guard pid > 1, pid != getpid() else { return L("不能结束这个进程") }
         if kill(pid, force ? SIGKILL : SIGTERM) == 0 { return nil }
         return errno == EPERM ? L("没有权限结束这个进程（属于其他用户或系统）") : String(cString: strerror(errno))
+    }
+
+    /// 结束列表里这一项对应的进程。
+    /// 列表可能已经在屏幕上放了很久（确认框也可能开着没点）：那个进程退出以后，进程号会被系统分给别的进程，
+    /// 照着旧进程号发信号就杀错了。所以先核对启动时间——同一个进程号、同一个启动时间才是同一个进程。
+    /// 核对和发信号之间仍然隔着几微秒，系统没有提供“按进程身份发信号”的办法，只能把这个空当从几分钟缩到几乎没有
+    public static func terminate(_ port: ListeningPort, force: Bool) -> String? {
+        guard port.pid > 1, port.pid != getpid() else { return L("不能结束这个进程") }
+        guard let now = startTime(of: port.pid) else { return L("这个进程已经退出了") }
+        // 没有启动时间的条目（不是 listening() 给出来的）没法核对，只能照旧
+        if let listed = port.startedAt, listed != now {
+            return L("进程号 \(port.pid) 现在是另一个进程了，请刷新列表后再试")
+        }
+        return terminate(port.pid, force: force)
     }
 }
 

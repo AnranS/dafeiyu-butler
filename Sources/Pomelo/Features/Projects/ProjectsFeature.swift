@@ -17,7 +17,10 @@ final class ProjectsViewModel {
     var inactiveDays = 30
     var progress: ProjectArtifactFinder.Progress?
     var resultSheet: ReportBox?
-    var confirm = false
+    /// 等用户确认的删除
+    var deleteRequest: DeleteRequest?
+    /// 正在删除时的进度（底部操作栏显示它）
+    private(set) var deleting: DeleteProgress?
 
     @ObservationIgnored private var cancel = CancelToken()
 
@@ -38,6 +41,8 @@ final class ProjectsViewModel {
     var checkedSize: Int64 { checkedArtifacts.reduce(0) { $0 + $1.size } }
 
     func scan() {
+        // 正在删除时不能重新扫描：删除结束后要按原来的列表收尾
+        guard phase != .deleting else { return }
         cancel.cancel()
         let token = CancelToken()
         cancel = token
@@ -80,26 +85,40 @@ final class ProjectsViewModel {
         if checked.contains(a.path) { checked.remove(a.path) } else { checked.insert(a.path) }
     }
 
-    func delete() {
+    /// 点“删除所选”：先弹确认框
+    func requestDelete() {
         let items = checkedArtifacts
+        guard phase == .ready, !items.isEmpty else { return }
+        deleteRequest = DeleteRequest(
+            count: items.count, bytes: checkedSize, method: .permanent, unit: .directories,
+            detail: L("这些目录会被直接删除（不进废纸篓）。构建产物下次编译时会自动生成；node_modules、虚拟环境、Pods 等需要重新执行安装命令。"))
+    }
+
+    func delete() {
+        // 正在删的时候不能再来一次
+        guard phase == .ready else { return }
+        let items = checkedArtifacts
+        guard !items.isEmpty else { return }
+        // 构建产物可以重新生成，直接删除（移到废纸篓并不能腾出空间）
+        let progress = DeleteProgress(method: .permanent)
+        deleting = progress
         phase = .deleting
         Task {
-            let report = await Task.detached(priority: .userInitiated) { () -> RemovalReport in
-                let remover = Remover()
-                var r = RemovalReport()
-                // 构建产物可以重新生成，直接删除（移到废纸篓并不能腾出空间）
-                for a in items { r.merge(remover.remove(CleanTarget(path: a.path), method: .permanent, origin: .user)) }
-                return r
-            }.value
-            let gone = Set(items.map(\.path).filter { !Paths.exists($0) })
+            // 列表可能是很久以前扫出来的：轮到哪个目录，就先确认它现在还是“产物”
+            // （还是个真目录、旁边的项目文件还在）。对不上的不删
+            let outcome = await DeleteFlow.run(progress, total: items.count, steps: items.map { a -> DeleteFlow.Step in
+                { ProjectArtifactFinder.recheck([a]) }
+            })
+            let dropped = outcome.gone.union(outcome.plan.invalid)
             self.projects = self.projects.compactMap { p in
                 var p = p
-                p.artifacts.removeAll { gone.contains($0.path) }
+                p.artifacts.removeAll { dropped.contains($0.path) }
                 return p.artifacts.isEmpty ? nil : p
             }
-            self.checked.subtract(gone)
-            self.resultSheet = ReportBox(report: report)
-            self.app.recordCleanup(module: AppSection.projects.titleKey, report: report, items: gone.count)
+            self.checked.formIntersection(Set(self.projects.flatMap { $0.artifacts.map(\.path) }))
+            self.resultSheet = ReportBox(report: outcome.report, note: outcome.note(unit: .directories))
+            self.app.recordCleanup(module: AppSection.projects.titleKey, report: outcome.report, items: outcome.gone.count)
+            self.deleting = nil
             self.phase = .ready
         }
     }
@@ -122,7 +141,7 @@ struct ProjectsView: View {
                     }
                     if vm.phase != .scanning {
                         PrimaryButton(title: vm.phase == .idle ? L("开始扫描") : L("重新扫描"), symbol: "magnifyingglass",
-                                      disabled: vm.roots.isEmpty) { vm.scan() }
+                                      disabled: vm.roots.isEmpty || vm.phase == .deleting) { vm.scan() }
                     }
                 }
             }
@@ -149,17 +168,13 @@ struct ProjectsView: View {
                 }
             }
         }
-        .sheet(item: $vm.resultSheet) { box in ResultSheet(report: box.report) { vm.resultSheet = nil } }
-        .confirmationDialog("删除 \(vm.checkedArtifacts.count) 个目录（\(ByteFormat.string(vm.checkedSize))）？",
-                            isPresented: $vm.confirm, titleVisibility: .visible) {
-            Button("删除", role: .destructive) { vm.delete() }
-        } message: {
-            Text("这些目录会被直接删除（不进废纸篓）。构建产物下次编译时会自动生成；node_modules、虚拟环境、Pods 等需要重新执行安装命令。")
-        }
+        .sheet(item: $vm.resultSheet) { box in ResultSheet(report: box.report, note: box.note) { vm.resultSheet = nil } }
+        .deleteConfirmation($vm.deleteRequest) { _ in vm.delete() }
     }
 
     private var results: some View {
-        VStack(spacing: 0) {
+        let busy = vm.phase == .deleting
+        return VStack(spacing: 0) {
             HStack {
                 Text("\(vm.projects.count) 个项目，共 \(ByteFormat.string(vm.totalSize))").font(.uiCallout.weight(.medium))
                 Spacer()
@@ -169,6 +184,7 @@ struct ProjectsView: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 8)
+            .disabled(busy)
             List {
                 ForEach(vm.visible) { p in
                     let expanded = vm.expanded.contains(p.id)
@@ -196,6 +212,7 @@ struct ProjectsView: View {
                                     .frame(width: 20, height: 20).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .help(expanded ? "收起" : "展开")
                         }
                         if expanded {
                             ForEach(p.artifacts) { a in
@@ -208,7 +225,7 @@ struct ProjectsView: View {
                                     Spacer()
                                     Text(ByteFormat.string(a.size)).font(.uiCaption.monospacedDigit()).foregroundStyle(Theme.ink3)
                                     Button { FinderActions.reveal(a.path) } label: { Image(systemName: "magnifyingglass") }
-                                        .buttonStyle(.borderless)
+                                        .buttonStyle(.borderless).help("在访达中显示")
                                 }
                                 .padding(.leading, 36)
                             }
@@ -218,12 +235,17 @@ struct ProjectsView: View {
                 }
             }
             .listStyle(.inset)
+            .lockedWhileDeleting(busy)
             ActionBar {
                 Text("只删除依赖与构建目录，源代码不会被触碰").font(.uiCaption).foregroundStyle(Theme.ink3)
             } trailing: {
-                Text("已勾选 \(vm.checkedArtifacts.count) 个 · \(ByteFormat.string(vm.checkedSize))").foregroundStyle(Theme.ink3)
-                PrimaryButton(title: L("删除所选"), symbol: "trash", disabled: vm.checked.isEmpty || vm.phase == .deleting) {
-                    vm.confirm = true
+                if let progress = vm.deleting {
+                    DeletingBar(progress: progress)
+                } else {
+                    Text("已勾选 \(vm.checkedArtifacts.count) 个 · \(ByteFormat.string(vm.checkedSize))").foregroundStyle(Theme.ink3)
+                    PrimaryButton(title: L("删除所选"), symbol: "trash", disabled: vm.checked.isEmpty) {
+                        vm.requestDelete()
+                    }
                 }
             }
         }

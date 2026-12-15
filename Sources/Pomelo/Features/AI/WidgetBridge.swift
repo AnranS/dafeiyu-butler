@@ -44,7 +44,7 @@ final class WidgetBridge {
 
     func make() -> WidgetSnapshot {
         let disk = app.disk
-        let s = app.monitor.snapshot
+        let s = app.monitor.latest
         let system = WidgetSnapshot.SystemInfo(
             volumeName: disk.volumeName, diskFree: disk.free, diskTotal: disk.total,
             memoryUsed: s?.memory.used ?? 0, memoryTotal: s?.memory.total ?? Int64(ProcessInfo.processInfo.physicalMemory),

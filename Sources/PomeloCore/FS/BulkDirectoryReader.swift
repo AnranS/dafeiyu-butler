@@ -135,7 +135,9 @@ public final class BulkDirectoryReader {
         if returned.fileattr & fileLinks != 0 { linkCount = cur.loadUnaligned(as: UInt32.self); cur += 4 }
         var totalSize: Int64 = 0
         if returned.fileattr & fileTotal != 0 { totalSize = cur.loadUnaligned(as: Int64.self); cur += 8 }
-        var allocSize: Int64 = 0
+        // 有些文件系统（外置盘上的 FAT / exFAT、部分网络共享）不报“占用空间”，
+        // 这时按文件长度算，不然整个盘分析出来都是 0
+        var allocSize: Int64 = totalSize
         if returned.fileattr & fileAlloc != 0 { allocSize = cur.loadUnaligned(as: Int64.self); cur += 8 }
 
         let kind: BulkEntry.Kind

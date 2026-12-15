@@ -16,7 +16,7 @@ public struct SizeRequest: Sendable {
 
 /// 以“目录”为粒度在多个线程间分配工作的大小计算器：单个巨大的目标也能被并行处理。
 public enum ParallelSizer {
-    public static func sizes(_ requests: [SizeRequest], workers: Int = min(8, ProcessInfo.processInfo.activeProcessorCount),
+    public static func sizes(_ requests: [SizeRequest], workers: Int = WalkTuning.workers,
                              cancel: CancelToken? = nil,
                              progress: (@Sendable (_ bytes: Int64, _ fraction: Double, _ currentDir: String) -> Void)? = nil) -> [SizeResult] {
         var results = [SizeResult](repeating: SizeResult(), count: requests.count)

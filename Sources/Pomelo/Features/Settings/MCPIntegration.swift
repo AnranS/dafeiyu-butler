@@ -107,7 +107,7 @@ final class MCPIntegrationModel {
                 }
             }
         case .codexTOML:
-            tasks.ask(L("接入 \(client.name)"), message: L("会在 \(Paths.display(client.configFile)) 末尾追加 [mcp_servers.\(Self.serverName)]（先备份）。"),
+            tasks.ask(L("接入 \(client.name)"), message: L("会把 [mcp_servers.\(Self.serverName)] 写进 \(Paths.display(client.configFile))：已有这一段就原地更新，没有就加在末尾（先备份）。"),
                       button: L("接入")) { [weak self] in
                 do {
                     try MCPConfigs.addToCodex(name: Self.serverName, server: server, file: client.configFile)

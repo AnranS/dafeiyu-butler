@@ -11,6 +11,8 @@ public struct DuplicateFile: Identifiable, Hashable, Sendable {
     public let modificationDate: Date
     /// 文件独占的空间；与其他文件共享数据块（APFS 克隆）时会小于 size
     public var privateSize: Int64?
+    /// 算完整哈希那一刻的指纹：删除前拿它核对文件有没有再变过（见 StaleCheck）
+    public let stamp: FileStamp
 
     /// APFS 克隆：删除它几乎不会释放空间
     public var isClone: Bool {
@@ -150,7 +152,7 @@ public enum DuplicateFinder {
         var stage2: [[Candidate]] = []
         for group in sizeGroups {
             var byHash: [String: [Candidate]] = [:]
-            for c in group { if let h = partial[c.path] { byHash["\(c.size)-\(h)", default: []].append(c) } }
+            for c in group { if let h = partial[c.path]?.hash { byHash["\(c.size)-\(h)", default: []].append(c) } }
             stage2 += byHash.values.filter { $0.count > 1 }
         }
         if cancel.isCancelled { return [] }
@@ -163,14 +165,17 @@ public enum DuplicateFinder {
         var groups: [DuplicateGroup] = []
         for group in stage2 {
             var byHash: [String: [Candidate]] = [:]
-            for c in group { if let h = full[c.path] { byHash[h, default: []].append(c) } }
+            for c in group { if let h = full[c.path]?.hash { byHash[h, default: []].append(c) } }
             for (h, list) in byHash where list.count > 1 {
-                let files = list.map { c in
-                    DuplicateFile(path: c.path, name: c.name, size: c.size,
-                                  creationDate: Date(timeIntervalSince1970: c.created),
-                                  modificationDate: Date(timeIntervalSince1970: c.modified),
-                                  privateSize: CloneInfo.privateSize(of: c.path))
+                let files = list.compactMap { c -> DuplicateFile? in
+                    // 没有指纹（读的过程中文件被改了）的不算重复：它的哈希对不上任何确定的内容
+                    guard let stamp = full[c.path]?.stamp else { return nil }
+                    return DuplicateFile(path: c.path, name: c.name, size: c.size,
+                                         creationDate: Date(timeIntervalSince1970: c.created),
+                                         modificationDate: Date(timeIntervalSince1970: c.modified),
+                                         privateSize: CloneInfo.privateSize(of: c.path), stamp: stamp)
                 }
+                guard files.count > 1 else { continue }
                 groups.append(DuplicateGroup(hash: "\(c0size(list))-\(h)", size: list[0].size, files: files))
             }
         }
@@ -181,9 +186,15 @@ public enum DuplicateFinder {
 
     private static func c0size(_ list: [Candidate]) -> Int64 { list.first?.size ?? 0 }
 
+    /// 一个文件的哈希。完整哈希还带着读它那一刻的指纹（头尾哈希只用来初筛，不带）
+    struct Hashed: Sendable {
+        let hash: String
+        let stamp: FileStamp?
+    }
+
     static func hashAll(_ items: [Candidate], full: Bool, cancel: CancelToken,
-                        progress: @escaping @Sendable (Double) -> Void) -> [String: String] {
-        let out = Locked([String: String]())
+                        progress: @escaping @Sendable (Double) -> Void) -> [String: Hashed] {
+        let out = Locked([String: Hashed]())
         let done = Counter()
         let throttle = Throttle(interval: 0.1)
         let total = items.count
@@ -193,7 +204,9 @@ public enum DuplicateFinder {
             defer { buffer.deallocate() }
             while i < total && !cancel.isCancelled {
                 let c = items[i]
-                let h = full ? fullHash(c.path, buffer: buffer, cancel: cancel) : partialHash(c.path, size: c.size, buffer: buffer)
+                let h: Hashed? = full
+                    ? fullHash(c.path, buffer: buffer, cancel: cancel).map { Hashed(hash: $0.hash, stamp: $0.stamp) }
+                    : partialHash(c.path, size: c.size, buffer: buffer).map { Hashed(hash: $0, stamp: nil) }
                 if let h { out.withLock { $0[c.path] = h } }
                 done.add(1)
                 if throttle.shouldFire() { progress(Double(done.value) / Double(max(1, total))) }
@@ -221,11 +234,14 @@ public enum DuplicateFinder {
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
-    static func fullHash(_ path: String, buffer: UnsafeMutableRawPointer, cancel: CancelToken) -> String? {
+    /// 完整内容的哈希，连同读它那一刻的指纹。读之前、读之后各取一次指纹（同一个文件描述符），
+    /// 两次不一样说明边读边被改了，这份哈希不作数
+    static func fullHash(_ path: String, buffer: UnsafeMutableRawPointer, cancel: CancelToken) -> (hash: String, stamp: FileStamp)? {
         let fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
         guard fd >= 0 else { return nil }
         defer { close(fd) }
         _ = fcntl(fd, F_NOCACHE, 1)
+        guard let before = FileStamp.of(fd: fd), !before.isDirectory else { return nil }
         var hasher = SHA256()
         while true {
             if cancel.isCancelled { return nil }
@@ -234,6 +250,7 @@ public enum DuplicateFinder {
             if n == 0 { break }
             hasher.update(bufferPointer: UnsafeRawBufferPointer(start: buffer, count: n))
         }
-        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        guard FileStamp.of(fd: fd) == before else { return nil }
+        return (hasher.finalize().map { String(format: "%02x", $0) }.joined(), before)
     }
 }

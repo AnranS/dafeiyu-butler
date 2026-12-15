@@ -120,6 +120,10 @@ final class AppModel {
     /// 设置页当前的分页
     var settingsTab: SettingsTab = .general
     var disk = DiskInfo.current()
+    /// 启动盘以外的卷：外置硬盘、U 盘、SD 卡、网络共享（不含挂载的磁盘映像）
+    private(set) var volumes: [VolumeInfo] = []
+    @ObservationIgnored private var volumesLoading = false
+    @ObservationIgnored private var volumesStale = false
     var hasFullDiskAccess = Permissions.hasFullDiskAccess()
     private(set) var catalog: AppCatalog?
 
@@ -131,6 +135,12 @@ final class AppModel {
     @ObservationIgnored weak var mainWindow: NSWindow?
     /// 主窗口是否显示（关闭后常驻后台时为 false；监控页据此暂停进程采样）
     var mainWindowVisible = true
+    /// 主窗口现在是否真的在屏幕上：隐藏、收进程序坞、被别的窗口完全挡住、在别的桌面时都是 false。
+    /// 持续动画和监控页的刷新据此停下来（和 mainWindowVisible 不同：那个只管“用户有没有把窗口关到后台”）
+    private(set) var mainWindowOnScreen = true
+    func mainWindowOnScreenChanged(_ onScreen: Bool) {
+        if mainWindowOnScreen != onScreen { mainWindowOnScreen = onScreen }
+    }
     /// 主窗口的界面还在不在：隐藏 1 分钟后拆掉，释放内存和显存
     var mainContentAlive = true
     @ObservationIgnored private var teardownWork: DispatchWorkItem?
@@ -196,19 +206,34 @@ final class AppModel {
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "-PomeloRenderPages"), i + 1 < args.count {
             let pages = args[(i + 2)...].prefix { !$0.hasPrefix("-") }
+            volumes = Volumes.mounted().filter { $0.kind != .startup }
             renderPagesForDebug(outDir: args[i + 1], pages: Array(pages))
             return
         }
         #endif
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refreshDisk() }
+            Task { @MainActor in
+                guard let self else { return }
+                self.refreshDisk()
+                // 外置盘的剩余空间只在有界面显示它的时候跟着刷新；插拔另有通知
+                if (self.mainWindowVisible && self.mainWindowOnScreen) || self.monitor.popoverOnScreen { self.refreshVolumes() }
+            }
         }
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
                 self?.refreshDisk()
+                self?.refreshVolumes()
                 self?.hasFullDiskAccess = Permissions.hasFullDiskAccess()
             }
         }
+        // 插上、拔掉、改名外置盘时马上更新列表
+        let workspace = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
+            workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.refreshVolumes() }
+            }
+        }
+        refreshVolumes()
         launcher.start()
         display.start()
         mouse.start()
@@ -220,6 +245,9 @@ final class AppModel {
         autoCleaner.start()
         wallpaper.start()
         handleLaunchArguments()
+        // 登录环境要跑一次登录 shell（慢的机器上好几秒）：提前在后台解析好，
+        // 之后启动器、开发页面在主线程上拿到的就是缓存，不会卡界面
+        Task.detached(priority: .utility) { _ = LoginEnvironment.current() }
         _ = await loadCatalog()
     }
 
@@ -260,6 +288,11 @@ final class AppModel {
             return
         }
         #if DEBUG
+        // 调试：量常驻后台时空转的 CPU（见 IdleProbe.swift、scripts/idle_probe.sh）
+        if args.contains("-PomeloIdleProbe") {
+            runIdleProbe(showWindow: args.contains("-PomeloIdleProbeWindow"))
+            return
+        }
         // 调试：启动器自检（搜索、按键、屏幕外截图；不执行任何操作）
         if let i = args.firstIndex(of: "-PomeloLauncherSelfTest"), i + 1 < args.count {
             launcher.runSelfTest(outDir: args[i + 1])
@@ -328,11 +361,40 @@ final class AppModel {
         notifier.checkDisk(info)
     }
 
-    /// 已安装应用索引（首次使用时加载，之后复用）。
-    func loadCatalog(force: Bool = false) async -> AppCatalog {
-        if let catalog, !force { return catalog }
+    /// 重新读一遍卷列表。放在后台读：坏掉的盘、连不上的网络共享都可能很慢，界面不等它
+    func refreshVolumes() {
+        if volumesLoading {
+            volumesStale = true   // 正在读的这一遍可能是插拔之前的，读完再来一遍
+            return
+        }
+        volumesLoading = true
+        Task.detached(priority: .utility) {
+            let list = Volumes.mounted().filter { $0.kind != .startup }
+            await MainActor.run {
+                self.volumesLoading = false
+                if list != self.volumes { self.volumes = list }
+                if self.volumesStale {
+                    self.volumesStale = false
+                    self.refreshVolumes()
+                }
+            }
+        }
+    }
+
+    /// 登录环境。还没解析过时要跑一次登录 shell（可能好几秒），所以不在主线程上跑
+    nonisolated func loginEnvironment() async -> LoginEnvironment {
+        if let env = await MainActor.run(body: { self.devEnv.env }) { return env }
+        return LoginEnvironment.current()
+    }
+
+    /// 已安装应用索引。App 常驻后台可以好几天不退出，期间新装、删掉的应用都要认得
+    /// （扫描把新装应用的数据当成“已卸载应用的残留”就麻烦了），所以超过 maxAge 秒就重新读一遍；force 时一定重读
+    @ObservationIgnored private var catalogLoadedAt = Date.distantPast
+    func loadCatalog(force: Bool = false, maxAge: TimeInterval = 30) async -> AppCatalog {
+        if let catalog, !force, Date().timeIntervalSince(catalogLoadedAt) < maxAge { return catalog }
         let c = await Task.detached(priority: .userInitiated) { AppCatalog.load() }.value
         catalog = c
+        catalogLoadedAt = Date()
         return c
     }
 
@@ -423,8 +485,10 @@ final class AppModel {
         DispatchQueue.main.asyncAfter(deadline: .now() + 60, execute: work)
     }
 
-    /// 处理 dafeiyu:// 链接（改名前的 pomelo:// 同样处理）（快捷指令、Alfred、脚本等外部工具使用）。只做打开页面、开始只读扫描、选中应用这类无害操作，
-    /// 不会通过链接触发任何清理或删除：
+    /// 处理 dafeiyu:// 链接（改名前的 pomelo:// 同样处理）（快捷指令、Alfred、脚本等外部工具使用）。
+    /// 不会通过链接触发任何清理或删除。大部分只是打开页面、开始只读扫描、选中应用；
+    /// 有三个会改东西，都是随手能改回来的：调亮度（brightness）、跑一次测速（speedtest?run=）、换一张壁纸（wallpaper?next=）。
+    /// 网页想打开这类链接时浏览器会先问用户；要加新的链接动作，先想清楚被别的程序随便调用有没有害处：
     ///   dafeiyu://junk?scan=1          打开智能清理并开始扫描
     ///   dafeiyu://largeFiles?scan=1    pomelo://projects?scan=1    pomelo://spaceLens?scan=1
     ///   dafeiyu://uninstaller?app=<bundle id>
@@ -785,29 +849,35 @@ struct HistoryEntry: Codable, Identifiable, Hashable {
 @Observable
 final class HistoryStore {
     private(set) var entries: [HistoryEntry] = []
+    /// 累计释放的空间。单独记一份：记录只留最近 500 条，按条目加起来的话，记录一多“累计”反而会变小
+    private(set) var totalFreed: Int64 = 0
     private let url: URL
+    private static let totalKey = "historyTotalFreed"
 
     init() {
         let dir = URL(fileURLWithPath: Brand.supportDirectory)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         url = dir.appendingPathComponent("history.json")
-        if let data = try? Data(contentsOf: url),
-           let list = try? JSONDecoder().decode([HistoryEntry].self, from: data) {
-            entries = list
-        }
+        // 解不开的文件会被改名留底（见 JSONFile），不会被下一次保存直接盖掉
+        entries = JSONFile.load([HistoryEntry].self, from: url.path) ?? []
+        let listed = entries.reduce(Int64(0)) { $0 + $1.freedBytes }
+        let saved = (UserDefaults.standard.object(forKey: Self.totalKey) as? NSNumber)?.int64Value ?? 0
+        totalFreed = max(saved, listed)
     }
-
-    var totalFreed: Int64 { entries.reduce(0) { $0 + $1.freedBytes } }
 
     func add(_ e: HistoryEntry) {
         guard e.freedBytes > 0 || e.trashedBytes > 0 else { return }
         entries.insert(e, at: 0)
         if entries.count > 500 { entries.removeLast(entries.count - 500) }
+        totalFreed += e.freedBytes
+        UserDefaults.standard.set(NSNumber(value: totalFreed), forKey: Self.totalKey)
         if let data = try? JSONEncoder().encode(entries) { try? data.write(to: url, options: .atomic) }
     }
 
     func clear() {
         entries = []
+        totalFreed = 0
+        UserDefaults.standard.removeObject(forKey: Self.totalKey)
         try? FileManager.default.removeItem(at: url)
     }
 }

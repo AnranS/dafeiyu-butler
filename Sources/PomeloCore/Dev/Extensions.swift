@@ -58,13 +58,21 @@ public enum EditorExtensions {
         ("kiro", "Kiro", ".kiro/extensions", "kiro"),
     ]
 
+    /// 各编辑器的用户数据目录（~/Library/Application Support 下的名字）：
+    /// 默认配置档以外的配置档（profile）装了哪些扩展，记在这里面的 User/profiles/<id>/extensions.json
+    static let userDataNames: [String: String] = [
+        "vscode": "Code", "insiders": "Code - Insiders", "cursor": "Cursor", "windsurf": "Windsurf",
+        "vscodium": "VSCodium", "antigravity": "Antigravity", "trae": "Trae", "kiro": "Kiro",
+    ]
+
     public static func scan(env: LoginEnvironment, sizes: Bool = true) -> EditorExtensionsScan {
         var result = EditorExtensionsScan()
         for (id, name, rel, cli) in known {
             let dir = Paths.join(env.home, rel)
             guard Paths.isDirectory(dir) else { continue }
             result.editors.append(EditorInfo(id: id, name: name, extensionsDir: dir, cli: env.which(cli)))
-            let (exts, leftovers) = read(editor: id, dir: dir)
+            let userData = userDataNames[id].map { Paths.join(env.home, "Library/Application Support", $0) }
+            let (exts, leftovers) = read(editor: id, dir: dir, userData: userData)
             result.extensions += exts
             result.leftovers += leftovers
         }
@@ -83,43 +91,117 @@ public enum EditorExtensions {
     struct Entry: Decodable {
         struct Identifier: Decodable { let id: String }
         struct Metadata: Decodable { let installedTimestamp: Double? }
+        struct Location: Decodable { let path: String? }
         let identifier: Identifier
         let version: String
         let relativeLocation: String?
+        /// 扩展目录的完整位置（没有 relativeLocation 时用它的最后一段）
+        let location: Location?
         let metadata: Metadata?
+
+        enum CodingKeys: String, CodingKey { case identifier, version, relativeLocation, location, metadata }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            identifier = try c.decode(Identifier.self, forKey: .identifier)
+            version = try c.decode(String.self, forKey: .version)
+            // 下面几项各个版本写法不一，读不出来不影响这一条
+            relativeLocation = try? c.decodeIfPresent(String.self, forKey: .relativeLocation)
+            location = try? c.decodeIfPresent(Location.self, forKey: .location)
+            metadata = try? c.decodeIfPresent(Metadata.self, forKey: .metadata)
+        }
+
+        /// 这一条指向的文件夹名
+        var folder: String {
+            if let relativeLocation, !relativeLocation.isEmpty { return relativeLocation }
+            if let path = location?.path, !path.isEmpty { return Paths.name(path) }
+            return "\(identifier.id)-\(version)"
+        }
     }
 
-    /// 读 extensions.json；目录里没被它引用的（以及 .obsolete 里列出的）算作旧版本残留
-    static func read(editor: String, dir: String) -> ([EditorExtension], [ExtensionLeftover]) {
+    /// 读 extensions.json，列出扩展和“旧版本残留”。
+    ///
+    /// 残留的判断要保守——界面上是一键全部移到废纸篓的：
+    /// 1. 没被默认配置档引用、**也没被其他配置档引用**。VS Code 系编辑器所有配置档的扩展都装在同一个目录里，
+    ///    但这个目录的 extensions.json 只列默认配置档的；其他配置档各有一份清单（userData/User/profiles/<id>/extensions.json）。
+    ///    只看默认那份的话，别的配置档里装的扩展全会被当成残留；
+    /// 2. 而且确实是“旧版本”：同一个扩展有更新的版本正在被引用，或者编辑器自己把它记进了 .obsolete。
+    ///    来历不明的目录（手动放进去的开发中扩展、清单没读全时的漏网之鱼）不算
+    static func read(editor: String, dir: String, userData: String? = nil) -> ([EditorExtension], [ExtensionLeftover]) {
         let data = FileManager.default.contents(atPath: Paths.join(dir, "extensions.json")) ?? Data()
         let entries = (try? JSONDecoder().decode([Entry].self, from: data)) ?? []
         var obsolete = Set<String>()
+        var markedObsolete = Set<String>()
         if let o = FileManager.default.contents(atPath: Paths.join(dir, ".obsolete")),
            let json = try? JSONSerialization.jsonObject(with: o) as? [String: Any] {
             obsolete = Set(json.keys)
+            markedObsolete = Set(json.filter { ($0.value as? Bool) == true }.keys)
         }
         var referenced = Set<String>()
+        /// 扩展 id（小写）→ 正在被引用的版本
+        var versionsInUse: [String: [String]] = [:]
         var exts: [EditorExtension] = []
         for e in entries {
-            let folder = e.relativeLocation ?? "\(e.identifier.id)-\(e.version)"
+            let folder = e.folder
             let path = Paths.join(dir, folder)
             guard Paths.isDirectory(path), !obsolete.contains(folder) else { continue }
             referenced.insert(folder)
+            versionsInUse[e.identifier.id.lowercased(), default: []].append(e.version)
             let (name, publisher) = displayInfo(path, fallback: e.identifier.id)
             exts.append(EditorExtension(
                 identifier: e.identifier.id.lowercased(), editor: editor, version: e.version, displayName: name, publisher: publisher,
                 path: path, installedAt: e.metadata?.installedTimestamp.map { Date(timeIntervalSince1970: $0 / 1000) }))
         }
+        // 其他配置档引用的
+        var profilesReadable = true
+        if let userData {
+            let profiles = Paths.join(userData, "User/profiles")
+            for id in Paths.children(profiles) {
+                let manifest = Paths.join(profiles, id, "extensions.json")
+                guard let d = FileManager.default.contents(atPath: manifest) else { continue }
+                guard let list = try? JSONDecoder().decode([Entry].self, from: d) else {
+                    profilesReadable = false
+                    continue
+                }
+                for e in list {
+                    referenced.insert(e.folder)
+                    // 和上面一样：文件夹真的在，才算“这个版本正在用”（否则会把唯一能用的旧版本当成被替换掉的）
+                    guard Paths.isDirectory(Paths.join(dir, e.folder)) else { continue }
+                    versionsInUse[e.identifier.id.lowercased(), default: []].append(e.version)
+                }
+            }
+        }
         var leftovers: [ExtensionLeftover] = []
-        // 没有 extensions.json 的老版本编辑器：不判断残留，免得误删
-        if !entries.isEmpty {
+        // 没有 extensions.json 的老版本编辑器、或者有配置档的清单读不懂：不判断残留，免得误删
+        if !entries.isEmpty && profilesReadable {
             for name in Paths.children(dir) where !name.hasPrefix(".") && name != "extensions.json" {
                 let p = Paths.join(dir, name)
                 guard Paths.isDirectory(p), !referenced.contains(name) else { continue }
+                var superseded = false
+                if let (id, version) = folderIdentity(p, name: name) {
+                    superseded = versionsInUse[id]?.contains { VersionCompare.isNewer($0, than: version) } == true
+                }
+                guard superseded || markedObsolete.contains(name) else { continue }
                 leftovers.append(ExtensionLeftover(editor: editor, name: name, path: p))
             }
         }
         return (exts, leftovers)
+    }
+
+    /// 扩展目录是哪个扩展的哪个版本：先看 package.json（publisher.name、version），读不到再从文件夹名拆（publisher.name-1.2.3[-平台]）
+    static func folderIdentity(_ path: String, name: String) -> (id: String, version: String)? {
+        var id: String?, version: String?
+        if let data = FileManager.default.contents(atPath: Paths.join(path, "package.json")),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            if let publisher = json["publisher"] as? String, let n = json["name"] as? String { id = "\(publisher).\(n)" }
+            version = json["version"] as? String
+        }
+        if id == nil || version == nil, let r = name.range(of: #"-\d+\.\d+"#, options: .regularExpression) {
+            id = id ?? String(name[..<r.lowerBound])
+            version = version ?? String(name[name.index(after: r.lowerBound)...])
+        }
+        guard let id, let version, !id.isEmpty, !version.isEmpty else { return nil }
+        return (id.lowercased(), version)
     }
 
     /// package.json 里的显示名（%xxx% 时去 package.nls.json 查）

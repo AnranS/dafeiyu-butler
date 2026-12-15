@@ -142,6 +142,19 @@ struct SidebarView: View {
                     DiskUsageBar(disk: model.disk, height: 5)
                     Text("可用 \(ByteFormat.string(model.disk.free)) / \(ByteFormat.string(model.disk.total))")
                         .font(.geist(10.5)).foregroundStyle(Theme.textSecondary)
+                    // 外置硬盘、U 盘、网络共享：最多列 3 个，点一下去空间透镜里分析
+                    ForEach(model.volumes.prefix(3)) { v in
+                        Divider().overlay(Theme.line)
+                        Button {
+                            selection = .spaceLens
+                        } label: {
+                            VolumeCompactRow(volume: v).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if model.volumes.count > 3 {
+                        Text("还有 \(model.volumes.count - 3) 个磁盘").font(.geist(10.5)).foregroundStyle(Theme.textSecondary)
+                    }
                 }
                 .padding(12)
                 .background(Theme.overlay(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -163,7 +176,7 @@ struct SidebarView: View {
     }
 }
 
-/// 侧边栏顶部的大肥鱼。单独成一个视图：监控数据每 2 秒刷新时只重绘它，不牵动整个侧边栏
+/// 侧边栏顶部的大肥鱼。单独成一个视图：状态变了只重绘它，不牵动整个侧边栏
 private struct SidebarMascot: View {
     @Environment(AppModel.self) private var model
 
@@ -173,7 +186,7 @@ private struct SidebarMascot: View {
 
     private var mood: MascotView.Mood {
         if model.junk.phase == .scanning || model.junk.phase == .cleaning { return .eating }
-        if let s = model.monitor.snapshot, (s.sensors.cpu ?? 0) >= 90 || s.cpu.total >= 0.9 { return .hot }
+        if model.monitor.isHot { return .hot }
         return .idle
     }
 }

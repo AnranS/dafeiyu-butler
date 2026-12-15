@@ -37,8 +37,13 @@ final class LargeFilesViewModel {
     var sortOrder: [KeyPathComparator<LargeFile>] = [KeyPathComparator(\.size, order: .reverse)]
     var progressText = ""
     var scannedFiles: Int64 = 0
+    /// 列表是按多大的下限扫出来的（上面的选项随时能改，说“没有大于 N MB 的文件”时要用扫描那一刻的值）
+    private(set) var scannedMinSizeMB = 0
     var resultSheet: ReportBox?
-    var confirmPermanent = false
+    /// 等用户确认的删除
+    var deleteRequest: DeleteRequest?
+    /// 正在删除时的进度（底部操作栏显示它）
+    private(set) var deleting: DeleteProgress?
 
     @ObservationIgnored private var cancel = CancelToken()
 
@@ -67,13 +72,15 @@ final class LargeFilesViewModel {
     var checkedSize: Int64 { checkedFiles.reduce(0) { $0 + $1.size } }
 
     func scan() {
+        // 正在删除时不能重新扫描：删除结束后要按原来的列表收尾
+        guard phase != .deleting else { return }
         cancel.cancel()
         let token = CancelToken()
         cancel = token
         phase = .scanning
-        checked = []
         let roots = self.roots
-        let minSize = Int64(minSizeMB) * 1_000_000
+        let minMB = minSizeMB
+        let minSize = Int64(minMB) * 1_000_000
         Task {
             let result = await Task.detached(priority: .userInitiated) {
                 LargeFileFinder.find(roots: roots, minSize: minSize, cancel: token) { count, path in
@@ -85,6 +92,10 @@ final class LargeFilesViewModel {
             }.value
             guard !token.isCancelled else { return }
             self.files = result
+            self.scannedMinSizeMB = minMB
+            // 勾选等新结果到了才清：点了“重新扫描”又马上“停止”，回到的还是原来的列表，勾不该丢
+            self.checked = []
+            self.tableSelection = []
             self.phase = .ready
         }
     }
@@ -99,24 +110,56 @@ final class LargeFilesViewModel {
         if checked.contains(f.id) { checked.remove(f.id) } else { checked.insert(f.id) }
     }
 
+    /// 勾上列表里现在显示的全部（图库不能在这里删，不勾）
+    func checkAll(_ rows: [LargeFile]) {
+        for f in rows where !f.isMediaLibrary { checked.insert(f.id) }
+    }
+
+    /// 点“移到废纸篓”或“直接删除…”：先弹确认框
+    func requestDelete(permanent: Bool) {
+        let targets = checkedFiles
+        guard phase == .ready, !targets.isEmpty else { return }
+        var cautions: [String] = []
+        // 勾选是跨筛选条件累计的：换了类型、位置之后，之前勾的还算数，只是列表里看不到了，这里要说一声
+        let visible = Set(filtered.map(\.id))
+        let hidden = targets.filter { !visible.contains($0.id) }.count
+        if hidden > 0 { cautions.append(L("其中 \(hidden) 个不在当前筛选出的列表里，也会一起处理。")) }
+        if targets.contains(where: { $0.location == .appData }) { cautions.append(L("包含应用数据，删除可能影响应用")) }
+        deleteRequest = DeleteRequest(count: targets.count, bytes: checkedSize, method: permanent ? .permanent : .trash,
+                                      caution: cautions.isEmpty ? nil : cautions.joined(separator: "\n"))
+    }
+
     func delete(permanent: Bool) {
+        // 正在删的时候不能再来一次
+        guard phase == .ready else { return }
         let targets = checkedFiles
         guard !targets.isEmpty else { return }
+        let progress = DeleteProgress(method: permanent ? .permanent : .trash)
+        deleting = progress
         phase = .deleting
         Task {
-            let report = await Task.detached(priority: .userInitiated) { () -> RemovalReport in
-                let remover = Remover()
-                var r = RemovalReport()
-                for f in targets {
-                    r.merge(remover.remove(CleanTarget(path: f.path), method: permanent ? .permanent : .trash, origin: .user))
-                }
-                return r
+            // 列表可能是很久以前扫出来的：轮到哪个文件，就先核对它，扫描后变过的这次不删
+            let outcome = await DeleteFlow.run(progress, total: targets.count, steps: targets.map { f -> DeleteFlow.Step in
+                { StaleCheck.plan([StaleCheck.Entry(path: f.path, stamp: f.stamp)]) }
+            })
+            // 变了但还在的：这一行换成磁盘上现在的样子，去掉勾选，看过新的大小和时间再决定
+            let changed = targets.filter { outcome.plan.invalid.contains($0.id) && !outcome.gone.contains($0.id) }
+            let fresh = await Task.detached(priority: .userInitiated) { () -> [String: LargeFile] in
+                var out: [String: LargeFile] = [:]
+                for f in changed { if let r = f.refreshed() { out[f.id] = r } }
+                return out
             }.value
-            let gone = Set(targets.map(\.id).filter { !Paths.exists($0) })
-            self.files.removeAll { gone.contains($0.id) }
-            self.checked.subtract(gone)
-            self.resultSheet = ReportBox(report: report)
-            self.app.recordCleanup(module: AppSection.largeFiles.titleKey, report: report, items: gone.count)
+            let stale = Set(changed.map(\.id))
+            self.files = self.files.compactMap { f in
+                if outcome.gone.contains(f.id) { return nil }
+                return stale.contains(f.id) ? fresh[f.id] : f
+            }
+            self.checked.subtract(outcome.gone)
+            self.checked.subtract(stale)
+            self.tableSelection.formIntersection(Set(self.files.map(\.id)))
+            self.resultSheet = ReportBox(report: outcome.report, note: outcome.note())
+            self.app.recordCleanup(module: AppSection.largeFiles.titleKey, report: outcome.report, items: outcome.gone.count)
+            self.deleting = nil
             self.phase = .ready
         }
     }
@@ -140,19 +183,19 @@ struct LargeFilesView: View {
                 ScanningView(title: L("正在查找大于 \(vm.minSizeMB) MB 的文件…"), detail: vm.progressText,
                              bigNumber: "\(vm.scannedFiles)", onCancel: { vm.cancelScan() })
             case .ready, .deleting:
-                results
+                if vm.files.isEmpty {
+                    EmptyResultView(title: L("没有找到大文件"),
+                                    message: L("所选位置里没有大于 \(vm.scannedMinSizeMB) MB 的文件。可以调低大小，或添加其他文件夹后重新扫描。"))
+                } else {
+                    results
+                }
             }
         }
         .quickLookPreview($previewURL)
         .sheet(item: $vm.resultSheet) { box in
-            ResultSheet(report: box.report) { vm.resultSheet = nil }
+            ResultSheet(report: box.report, note: box.note) { vm.resultSheet = nil }
         }
-        .confirmationDialog("直接删除 \(vm.checkedFiles.count) 个文件（\(ByteFormat.string(vm.checkedSize))）？",
-                            isPresented: $vm.confirmPermanent, titleVisibility: .visible) {
-            Button("直接删除，不可恢复", role: .destructive) { vm.delete(permanent: true) }
-        } message: {
-            Text("文件不会进入废纸篓。若不确定，请改用“移到废纸篓”。")
-        }
+        .deleteConfirmation($vm.deleteRequest) { vm.delete(permanent: $0.method == .permanent) }
     }
 
     private var controls: some View {
@@ -173,7 +216,7 @@ struct LargeFilesView: View {
             }
             if vm.phase != .scanning {
                 PrimaryButton(title: vm.phase == .idle ? L("开始扫描") : L("重新扫描"), symbol: "magnifyingglass",
-                              disabled: vm.roots.isEmpty) { vm.scan() }
+                              disabled: vm.roots.isEmpty || vm.phase == .deleting) { vm.scan() }
             }
         }
     }
@@ -194,6 +237,7 @@ struct LargeFilesView: View {
 
     private var results: some View {
         let rows = vm.filtered
+        let busy = vm.phase == .deleting
         return VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Picker("类型", selection: $vm.kindFilter) {
@@ -209,13 +253,24 @@ struct LargeFilesView: View {
                     ForEach(LargeFilesViewModel.AgeFilter.allCases) { Text($0.title).tag($0) }
                 }
                 .frame(width: 150)
-                Spacer()
+                // 勾选只在右键菜单里的话很难发现：筛出一批（比如一年没用过的安装包）后一下全勾上
+                Button("全选") { vm.checkAll(rows) }
+                    .disabled(rows.isEmpty)
+                    .help("勾选列表里的全部文件")
+                    .fixedSize()
+                Button("全不选") { vm.checked = [] }
+                    .disabled(vm.checked.isEmpty)
+                    .fixedSize()
+                Spacer(minLength: 0)
+                // 窗口最窄、英文界面时这一行放不下：统计文字先缩一点，按钮和筛选不让
                 Text("\(rows.count) 个文件，共 \(ByteFormat.string(rows.reduce(0) { $0 + $1.size }))")
                     .font(.uiCallout).foregroundStyle(Theme.ink3)
+                    .lineLimit(1).minimumScaleFactor(0.8)
             }
             .labelsHidden()
             .padding(.horizontal, 20)
             .padding(.bottom, 10)
+            .disabled(busy)
 
             Table(rows, selection: $vm.tableSelection, sortOrder: $vm.sortOrder) {
                 TableColumn("") { (f: LargeFile) in
@@ -271,19 +326,24 @@ struct LargeFilesView: View {
                 if let id = vm.tableSelection.first { previewURL = URL(fileURLWithPath: id); return .handled }
                 return .ignored
             }
+            .lockedWhileDeleting(busy)
 
             ActionBar {
                 Text("空格键快速查看 · 双击在访达中显示").font(.uiCaption).foregroundStyle(Theme.ink3)
             } trailing: {
-                if vm.checkedFiles.contains(where: { $0.location == .appData }) {
-                    Label("包含应用数据，删除可能影响应用", systemImage: "exclamationmark.triangle")
-                        .font(.uiCaption).foregroundStyle(Theme.warn)
-                }
-                Text("已勾选 \(vm.checkedFiles.count) 个 · \(ByteFormat.string(vm.checkedSize))").foregroundStyle(Theme.ink3)
-                Button("直接删除…") { vm.confirmPermanent = true }
-                    .disabled(vm.checked.isEmpty || vm.phase == .deleting)
-                PrimaryButton(title: L("移到废纸篓"), symbol: "trash", disabled: vm.checked.isEmpty || vm.phase == .deleting) {
-                    vm.delete(permanent: false)
+                if let progress = vm.deleting {
+                    DeletingBar(progress: progress)
+                } else {
+                    if vm.checkedFiles.contains(where: { $0.location == .appData }) {
+                        Label("包含应用数据，删除可能影响应用", systemImage: "exclamationmark.triangle")
+                            .font(.uiCaption).foregroundStyle(Theme.warn)
+                    }
+                    Text("已勾选 \(vm.checkedFiles.count) 个 · \(ByteFormat.string(vm.checkedSize))").foregroundStyle(Theme.ink3)
+                    Button("直接删除…") { vm.requestDelete(permanent: true) }
+                        .disabled(vm.checked.isEmpty)
+                    PrimaryButton(title: L("移到废纸篓"), symbol: "trash", disabled: vm.checked.isEmpty) {
+                        vm.requestDelete(permanent: false)
+                    }
                 }
             }
         }
@@ -293,30 +353,38 @@ struct LargeFilesView: View {
 struct ReportBox: Identifiable {
     let id = UUID()
     let report: RemovalReport
+    /// 结果页顶上的一句提醒（例如“2 个文件在扫描后有变化，已跳过”）
+    var note: String? = nil
 }
 
 /// 删除完成后的结果弹窗（含“清空废纸篓”）。
 struct ResultSheet: View {
     @Environment(AppModel.self) private var model
     let report: RemovalReport
+    var note: String? = nil
     let onDone: () -> Void
     @State private var current: RemovalReport?
 
     var body: some View {
         let r = current ?? report
-        CleanResultView(report: r, onDone: onDone, onEmptyTrash: r.trashedBytes > 0 ? {
-            Task {
-                let emptied = await Task.detached {
-                    Remover().remove(CleanTarget(path: Paths.join(Paths.home, ".Trash"), mode: .contents, allowUnlock: true),
-                                     method: .permanent, origin: .rule)
-                }.value
+        VStack(spacing: 0) {
+            if let note {
+                Label(note, systemImage: "exclamationmark.triangle")
+                    .font(.uiCaption).foregroundStyle(Theme.warn)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 16)
+            }
+            CleanResultView(report: r, onDone: onDone, onEmptyTrash: r.trashedBytes > 0 ? {
+                let emptied = await TrashEmptier.run()
                 var updated = r
-                updated.freedBytes += emptied.freedBytes
-                updated.trashedBytes = 0
+                TrashEmptier.merge(emptied, into: &updated)
                 current = updated
                 model.recordCleanup(module: LKey("清空废纸篓"), report: emptied, items: 1)
-            }
-        } : nil)
+            } : nil)
+        }
         .frame(width: 540, height: 440)
         .background(GlassBackdrop(dim: 0.55, glows: false))
         .momentsAppearance(model.prefs.appearanceMode.colorScheme)

@@ -35,6 +35,18 @@ final class WallpaperModel {
             default: return []
             }
         }
+
+        /// 在这一页点“换一张”时从哪里挑（“最近”页没有对应的来源）
+        var autoSource: AutoSource? {
+            switch self {
+            case .anime: return .anime
+            case .bing: return .bing
+            case .commons: return .commons
+            case .theme: return .theme
+            case .favorites: return .favorites
+            case .history: return nil
+            }
+        }
     }
 
     /// 自动换的频率
@@ -124,7 +136,10 @@ final class WallpaperModel {
     private(set) var screenID = "all"
 
     static let bingPage = 60
+    /// 页面打开过（或者换过一张）没有：第一次时按要设的屏幕定横竖
     @ObservationIgnored private var loaded = false
+    /// 收藏和记录的文件在、却读不出来（已经被改名留底）：这次运行里不清理旧壁纸文件
+    @ObservationIgnored private var libraryUnreadable = false
     @ObservationIgnored private var commonsOffsets: [FeedKey: Int] = [:]
     @ObservationIgnored private var animePages: [FeedKey: Int] = [:]
     @ObservationIgnored private var potdDays = 0
@@ -134,14 +149,31 @@ final class WallpaperModel {
     /// 调试截图用：不读本机现在的壁纸（可能是私人照片），换成一张主题壁纸占位
     @ObservationIgnored var hideDesktop = false
 
-    init(app: AppModel) { self.app = app }
+    init(app: AppModel) {
+        self.app = app
+        // 收藏和记录一创建就读进来，而且只读这一次。以前是打开页面、“换一张”时才读：
+        // 没打开过页面就换了形象主题（开着“跟着形象主题换”），会拿空的收藏去记录、保存，
+        // 磁盘上的收藏和记录被盖掉，收藏的图还会被当成没人要的旧文件清理掉
+        let path = WallpaperLibrary.libraryPath
+        let fm = FileManager.default
+        let size = ((try? fm.attributesOfItem(atPath: path))?[.size] as? NSNumber)?.intValue
+        library = WallpaperLibrary.load()
+        // 文件里明明有东西，读出来却是空的：整个解不开（读取时已经改名留底），或者里面每一张都不认识
+        // （比如被更新的版本写成了新格式）。这时拿空的收藏去清理旧文件，会把收藏过的图一起删掉，
+        // 再一保存连记录也没了：所以先把原文件留一份，这次运行里不清理旧文件，并在页面上说一声
+        let lostContent = (size ?? 0) > 64 && library.favorites.isEmpty && library.history.isEmpty
+        if lostContent || (size != nil && !fm.fileExists(atPath: path)) {
+            if fm.fileExists(atPath: path) { JSONFile.quarantine(path) }
+            libraryUnreadable = true
+            message = L("收藏和记录的文件读不出来，已经另存了一份（Wallpapers 文件夹里的 library.json.corrupt-…），这次先从空的开始")
+        }
+    }
 
     // MARK: - 打开页面、切换
 
     func appear() {
         if !loaded {
             loaded = true
-            library = WallpaperLibrary.load()
             orientation = defaultOrientation()
         }
         refreshCurrent()
@@ -546,11 +578,21 @@ final class WallpaperModel {
 
     /// 主题壁纸画多大：按同朝向里最大那块屏幕，至少 4K（长边 3840、短边 2160）
     private func themePixelSize(_ o: WallpaperOrientation) -> CGSize {
-        let px = screens.map { CGSize(width: $0.frame.width * $0.backingScaleFactor, height: $0.frame.height * $0.backingScaleFactor) }
-            .filter { ($0.height > $0.width) == (o == .portrait) }
-            .max { $0.width * $0.height < $1.width * $1.height }
-        let size = px ?? (o == .portrait ? CGSize(width: 2160, height: 3840) : CGSize(width: 3840, height: 2400))
-        let s = max(1, 3840 / max(size.width, size.height), 2160 / min(size.width, size.height))
+        // 拆成几步写：链式 map / filter / max 加 CGFloat 运算，旧一点的编译器（CI 上的 Xcode 26）会类型检查超时
+        let portrait = o == .portrait
+        var best: CGSize?
+        for screen in screens {
+            let scale: CGFloat = screen.backingScaleFactor
+            let px = CGSize(width: screen.frame.width * scale, height: screen.frame.height * scale)
+            guard (px.height > px.width) == portrait else { continue }
+            // 面积一样时留第一块（和 max(by:) 一样）
+            if let b = best, b.width * b.height >= px.width * px.height { continue }
+            best = px
+        }
+        let size: CGSize = best ?? (portrait ? CGSize(width: 2160, height: 3840) : CGSize(width: 3840, height: 2400))
+        let longSide: CGFloat = max(size.width, size.height)
+        let shortSide: CGFloat = min(size.width, size.height)
+        let s: CGFloat = max(1, 3840 / longSide, 2160 / shortSide)
         return CGSize(width: (size.width * s).rounded(), height: (size.height * s).rounded())
     }
 
@@ -590,7 +632,7 @@ final class WallpaperModel {
                 try setDesktop(file, on: targetScreens)
                 library.recordApplied(item)
                 library.save()
-                library.prune(keeping: inUseFiles())
+                if !libraryUnreadable { library.prune(keeping: inUseFiles()) }
                 refreshCurrent()
             } catch {
                 message = L("没能设为壁纸：\(error.localizedDescription)")
@@ -702,7 +744,6 @@ final class WallpaperModel {
               let url = NSWorkspace.shared.desktopImageURL(for: screen) else { return }
         let changed = url != currentFile
         currentFile = url
-        if !loaded { library = WallpaperLibrary.load() }
         let name = url.lastPathComponent
         let known = library.history + library.favorites + bingItems + potd + commonsFeeds.values.flatMap { $0 }
             + animeFeeds.values.flatMap { $0 }
@@ -769,14 +810,36 @@ final class WallpaperModel {
 
     // MARK: - 换一张、自动换
 
-    /// 从自动换的来源里挑一张不是现在这张的，设上。二次元、必应、维基按页面上选的分类挑，横竖按要设的屏幕
-    func next(from source: AutoSource? = nil) {
+    /// 页面右上角的“换一张”：从正在看的这一页里挑（必应页连搜索词一起算）。
+    /// 以前不管在看哪一页，都按“自动换”的来源挑：正翻着必应，点一下却换上一张二次元
+    func nextOnPage() {
+        let source = tab.autoSource
+        next(from: source, browsing: source != nil)
+    }
+
+    /// 上一张：最近设过的记录里排在现在这张后面的那张（“换一张”换到不喜欢的，一下就能换回去）
+    var previousItem: WallpaperItem? {
+        let history = library.history
+        guard let current = currentItem, let i = history.firstIndex(where: { $0.id == current.id }) else { return history.first }
+        return history.indices.contains(i + 1) ? history[i + 1] : nil
+    }
+
+    func previous() {
+        guard let item = previousItem else { return }
+        apply(item)
+    }
+
+    /// 挑一张不是现在这张的，设上。source 不传就用“自动换”的来源（启动器、链接）。
+    /// 二次元、必应、维基按页面上选的分类挑，横竖按要设的屏幕。
+    /// - Parameters:
+    ///   - automatic: 定时自动换（到点了自己换，不是谁点的）
+    ///   - browsing: 从页面上点的：必应按页面上筛出来的那些挑
+    func next(from source: AutoSource? = nil, automatic: Bool = false, browsing: Bool = false) {
         let src = source ?? AutoSource(rawValue: app.prefs.wallpaperAutoSource) ?? .anime
         Task {
-            // 页面没打开过（定时自动换、启动器、链接）：只读收藏和记录，列表下面按需拉
+            // 页面没打开过（定时自动换、启动器、链接）：列表下面按需拉
             if !loaded {
                 loaded = true
-                library = WallpaperLibrary.load()
                 orientation = defaultOrientation()
             }
             let o = defaultOrientation()
@@ -792,7 +855,7 @@ final class WallpaperModel {
             case .bing:
                 await ensureBing()
                 let t = topic(for: .bing)
-                pool = o == .portrait ? [] : bingItems.filter { $0.has(t) }
+                pool = o == .portrait ? [] : (browsing ? bingFiltered : bingItems.filter { $0.has(t) })
             case .commons:
                 let t = topic(for: .commons)
                 if t == .daily {
@@ -819,14 +882,18 @@ final class WallpaperModel {
                 // 收藏按顺序轮着换
                 let i = pool.firstIndex { $0.id == currentItem?.id }.map { ($0 + 1) % pool.count } ?? 0
                 pick = pool[i]
-            case .bing where AutoInterval(rawValue: app.prefs.wallpaperAuto) == .daily && topic(for: .bing) == .all:
-                // 每天换必应：就用今天的那张
+            case .bing where automatic && AutoInterval(rawValue: app.prefs.wallpaperAuto) == .daily && topic(for: .bing) == .all:
+                // 每天自动换必应：就用今天的那张（自己点“换一张”时照常随机挑，不然今天那张已经设上了，点了没反应）
                 pick = pool[0]
             default:
                 let recent = Set(library.history.prefix(8).map(\.id))
                 pick = pool.filter { !recent.contains($0.id) }.randomElement() ?? pool.randomElement()!
             }
-            if pick.id == currentItem?.id, src != .theme { return }
+            if pick.id == currentItem?.id, src != .theme {
+                // 能挑的只有现在这一张（比如收藏里只有一张）：自己点的要说一声，不能点了没反应
+                if !automatic { message = L("能换的只有现在这一张") }
+                return
+            }
             apply(pick)
         }
     }
@@ -865,7 +932,7 @@ final class WallpaperModel {
         let source = AutoSource(rawValue: app.prefs.wallpaperAutoSource) ?? .anime
         if ProcessInfo.processInfo.isLowPowerModeEnabled, source != .theme, source != .favorites { return }
         d.set(Date().timeIntervalSince1970, forKey: "wallpaperLastAuto")
-        next(from: source)
+        next(from: source, automatic: true)
     }
 
     /// 换形象主题或深浅外观后：开着“跟着形象主题换”就换上对应的主题壁纸
@@ -931,7 +998,21 @@ final class WallpaperModel {
         return try await data(url)
     }
 
-    @ObservationIgnored private static let thumbs = NSCache<NSString, NSImage>()
+    /// 缩略图的内存缓存，有上限。NSCache 不设上限时只在系统内存吃紧才清：
+    /// 必应两千来张一路翻下去，解码后的位图能攒到几百 MB。翻回去时再从磁盘上的 URLCache 里读，很快
+    @ObservationIgnored private static let thumbs: NSCache<NSString, NSImage> = {
+        let c = NSCache<NSString, NSImage>()
+        c.countLimit = 300
+        c.totalCostLimit = 192 << 20
+        return c
+    }()
+
+    /// 一张缩略图解码后大约占多少内存（像素数 × 4 字节）
+    nonisolated private static func memoryCost(_ image: NSImage) -> Int {
+        let rep = image.representations.first
+        let w = max(rep?.pixelsWide ?? 0, Int(image.size.width)), h = max(rep?.pixelsHigh ?? 0, Int(image.size.height))
+        return max(1, w * h * 4)
+    }
 
     /// 网格里的缩略图：网络图走缓存；主题壁纸按 960 像素现画（竖屏是竖着的）
     static func thumbnail(for item: WallpaperItem) async -> NSImage? {
@@ -946,7 +1027,7 @@ final class WallpaperModel {
         } else if let url = item.thumbURL, let data = try? await data(url) {
             image = NSImage(data: data)
         }
-        if let image { thumbs.setObject(image, forKey: item.id as NSString) }
+        if let image { thumbs.setObject(image, forKey: item.id as NSString, cost: memoryCost(image)) }
         return image
     }
 

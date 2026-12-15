@@ -256,6 +256,56 @@ extension AppModel {
                     window.orderFrontRegardless()
                     await wait(5)
                     report("rebuilt")
+                case "loops":
+                    // 循环动作（LayerLoop）的方向、位置对不对：把动作定在开头 / 结尾，让图层树自己渲染
+                    // （动作是图层变换，cacheDisplay 画不出来）。每张图：左边一列是不动的参照，右边是定格的样子
+                    for (name, t) in [("start", 0.0), ("mid", 1.3), ("end", 2.6)] {
+                        let scene = HStack(alignment: .top, spacing: 30) {
+                            VStack(spacing: 26) {
+                                SkinAvatar(skin: ThemeSkin.current, size: 80)
+                                SkinAvatar(skin: ThemeSkin.current, size: 80)
+                                SkinAvatar(skin: ThemeSkin.current, size: 80)
+                            }
+                            VStack(spacing: 26) {
+                                MascotView(size: 80, mood: .idle)
+                                MascotView(size: 80, mood: .eating)
+                                MascotView(size: 80, mood: .hot)
+                            }
+                            .environment(\.loopFreeze, t)
+                            VStack(spacing: 26) {
+                                // 干饭 / 汗珠的动作短，另外定在它们自己的结尾
+                                MascotView(size: 80, mood: .eating).environment(\.loopFreeze, 0.26)
+                                MascotView(size: 80, mood: .hot).environment(\.loopFreeze, 0.9)
+                                BreathOrb(size: 70).environment(\.loopFreeze, t)
+                            }
+                            VStack(spacing: 10) {
+                                BreathOrb(size: 130).environment(\.loopFreeze, t * 4 / 2.6)
+                                HeroScanButton(title: "扫描") {}.environment(\.loopFreeze, t * 4 / 2.6)
+                            }
+                        }
+                        .padding(30)
+                        .background(Theme.page)
+                        .environment(self)
+                        .momentsAppearance(.dark)
+                        window.appearance = NSAppearance(named: .darkAqua)
+                        window.setContentSize(NSSize(width: 760, height: 470))
+                        let host = NSHostingView(rootView: scene.frame(width: 760, height: 470))
+                        window.contentView = host
+                        window.orderFrontRegardless()
+                        await wait(1.5)
+                        guard let ctx = CGContext(data: nil, width: 1520, height: 940, bitsPerComponent: 8, bytesPerRow: 0,
+                                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+                              let layer = host.layer else { continue }
+                        ctx.scaleBy(x: 2, y: 2)
+                        // 定格的值在“呈现树”里（模型树里图层没有变换）
+                        (layer.presentation() ?? layer).render(in: ctx)
+                        if let img = ctx.makeImage(),
+                           let png = NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:]) {
+                            try? png.write(to: URL(fileURLWithPath: Paths.join(outDir, "loops-\(name).png")))
+                            log("saved loops-\(name).png")
+                        }
+                    }
                 case "deepsea":
                     // 深海背景是 Core Animation 图层，cacheDisplay 画不出来：直接让图层树自己渲染（静止的那一帧）
                     for dark in [true, false] {

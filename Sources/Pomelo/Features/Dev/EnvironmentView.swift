@@ -60,7 +60,8 @@ extension EnvironmentModel {
         switch kind {
         case .node: return nodeReleases == nil
         case .go: return goReleases == nil
-        case .python: return pythonVersions == nil && env?.which("uv") != nil
+        // 取过但是空的（那次没取到）也再取一次
+        case .python: return (pythonVersions ?? []).isEmpty && env?.which("uv") != nil
         default: return false
         }
     }
@@ -96,6 +97,7 @@ struct NoticeBanner: View {
             Text(text).font(.uiCallout).foregroundStyle(Theme.ink2).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: dismiss) { Image(systemName: "xmark") }.buttonStyle(.plain).foregroundStyle(Theme.ink3)
+                .help("关闭")
         }
         .padding(14)
         .studioCard(cornerRadius: 14)
@@ -417,8 +419,15 @@ private struct InstallMenu: View {
                             Button("安装并设为默认") { m.installPython(v, makeDefault: true) }
                         }
                     }
+                } else if let env = m.env, env.which("uv") == nil {
+                    Text("需要先安装 uv（brew install uv）")
+                } else if m.env == nil || m.loadingReleases.contains(.python) {
+                    // 环境还在检测，或者正在问 uv
+                    Text("正在获取版本列表…")
                 } else {
-                    Text(m.env?.which("uv") == nil ? "需要先安装 uv（brew install uv）" : "正在获取版本列表…")
+                    // 以前这里只有“正在获取版本列表…”一句：没取到时菜单就一直停在那儿，也没有重试
+                    Text("没有取到可以安装的版本")
+                    Button("重试") { m.loadReleases(.python) }
                 }
             } label: { Label("安装新版本", systemImage: "plus") }
                 .menuStyle(.borderlessButton).fixedSize()
