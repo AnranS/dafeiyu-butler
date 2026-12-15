@@ -167,6 +167,18 @@ final class WallpaperModel {
     /// 设到哪块屏幕：all 或 NSScreen 的编号
     private(set) var screenID = "all"
 
+    /// 放大预览：正在看的那张（nil = 没在看）
+    private(set) var preview: WallpaperItem?
+    /// 先拿缩略图顶着，大图（原图缩到长边 4096 以内；主题壁纸按屏幕现画）到了再换上
+    private(set) var previewThumb: NSImage?
+    private(set) var previewImage: NSImage?
+    /// 下载原图的进度 0...1（不知道大小时为 nil）
+    private(set) var previewProgress: Double?
+    private(set) var previewLoading = false
+    private(set) var previewError: String?
+    /// 在最后一张往后翻：正在加载下一批
+    private(set) var previewLoadingMore = false
+
     static let bingPage = 60
     /// 页面打开过（或者换过一张）没有：第一次时按要设的屏幕定横竖
     @ObservationIgnored private var loaded = false
@@ -180,6 +192,13 @@ final class WallpaperModel {
     @ObservationIgnored private var spaceObserver: NSObjectProtocol?
     /// 调试截图用：不读本机现在的壁纸（可能是私人照片），换成一张主题壁纸占位
     @ObservationIgnored var hideDesktop = false
+    @ObservationIgnored private var previewTask: Task<Void, Never>?
+    /// 打开预览时网格里的那一组（在收藏页取消收藏后，这张会从网格里消失，左右切换还按这一组）
+    @ObservationIgnored private var previewList: [WallpaperItem] = []
+    /// 正在下载的原图（预览、设为壁纸、保存到“图片”共用；token 用来认出是不是同一次下载）
+    @ObservationIgnored private var originalFetches: [String: (token: UUID, task: Task<URL, Error>)] = [:]
+    /// 预览大图的最长边：4K 屏上一比一够用，再大只是占内存
+    static let previewMaxPixel = 4096
 
     init(app: AppModel) {
         self.app = app
@@ -672,7 +691,7 @@ final class WallpaperModel {
         }
     }
 
-    /// 原图下载到 Wallpapers 目录（已经下过就直接用）；主题壁纸按屏幕分辨率现画（至少 4K）
+    /// 原图放进 Wallpapers 目录（已经有了就直接用；放大预览时下好的挪过来，不再下一遍）；主题壁纸按屏幕分辨率现画（至少 4K）
     private func localFile(for item: WallpaperItem) async throws -> URL {
         let dir = WallpaperLibrary.directory
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
@@ -688,18 +707,66 @@ final class WallpaperModel {
             try data.write(to: dest, options: .atomic)
             return dest
         }
+        // 原图先下到预览缓存（预览时下好的直接用，正在下就等它），再挪进 Wallpapers。
+        // 挪之前缓存里那份刚好被清掉了（极少见）就再下一次
+        var attempt = 0
+        while true {
+            let src = try await originalFile(for: item)
+            let dest = URL(fileURLWithPath: Paths.join(dir, WallpaperLibrary.fileName(for: item, ext: src.pathExtension)))
+            try? FileManager.default.removeItem(at: dest)
+            do {
+                try FileManager.default.moveItem(at: src, to: dest)
+                return dest
+            } catch {
+                attempt += 1
+                if attempt >= 2 { throw error }
+            }
+        }
+    }
+
+    /// 网上的图的原图文件（在预览缓存里）：下过就直接用；同一张正在下就等它；否则下载
+    private func originalFile(for item: WallpaperItem) async throws -> URL {
+        if let cached = WallpaperPreviewCache.existingFile(for: item) { return URL(fileURLWithPath: cached) }
+        if let running = originalFetches[item.id] { return try await running.task.value }
         guard let url = item.fullURL else { throw WallpaperError.noImage }
-        let (tmp, response) = try await Self.session(for: url).download(from: url)
+        let id = item.id, token = UUID()
+        // 进度只给正在预览的这张用
+        let report: @Sendable (Double) -> Void = { [weak self] p in
+            Task { @MainActor in
+                if let self, self.preview?.id == id { self.previewProgress = p }
+            }
+        }
+        let task = Task.detached(priority: .userInitiated) {
+            try await Self.downloadOriginal(url, for: item, progress: report)
+        }
+        originalFetches[id] = (token, task)
+        defer { if originalFetches[id]?.token == token { originalFetches[id] = nil } }
+        return try await task.value
+    }
+
+    /// 不再需要的原图下载停掉（正在设为壁纸、保存到“图片”的那张还要用，不停）
+    private func cancelOriginal(_ id: String) {
+        guard applyingID != id, savingID != id, let running = originalFetches.removeValue(forKey: id) else { return }
+        running.task.cancel()
+    }
+
+    /// 下载一张原图到预览缓存：先下到临时文件，确认是读得出来的图片再挪过去；只留最近几张。progress 报告 0...1
+    nonisolated private static func downloadOriginal(_ url: URL, for item: WallpaperItem,
+                                                     progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+        let (tmp, response) = try await session(for: url).download(from: url, delegate: DownloadProgress(report: progress))
         let http = response as? HTTPURLResponse
         guard http?.statusCode == 200, (http?.mimeType ?? "").hasPrefix("image/"),
               let src = CGImageSourceCreateWithURL(tmp as CFURL, nil), CGImageSourceGetCount(src) > 0 else {
             try? FileManager.default.removeItem(at: tmp)
             throw http?.statusCode == 429 ? WallpaperError.busy : WallpaperError.download
         }
+        let dir = WallpaperPreviewCache.directory
+        try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         let ext = http?.mimeType == "image/png" ? "png" : "jpg"
-        let dest = URL(fileURLWithPath: Paths.join(dir, WallpaperLibrary.fileName(for: item, ext: ext)))
+        let dest = URL(fileURLWithPath: Paths.join(dir, WallpaperPreviewCache.fileName(for: item, ext: ext)))
         try? FileManager.default.removeItem(at: dest)
         try FileManager.default.moveItem(at: tmp, to: dest)
+        WallpaperPreviewCache.prune(in: dir, keeping: [dest.path])
         return dest
     }
 
@@ -786,6 +853,132 @@ final class WallpaperModel {
                 currentPreview = await Self.downsampled(url, maxPixel: 1200)
             }
         }
+    }
+
+    // MARK: - 放大预览
+
+    /// 打开放大预览；list 是左右切换的范围（默认是现在的网格）
+    func openPreview(_ item: WallpaperItem, in list: [WallpaperItem]? = nil) {
+        let range = list ?? visibleItems
+        previewList = range.contains { $0.id == item.id } ? range : [item]
+        showPreview(item)
+    }
+
+    func closePreview() {
+        guard let id = preview?.id else { return }
+        cancelOriginal(id)
+        previewTask?.cancel()
+        previewTask = nil
+        previewList = []
+        preview = nil
+        previewThumb = nil
+        previewImage = nil
+        previewProgress = nil
+        previewLoading = false
+        previewError = nil
+    }
+
+    /// 左右切换的范围：网格里还有这张就跟着网格（加载更多后会变长），否则用打开时的那一组
+    private var previewRange: [WallpaperItem] {
+        guard let id = preview?.id else { return [] }
+        let live = visibleItems
+        return live.contains { $0.id == id } ? live : previewList
+    }
+
+    /// 第几张（从 1 数）/ 一共几张
+    var previewPosition: (index: Int, count: Int)? {
+        let list = previewRange
+        guard let id = preview?.id, let i = list.firstIndex(where: { $0.id == id }) else { return nil }
+        return (i + 1, list.count)
+    }
+
+    /// 能不能往前 / 往后翻（在最后一张往后：这一页还能加载更多也算）
+    func canStepPreview(_ step: Int) -> Bool {
+        guard let id = preview?.id else { return false }
+        if previewRange.neighbor(of: id, step: step) != nil { return true }
+        return step > 0 && canLoadMore && visibleItems.contains { $0.id == id }
+    }
+
+    /// 左右切换；在最后一张往后翻时先加载下一批，加载完再翻过去
+    func stepPreview(_ step: Int) {
+        guard let id = preview?.id else { return }
+        if let next = previewRange.neighbor(of: id, step: step) {
+            showPreview(next)
+            return
+        }
+        guard step > 0, canStepPreview(step), !previewLoadingMore else { return }
+        previewLoadingMore = true
+        load(more: true)
+        Task {
+            defer { previewLoadingMore = false }
+            for _ in 0..<120 where isLoadingCurrent { try? await Task.sleep(nanoseconds: 250_000_000) }
+            guard preview?.id == id, let next = previewRange.neighbor(of: id, step: 1) else { return }
+            showPreview(next)
+        }
+    }
+
+    private func showPreview(_ item: WallpaperItem) {
+        if let old = preview?.id, old != item.id { cancelOriginal(old) }
+        previewTask?.cancel()
+        preview = item
+        previewImage = nil
+        previewProgress = nil
+        previewError = nil
+        previewLoading = true
+        previewThumb = Self.thumbs.object(forKey: item.id as NSString)
+        previewTask = Task { await loadPreview(item) }
+    }
+
+    /// 先拿缩略图顶着；在这张停一小会儿再去拿大图（按住方向键一路翻过去的图不下原图）
+    private func loadPreview(_ item: WallpaperItem) async {
+        if previewThumb == nil {
+            let thumb = await Self.thumbnail(for: item)
+            guard preview?.id == item.id else { return }
+            previewThumb = thumb
+        }
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        guard !Task.isCancelled, preview?.id == item.id else { return }
+        do {
+            let image = try await previewBigImage(for: item)
+            guard preview?.id == item.id else { return }
+            previewImage = image
+        } catch {
+            guard preview?.id == item.id, !Task.isCancelled else { return }
+            if !Self.isCancellation(error) { previewError = error.localizedDescription }
+        }
+        previewLoading = false
+    }
+
+    /// 出错后重新拿大图
+    func retryPreview() {
+        guard let item = preview else { return }
+        showPreview(item)
+    }
+
+    /// 预览的大图：下过的原图直接读；主题壁纸按屏幕现画；网上的图下载原图（就是设为壁纸要用的那个文件）
+    private func previewBigImage(for item: WallpaperItem) async throws -> NSImage {
+        if let t = Self.themeKind(of: item) {
+            let px = themePixelSize(t.orientation)
+            let image = await Task.detached(priority: .userInitiated) { () -> NSImage? in
+                t.kind.render(pixelSize: px, variant: t.variant).map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
+            }.value
+            guard let image else { throw WallpaperError.render }
+            return image
+        }
+        let file: URL
+        if let existing = WallpaperLibrary.existingFile(for: item) {
+            file = URL(fileURLWithPath: existing)
+        } else {
+            file = try await originalFile(for: item)
+        }
+        guard let image = await Self.downsampled(file, maxPixel: Self.previewMaxPixel, priority: .userInitiated) else {
+            throw WallpaperError.download
+        }
+        return image
+    }
+
+    nonisolated private static func isCancellation(_ error: Error) -> Bool {
+        error is CancellationError || (error as? URLError)?.code == .cancelled
     }
 
     // MARK: - 收藏、保存
@@ -1072,8 +1265,8 @@ final class WallpaperModel {
     }
 
     /// 大图缩小了再显示（5K 原图直接放进界面会占很多内存）
-    nonisolated static func downsampled(_ url: URL, maxPixel: Int) async -> NSImage? {
-        await Task.detached(priority: .utility) {
+    nonisolated static func downsampled(_ url: URL, maxPixel: Int, priority: TaskPriority = .utility) async -> NSImage? {
+        await Task.detached(priority: priority) {
             guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
                   let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, [
                       kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -1103,6 +1296,33 @@ private actor RequestGate {
 
 private let commonsGate = RequestGate(spacing: 0.4)
 private let danbooruGate = RequestGate(spacing: 1.0)
+
+/// 下载原图时报告进度（每变 1% 报一次；服务器没给总大小时不报）
+private final class DownloadProgress: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let report: @Sendable (Double) -> Void
+    private let lock = NSLock()
+    private var observation: NSKeyValueObservation?
+    private var lastPercent = -1
+
+    init(report: @escaping @Sendable (Double) -> Void) { self.report = report }
+
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+        let o = task.progress.observe(\.fractionCompleted) { [weak self] p, _ in self?.update(p) }
+        lock.withLock { observation = o }
+    }
+
+    private func update(_ p: Progress) {
+        guard p.totalUnitCount > 0 else { return }
+        let fraction = p.fractionCompleted
+        let percent = Int(fraction * 100)
+        let changed = lock.withLock { () -> Bool in
+            guard percent != lastPercent else { return false }
+            lastPercent = percent
+            return true
+        }
+        if changed { report(fraction) }
+    }
+}
 
 enum WallpaperError: LocalizedError {
     case http, busy, download, noImage, render

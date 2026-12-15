@@ -176,6 +176,73 @@ extension AppModel {
                     }
                     await wait(4)
                     await shot("wallpaper-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                case "wallpaper-preview":
+                    // 放大预览：二次元横屏第一张（等原图下完；再翻到下一张截加载中、双击放大截一张），
+                    // 竖屏第一张，主题壁纸用浅色外观。只拉公开图片，不读本机现在的壁纸
+                    wallpaper.hideDesktop = true
+                    section = .wallpaper
+                    let previews: [(WallpaperModel.Tab, WallpaperTopic, WallpaperOrientation, String, Bool)] = [
+                        (.anime, .popular, .landscape, "wallpaper-preview", true),
+                        (.anime, .popular, .portrait, "wallpaper-preview-portrait", true),
+                        (.theme, .all, .landscape, "wallpaper-preview-theme-light", false),
+                    ]
+                    // 预览盖在 RootView 上，而换掉 RootView 时壁纸页消失、预览会跟着关掉（切页面时本来就该关）：
+                    // 所以先放好 RootView，再在它上面打开预览、原地截图
+                    @MainActor func snap(_ name: String) {
+                        guard let host = window.contentView, let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+                        host.cacheDisplay(in: host.bounds, to: rep)
+                        try? rep.representation(using: .png, properties: [:])?
+                            .write(to: URL(fileURLWithPath: Paths.join(outDir, name + ".png")))
+                        log("saved \(name).png")
+                    }
+                    for (tab, topic, orientation, name, dark) in previews {
+                        wallpaper.closePreview()
+                        wallpaper.select(tab)
+                        wallpaper.selectTopic(topic)
+                        wallpaper.setOrientation(orientation)
+                        wallpaper.appear()
+                        for _ in 0..<60 where wallpaper.visibleItems.isEmpty && wallpaper.currentError == nil || wallpaper.isLoadingCurrent {
+                            await wait(0.5)
+                        }
+                        guard let first = wallpaper.visibleItems.first else { log("\(name): no items"); continue }
+                        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                        prefs.appearance = dark ? "dark" : "light"
+                        window.setContentSize(NSSize(width: 1240, height: 900))
+                        window.contentView = NSHostingView(rootView: RootView().environment(self).frame(width: 1240, height: 900))
+                        window.orderFrontRegardless()
+                        await wait(1.2)
+                        wallpaper.openPreview(first)
+                        for _ in 0..<120 where wallpaper.previewImage == nil && wallpaper.previewError == nil { await wait(0.5) }
+                        log("\(name): " + (wallpaper.previewImage.map { "\(Int($0.size.width))×\(Int($0.size.height))" } ?? wallpaper.previewError ?? "no image"))
+                        await wait(0.8)
+                        snap(name)
+                        guard name == "wallpaper-preview" else { continue }
+                        // 放大（和点放大镜一样），再翻到下一张截“加载中”
+                        if let zoom = window.contentView?.findScrollViews().compactMap({ $0 as? ZoomImageScrollView }).first {
+                            zoom.toggleZoom()
+                            await wait(0.8)
+                            snap("wallpaper-preview-zoomed")
+                            zoom.toggleZoom()
+                        }
+                        wallpaper.stepPreview(1)
+                        await wait(1.0)
+                        snap("wallpaper-preview-loading")
+                        // 键盘：→ 翻到下一张、Esc 关闭。按键放进事件队列，和真的按键一样先经过本地按键监听
+                        @MainActor func press(_ code: UInt16, _ chars: String) async {
+                            guard let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
+                                                           timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                                           context: nil, characters: chars, charactersIgnoringModifiers: chars,
+                                                           isARepeat: false, keyCode: code) else { return }
+                            NSApp.postEvent(e, atStart: false)
+                            await wait(0.4)
+                        }
+                        let before = wallpaper.previewPosition?.index ?? 0
+                        await press(124, "\u{F703}")   // →
+                        let after = wallpaper.previewPosition?.index ?? 0
+                        await press(53, "\u{1B}")      // Esc
+                        log("keys: right \(before)->\(after), esc closed \(wallpaper.preview == nil)")
+                    }
+                    wallpaper.closePreview()
                 case "wallpaper-themes":
                     // 四张主题壁纸（1440×900 出图，缩到一半拼在一起）
                     let images = ThemeWallpaper.allCases.compactMap { $0.render(pixelSize: CGSize(width: 1440, height: 900)) }

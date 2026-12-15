@@ -470,4 +470,68 @@ final class WallpaperTests: XCTestCase {
         let left = try fm.contentsOfDirectory(atPath: dir).filter { $0 != "library.json" && !$0.hasPrefix("commons-fav") && $0 != (inUse as NSString).lastPathComponent }
         XCTAssertEqual(left.count, WallpaperLibrary.fileLimit)
     }
+
+    // MARK: 放大预览
+
+    func testPreviewCacheFiles() throws {
+        let dir = try tempDir()
+        let fm = FileManager.default
+        let a = item("danbooru:1"), b = item("danbooru:12")
+        XCTAssertEqual(WallpaperPreviewCache.fileName(for: a, ext: "png"), "danbooru-1.png")
+        XCTAssertNil(WallpaperPreviewCache.existingFile(for: a, in: dir))
+        fm.createFile(atPath: dir + "/danbooru-12.jpg", contents: Data([1]))
+        XCTAssertNil(WallpaperPreviewCache.existingFile(for: a, in: dir), "danbooru-1 不能认成 danbooru-12")
+        XCTAssertEqual(WallpaperPreviewCache.existingFile(for: b, in: dir), dir + "/danbooru-12.jpg")
+        fm.createFile(atPath: dir + "/danbooru-1.png", contents: Data([1]))
+        XCTAssertEqual(WallpaperPreviewCache.existingFile(for: a, in: dir), dir + "/danbooru-1.png")
+    }
+
+    func testPreviewCachePruneKeepsNewest() throws {
+        let dir = try tempDir()
+        let fm = FileManager.default
+        let limit = WallpaperPreviewCache.limit
+        let base = Date().addingTimeInterval(-10_000)
+        var made: [String] = []
+        for i in 0..<(limit + 4) {
+            let p = dir + "/bing-\(i).jpg"
+            fm.createFile(atPath: p, contents: Data([1]))
+            try fm.setAttributes([.modificationDate: base.addingTimeInterval(Double(i))], ofItemAtPath: p)
+            made.append(p)
+        }
+        // 子文件夹和隐藏文件不碰；刚下好的（keeping）就算最旧也留着
+        try fm.createDirectory(atPath: dir + "/sub", withIntermediateDirectories: true)
+        fm.createFile(atPath: dir + "/sub/x.jpg", contents: Data([1]))
+        fm.createFile(atPath: dir + "/.DS_Store", contents: Data([1]))
+        let keep = made[0]
+        let removed = WallpaperPreviewCache.prune(in: dir, keeping: [keep])
+        XCTAssertTrue(fm.fileExists(atPath: keep))
+        XCTAssertTrue(fm.fileExists(atPath: dir + "/sub/x.jpg"))
+        XCTAssertTrue(fm.fileExists(atPath: dir + "/.DS_Store"))
+        XCTAssertTrue(fm.fileExists(atPath: made.last!), "最新的留着")
+        XCTAssertFalse(fm.fileExists(atPath: made[1]), "最旧的删掉")
+        XCTAssertEqual(removed.count, 4)
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: dir).filter { $0.hasSuffix(".jpg") }.count, limit)
+        XCTAssertEqual(WallpaperPreviewCache.prune(in: dir, keeping: [keep]), [], "没超过上限不删")
+    }
+
+    func testPreviewZoomMath() {
+        XCTAssertEqual(WallpaperZoom.cappedSize(width: 3840, height: 2160, maxPixel: 4096), CGSize(width: 3840, height: 2160), "只缩不放")
+        XCTAssertEqual(WallpaperZoom.cappedSize(width: 6000, height: 9000, maxPixel: 4096), CGSize(width: 2731, height: 4096))
+        XCTAssertEqual(WallpaperZoom.cappedSize(width: 0, height: 10, maxPixel: 4096), .zero)
+        XCTAssertEqual(WallpaperZoom.fitScale(content: CGSize(width: 1920, height: 1080), container: CGSize(width: 960, height: 900)), 0.5)
+        XCTAssertEqual(WallpaperZoom.fitScale(content: CGSize(width: 1080, height: 1920), container: CGSize(width: 960, height: 960)), 0.5)
+        XCTAssertEqual(WallpaperZoom.fitScale(content: .zero, container: CGSize(width: 10, height: 10)), 1)
+        XCTAssertEqual(WallpaperZoom.zoomInScale(fit: 0.36, maxScale: 4), 1, "放大到原图像素")
+        XCTAssertEqual(WallpaperZoom.zoomInScale(fit: 0.6, maxScale: 4), 1.2, accuracy: 1e-9, "比适合窗口至少大一倍")
+        XCTAssertEqual(WallpaperZoom.zoomInScale(fit: 3, maxScale: 4), 4, "不超过上限")
+    }
+
+    func testPreviewNeighbors() {
+        let list = ["a", "b", "c"].map { item("x:\($0)") }
+        XCTAssertEqual(list.neighbor(of: "x:b", step: 1)?.id, "x:c")
+        XCTAssertEqual(list.neighbor(of: "x:b", step: -1)?.id, "x:a")
+        XCTAssertNil(list.neighbor(of: "x:c", step: 1), "最后一张往后")
+        XCTAssertNil(list.neighbor(of: "x:a", step: -1), "第一张往前")
+        XCTAssertNil(list.neighbor(of: "x:zz", step: 1), "不在列表里")
+    }
 }

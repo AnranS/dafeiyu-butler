@@ -414,6 +414,7 @@
 "“项目”页和“项目清理”都在这些文件夹里找 git 仓库和构建产物，改完后到“项目”页点“重新扫描”。" = "“Projects” and “Project Cleanup” look for git repos and build artifacts in these folders. After changing them, click “Rescan” on the “Projects” page.";
 "… 还有 %lld 个位置" = "… %lld more locations";
 "…（还有 %@ 行）" = "… (%@ more lines)";
+"← → 切换 · 双击放大 · ↩ 设为壁纸 · Esc 关闭" = "← → browse · double-click to zoom · ↩ set as wallpaper · Esc close";
 "↑%@ 未推送" = "↑%@ unpushed";
 "↑↓ 选择 · ↩ 打开 · ⌘↩ 第二个操作 · ⌘K 全部操作（可直接打字筛选） · Esc 返回 / 关闭" = "↑↓ select · ↩ open · ⌘↩ second action · ⌘K all actions (type to filter) · Esc back / close";
 "→ 十进制" = "→ decimal";
@@ -424,6 +425,7 @@
 "、模拟触控板" = ", trackpad simulation";
 "一天最多向 GitHub 查一次最新版本号，不会自动下载或安装，也不发送任何个人信息。" = "Asks GitHub for the latest version number at most once a day. Nothing is downloaded or installed automatically, and no personal information is sent.";
 "上一张" = "Previous";
+"上一张（←）" = "Previous (←)";
 "上一首" = "Previous Track";
 "上传" = "Upload";
 "上次" = "Last run";
@@ -433,6 +435,7 @@
 "上次修改：%@" = "Last modified: %@";
 "上次分析的是“%@”" = "Last analyzed: “%@”";
 "上次扫描可清理 %@" = "Last scan found %@ to clean up";
+"下一张（→）" = "Next (→)";
 "下一首" = "Next Track";
 "下次 flutter pub get 会重新下载" = "The next flutter pub get will download them again";
 "下次构建会重新下载依赖（等同于 go clean -modcache）" = "The next build downloads dependencies again (same as go clean -modcache)";
@@ -580,6 +583,7 @@
 "兜底" = "Fallback";
 "全不选" = "Deselect All";
 "全局包" = "Global Packages";
+"全屏看：按设成桌面时的样子铺满整块屏幕，按任意键退出" = "Full screen: fills the screen the way it will look as your wallpaper. Press any key to exit.";
 "全选" = "Select All";
 "全部" = "All";
 "全部位置" = "All Locations";
@@ -609,6 +613,7 @@
 "关闭鼠标增强" = "Turn Off Mouse Enhancements";
 "其中 %@ token 用的模型没有价格，没算进去" = "%@ of these tokens used models without a price and are not included";
 "其中 %@ 个不在当前筛选出的列表里，也会一起处理。" = "%@ of them aren't in the currently filtered list and will be processed as well.";
+"关闭（Esc）" = "Close (Esc)";
 "其他" = "Other";
 "其他任务" = "Other Tasks";
 "其他应用目录中的日志" = "Logs in other app folders";
@@ -741,8 +746,8 @@
 "只显示 %lld 天未活动的项目" = "Only show projects inactive for %lld days";
 "只留下 %@" = "Keep only %@";
 "只自动勾选照片、视频、文档等；勾选的文件会移到废纸篓，每组至少保留一份" = "Only photos, videos, documents and the like are selected automatically; selected files are moved to the Trash, and at least one copy in each group is kept";
-"只要至少 4K 的图（横屏 3840×2160 以上，竖屏 2160×3840 以上）。二次元来自 Danbooru，只要全年龄（rating:g）的图，再滤掉漫画、设定图和不适合放在桌面上的；版权归各画师，只供个人当壁纸用，每张都能点出处看原帖。必应每日一图：最近两周来自必应，更早的按 GitHub 上 niumoo/bing-wallpaper 每天记下的列表从必应下载，必应注明这些图只能用作壁纸，版权归各摄影师和图片社；分类按标题里的词归，难免有分错的。维基精选来自维基共享资源的精选图片（Featured pictures），按分类随机挑，每张图的作者和许可证不同，卡片上写着，出处页有完整署名。主题壁纸用两套形象主题的配色在本机画，不联网。设过的壁纸存在 ~/Library/Application Support/Dafeiyu/Wallpapers（不在收藏里的最多留 24 张），缩略图缓存在 ~/Library/Caches/Dafeiyu/Wallpapers。系统只给当前这个桌面（空间）换壁纸：切到别的桌面时，那里如果还是这里设过的壁纸，会同步成最新的一张，你在别处单独设的壁纸不会被改。只在打开这一页或开了自动换时联网，请求里不带任何个人信息。" = "Only images of at least 4K are shown (landscape 3840×2160 or larger, portrait 2160×3840 or larger). Anime art comes from Danbooru, all-ages (rating:g) only, with comics, reference sheets and anything unsuited to a desktop filtered out; copyright belongs to the artists, for personal wallpaper use only, and every image links to its original post. Bing daily images: the last two weeks come from Bing, older ones are downloaded from Bing using the daily list kept on GitHub by niumoo/bing-wallpaper. Bing states these images may be used as wallpaper only; copyright belongs to the photographers and agencies. Categories are guessed from words in the titles, so some may be off. Wiki Featured comes from the Featured pictures on Wikimedia Commons, picked at random per category; each image has its own author and license, shown on its card, with full attribution on its source page. Theme wallpapers are drawn on this Mac in the two theme palettes, with no network. Wallpapers you set are stored in ~/Library/Application Support/Dafeiyu/Wallpapers (up to 24 kept besides favorites), and thumbnails are cached in ~/Library/Caches/Dafeiyu/Wallpapers. macOS only changes the wallpaper of the current desktop (Space): when you switch to another desktop that still shows a wallpaper set here, it's synced to the latest one; wallpapers you set elsewhere are left alone. The network is used only while this page is open or auto-change is on, and requests carry no personal information.";
 "只读" = "Read-Only";
+"只要至少 4K 的图（横屏 3840×2160 以上，竖屏 2160×3840 以上）。二次元来自 Danbooru，只要全年龄（rating:g）的图，再滤掉漫画、设定图和不适合放在桌面上的；版权归各画师，只供个人当壁纸用，每张都能点出处看原帖。必应每日一图：最近两周来自必应，更早的按 GitHub 上 niumoo/bing-wallpaper 每天记下的列表从必应下载，必应注明这些图只能用作壁纸，版权归各摄影师和图片社；分类按标题里的词归，难免有分错的。维基精选来自维基共享资源的精选图片（Featured pictures），按分类随机挑，每张图的作者和许可证不同，卡片上写着，出处页有完整署名。主题壁纸用两套形象主题的配色在本机画，不联网。设过的壁纸存在 ~/Library/Application Support/Dafeiyu/Wallpapers（不在收藏里的最多留 24 张），缩略图缓存在 ~/Library/Caches/Dafeiyu/Wallpapers，放大预览时下载的原图缓存在 ~/Library/Caches/Dafeiyu/WallpaperPreviews（最多留 8 张，设为壁纸时直接拿来用）。系统只给当前这个桌面（空间）换壁纸：切到别的桌面时，那里如果还是这里设过的壁纸，会同步成最新的一张，你在别处单独设的壁纸不会被改。只在打开这一页或开了自动换时联网，请求里不带任何个人信息。" = "Only images of at least 4K are shown (landscape 3840×2160 or larger, portrait 2160×3840 or larger). Anime art comes from Danbooru, all-ages (rating:g) only, with comics, reference sheets and anything unsuited to a desktop filtered out; copyright belongs to the artists, for personal wallpaper use only, and every image links to its original post. Bing daily images: the last two weeks come from Bing, older ones are downloaded from Bing using the daily list kept on GitHub by niumoo/bing-wallpaper. Bing states these images may be used as wallpaper only; copyright belongs to the photographers and agencies. Categories are guessed from words in the titles, so some may be off. Wiki Featured comes from the Featured pictures on Wikimedia Commons, picked at random per category; each image has its own author and license, shown on its card, with full attribution on its source page. Theme wallpapers are drawn on this Mac in the two theme palettes, with no network. Wallpapers you set are stored in ~/Library/Application Support/Dafeiyu/Wallpapers (up to 24 kept besides favorites), and thumbnails are cached in ~/Library/Caches/Dafeiyu/Wallpapers, and originals downloaded for the large preview in ~/Library/Caches/Dafeiyu/WallpaperPreviews (up to 8, reused when you set one as wallpaper). macOS only changes the wallpaper of the current desktop (Space): when you switch to another desktop that still shows a wallpaper set here, it's synced to the latest one; wallpapers you set elsewhere are left alone. The network is used only while this page is open or auto-change is on, and requests carry no personal information.";
 "只读卷" = "Read-only volume";
 "只读本机文件：Codex 的会话记录、Claude Code 状态栏存下的额度、Persona 汇总的额度（装了 Persona 时），以及 Claude Code、Codex、Antigravity 会话记录里的用量数字（Antigravity 还从它的会话索引里查每个会话的工作目录）。不读、也不发送任何登录凭据，不保存对话内容。额度的算法参考 Persona：同一账号按“窗口长度 + 重置时间”合并，节奏按时间均匀消耗来比。" = "Only local files are read: Codex session logs, limits saved by the Claude Code status line, limits collected by Persona (if installed), and the usage numbers in Claude Code, Codex and Antigravity session logs (for Antigravity, also each session’s working folder from its session index). No login credentials are read or sent, and no conversation content is saved. The limit logic follows Persona: windows of one account are merged by “window length + reset time”, and pace is compared with even use over time.";
 "可从云端重新下载" = "Can be downloaded again from the cloud";
@@ -869,6 +874,7 @@
 "外观、权限、清理方式、启动器、开发工具" = "Appearance, permissions, cleanup method, launcher, developer tools";
 "多个按键组合的拖动 / 滚动（暂不支持）" = "Drag / scroll with multiple buttons combined (not supported yet)";
 "大写" = "Uppercase";
+"大图没加载出来：%@" = "Couldn't load the full image: %@";
 "大小" = "Size";
 "大小未知" = "Size unknown";
 "大文件" = "Large Files";
@@ -1231,6 +1237,7 @@
 "按下后会识别是哪个按键" = "Detects which button you press";
 "按下快捷键…" = "Press Shortcut…";
 "按亮度键（F1 / F2）时调节外接显示器，按住 ⌥⇧ 微调；内建屏和苹果显示器仍由系统调节。需要“辅助功能”权限。" = "The brightness keys (F1 / F2) adjust external displays (hold ⌥⇧ for finer steps); built-in and Apple displays are still handled by macOS. Requires the “Accessibility” permission.";
+"按任意键或点一下退出" = "Press any key or click to exit";
 "按住一个键再按另一个键的组合（暂不支持）" = "Holding one button while pressing another (not supported yet)";
 "按住修饰键滚动" = "Scroll with Modifier Keys";
 "按住开始清理" = "Hold to Clean";
@@ -1288,6 +1295,9 @@
 "收起数字，只显示头像" = "Collapse the numbers, show only the avatar";
 "收起正常项" = "Hide Passed";
 "收起菜单栏上的数字，只留头像（右键点菜单栏图标也可以）" = "Collapse the menu bar numbers and keep only the avatar (or right-click the menu bar icon)";
+"放大到原图像素（双击图片也可以）" = "Zoom to actual pixels (or double-click the image)";
+"放大预览" = "View larger";
+"放大预览（点图片也可以）" = "View larger (or click the image)";
 "散热%@" = "Thermal: %@";
 "散热状态：%@" = "Thermal state: %@";
 "整个磁盘" = "Entire Disk";
@@ -1416,12 +1426,14 @@
 "横屏" = "Landscape";
 "正在停止…" = "Stopping…";
 "正在停用…" = "Disabling…";
+"正在下载原图 %@%%" = "Downloading original %@%%";
 "正在分析“%@”…" = "Analyzing “%@”…";
 "正在分析图片…" = "Analyzing images…";
 "正在分析图片（%@/%@）" = "Analyzing images (%@/%@)";
 "正在删除“%@”…" = "Deleting “%@”…";
 "正在删除…" = "Deleting…";
 "正在加载…" = "Loading…";
+"正在加载大图…" = "Loading full image…";
 "正在卸载…" = "Uninstalling…";
 "正在工作" = "Running";
 "正在执行 · 还有 %@ 个排队" = "Running · %@ more queued";
@@ -1611,6 +1623,7 @@
 "滚动速度" = "Scroll speed";
 "滚动：平滑 %@、速度 %@" = "Scrolling: smoothness %@, speed %@";
 "滚得越快一格走得越远；连续快速拨动几次会逐步加速，方便翻长文档。" = "The faster you scroll, the farther each notch goes; several quick flicks in a row speed up progressively, handy for long documents.";
+"点一下放大预览" = "Click to view larger";
 "点击取消" = "Click to cancel";
 "点击后按下新的快捷键" = "Click, then press a new hotkey";
 "点击后按下要发送的快捷键" = "Click, then press the shortcut to send";
@@ -1842,6 +1855,7 @@
 "记录剪贴板历史" = "Record clipboard history";
 "记录有几 GB 时要十几秒；之后只读新增的部分。" = "With several GB of logs this takes 10–20 seconds; after that only new content is read.";
 "设为壁纸" = "Set as wallpaper";
+"设为壁纸（↩）" = "Set as wallpaper (↩)";
 "设为默认" = "Set as Default";
 "设到" = "Set on";
 "设置" = "Settings";
@@ -1973,6 +1987,7 @@
 "退出应用…" = "Quit Apps…";
 "退出所有应用" = "Quit All Apps";
 "退出所有应用？" = "Quit all apps?";
+"适合窗口" = "Fit to window";
 "选中记录后只会复制" = "Choosing an entry only copies it";
 "选择" = "Choose";
 "选择 JAVA_HOME（写进托管的 env.sh）" = "Choose JAVA_HOME (written to the managed env.sh)";
