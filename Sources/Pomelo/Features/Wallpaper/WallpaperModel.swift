@@ -155,6 +155,10 @@ final class WallpaperModel {
     }
 
     #if DEBUG
+    /// 调试截图用：每块屏幕都铺同一张横屏壁纸（以前“所有显示器”设出来的就是这样），看竖屏那块的方框会不会被横图撑歪。
+    /// 记在开关上而不是直接改 desktops：截图时页面 onAppear 会再 refreshCurrent 一次
+    @ObservationIgnored var debugSameDesktop = false
+
     /// 调试截图用：假装这一张的原图没下载下来
     func debugFail(_ item: WallpaperItem) {
         fail(item, badge: L("没设上"), message: L("没能设为壁纸：\(WallpaperError.download.localizedDescription)"))
@@ -927,7 +931,11 @@ final class WallpaperModel {
         if hideDesktop {
             // 调试截图：不读本机的壁纸（可能是私人照片），每块屏幕放一张对应朝向的主题壁纸
             desktops = ds.map { d in
-                let item = themeItem(.deepSea, orientation: d.orientation)
+                var o = d.orientation
+                #if DEBUG
+                if debugSameDesktop { o = .landscape }
+                #endif
+                let item = themeItem(.deepSea, orientation: o)
                 return Desktop(display: d, file: nil, item: item, preview: Self.thumbs.object(forKey: item.id as NSString))
             }
             for d in desktops where d.preview == nil {

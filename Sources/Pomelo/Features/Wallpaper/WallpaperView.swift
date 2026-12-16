@@ -178,9 +178,9 @@ private struct DisplayArrangement: View {
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surface)
             ForEach(Array(zip(desktops, rects)), id: \.0.id) { desktop, rect in
-                tile(desktop, selected: m.screenID == desktop.id)
-                    // 真实排布里屏幕是挨着的，各缩一点留出缝
-                    .frame(width: max(1, rect.width - 4), height: max(1, rect.height - 4))
+                // 真实排布里屏幕是挨着的，各缩一点留出缝
+                tile(desktop, size: CGSize(width: max(1, rect.width - 4), height: max(1, rect.height - 4)),
+                     selected: m.screenID == desktop.id)
                     .offset(x: rect.minX + 2, y: rect.minY + 2)
             }
             if m.applyingID != nil {
@@ -193,18 +193,21 @@ private struct DisplayArrangement: View {
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.ink.opacity(0.08)))
     }
 
-    private func tile(_ d: WallpaperModel.Desktop, selected: Bool) -> some View {
+    private func tile(_ d: WallpaperModel.Desktop, size: CGSize, selected: Bool) -> some View {
         let m = model.wallpaper
         let role = m.roleTitle(d.display)
-        return ZStack {
-            Rectangle().fill(Theme.ink.opacity(0.08))
-            if let img = d.preview {
-                Image(nsImage: img).resizable().scaledToFill()
-            } else {
-                Image(systemName: "photo").font(.system(size: 18)).foregroundStyle(Theme.ink3)
+        // 先按屏幕的比例定好框，图放在上面一层再裁掉：直接把铺满的图放进 ZStack，
+        // 竖屏上铺着横图时（以前“所有显示器”设的）方框会被撑成横的，盖住旁边的主屏
+        return Rectangle().fill(Theme.ink.opacity(0.08))
+            .frame(width: size.width, height: size.height)
+            .overlay {
+                if let img = d.preview {
+                    Image(nsImage: img).resizable().scaledToFill()
+                } else {
+                    Image(systemName: "photo").font(.system(size: 18)).foregroundStyle(Theme.ink3)
+                }
             }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .overlay(alignment: .bottomLeading) {
             Text(role)
                 .font(.uiCaption.weight(.semibold))

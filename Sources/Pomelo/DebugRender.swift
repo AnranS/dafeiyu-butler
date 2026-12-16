@@ -188,6 +188,14 @@ extension AppModel {
                     log("displays: \(wallpaper.displays.map { "\($0.name) \($0.isMain ? "main" : "secondary") \($0.orientation)" })")
                     await shot("wallpaper-displays", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
                     await shot("wallpaper-displays-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                    // 竖屏那块铺着横图（升级前设的）：方框还得是竖的
+                    wallpaper.debugSameDesktop = true
+                    wallpaper.refreshCurrent()
+                    await wait(2)
+                    await shot("wallpaper-displays-mismatch", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    wallpaper.debugSameDesktop = false
+                    wallpaper.refreshCurrent()
+                    await wait(1)
                     if let second = wallpaper.displays.first(where: { !$0.isMain }) {
                         wallpaper.selectScreen(second.key)
                         await wait(2)
