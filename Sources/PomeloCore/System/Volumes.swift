@@ -201,6 +201,33 @@ public enum Volumes {
         }
     }
 
+    // MARK: 路径在哪个卷上
+
+    /// 现在挂着的卷：挂载点、是不是本地卷。来自挂载表（内核里缓存的），不去问设备
+    static func mountPoints() -> [(path: String, isLocal: Bool)] {
+        mountTable().map { entry in
+            var fs = entry
+            return (string(&fs.f_mntonname), Int32(bitPattern: fs.f_flags) & MNT_LOCAL != 0)
+        }
+    }
+
+    /// path 落在本地卷上吗——只拿路径和挂载点比，不碰 path 本身（它在连不上的网络卷上时，一碰就要等到超时）。
+    /// path 要是绝对路径；里面的 . 和 .. 按字面消掉，不解符号链接
+    static func isOnLocalVolume(_ path: String, mounts: [(path: String, isLocal: Bool)]) -> Bool {
+        var parts: [Substring] = []
+        for c in path.split(separator: "/", omittingEmptySubsequences: true) {
+            if c == "." { continue }
+            if c == ".." { _ = parts.popLast() } else { parts.append(c) }
+        }
+        let clean = "/" + parts.joined(separator: "/")
+        var best: (length: Int, isLocal: Bool) = (-1, true)
+        for m in mounts {
+            let inside = m.path == "/" || clean == m.path || clean.hasPrefix(m.path + "/")
+            if inside, m.path.utf8.count > best.length { best = (m.path.utf8.count, m.isLocal) }
+        }
+        return best.isLocal
+    }
+
     // MARK: 底层
 
     /// statfs 既是结构体又是函数，写在类型位置上要有个别名

@@ -32,9 +32,10 @@ public struct WidgetTheme {
     var danger: Color { Color(dfyHex: dark ? 0xF87171 : 0xDC2626) }
     var ok: Color { Color(dfyHex: dark ? 0x4ADE80 : 0x16A34A) }
     var track: Color { ink.opacity(dark ? 0.14 : 0.10) }
-    /// Claude 用珊瑚色，Codex 用海蓝
+    /// Claude 用珊瑚色，Codex 用海蓝，Antigravity 用青绿（和 App 里“AI 用量”的三个颜色一样）
     var claude: Color { peach }
     var codex: Color { accent }
+    var antigravity: Color { Color(dfyHex: dark ? 0x2DD4BF : 0x0D9488) }
 
     /// 额度的颜色：80% 以上警示，用完是红色
     func usage(_ usedPercent: Double) -> Color {
@@ -282,11 +283,13 @@ public struct TokensWidgetView: View {
             Spacer(minLength: 4)
             if let today = ai?.tokensToday {
                 if size == .small {
-                    VStack(alignment: .leading, spacing: 5) {
-                        big(today, t)
-                        split(ai, t)
+                    // 三个工具都有时多一行：数字、间距、柱子各收一点，小号里还放得下
+                    let tight = toolRows(ai, t).count > 2
+                    VStack(alignment: .leading, spacing: tight ? 4 : 5) {
+                        big(today, t, tight: tight)
+                        split(ai, t, tight: tight)
                         Spacer(minLength: 0)
-                        bars(ai?.last7Days ?? [], t, labels: false).frame(height: 26)
+                        bars(ai?.last7Days ?? [], t, labels: false).frame(height: tight ? 18 : 26)
                     }
                 } else {
                     HStack(alignment: .top, spacing: 16) {
@@ -305,7 +308,7 @@ public struct TokensWidgetView: View {
                 }
             } else {
                 Text(verbatim: WL("还没有统计", lang)).font(.system(size: 13, weight: .semibold)).foregroundStyle(t.ink)
-                Text(verbatim: WL("打开大肥鱼管家的“AI 用量”，读取 Claude Code、Codex 的本地记录后显示", lang))
+                Text(verbatim: WL("打开大肥鱼管家的“AI 用量”，读取 Claude Code、Codex、Antigravity 的本地记录后显示", lang))
                     .font(.system(size: 10.5)).foregroundStyle(t.ink3).lineLimit(3).padding(.top, 4)
                 Spacer(minLength: 0)
             }
@@ -319,16 +322,26 @@ public struct TokensWidgetView: View {
         return f.string(from: d)
     }
 
-    func big(_ n: Int64, _ t: WidgetTheme) -> some View {
+    func big(_ n: Int64, _ t: WidgetTheme, tight: Bool = false) -> some View {
         Text(verbatim: WidgetFormat.tokens(n, lang))
-            .font(.system(size: size == .small ? 26 : 30, weight: .bold, design: .rounded))
+            .font(.system(size: size == .small ? (tight ? 24 : 26) : 30, weight: .bold, design: .rounded))
             .foregroundStyle(t.ink).lineLimit(1).minimumScaleFactor(0.6)
     }
 
-    func split(_ ai: WidgetSnapshot.AIInfo?, _ t: WidgetTheme) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if let c = ai?.tokensTodayClaude { dot("Claude", c, t.claude, t) }
-            if let c = ai?.tokensTodayCodex { dot("Codex", c, t.codex, t) }
+    /// 今天各个工具用了多少（顺序固定：Claude、Codex、Antigravity；没有数据的不列）
+    func toolRows(_ ai: WidgetSnapshot.AIInfo?, _ t: WidgetTheme) -> [(name: String, tokens: Int64, color: Color)] {
+        var rows: [(name: String, tokens: Int64, color: Color)] = []
+        if let c = ai?.tokensTodayClaude { rows.append(("Claude", c, t.claude)) }
+        if let c = ai?.tokensTodayCodex { rows.append(("Codex", c, t.codex)) }
+        if let c = ai?.tokensTodayAntigravity { rows.append(("Antigravity", c, t.antigravity)) }
+        return rows
+    }
+
+    func split(_ ai: WidgetSnapshot.AIInfo?, _ t: WidgetTheme, tight: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: tight ? 1 : 2) {
+            ForEach(toolRows(ai, t), id: \.name) { row in
+                dot(row.name, row.tokens, row.color, t)
+            }
         }
     }
 

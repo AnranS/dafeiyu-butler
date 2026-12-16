@@ -905,6 +905,7 @@ extension PomeloMCP {
             let total: Int64
             let claudeCode: Int64
             let codex: Int64
+            let antigravity: Int64
             let input: Int64
             let output: Int64
             let cacheWrite: Int64
@@ -940,10 +941,11 @@ extension PomeloMCP {
         description: """
         How much of the user's AI coding subscriptions is left on this Mac (Codex, Claude Code, Antigravity via Persona): for each \
         5-hour / weekly window the used and remaining percent, when it resets, whether usage runs ahead of an even pace, and when it \
-        would run out at the current rate. Also token consumption of Claude Code and Codex today and in the last 7 / 30 days \
-        (input, output, cache write, cache read, requests) and the top models, plus what that usage would cost at the public API \
-        list prices (an estimate; subscriptions are not billed this way). Read from local files only; no credentials are \
-        read or sent. Use it before starting a long task to check the remaining quota.
+        would run out at the current rate. Also token consumption of Claude Code, Codex and Antigravity (Gemini) today and in the \
+        last 7 / 30 days (input, output, cache write, cache read, requests) and the top models, plus what that usage would cost at \
+        the public API list prices (an estimate; subscriptions are not billed this way, and models without a known price, such as \
+        Gemini, are listed in unpricedModels instead). Read from local files only; no credentials are read or sent. Use it before \
+        starting a long task to check the remaining quota.
         """,
         inputSchema: MCPSchema.object()
     ) { _ in
@@ -952,8 +954,9 @@ extension PomeloMCP {
         let tokens = AITokenLedger().refresh(now: now)
         func range(_ s: AITokenSummary.Split) -> AIUsageOut.Range {
             let t = s.total
-            return AIUsageOut.Range(total: t.total, claudeCode: s.claude.total, codex: s.codex.total, input: t.input, output: t.output,
-                                    cacheWrite: t.cacheWrite, cacheRead: t.cacheRead, requests: t.requests)
+            return AIUsageOut.Range(total: t.total, claudeCode: s.claude.total, codex: s.codex.total, antigravity: s.antigravity.total,
+                                    input: t.input, output: t.output, cacheWrite: t.cacheWrite, cacheRead: t.cacheRead,
+                                    requests: t.requests)
         }
         func duration(_ secs: TimeInterval) -> String {
             let m = max(1, Int((secs / 60).rounded(.up)))

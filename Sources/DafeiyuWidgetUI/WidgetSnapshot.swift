@@ -102,6 +102,8 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
         public var tokensToday: Int64?
         public var tokensTodayClaude: Int64?
         public var tokensTodayCodex: Int64?
+        /// Antigravity 今天的用量；没找到过它的记录时是 nil（不显示这一行）
+        public var tokensTodayAntigravity: Int64?
         public var tokensWeek: Int64?
         /// 最近 7 天每天的总量（旧的在前，最后一个是今天）
         public var last7Days: [Int64]?
@@ -109,11 +111,12 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
         public var tokensAt: Date?
 
         public init(accounts: [Account], tokensToday: Int64? = nil, tokensTodayClaude: Int64? = nil, tokensTodayCodex: Int64? = nil,
-                    tokensWeek: Int64? = nil, last7Days: [Int64]? = nil, tokensAt: Date? = nil) {
+                    tokensTodayAntigravity: Int64? = nil, tokensWeek: Int64? = nil, last7Days: [Int64]? = nil, tokensAt: Date? = nil) {
             self.accounts = accounts
             self.tokensToday = tokensToday
             self.tokensTodayClaude = tokensTodayClaude
             self.tokensTodayCodex = tokensTodayCodex
+            self.tokensTodayAntigravity = tokensTodayAntigravity
             self.tokensWeek = tokensWeek
             self.last7Days = last7Days
             self.tokensAt = tokensAt

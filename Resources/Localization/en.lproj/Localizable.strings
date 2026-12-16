@@ -253,7 +253,7 @@
 "Claude Code 旧版本" = "Old Claude Code versions";
 "Claude Code 状态栏" = "Claude Code status line";
 "Claude Code 用它自己的 claude mcp add-json 命令添加；其他工具直接写它们的配置文件，写之前先备份到 ~/Library/Application Support/Dafeiyu/Backups。需要改动东西（安装版本、修 PATH、清理、结束进程）时，AI 只会建议命令或让你在大肥鱼管家里操作。" = "Claude Code is connected with its own claude mcp add-json command; other tools have their config files updated directly, after a backup to ~/Library/Application Support/Dafeiyu/Backups. When something needs to change (installing versions, fixing PATH, cleaning up, stopping processes), the AI only suggests commands or asks you to do it in Dafeiyu.";
-"Claude Code、Codex 的本地会话记录" = "Local Claude Code and Codex session logs";
+"Claude Code、Codex、Antigravity 的本地会话记录" = "Local Claude Code, Codex and Antigravity session logs";
 "CocoaPods 依赖" = "CocoaPods dependencies";
 "CocoaPods 索引仓库" = "CocoaPods spec repos";
 "CocoaPods 缓存" = "CocoaPods cache";
@@ -502,7 +502,7 @@
 "仅清除数据" = "Clear Data Only";
 "今天" = "Today";
 "今天 %@ 重置" = "Resets today at %@";
-"今天 Claude Code、Codex 用了多少 token，最近 7 天的趋势" = "Tokens Claude Code and Codex used today, and the trend over the last 7 days";
+"今天 Claude Code、Codex、Antigravity 用了多少 token，最近 7 天的趋势" = "Tokens Claude Code, Codex and Antigravity used today, and the trend over the last 7 days";
 "今日 %@ token" = "%@ tokens today";
 "今日 Token" = "Tokens Today";
 "从 %@ 卸载" = "Uninstall from %@";
@@ -607,6 +607,7 @@
 "关闭状态" = "Off state";
 "关闭窗口后常驻后台" = "Keep running after closing the window";
 "关闭鼠标增强" = "Turn Off Mouse Enhancements";
+"其中 %@ token 用的模型没有价格，没算进去" = "%@ of these tokens used models without a price and are not included";
 "其中 %@ 个不在当前筛选出的列表里，也会一起处理。" = "%@ of them aren't in the currently filtered list and will be processed as well.";
 "其他" = "Other";
 "其他任务" = "Other Tasks";
@@ -743,7 +744,7 @@
 "只要至少 4K 的图（横屏 3840×2160 以上，竖屏 2160×3840 以上）。二次元来自 Danbooru，只要全年龄（rating:g）的图，再滤掉漫画、设定图和不适合放在桌面上的；版权归各画师，只供个人当壁纸用，每张都能点出处看原帖。必应每日一图：最近两周来自必应，更早的按 GitHub 上 niumoo/bing-wallpaper 每天记下的列表从必应下载，必应注明这些图只能用作壁纸，版权归各摄影师和图片社；分类按标题里的词归，难免有分错的。维基精选来自维基共享资源的精选图片（Featured pictures），按分类随机挑，每张图的作者和许可证不同，卡片上写着，出处页有完整署名。主题壁纸用两套形象主题的配色在本机画，不联网。设过的壁纸存在 ~/Library/Application Support/Dafeiyu/Wallpapers（不在收藏里的最多留 24 张），缩略图缓存在 ~/Library/Caches/Dafeiyu/Wallpapers。系统只给当前这个桌面（空间）换壁纸：切到别的桌面时，那里如果还是这里设过的壁纸，会同步成最新的一张，你在别处单独设的壁纸不会被改。只在打开这一页或开了自动换时联网，请求里不带任何个人信息。" = "Only images of at least 4K are shown (landscape 3840×2160 or larger, portrait 2160×3840 or larger). Anime art comes from Danbooru, all-ages (rating:g) only, with comics, reference sheets and anything unsuited to a desktop filtered out; copyright belongs to the artists, for personal wallpaper use only, and every image links to its original post. Bing daily images: the last two weeks come from Bing, older ones are downloaded from Bing using the daily list kept on GitHub by niumoo/bing-wallpaper. Bing states these images may be used as wallpaper only; copyright belongs to the photographers and agencies. Categories are guessed from words in the titles, so some may be off. Wiki Featured comes from the Featured pictures on Wikimedia Commons, picked at random per category; each image has its own author and license, shown on its card, with full attribution on its source page. Theme wallpapers are drawn on this Mac in the two theme palettes, with no network. Wallpapers you set are stored in ~/Library/Application Support/Dafeiyu/Wallpapers (up to 24 kept besides favorites), and thumbnails are cached in ~/Library/Caches/Dafeiyu/Wallpapers. macOS only changes the wallpaper of the current desktop (Space): when you switch to another desktop that still shows a wallpaper set here, it's synced to the latest one; wallpapers you set elsewhere are left alone. The network is used only while this page is open or auto-change is on, and requests carry no personal information.";
 "只读" = "Read-Only";
 "只读卷" = "Read-only volume";
-"只读本机文件：Codex 的会话记录、Claude Code 状态栏存下的额度、Persona 汇总的额度（装了 Persona 时），以及 Claude Code、Codex 会话记录里的用量数字。不读、也不发送任何登录凭据，不保存对话内容。额度的算法参考 Persona：同一账号按“窗口长度 + 重置时间”合并，节奏按时间均匀消耗来比。" = "Only local files are read: Codex session logs, limits saved by the Claude Code status line, limits collected by Persona (if installed), and the usage numbers in Claude Code and Codex session logs. No login credentials are read or sent, and no conversation content is saved. The limit logic follows Persona: windows of one account are merged by “window length + reset time”, and pace is compared with even use over time.";
+"只读本机文件：Codex 的会话记录、Claude Code 状态栏存下的额度、Persona 汇总的额度（装了 Persona 时），以及 Claude Code、Codex、Antigravity 会话记录里的用量数字（Antigravity 还从它的会话索引里查每个会话的工作目录）。不读、也不发送任何登录凭据，不保存对话内容。额度的算法参考 Persona：同一账号按“窗口长度 + 重置时间”合并，节奏按时间均匀消耗来比。" = "Only local files are read: Codex session logs, limits saved by the Claude Code status line, limits collected by Persona (if installed), and the usage numbers in Claude Code, Codex and Antigravity session logs (for Antigravity, also each session’s working folder from its session index). No login credentials are read or sent, and no conversation content is saved. The limit logic follows Persona: windows of one account are merged by “window length + reset time”, and pace is compared with even use over time.";
 "可从云端重新下载" = "Can be downloaded again from the cloud";
 "可以从废纸篓里放回原处；清空废纸篓后才会真正释放空间。" = "You can put them back from the Trash; space is only freed once the Trash is emptied.";
 "可以尝试“宽松”相似度，或添加其他文件夹。" = "Try “Loose” similarity, or add other folders.";
@@ -1172,7 +1173,7 @@
 "打开启动器" = "Open Launcher";
 "打开启动器时切到英文输入，直接打拼音首字母和英文名；关掉后切回原来的输入法。" = "Switches to an English input source when the launcher opens, so you can type initials and English names right away; switches back when it closes.";
 "打开大肥鱼管家后显示正在监听的端口和没提交的项目" = "Open Dafeiyu to see listening ports and projects with uncommitted changes";
-"打开大肥鱼管家的“AI 用量”，读取 Claude Code、Codex 的本地记录后显示" = "Shows up once Dafeiyu’s “AI Usage” has read the local Claude Code and Codex logs";
+"打开大肥鱼管家的“AI 用量”，读取 Claude Code、Codex、Antigravity 的本地记录后显示" = "Shows up once Dafeiyu’s “AI Usage” has read the local Claude Code, Codex and Antigravity logs";
 "打开并开始扫描" = "Open and Start Scan";
 "打开开发环境页" = "Open Dev Environment";
 "打开时切换到" = "Switch input to";
@@ -1385,7 +1386,7 @@
 "本地快照 %@" = "Local snapshot %@";
 "本地快照会占用“可清除”空间，删除后立即释放" = "Local snapshots take up “purgeable” space, which is freed as soon as they're deleted";
 "本机" = "local";
-"本机 Claude Code、Codex 最近 2 分钟的输出速度（TPS，token/秒），按会话记录估算，只读本机文件" = "Output speed of Claude Code and Codex on this Mac over the last 2 minutes (TPS, tokens per second), estimated from their session logs; reads local files only";
+"本机 Claude Code、Codex、Antigravity 最近 2 分钟的输出速度（TPS，token/秒），按会话记录估算，只读本机文件" = "Output speed of Claude Code, Codex and Antigravity on this Mac over the last 2 minutes (TPS, tokens per second), estimated from their session logs; reads local files only";
 "本机的 git 仓库：分支、改动、技术栈，一键用编辑器 / 终端 / Claude Code 打开" = "Git repos on this Mac: branches, changes, tech stack; open in your editor / terminal / Claude Code in one click";
 "权限" = "Permissions";
 "来源" = "Source";
@@ -1504,7 +1505,7 @@
 "没有忽略的位置。在扫描结果中右键某一项，选择“以后忽略此位置”即可添加。" = "No ignored locations. To add one, right-click an item in the scan results and choose “Ignore This Location”.";
 "没有找到 %@ 的命令行工具，不能在这里安装" = "Couldn’t find the %@ command-line tool, so it can’t be installed from here";
 "没有找到 Claude Code、Cursor、Codex 等工具的配置；其他支持 MCP 的工具可以复制下面的 JSON 配置。" = "No configs found for Claude Code, Cursor, Codex or similar tools; for other tools that support MCP, copy the JSON config below.";
-"没有找到 Claude Code（~/.claude/projects）或 Codex（~/.codex/sessions）的会话记录。" = "No Claude Code (~/.claude/projects) or Codex (~/.codex/sessions) session logs found.";
+"没有找到 Claude Code（~/.claude/projects）、Codex（~/.codex/sessions）或 Antigravity（~/.gemini/antigravity-cli）的会话记录。" = "No Claude Code (~/.claude/projects), Codex (~/.codex/sessions) or Antigravity (~/.gemini/antigravity-cli) session logs found.";
 "没有找到 Mac Mouse Fix 的设置文件" = "Couldn't find the Mac Mouse Fix settings file";
 "没有找到 VS Code、Cursor 等编辑器的扩展目录。" = "No extension folders found for VS Code, Cursor or other editors.";
 "没有找到 git 仓库" = "No git repos found";
@@ -1835,7 +1836,7 @@
 "触发" = "Trigger";
 "订阅余量" = "Subscription Quota";
 "订阅额度用到 80%、用完、照现在的速度会在重置前用完，以及用完后重置时发通知。只读本机记录，不联网。" = "Notifies you when a subscription window reaches 80%, runs out, is on pace to run out before it resets, and when it resets after running out. Reads local records only, with no network access.";
-"订阅额度还剩多少、什么时候重置，Claude Code 和 Codex 用了多少 token" = "How much subscription quota is left and when it resets; tokens used by Claude Code and Codex";
+"订阅额度还剩多少、什么时候重置，Claude Code、Codex、Antigravity 用了多少 token" = "How much subscription quota is left and when it resets; tokens used by Claude Code, Codex and Antigravity";
 "让 Claude Code、Cursor、Codex 等 AI 工具通过 MCP 查询这台 Mac：开发环境与体检、项目、端口、服务与容器、扩展与包、磁盘和系统状态。共 9 个工具，全部只读，命令行和配置里的密钥会打码。" = "Lets Claude Code, Cursor, Codex and other AI tools query this Mac over MCP: dev environment and health check, projects, ports, services and containers, extensions and packages, disk and system status. 9 tools in total, all read-only; secrets in command lines and configs are masked.";
 "记录会从本机删除，无法恢复。" = "Entries will be deleted from this Mac and can't be recovered.";
 "记录剪贴板历史" = "Record clipboard history";

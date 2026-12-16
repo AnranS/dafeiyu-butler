@@ -24,7 +24,7 @@ struct AIUsageView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     QuotaSection()
                     TokenSection()
-                    FooterNote(L("只读本机文件：Codex 的会话记录、Claude Code 状态栏存下的额度、Persona 汇总的额度（装了 Persona 时），以及 Claude Code、Codex 会话记录里的用量数字。不读、也不发送任何登录凭据，不保存对话内容。额度的算法参考 Persona：同一账号按“窗口长度 + 重置时间”合并，节奏按时间均匀消耗来比。"))
+                    FooterNote(L("只读本机文件：Codex 的会话记录、Claude Code 状态栏存下的额度、Persona 汇总的额度（装了 Persona 时），以及 Claude Code、Codex、Antigravity 会话记录里的用量数字（Antigravity 还从它的会话索引里查每个会话的工作目录）。不读、也不发送任何登录凭据，不保存对话内容。额度的算法参考 Persona：同一账号按“窗口长度 + 重置时间”合并，节奏按时间均匀消耗来比。"))
                     FooterNote(L("费用按 Anthropic、OpenAI 官网的 API 标准价折算（价格表 \(AIPricing.updated)），订阅用户实际不按这个付费；缓存写入按 5 分钟缓存价。要补充或修改价格，编辑 \(Paths.display(AIPricing.overridesPath))。项目按会话启动时的工作目录统计。"))
                 }
                 .padding(24)
@@ -263,6 +263,21 @@ private struct ClaudeSetupCard: View {
 
 // MARK: - Token 消耗
 
+extension AITool {
+    /// 圆点、图表里代表这个工具的颜色：Claude 珊瑚、Codex 海蓝、Antigravity 青绿
+    /// （三个颜色在红绿色弱下也分得开，深浅两种外观都验过）
+    var color: Color {
+        switch self {
+        case .claude: return Theme.peach
+        case .codex: return Theme.whale
+        case .antigravity: return Theme.teal
+        }
+    }
+
+    /// 窄的地方用的短名字
+    var shortTitle: String { self == .claude ? "Claude" : title }
+}
+
 private struct TokenSection: View {
     @Environment(AppModel.self) private var model
 
@@ -270,13 +285,13 @@ private struct TokenSection: View {
         @Bindable var m = model.aiUsage
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center) {
-                SectionTitle(title: L("Token 消耗"), detail: L("Claude Code、Codex 的本地会话记录"))
+                SectionTitle(title: L("Token 消耗"), detail: L("Claude Code、Codex、Antigravity 的本地会话记录"))
                 LeafTabs(options: AIUsageModel.TokenRange.allCases.map { ($0, $0.title) }, selection: $m.range, itemWidth: 76)
                     .fixedSize()
             }
             if let split = m.split, let t = m.tokens {
                 if t.tools.isEmpty {
-                    Text("没有找到 Claude Code（~/.claude/projects）或 Codex（~/.codex/sessions）的会话记录。")
+                    Text("没有找到 Claude Code（~/.claude/projects）、Codex（~/.codex/sessions）或 Antigravity（~/.gemini/antigravity-cli）的会话记录。")
                         .font(.uiCallout).foregroundStyle(Theme.ink3)
                         .padding(16).frame(maxWidth: .infinity, alignment: .leading).studioCard()
                 } else {
@@ -288,9 +303,9 @@ private struct TokenSection: View {
                         }
                     }
                     let estimate = m.estimate
-                    StatTiles(split: split, estimate: estimate)
+                    StatTiles(split: split, estimate: estimate, tools: t.listedTools)
                     CompositionCard(counts: split.total)
-                    ChartCard(points: m.points, hourly: m.range == .today)
+                    ChartCard(points: m.points, hourly: m.range == .today, tools: t.listedTools)
                     HStack(alignment: .top, spacing: 14) {
                         ModelsCard(rows: m.models, estimate: estimate)
                         ProjectsCard(rows: m.projects)
@@ -313,33 +328,78 @@ private struct TokenSection: View {
 private struct StatTiles: View {
     let split: AITokenSummary.Split
     let estimate: AIPricing.Estimate
+    /// 分开列出的工具（Claude Code、Codex，找到过记录时还有 Antigravity）
+    let tools: [AITool]
+
+    /// “Claude $12 · Codex $3”；Antigravity 里用了有价格的模型（Claude）时再加一项
+    var costLine: String {
+        var parts = ["Claude \(CostFormat.usd(estimate.claude))", "Codex \(CostFormat.usd(estimate.codex))"]
+        if estimate.antigravity > 0 { parts.append("Antigravity \(CostFormat.usd(estimate.antigravity))") }
+        return parts.joined(separator: " · ")
+    }
 
     var body: some View {
-        HStack(spacing: 14) {
-            tile(L("合计"), split.total, color: Theme.ink)
-            tile("Claude Code", split.claude, color: Theme.peach)
-            tile("Codex", split.codex, color: Theme.whale)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("按 API 价格折算").font(.uiCaption).foregroundStyle(Theme.ink3)
-                Text(CostFormat.usd(estimate.total)).font(.geistMono(22, .semibold)).lineLimit(1).minimumScaleFactor(0.6)
-                Text("Claude \(CostFormat.usd(estimate.claude)) · Codex \(CostFormat.usd(estimate.codex))")
-                    .font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1).minimumScaleFactor(0.85)
+        if tools.count > 2 {
+            // 三个工具时是六张卡片：一排放得下（每张卡片的字都不用缩、不用截）就放一排，
+            // 放不下分两排——合计 / 折算 / 调用一排，各个工具一排
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) {
+                    totalTile
+                    toolTiles
+                    costTile
+                    callsTile
+                }
+                VStack(spacing: 14) {
+                    HStack(spacing: 14) {
+                        totalTile
+                        costTile
+                        callsTile
+                    }
+                    HStack(spacing: 14) { toolTiles }
+                }
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .studioCard()
-            .help(estimate.unpriced.isEmpty ? L("按 Anthropic、OpenAI 的 API 标准价折算，订阅实际不按这个收费")
-                  : L("没有价格、没算进去：\(estimate.unpriced.joined(separator: ", "))"))
-            VStack(alignment: .leading, spacing: 6) {
-                Text("模型调用").font(.uiCaption).foregroundStyle(Theme.ink3)
-                Text(TokenFormat.grouped(split.total.requests)).font(.geistMono(22, .semibold)).lineLimit(1).minimumScaleFactor(0.6)
-                Text(L("平均每次 \(TokenFormat.short(split.total.requests > 0 ? split.total.total / split.total.requests : 0))"))
-                    .font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1)
+        } else {
+            HStack(spacing: 14) {
+                totalTile
+                toolTiles
+                costTile
+                callsTile
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .studioCard()
         }
+    }
+
+    var totalTile: some View { tile(L("合计"), split.total, color: Theme.ink) }
+
+    var toolTiles: some View {
+        ForEach(tools, id: \.self) { tool in
+            tile(tool.title, split[tool], color: tool.color)
+        }
+    }
+
+    var costTile: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("按 API 价格折算").font(.uiCaption).foregroundStyle(Theme.ink3)
+            Text(CostFormat.usd(estimate.total)).font(.geistMono(22, .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+            Text(verbatim: costLine)
+                .font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .studioCard()
+        .help(estimate.unpriced.isEmpty ? L("按 Anthropic、OpenAI 的 API 标准价折算，订阅实际不按这个收费")
+              : L("没有价格、没算进去：\(estimate.unpriced.joined(separator: ", "))"))
+    }
+
+    var callsTile: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("模型调用").font(.uiCaption).foregroundStyle(Theme.ink3)
+            Text(TokenFormat.grouped(split.total.requests)).font(.geistMono(22, .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+            Text(L("平均每次 \(TokenFormat.short(split.total.requests > 0 ? split.total.total / split.total.requests : 0))"))
+                .font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .studioCard()
     }
 
     func tile(_ title: String, _ c: TokenCounts, color: Color) -> some View {
@@ -409,35 +469,61 @@ private struct CompositionCard: View {
 private struct ChartCard: View {
     let points: [AITokenSummary.Point]
     let hourly: Bool
+    /// 从下往上叠的顺序（固定：Claude Code、Codex、Antigravity），颜色跟着工具走
+    let tools: [AITool]
 
+    /// 一根柱子里的一段
     struct Mark: Identifiable {
         let start: Date
-        let tool: String
-        let value: Int64
-        var id: String { "\(start.timeIntervalSince1970)-\(tool)" }
+        let tool: AITool
+        let from: Double
+        let to: Double
+        var id: String { "\(start.timeIntervalSince1970)-\(tool.rawValue)" }
+    }
+
+    /// 图的高度、画柱子的那部分大约多高（去掉下面的时间轴和图例）
+    static let height: CGFloat = 190
+    static let plotHeight: CGFloat = 150
+
+    /// 自己叠：相邻两段之间留 2 点的空（不只靠颜色分开），太矮的一段不留空，免得被吃掉
+    static func marks(_ points: [AITokenSummary.Point], tools: [AITool], top: Double) -> [Mark] {
+        let gap = top * 2 / Double(plotHeight)
+        var out: [Mark] = []
+        for p in points {
+            var base = 0.0
+            for tool in tools {
+                let value = Double(p[tool])
+                guard value > 0 else { continue }
+                let lifted = base > 0 && value > gap * 2
+                out.append(Mark(start: p.start, tool: tool, from: lifted ? base + gap : base, to: base + value))
+                base += value
+            }
+        }
+        return out
     }
 
     var body: some View {
-        let marks = points.flatMap { [Mark(start: $0.start, tool: "Claude Code", value: $0.claude), Mark(start: $0.start, tool: "Codex", value: $0.codex)] }
         let peak = max(Double(points.map(\.total).max() ?? 0), 1)
+        let top = peak * 1.12
         VStack(alignment: .leading, spacing: 8) {
-            Chart(marks) { m in
-                BarMark(x: .value("时间", m.start, unit: hourly ? .hour : .day), y: .value("Token", Double(m.value)))
-                    .foregroundStyle(by: .value("工具", m.tool))
+            Chart(Self.marks(points, tools: tools, top: top)) { m in
+                BarMark(x: .value("时间", m.start, unit: hourly ? .hour : .day),
+                        yStart: .value("Token", m.from), yEnd: .value("Token", m.to))
+                    .foregroundStyle(by: .value("工具", m.tool.title))
                     .cornerRadius(2)
             }
-            .chartForegroundStyleScale(domain: ["Claude Code", "Codex"], range: [Theme.peach, Theme.whale])
+            .chartForegroundStyleScale(domain: tools.map(\.title), range: tools.map(\.color))
             .chartLegend(position: .bottom, alignment: .leading, spacing: 10) {
                 HStack(spacing: 14) {
-                    ForEach([("Claude Code", Theme.peach), ("Codex", Theme.whale)], id: \.0) { name, color in
+                    ForEach(tools, id: \.self) { tool in
                         HStack(spacing: 5) {
-                            Capsule().fill(color).frame(width: 10, height: 3)
-                            Text(verbatim: name).font(.geist(11)).foregroundStyle(Theme.ink3)
+                            Capsule().fill(tool.color).frame(width: 10, height: 3)
+                            Text(verbatim: tool.title).font(.geist(11)).foregroundStyle(Theme.ink3)
                         }
                     }
                 }
             }
-            .chartYScale(domain: 0...(peak * 1.12))
+            .chartYScale(domain: 0...top)
             .chartXAxis {
                 AxisMarks(values: .stride(by: hourly ? .hour : .day, count: hourly ? 3 : (points.count > 10 ? 5 : 1))) { v in
                     AxisGridLine().foregroundStyle(Theme.line)
@@ -454,7 +540,7 @@ private struct ChartCard: View {
                     }
                 }
             }
-            .frame(height: 190)
+            .frame(height: Self.height)
         }
         .padding(16)
         .studioCard()
@@ -480,12 +566,14 @@ private struct ModelsCard: View {
             }
             ForEach(rows.prefix(8)) { r in
                 HStack(spacing: 10) {
-                    Circle().fill(r.tool == .claude ? Theme.peach : Theme.whale).frame(width: 7, height: 7)
-                    Text(verbatim: TokenFormat.modelName(r.model)).font(.geist(12.5, .medium)).lineLimit(1)
+                    Circle().fill(r.tool.color).frame(width: 7, height: 7)
+                        .help(r.tool.title)
+                    Text(verbatim: TokenFormat.modelName(r.model, tool: r.tool)).font(.geist(12.5, .medium)).lineLimit(1)
+                        .truncationMode(.middle)
                         .frame(width: 150, alignment: .leading)
-                        .help(r.model)
+                        .help("\(r.tool.title) · \(r.model)")
                     GeometryReader { g in
-                        Capsule().fill((r.tool == .claude ? Theme.peach : Theme.whale).opacity(0.75))
+                        Capsule().fill(r.tool.color.opacity(0.75))
                             .frame(width: max(3, g.size.width * CGFloat(Double(r.counts.total) / Double(total))))
                             .frame(maxHeight: .infinity)
                     }
@@ -522,19 +610,24 @@ private struct ProjectsCard: View {
                         .frame(width: 130, alignment: .leading)
                         .help(r.path.isEmpty ? "" : Paths.display(r.path))
                     GeometryReader { g in
-                        HStack(spacing: 0) {
-                            Capsule().fill(Theme.peach.opacity(0.75))
-                                .frame(width: g.size.width * CGFloat(Double(r.claude.total) / Double(total)))
-                            Capsule().fill(Theme.whale.opacity(0.75))
-                                .frame(width: g.size.width * CGFloat(Double(r.codex.total) / Double(total)))
+                        // 每个工具一段，段与段之间留 2 点
+                        HStack(spacing: 2) {
+                            ForEach(AITool.allCases, id: \.self) { tool in
+                                if r[tool].total > 0 {
+                                    Capsule().fill(tool.color.opacity(0.75))
+                                        .frame(width: max(2, (g.size.width - 4) * CGFloat(Double(r[tool].total) / Double(total))))
+                                }
+                            }
                         }
                         .frame(maxHeight: .infinity)
                     }
                     .frame(height: 6)
+                    .help(AITool.allCases.filter { r[$0].total > 0 }.map { "\($0.title) \(TokenFormat.short(r[$0].total))" }.joined(separator: " · "))
                     Text(TokenFormat.short(r.total)).font(.geistMono(12, .medium)).foregroundStyle(Theme.ink2)
                         .frame(width: 64, alignment: .trailing)
-                    Text(CostFormat.usd(r.cost)).font(.geistMono(11.5)).foregroundStyle(Theme.ink3)
+                    Text(verbatim: r.costText).font(.geistMono(11.5)).foregroundStyle(Theme.ink3)
                         .frame(width: 64, alignment: .trailing)
+                        .help(r.unpricedTokens > 0 ? L("其中 \(TokenFormat.short(r.unpricedTokens)) token 用的模型没有价格，没算进去") : "")
                 }
                 .contentShape(Rectangle())
                 .contextMenu {

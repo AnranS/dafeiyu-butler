@@ -457,10 +457,14 @@ enum ExtraCommands {
             }
         }
         print("")
-        print(L("Token 消耗") + "  (Claude Code / Codex)")
+        // Antigravity 只在找到过它的记录时列出来
+        let listed = tokens.listedTools
+        print(L("Token 消耗") + "  (" + listed.map(\.title).joined(separator: " / ") + ")")
         for (title, split) in [(L("今天"), tokens.today), (L("近 7 天"), tokens.week), (L("近 30 天"), tokens.month)] {
             let t = split.total
-            print("  \(pad(title, 10)) \(pad(TokenFormat.short(t.total), 12)) Claude \(pad(TokenFormat.short(split.claude.total), 10)) Codex \(pad(TokenFormat.short(split.codex.total), 10)) "
+            let perTool = listed.map { "\($0 == .claude ? "Claude" : $0.title) \(pad(TokenFormat.short(split[$0].total), 10))" }
+                .joined(separator: " ")
+            print("  \(pad(title, 10)) \(pad(TokenFormat.short(t.total), 12)) \(perTool) "
                   + L("输出 \(TokenFormat.short(t.output)) · 缓存读 \(TokenFormat.short(t.cacheRead))"))
         }
         print("  " + L("按 API 标准价折算：今天 \(CostFormat.usd(costs[0].total)) · 近 7 天 \(CostFormat.usd(costs[1].total)) · 近 30 天 \(CostFormat.usd(costs[2].total))"))
@@ -473,7 +477,7 @@ enum ExtraCommands {
             print("")
             print(L("近 7 天按模型"))
             for r in top {
-                print("  \(pad(TokenFormat.modelName(r.model), 22)) \(pad(TokenFormat.short(r.counts.total), 12)) "
+                print("  \(pad(TokenFormat.modelName(r.model, tool: r.tool), 22)) \(pad(TokenFormat.short(r.counts.total), 12)) "
                       + pad(costs[1].byModel[r.id].map(CostFormat.usd) ?? "—", 10) + L("\(TokenFormat.grouped(r.counts.requests)) 次"))
             }
         }
@@ -483,7 +487,7 @@ enum ExtraCommands {
             print(L("近 7 天按项目"))
             for p in projects {
                 let name = p.path.isEmpty ? L("（没读到项目目录）") : Paths.display(p.path)
-                print("  \(pad(name, 40)) \(pad(TokenFormat.short(p.total), 12)) " + CostFormat.usd(p.cost))
+                print("  \(pad(name, 40)) \(pad(TokenFormat.short(p.total), 12)) " + p.costText)
             }
         }
         print("")

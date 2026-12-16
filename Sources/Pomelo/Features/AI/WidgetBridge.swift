@@ -61,7 +61,10 @@ final class WidgetBridge {
         let t = ai.tokens
         let aiInfo = WidgetSnapshot.AIInfo(
             accounts: accounts, tokensToday: t?.today.total.total, tokensTodayClaude: t?.today.claude.total,
-            tokensTodayCodex: t?.today.codex.total, tokensWeek: t?.week.total.total, last7Days: t.map { $0.daily.suffix(7).map(\.total) },
+            tokensTodayCodex: t?.today.codex.total,
+            // 没找到过 Antigravity 的记录就不给这一项，小组件里不多出一行 0
+            tokensTodayAntigravity: t.flatMap { $0.tools.contains(.antigravity) ? $0.today.antigravity.total : nil },
+            tokensWeek: t?.week.total.total, last7Days: t.map { $0.daily.suffix(7).map(\.total) },
             tokensAt: t?.generatedAt)
         // 内存取整到 1%，免得每次都算“变了”
         var sys = system

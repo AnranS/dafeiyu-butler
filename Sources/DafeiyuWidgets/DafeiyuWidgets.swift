@@ -63,7 +63,7 @@ struct TokensWidget: Widget {
                 .widgetURL(URL(string: "dafeiyu://ai"))
         }
         .configurationDisplayName(WL("今日 Token", galleryLanguage))
-        .description(WL("今天 Claude Code、Codex 用了多少 token，最近 7 天的趋势", galleryLanguage))
+        .description(WL("今天 Claude Code、Codex、Antigravity 用了多少 token，最近 7 天的趋势", galleryLanguage))
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

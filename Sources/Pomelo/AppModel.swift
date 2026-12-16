@@ -52,7 +52,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .repos: return L("本机的 git 仓库：分支、改动、技术栈，一键用编辑器 / 终端 / Claude Code 打开")
         case .extensions: return L("编辑器扩展、Homebrew、全局包、AI 工具的 MCP 服务器")
         case .services: return L("正在监听的端口、容器、Homebrew 服务、后台任务")
-        case .aiUsage: return L("订阅额度还剩多少、什么时候重置，Claude Code 和 Codex 用了多少 token")
+        case .aiUsage: return L("订阅额度还剩多少、什么时候重置，Claude Code、Codex、Antigravity 用了多少 token")
         case .settings: return L("外观、权限、清理方式、启动器、开发工具")
         }
     }

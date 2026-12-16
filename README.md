@@ -72,7 +72,7 @@
 | **扩展与包** | VS Code、Cursor 等编辑器的扩展（两边对比、一键装到另一个编辑器、清理升级后留下的旧版本）；Homebrew（可升级的、自己装的 / 依赖、被谁依赖、升级、卸载、cleanup）；npm / pnpm / bun / uv / pipx / cargo / go / dotnet 全局包；各 AI 工具（Claude Code、Claude Desktop、Cursor、VS Code、Windsurf、Gemini、Codex）配置的 MCP 服务器，可复制到其他工具。 |
 | **服务与端口** | 正在监听的端口：哪个进程、完整命令行、在哪个项目目录里跑的、对应哪个容器，一键打开 / 结束；Docker 与 colima、按 compose 项目分组的容器；Homebrew 服务；用户的后台任务（LaunchAgents）。 |
 | **AI 工具接入（MCP）** | `dafeiyu mcp` 是一个 MCP 服务器：Claude Code、Cursor、Codex、Gemini CLI 等 AI 工具可以直接查询这台 Mac 的开发环境与体检、项目、端口、服务与容器、扩展与包、磁盘和系统状态（10 个工具，全部只读，密钥打码）。设置 › 开发 里一键接入。详见下方 [AI 工具接入（MCP）](#ai-工具接入mcp)。 |
-| **AI 用量** | Codex、Claude Code 等订阅的 5 小时 / 每周额度还剩多少、什么时候重置，用得偏快还是偏慢、照现在的速度什么时候用完；Claude Code、Codex 今天 / 7 天 / 30 天用了多少 token，按模型和输入 / 输出 / 缓存拆开，按 API 价格折算成美元，按项目统计。额度快用完、用完时发通知。只读本机文件，不读登录凭据。详见下方 [AI 用量](#ai-用量)。 |
+| **AI 用量** | Codex、Claude Code 等订阅的 5 小时 / 每周额度还剩多少、什么时候重置，用得偏快还是偏慢、照现在的速度什么时候用完；Claude Code、Codex、Antigravity（Gemini）今天 / 7 天 / 30 天用了多少 token，按模型和输入 / 输出 / 缓存拆开，按 API 价格折算成美元，按项目统计。额度快用完、用完时发通知。只读本机文件，不读登录凭据。详见下方 [AI 用量](#ai-用量)。 |
 | **桌面小组件** | 四个 WidgetKit 小组件（小、中两种尺寸）：AI 余量、今日 Token、电脑状态、开发（端口和没提交的项目）。详见下方 [桌面小组件](#桌面小组件)。 |
 | **测速** | 磁盘：在所选磁盘上写一个临时文件，测顺序读写和 4K 随机读写（绕过系统缓存，写入计时包含真正落盘，测完立刻删除）；网络：用 macOS 自带的 `networkQuality` 测下载、上传、响应能力（RPM）和空闲延迟。保留最近 20 次结果。详见下方 [测速](#测速)。 |
 | **显示器** | 读取和调节每台显示器的亮度、对比度：外接显示器走 DDC/CI 直接调硬件亮度，内建屏和苹果显示器用系统亮度，都不支持时软件调暗；键盘亮度键可以调外接显示器，菜单栏面板、启动器（“亮度 60”）、快捷键、鼠标按键都能调。详见下方 [显示器亮度](#显示器亮度)。 |
@@ -297,19 +297,19 @@ claude mcp add-json --scope user dafeiyu '{"command":"/Applications/Dafeiyu.app/
   - **Claude Code**：额度只交给“状态栏命令”。把 `~/.claude/settings.json` 的 `statusLine` 设成 `dafeiyu statusline`（页面里可以一键复制），它只把额度存到 `~/Library/Application Support/Dafeiyu/AIUsage/claude.json`，再显示一行“模型 · 目录 · 5h 23% · 7d 41%”；已经有状态栏命令的，写成 `dafeiyu statusline -- 原来的命令`。用 API Key 或第三方网关登录时没有订阅额度。大肥鱼管家不会自己改 settings.json。
   - **Persona**：装了 Persona 时，也读它汇总的 `~/.persona/usage/windows.json`。
   - 同一账号按“窗口长度 + 重置时间”合并（Codex 同时开着几个会话时，同一窗口的重置时间会差十几分钟，所以 Codex 放宽到 20 分钟以内）；超过 3 天的样本、已过重置时间的窗口不显示；账号名是邮箱时只显示服务名。
-- **Token 消耗**：Claude Code（`~/.claude/projects`）和 Codex（`~/.codex/sessions`）今天 / 近 7 天 / 近 30 天用了多少 token，按工具、模型、输入 / 输出 / 缓存写入 / 缓存读取拆开，并画出每小时 / 每天的柱状图。流式输出的重复行、续聊复制过来的旧消息只算一次。第一次要把几 GB 的记录读一遍（十几秒），会先读最近 36 小时的记录、先显示今天的数字，再在后台读完其余的；之后只读新增的部分。统计结果存在 `~/Library/Application Support/Dafeiyu/AIUsage`（只有数字，没有对话内容）。
-- **按 API 价格折算**：按各模型公开的 API 价格（美元 / 100 万 token，输入、输出、缓存写入、缓存读取分开算）折算成美元，只是参考，订阅用户实际不按这个付费。内置价格表在 `Sources/PomeloCore/AI/AIPricing.swift`（更新于 2026-12-14），可以用 `~/Library/Application Support/Dafeiyu/AIUsage/prices.json` 覆盖或补充：`{"模型 id": {"input": 3, "output": 15, "cacheWrite": 3.75, "cacheRead": 0.3}}`。没有价格的模型单独列出，不计入总数。
-- **按项目**：每个会话按开始时的工作目录归到项目，列出近 7 天每个项目用了多少 token、折算多少钱，右键可以在访达中显示。
+- **Token 消耗**：Claude Code（`~/.claude/projects`）、Codex（`~/.codex/sessions`）和 Antigravity CLI（`~/.gemini/antigravity-cli`，Google 的编程助手，跑的是 Gemini）今天 / 近 7 天 / 近 30 天用了多少 token，按工具、模型、输入 / 输出 / 缓存写入 / 缓存读取拆开，并画出每小时 / 每天的柱状图。流式输出的重复行、续聊复制过来的旧消息只算一次。Antigravity 的记录是每次模型调用一行，只取这一行开头的用量数字（模型、输入、命中缓存、输出、时间），压缩上下文的那次调用也算；会话目录挪到别的盘再链回来的照样读，盘拔掉以后已经记下的数字还在。没用过 Antigravity 的电脑上不会多出这一栏。第一次要把几 GB 的记录读一遍（十几秒），会先读最近 36 小时的记录、先显示今天的数字，再在后台读完其余的；之后只读新增的部分。统计结果存在 `~/Library/Application Support/Dafeiyu/AIUsage`（只有数字，没有对话内容）。
+- **按 API 价格折算**：按各模型公开的 API 价格（美元 / 100 万 token，输入、输出、缓存写入、缓存读取分开算）折算成美元，只是参考，订阅用户实际不按这个付费。内置价格表在 `Sources/PomeloCore/AI/AIPricing.swift`（更新于 2026-12-14），可以用 `~/Library/Application Support/Dafeiyu/AIUsage/prices.json` 覆盖或补充：`{"模型 id": {"input": 3, "output": 15, "cacheWrite": 3.75, "cacheRead": 0.3}}`。没有价格的模型单独列出，不计入总数。内置的只有 Anthropic、OpenAI 的价格：Antigravity 里的 Gemini 模型不折算，想算就在 prices.json 里补上（模型名后面的推理档位 `-low` / `-medium` / `-high` / `-xhigh` 不用写）；它里面用的 Claude 模型按 Anthropic 的价格算。
+- **按项目**：每个会话按开始时的工作目录归到项目（Antigravity 的从它的会话索引里查，只读工作目录这一列），列出近 7 天每个项目用了多少 token、折算多少钱，右键可以在访达中显示。
 - **通知**：额度用到 80%、用完、照现在的速度会在重置前用完、已经重置时各提醒一次（设置 › 通用 › 通知里可以关）。
 
-不读、也不发送任何登录凭据（不读 `~/.codex/auth.json`、钥匙串，不调用额度接口）。菜单栏面板里有“AI 余量”卡片，菜单栏上也可以显示 AI 余量和 **AI 输出速度（TPS）**——本机 Claude Code、Codex 最近 2 分钟每秒输出多少 token，同时跑几个会话时是加起来的速度（按会话记录估算：从上一条消息或工具结果算到回复写完，包含等第一个 token 的时间；只在勾选这一项时才盯着记录文件）；启动器输入“额度”“用量”直接看；命令行 `dafeiyu ai`（加 `--json`）；MCP 工具 `ai_usage`（含折算费用，不含项目路径）。
+不读、也不发送任何登录凭据（不读 `~/.codex/auth.json`、钥匙串，不调用额度接口）。菜单栏面板里有“AI 余量”卡片，菜单栏上也可以显示 AI 余量和 **AI 输出速度（TPS）**——本机 Claude Code、Codex、Antigravity 最近 2 分钟每秒输出多少 token，同时跑几个会话时是加起来的速度（按会话记录估算：从上一条消息或工具结果算到回复写完，包含等第一个 token 的时间；只在勾选这一项时才盯着记录文件）；启动器输入“额度”“用量”直接看；命令行 `dafeiyu ai`（加 `--json`）；MCP 工具 `ai_usage`（含折算费用，不含项目路径）。
 
 ## 桌面小组件
 
 在桌面或通知中心点右键 › “编辑小组件…”，搜索“大肥鱼”。四个小组件都有小、中两种尺寸，点一下打开对应的页面：
 
 - **AI 余量**：最紧张的额度还剩多少、什么时候重置（中号列出前三个）
-- **今日 Token**：今天 Claude Code、Codex 各用了多少，近 7 天的柱状图
+- **今日 Token**：今天 Claude Code、Codex、Antigravity 各用了多少，近 7 天的柱状图
 - **电脑状态**：磁盘可用空间、内存、CPU，智能清理上次扫描能清出多少
 - **开发**：正在监听的端口（是哪个项目在跑）、有没提交改动的项目。只在桌面上放了这个小组件时才去查，最多 10 分钟一次；项目来自“项目”页扫描过的仓库（按最近活动取前 40 个）
 

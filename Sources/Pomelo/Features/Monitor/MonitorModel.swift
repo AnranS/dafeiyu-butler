@@ -26,7 +26,7 @@ enum MenuBarItem: String, CaseIterable, Identifiable {
     /// 设置里勾选框的说明（鼠标停上去时显示）
     var detail: String? {
         switch self {
-        case .aiSpeed: return L("本机 Claude Code、Codex 最近 2 分钟的输出速度（TPS，token/秒），按会话记录估算，只读本机文件")
+        case .aiSpeed: return L("本机 Claude Code、Codex、Antigravity 最近 2 分钟的输出速度（TPS，token/秒），按会话记录估算，只读本机文件")
         default: return nil
         }
     }

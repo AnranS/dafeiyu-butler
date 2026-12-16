@@ -26,6 +26,7 @@ public struct ModelPrice: Codable, Equatable, Sendable {
 }
 
 /// 按官方 API 标准价折算 token 消耗（订阅用户并不按这个付钱，只是换算成“如果走 API 要花多少”）。
+/// 内置的只有 Anthropic、OpenAI 的价格；Gemini 的没有收录（Antigravity 里的 Gemini 模型不折算，除非在 prices.json 里补上）。
 /// 内置价格表可以被 ~/Library/Application Support/Dafeiyu/AIUsage/prices.json 覆盖或补充：
 /// `{"模型 id": {"input": 3, "output": 15, "cacheWrite": 3.75, "cacheRead": 0.3}}`（美元 / 100 万 token）
 public enum AIPricing {
@@ -81,11 +82,23 @@ public enum AIPricing {
         }
     }
 
-    /// 按模型 id 找价格：去掉云平台前缀（us.anthropic.）、[1m] 这类后缀，兼容带日期的 id（claude-haiku-4-5-20251001）
+    /// 模型名后面的推理档位。Antigravity 把它写在模型名里（claude-opus-5-5-high、gemini-…-xhigh），价格和不带档位的一样
+    static let effortSuffixes = ["-minimal", "-low", "-medium", "-high", "-xhigh"]
+
+    /// 按模型 id 找价格：去掉云平台前缀（us.anthropic.）、[1m] 这类后缀，兼容带日期的 id（claude-haiku-4-5-20251001）；
+    /// 都找不到、模型名以推理档位结尾时，按去掉档位的名字再找一次
     public static func price(for model: String, in table: [String: ModelPrice]) -> ModelPrice? {
         var id = model.lowercased().trimmingCharacters(in: .whitespaces)
         if let r = id.range(of: "claude-") { id = String(id[r.lowerBound...]) }
         if let b = id.firstIndex(of: "[") { id = String(id[..<b]) }
+        if let p = lookup(id, in: table) { return p }
+        if let suffix = effortSuffixes.first(where: { id.hasSuffix($0) }) {
+            return lookup(String(id.dropLast(suffix.count)), in: table)
+        }
+        return nil
+    }
+
+    private static func lookup(_ id: String, in table: [String: ModelPrice]) -> ModelPrice? {
         if let p = table[id] { return p }
         // 只认“已知 id + 日期”，免得把没收录的新版本（claude-opus-5-6）算成旧版本的价格
         for key in table.keys.sorted(by: { $0.count > $1.count }) where id.hasPrefix(key) {
@@ -106,6 +119,7 @@ public enum AIPricing {
         public var total = 0.0
         public var claude = 0.0
         public var codex = 0.0
+        public var antigravity = 0.0
         /// 每个模型的费用（key 是 ModelRow.id）；没有价格的不在里面
         public var byModel: [String: Double] = [:]
         /// 没有价格、没算进去的模型
@@ -126,7 +140,11 @@ public enum AIPricing {
             let c = cost(r.counts, p)
             e.byModel[r.id] = c
             e.total += c
-            if r.tool == .claude { e.claude += c } else { e.codex += c }
+            switch r.tool {
+            case .claude: e.claude += c
+            case .codex: e.codex += c
+            case .antigravity: e.antigravity += c
+            }
         }
         return e
     }
