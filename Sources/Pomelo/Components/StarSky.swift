@@ -5,7 +5,7 @@ import SwiftUI
 
 // 星空背景：夜空的底色、远中近三层慢慢横移的星星（视差）、两团很淡的星云光、偶尔划过的流星，
 // 主窗口里右上方再画一个星座（真实的星表坐标，亮星画大一点，细线连起来）。
-// 星座的动效：换星座时旧的淡出，新的星星一颗颗亮起、连线按顺序一笔笔描出来、名字最后浮上来；
+// 星座的动效：换星座时旧的淡出，新的星星一颗颗亮起、连线按顺序一笔笔描出来、名字最后浮上来（停几秒再淡出）；
 // 平时星星各自一明一暗，隔一会儿有一小段光沿着连线走一遍，整个星座轻轻浮动。
 // 星座可以固定一个、跟着日期（今天在哪个星座的日子里），或者隔几分钟换下一个（只在窗口看得见时换）。
 // 全部是 Core Animation 图层和低帧率的图层动画；窗口看不见、或者“减弱动态效果”时都停下来。
@@ -371,6 +371,9 @@ final class ConstellationLayer: CALayer {
     override init(layer: Any) { super.init(layer: layer) }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    /// 换星座时名字停留几秒
+    static let nameHold: Double = 6
+
     /// 星等 → 半径（点）：零等星 3.2，四等星 1.2
     private static func radius(_ mag: Double) -> CGFloat { CGFloat(min(3.2, max(1.1, 3.3 - 0.52 * mag))) }
 
@@ -454,8 +457,10 @@ final class ConstellationLayer: CALayer {
         let bottom = (positions.map(\.y).min() ?? 0) - 30
         titleText.frame = CGRect(x: -40, y: bottom - 2, width: side + 80, height: 22)
         detailText.frame = CGRect(x: -40, y: bottom - 20, width: side + 80, height: 14)
-        titleText.opacity = 1
-        detailText.opacity = 1
+        // 名字平时是藏着的：只在换星座入场时浮上来、停几秒再淡出（见 runEntrance）。
+        // 一直挂着的话，内容满的页面（系统监控这种）上它会压在图表的字上
+        titleText.opacity = 0
+        detailText.opacity = 0
         CATransaction.commit()
 
         guard animated else { return }
@@ -533,18 +538,23 @@ final class ConstellationLayer: CALayer {
         draw.beginTime = now + starsDone
         draw.fillMode = .backwards
         lines.add(draw, forKey: "draw")
-        // 3. 名字浮上来
+        // 3. 名字浮上来，停一会儿，再慢慢淡出（之后只留星星和连线）
+        let rise = 0.9, hold = Self.nameHold, fall = 1.4
+        let total = rise + hold + fall
         for (k, t) in [titleText, detailText].enumerated() {
-            let fade = CABasicAnimation(keyPath: "opacity")
-            fade.fromValue = 0
-            fade.toValue = 1
-            let rise = CABasicAnimation(keyPath: "position.y")
-            rise.fromValue = t.position.y - 6
-            rise.toValue = t.position.y
+            let fade = CAKeyframeAnimation(keyPath: "opacity")
+            fade.values = [0, 1, 1, 0]
+            fade.keyTimes = [0, NSNumber(value: rise / total), NSNumber(value: (rise + hold) / total), 1]
+            fade.timingFunctions = [CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1),
+                                    CAMediaTimingFunction(name: .linear), CAMediaTimingFunction(name: .easeInEaseOut)]
+            let up = CABasicAnimation(keyPath: "position.y")
+            up.fromValue = t.position.y - 6
+            up.toValue = t.position.y
+            up.duration = rise
+            up.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
             let g = CAAnimationGroup()
-            g.animations = [fade, rise]
-            g.duration = 0.9
-            g.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
+            g.animations = [fade, up]
+            g.duration = total
             g.beginTime = now + starsDone + drawDuration * 0.6 + Double(k) * 0.15
             g.fillMode = .backwards
             t.add(g, forKey: "in")
