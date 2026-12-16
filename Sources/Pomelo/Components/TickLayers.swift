@@ -55,6 +55,19 @@ enum TickLayers {
     }
 }
 
+/// 条和环刚出现时从 0 长到当前值（只在第一次有了窗口和大小的那一下，之后的变化照常过渡）
+struct Intro {
+    /// 没开“减弱动态效果”
+    var allowed = false
+    /// 已经在屏幕上摆好过了（长过一次，或者一出来就是不带动画摆上去的）
+    var done = false
+
+    /// 现在该不该长：允许、还没长过、已经放进窗口而且有大小、有值
+    func ready(_ view: NSView, fraction: CGFloat) -> Bool {
+        allowed && !done && view.window != nil && view.bounds.width > 0 && view.bounds.height > 0 && fraction > 0
+    }
+}
+
 // MARK: - 条形
 
 /// 条形的填充部分：同色渐变（尾部淡、头部亮，和 Theme.fill 一样），长度 = fraction × 可用长度。
@@ -112,6 +125,8 @@ final class BarLayerView: NSView {
     private var cornerRadius: CGFloat?
     private var minLength: CGFloat = 0
     private var laidOutSize = CGSize.zero
+    /// 刚出现时从 0 长出来（只一次；“减弱动态效果”时不长）
+    private var intro = Intro()
 
     override var isFlipped: Bool { true }
     /// 纯展示：点击、悬停都交给外面的 SwiftUI 视图
@@ -141,9 +156,13 @@ final class BarLayerView: NSView {
 
     func setFraction(_ value: CGFloat, animated: Bool) {
         guard abs(value - fraction) > 0.0005 else { return }
-        // 第一次有值（刚出现）不做过渡，直接到位
         let first = fraction < 0
         fraction = value
+        if first { intro.allowed = animated }
+        if intro.ready(self, fraction: fraction) {
+            apply(animated: true, fromZero: true)
+            return
+        }
         apply(animated: animated && !first && window != nil)
     }
 
@@ -151,7 +170,12 @@ final class BarLayerView: NSView {
         super.layout()
         guard bounds.size != laidOutSize else { return }
         laidOutSize = bounds.size
-        apply(animated: false)
+        // 第一次有了位置和大小：从 0 长到现在的值
+        if intro.ready(self, fraction: fraction) {
+            apply(animated: true, fromZero: true)
+        } else {
+            apply(animated: false)
+        }
     }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -166,7 +190,7 @@ final class BarLayerView: NSView {
     }
 
     /// 视图是翻转的（原点在左上、y 向下），子图层的坐标跟着视图走
-    private func apply(animated: Bool) {
+    private func apply(animated: Bool, fromZero: Bool = false) {
         let size = bounds.size
         guard size.width > 0, size.height > 0 else { return }
         let f = max(0, fraction)
@@ -175,7 +199,8 @@ final class BarLayerView: NSView {
         let thickness = horizontal ? size.height : size.width
         let length = f <= 0 ? 0 : min(full, max(minLength, full * f))
         let key = horizontal ? "bounds.size.width" : "bounds.size.height"
-        let from = TickLayers.shown(fill, key)
+        let from: Any? = fromZero ? NSNumber(value: 0) : TickLayers.shown(fill, key)
+        if window != nil, size.width > 0, size.height > 0 { intro.done = true }
         TickLayers.withoutActions {
             // 横条从左边长出来，竖条从底边长出来：锚点钉在那一边，只改长度
             fill.anchorPoint = horizontal ? CGPoint(x: 0, y: 0.5) : CGPoint(x: 0.5, y: 1)
@@ -235,6 +260,7 @@ final class RingLayerView: NSView {
     private var color = NSColor.clear
     private var lineWidth: CGFloat = 0
     private var laidOutSize = CGSize.zero
+    private var intro = Intro()
 
     override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -271,6 +297,11 @@ final class RingLayerView: NSView {
         guard abs(value - fraction) > 0.0005 else { return }
         let first = fraction < 0
         fraction = value
+        if first { intro.allowed = animated }
+        if laidOutSize.width > 0, intro.ready(self, fraction: fraction) {
+            applyFraction(animated: true, fromZero: true)
+            return
+        }
         applyFraction(animated: animated && !first && window != nil)
     }
 
@@ -331,11 +362,13 @@ final class RingLayerView: NSView {
             dot.shadowOffset = .zero
             dot.shadowRadius = lineWidth * 0.8
         }
-        applyFraction(animated: false)
+        // 第一次有了位置和大小：从 0 转到现在的值
+        applyFraction(animated: intro.ready(self, fraction: fraction), fromZero: true)
     }
 
-    private func applyFraction(animated: Bool) {
+    private func applyFraction(animated: Bool, fromZero: Bool = false) {
         guard fraction >= 0, laidOutSize.width > 0 else { return }
+        if window != nil { intro.done = true }
         let f = fraction
         let sweep = 360 * f
         let cap = capDegrees
@@ -344,8 +377,11 @@ final class RingLayerView: NSView {
         let locations: [NSNumber] = [0, head, 1]
         let angle = f * 2 * .pi
         let glow = Float(0.2 + 0.6 * f)
-        let was = (TickLayers.shown(arc, "strokeEnd"), TickLayers.shown(gradient, "locations"),
-                   TickLayers.shown(spinner, "transform.rotation.z"), TickLayers.shown(dot, "shadowOpacity"))
+        let zeroHead = NSNumber(value: Double(cap / 360))
+        let was: (Any?, Any?, Any?, Any?) = fromZero && animated
+            ? (NSNumber(value: 0), [0, zeroHead, 1] as [NSNumber], NSNumber(value: 0), NSNumber(value: 0.2))
+            : (TickLayers.shown(arc, "strokeEnd"), TickLayers.shown(gradient, "locations"),
+               TickLayers.shown(spinner, "transform.rotation.z"), TickLayers.shown(dot, "shadowOpacity"))
         TickLayers.withoutActions {
             if !animated {
                 for l in [arc, gradient, spinner, dot] as [CALayer] { l.removeAllAnimations() }

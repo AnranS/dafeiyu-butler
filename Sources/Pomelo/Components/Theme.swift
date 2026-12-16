@@ -244,6 +244,10 @@ enum Motion {
     static let press = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.045)
     /// 松开回弹：cubic-bezier(.2,.9,.34,1.16)
     static let release = Animation.timingCurve(0.2, 0.9, 0.34, 1.16, duration: 0.3)
+    /// 换页：新页面淡入上移（同 --ease 的曲线，稍长一点）
+    static let pageIn = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.34)
+    /// 侧边栏选中的底色滑到新的一项：带一点点回弹
+    static let slide = Animation.timingCurve(0.3, 1.18, 0.5, 1, duration: 0.36)
 }
 
 // MARK: - 字体：Geist / Geist Mono（OFL 1.1，随 App 打包在 Resources/Fonts）

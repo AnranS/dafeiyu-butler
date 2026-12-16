@@ -15,6 +15,8 @@ struct RootView: View {
                 .padding([.leading, .vertical], 10)
             detail
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // 换页时新页面淡入上移（Entrance.swift）
+                .pageEntrance(model.section)
         }
         .background(GlassBackdrop())
         // 壁纸的放大预览盖在整个窗口上（侧边栏也压暗）
@@ -68,6 +70,9 @@ struct SidebarView: View {
     @AppStorage("sidebarCollapsedGroups") private var collapsedRaw = ""
 
     private var collapsed: Set<String> { Set(collapsedRaw.split(separator: ",").map(String.init)) }
+
+    /// 选中的那块底色在各行之间滑过去（matchedGeometryEffect），不是这一行淡出、那一行淡入
+    @Namespace private var selectionNS
 
     private func toggle(_ group: String) {
         var set = collapsed
@@ -124,7 +129,7 @@ struct SidebarView: View {
                             .help(isCollapsed ? "展开" : "收起")
                             // 收起时仍显示当前所在的页面
                             ForEach(group.1.filter { !isCollapsed || $0 == selection }) { s in
-                                SidebarRow(section: s, selected: selection == s, badge: badge(for: s)) { selection = s }
+                                SidebarRow(section: s, selected: selection == s, badge: badge(for: s), ns: selectionNS) { selection = s }
                             }
                         }
                     }
@@ -163,7 +168,7 @@ struct SidebarView: View {
                 .padding(12)
                 .background(Theme.overlay(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
-                SidebarRow(section: .settings, selected: selection == .settings, badge: nil) { selection = .settings }
+                SidebarRow(section: .settings, selected: selection == .settings, badge: nil, ns: selectionNS) { selection = .settings }
             }
             .padding(10)
         }
@@ -199,6 +204,8 @@ struct SidebarRow: View {
     let section: AppSection
     let selected: Bool
     let badge: String?
+    /// 侧边栏共用的命名空间：选中的底色在各行之间滑动
+    let ns: Namespace.ID
     let action: () -> Void
     @State private var hover = false
 
@@ -223,12 +230,13 @@ struct SidebarRow: View {
             .padding(.horizontal, 12)
             .frame(height: 32)
             .background {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(selected ? Theme.overlay(0.10) : (hover ? Theme.glow : .clear))
-            }
-            .overlay {
+                let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
                 if selected {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.line, lineWidth: 1)
+                    shape.fill(Theme.overlay(0.10))
+                        .overlay(shape.strokeBorder(Theme.line, lineWidth: 1))
+                        .matchedGeometryEffect(id: "sidebar-selection", in: ns)
+                } else if hover {
+                    shape.fill(Theme.glow)
                 }
             }
             .contentShape(Rectangle())
@@ -236,6 +244,6 @@ struct SidebarRow: View {
         .buttonStyle(.plain)
         .onHover { hover = $0 }
         .animation(Motion.ease, value: hover)
-        .animation(Motion.ease, value: selected)
+        .animation(Motion.slide, value: selected)
     }
 }

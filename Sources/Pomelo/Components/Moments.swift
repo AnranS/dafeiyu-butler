@@ -221,6 +221,12 @@ struct BareButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { configuration.label }
 }
 
+/// 同上，但样子由 face 按“是不是正按着”现画（墨滴开关按住时圆钮拉长）
+struct PressFaceStyle<Face: View>: ButtonStyle {
+    let face: (Bool) -> Face
+    func makeBody(configuration: Configuration) -> some View { face(configuration.isPressed) }
+}
+
 struct InkSwitch: View {
     @Binding var isOn: Bool
     var height: CGFloat = 22
@@ -230,9 +236,10 @@ struct InkSwitch: View {
     @State private var hover = false
 
     var body: some View {
-        // 是个按钮：键盘导航能选中（Tab）、空格切换；停用时系统不会触发它
-        Button { isOn.toggle() } label: { face }
-            .buttonStyle(BareButtonStyle())
+        // 是个按钮：键盘导航能选中（Tab）、空格切换；停用时系统不会触发它。
+        // 样子交给按钮样式画，才拿得到“正按着”：按住时圆钮被拉长一点，像被手指压扁
+        Button { isOn.toggle() } label: { EmptyView() }
+            .buttonStyle(PressFaceStyle { pressed in face(pressed: pressed) })
             .onHover { hover = $0 && enabled }
             .animation(Motion.ease, value: hover)
             // 单独使用时，读屏把它当成一个系统开关（放在 InkToggleStyle 里时由那一整行代表）
@@ -241,12 +248,14 @@ struct InkSwitch: View {
             }
     }
 
-    private var face: some View {
+    private func face(pressed: Bool) -> some View {
         let k = height / 46
         let width = 84 * k
         let knob = 36 * k
         let inset = 5 * k
         let travel = 38 * k
+        // 按住时拉长的量：开着时往左拉（右边贴着），关着时往右拉
+        let stretch = pressed && enabled ? 9 * k : 0
         return ZStack(alignment: .leading) {
             Capsule().fill(Theme.rail)
             // 墨水：以圆钮中心为圆心扩散（clip-path: circle(0 at 23px) → circle(80px at 61px)）
@@ -255,9 +264,9 @@ struct InkSwitch: View {
                 .frame(width: isOn ? 160 * k : 0.1, height: isOn ? 160 * k : 0.1)
                 .position(x: isOn ? 61 * k : 23 * k, y: height / 2)
                 .animation(isOn ? .timingCurve(0.16, 1, 0.3, 1, duration: 0.5) : .easeIn(duration: 0.22), value: isOn)
-            Circle()
+            Capsule()
                 .fill(Theme.raised)
-                .frame(width: knob, height: knob)
+                .frame(width: knob + stretch, height: knob)
                 .overlay {
                     // 钮心的墨滴（上宽下窄的水滴）
                     Ellipse()
@@ -268,9 +277,10 @@ struct InkSwitch: View {
                 }
                 .shadow(color: Theme.shade(0.5), radius: 1, y: 1)
                 .shadow(color: Theme.shade(0.35), radius: 8, y: 4)
-                .overlay(Circle().stroke(Theme.accentSoft, lineWidth: hover ? 4 * k * 2 : 0).padding(-2 * k))
-                .offset(x: inset + (isOn ? travel : 0))
+                .overlay(Capsule().stroke(Theme.accentSoft, lineWidth: hover ? 4 * k * 2 : 0).padding(-2 * k))
+                .offset(x: inset + (isOn ? travel - stretch : 0))
                 .animation(Motion.spring(0.52), value: isOn)
+                .animation(pressed ? Motion.press : Motion.release, value: pressed)
         }
         .frame(width: width, height: height)
         .clipShape(Capsule())
