@@ -8,6 +8,15 @@ GitHub Release 目前只发布过 1.0.0。
 
 ### 新增
 
+- 壁纸：主屏、副屏分开认，竖着放的显示器铺竖屏壁纸
+  - “设到”下拉写清楚是哪块：主屏 · 型号 · 横屏 / 竖屏（好几块副屏时按从左到右编号）；旁边的“识别”在每块屏幕正中
+    显示它是主屏还是副屏、型号、横竖和分辨率，三秒后淡掉
+  - 设到所有显示器、屏幕有横有竖时：横屏的图设到横着的屏幕、竖屏的图设到竖着的屏幕，不再把横图裁掉一大半铺到竖屏上；
+    “换一张”、定时自动换和跟着形象主题换都是两边各换一张（必应没有竖图时竖屏那边不动，并说一声）
+  - “现在的壁纸”画成屏幕的真实排布，每块铺着它现在的壁纸、标着主屏 / 副屏；点一块放大看，右键可以只设到这块屏幕；
+    “使用中”看所有屏幕，副屏上那张也标出来
+  - “上一张”换回上一次换掉的那几块屏幕（两块一起换的就一起换回）；插拔显示器、转屏后列表马上更新，
+    选中的那块拔掉了就回到所有显示器
 - AI 用量的 Token 消耗把 **Antigravity（Gemini）** 也统计进来：读 Antigravity CLI 的本地会话记录
   （`~/.gemini/antigravity-cli/brain/<会话>/.system_generated/logs/transcript_full.jsonl`），和 Claude Code、Codex 一样按今天 / 7 天 / 30 天、
   按模型、按项目统计
@@ -277,6 +286,8 @@ GitHub Release 目前只发布过 1.0.0。
 
 ### 开发
 
+- 调试渲染：新增 wallpaper-displays（多块显示器的屏幕排布、选中副屏、“识别”的牌子；用主题壁纸，不联网、不读本机壁纸）
+- 单元测试：主屏 / 副屏的顺序和编号、横图竖图各设到哪块、换一张时按朝向分组、排布缩放（`Sources/PomeloCore/Wallpaper/WallpaperDisplays.swift`）
 - Antigravity 的账本单独放在 `ledger-antigravity.json`，`ledger.json` 的格式不变：
   老版本的程序（更新以后还开着的命令行、MCP 进程）不认识新的工具，在 `ledger.json` 里读到它会把整本账当成坏的从头重读
 - 每次采样都在变的条形 / 圆环用 `TickBarFill` / `TickRingArc`（Core Animation 图层，`Components/TickLayers.swift`），

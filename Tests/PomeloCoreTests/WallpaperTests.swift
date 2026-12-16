@@ -534,4 +534,75 @@ final class WallpaperTests: XCTestCase {
         XCTAssertNil(list.neighbor(of: "x:a", step: -1), "第一张往前")
         XCTAssertNil(list.neighbor(of: "x:zz", step: 1), "不在列表里")
     }
+
+    // MARK: 多块显示器：主屏 / 副屏、横图设到横屏、竖图设到竖屏
+
+    /// 和开发机一样的排布：横着的 4K 主屏，右边一块转了 90° 的竖屏
+    private let mainLandscape = WallpaperDisplay(key: "1", name: "HP", isMain: true, frame: CGRect(x: 0, y: 0, width: 1920, height: 1080))
+    private let rightPortrait = WallpaperDisplay(key: "2", name: "LS27", isMain: false, frame: CGRect(x: 1920, y: -420, width: 1080, height: 1920))
+    private let leftLandscape = WallpaperDisplay(key: "3", name: "Dell", isMain: false, frame: CGRect(x: -2560, y: 0, width: 2560, height: 1440))
+
+    func testDisplayOrientationAndOrder() {
+        XCTAssertEqual(mainLandscape.orientation, .landscape)
+        XCTAssertEqual(rightPortrait.orientation, .portrait)
+        // 主屏在前，副屏从左到右
+        let ordered = WallpaperDisplays.ordered([rightPortrait, leftLandscape, mainLandscape])
+        XCTAssertEqual(ordered.map(\.key), ["1", "3", "2"])
+        // 只有一块副屏时不编号，两块以上按从左到右编号
+        XCTAssertNil(WallpaperDisplays.secondaryIndex(of: "2", in: [mainLandscape, rightPortrait]))
+        XCTAssertNil(WallpaperDisplays.secondaryIndex(of: "1", in: [mainLandscape, rightPortrait, leftLandscape]))
+        XCTAssertEqual(WallpaperDisplays.secondaryIndex(of: "3", in: [mainLandscape, rightPortrait, leftLandscape]), 1)
+        XCTAssertEqual(WallpaperDisplays.secondaryIndex(of: "2", in: [mainLandscape, rightPortrait, leftLandscape]), 2)
+    }
+
+    func testTargetsFollowOrientationOnAllDisplays() {
+        let ds = [mainLandscape, rightPortrait]
+        let all = WallpaperDisplays.all
+        // 所有显示器：横图只去横屏、竖图只去竖屏
+        XCTAssertEqual(WallpaperDisplays.targets(for: .landscape, selection: all, in: ds).map(\.key), ["1"])
+        XCTAssertEqual(WallpaperDisplays.targets(for: .portrait, selection: all, in: ds).map(\.key), ["2"])
+        // 两块都是横屏、却挑了竖图：照以前全设
+        XCTAssertEqual(WallpaperDisplays.targets(for: .portrait, selection: all, in: [mainLandscape, leftLandscape]).map(\.key), ["1", "3"])
+        // 选了某一块：不管横竖就那一块
+        XCTAssertEqual(WallpaperDisplays.targets(for: .landscape, selection: "2", in: ds).map(\.key), ["2"])
+        // 选的那块拔掉了：按所有显示器算
+        XCTAssertEqual(WallpaperDisplays.targets(for: .landscape, selection: "9", in: ds).map(\.key), ["1"])
+        // 只有一块屏幕
+        XCTAssertEqual(WallpaperDisplays.targets(for: .portrait, selection: all, in: [mainLandscape]).map(\.key), ["1"])
+        XCTAssertTrue(WallpaperDisplays.targets(for: .landscape, selection: all, in: []).isEmpty)
+    }
+
+    func testGroupsPickOnePerOrientation() {
+        let ds = [rightPortrait, leftLandscape, mainLandscape]
+        // 有横有竖：两组，主屏那组在前，组里按主屏、从左到右
+        let groups = WallpaperDisplays.groups(selection: WallpaperDisplays.all, in: ds)
+        XCTAssertEqual(groups.map(\.orientation), [.landscape, .portrait])
+        XCTAssertEqual(groups.map { $0.displays.map(\.key) }, [["1", "3"], ["2"]])
+        // 选了某一块：一组
+        let one = WallpaperDisplays.groups(selection: "2", in: ds)
+        XCTAssertEqual(one.map(\.orientation), [.portrait])
+        XCTAssertEqual(one.first?.displays.map(\.key), ["2"])
+        // 都是横屏：一组
+        XCTAssertEqual(WallpaperDisplays.groups(selection: WallpaperDisplays.all, in: [mainLandscape, leftLandscape]).count, 1)
+        XCTAssertTrue(WallpaperDisplays.groups(selection: WallpaperDisplays.all, in: []).isEmpty)
+    }
+
+    func testLayoutKeepsArrangement() {
+        let ds = [mainLandscape, rightPortrait]
+        let rects = WallpaperDisplays.layout(ds, in: CGSize(width: 300, height: 200))
+        XCTAssertEqual(rects.count, 2)
+        // 全部放得下，竖屏在主屏右边、比主屏高，比例不变
+        for r in rects {
+            XCTAssertGreaterThanOrEqual(r.minX, -0.001)
+            XCTAssertGreaterThanOrEqual(r.minY, -0.001)
+            XCTAssertLessThanOrEqual(r.maxX, 300.001)
+            XCTAssertLessThanOrEqual(r.maxY, 200.001)
+        }
+        XCTAssertEqual(rects[1].minX, rects[0].maxX, accuracy: 0.001)
+        XCTAssertGreaterThan(rects[1].height, rects[1].width)
+        XCTAssertEqual(rects[0].width / rects[0].height, 1920.0 / 1080.0, accuracy: 0.001)
+        // 主屏顶边比竖屏顶边低（全局坐标 y 往上，画的时候 y 往下）
+        XCTAssertGreaterThan(rects[0].minY, rects[1].minY)
+        XCTAssertTrue(WallpaperDisplays.layout([], in: CGSize(width: 300, height: 200)).isEmpty)
+    }
 }

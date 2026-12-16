@@ -176,6 +176,30 @@ extension AppModel {
                     }
                     await wait(4)
                     await shot("wallpaper-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                case "wallpaper-displays":
+                    // 多块显示器：“现在的壁纸”画成屏幕排布、“设到”下拉写主屏 / 副屏、有横有竖时的提示，
+                    // 以及“识别”时每块屏幕上的牌子。用主题壁纸（不联网），不读本机现在的壁纸；只有一块屏幕时排布不会出现
+                    wallpaper.hideDesktop = true
+                    section = .wallpaper
+                    wallpaper.select(.theme)
+                    wallpaper.selectScreen(WallpaperDisplays.all)
+                    wallpaper.appear()
+                    await wait(2)
+                    log("displays: \(wallpaper.displays.map { "\($0.name) \($0.isMain ? "main" : "secondary") \($0.orientation)" })")
+                    await shot("wallpaper-displays", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot("wallpaper-displays-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                    if let second = wallpaper.displays.first(where: { !$0.isMain }) {
+                        wallpaper.selectScreen(second.key)
+                        await wait(2)
+                        await shot("wallpaper-displays-secondary", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                        wallpaper.selectScreen(WallpaperDisplays.all)
+                    }
+                    for (i, d) in wallpaper.displays.enumerated() {
+                        await shot("wallpaper-identify-\(i)",
+                                   view: DisplayIdentifier.BadgeView(title: wallpaper.roleTitle(d), detail: "\(d.name) · \(d.orientation == .portrait ? L("竖屏") : L("横屏"))",
+                                                                     selected: i == 1).padding(30),
+                                   size: NSSize(width: 560, height: 280))
+                    }
                 case "wallpaper-preview":
                     // 放大预览：二次元横屏第一张（等原图下完；再翻到下一张截加载中、双击放大截一张），
                     // 竖屏第一张，主题壁纸用浅色外观。只拉公开图片，不读本机现在的壁纸

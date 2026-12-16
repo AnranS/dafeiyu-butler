@@ -160,12 +160,33 @@ final class WallpaperModel {
         fail(item, badge: L("没设上"), message: L("没能设为壁纸：\(WallpaperError.download.localizedDescription)"))
     }
     #endif
-    /// 现在桌面上的壁纸（主显示器）：文件、缩略图，以及是不是我们设的哪一张
-    private(set) var currentFile: URL?
-    private(set) var currentPreview: NSImage?
-    private(set) var currentItem: WallpaperItem?
+    /// 一块屏幕现在的壁纸：文件、缩略图，以及是不是我们设的哪一张
+    struct Desktop: Identifiable {
+        let display: WallpaperDisplay
+        var id: String { display.key }
+        let file: URL?
+        var item: WallpaperItem?
+        var preview: NSImage?
+    }
+
+    /// 每块屏幕现在的壁纸，主屏在前（refreshCurrent 时更新）
+    private(set) var desktops: [Desktop] = []
+    /// 接着的显示器：主屏在前，副屏从左到右（插拔、转屏、改排布后更新）
+    private(set) var displays: [WallpaperDisplay] = []
     /// 设到哪块屏幕：all 或 NSScreen 的编号
-    private(set) var screenID = "all"
+    private(set) var screenID = WallpaperDisplays.all
+
+    /// 页面上方卡片说的是哪块屏幕：“设到”选了某一块就是它，否则是主屏
+    var currentDesktop: Desktop? { desktops.first { $0.id == screenID } ?? desktops.first }
+    var currentFile: URL? { currentDesktop?.file }
+    var currentItem: WallpaperItem? { currentDesktop?.item }
+    var currentPreview: NSImage? { currentDesktop?.preview }
+
+    /// 这一张正铺在某块屏幕上（卡片上标“使用中”）
+    func isInUse(_ item: WallpaperItem) -> Bool { desktops.contains { $0.item?.id == item.id } }
+
+    /// 上一次换壁纸之前，被换掉的那几块屏幕上的文件（“上一张”换回去用；只在这次运行里记）
+    private(set) var lastChange: [String: URL] = [:]
 
     /// 放大预览：正在看的那张（nil = 没在看）
     private(set) var preview: WallpaperItem?
@@ -190,6 +211,7 @@ final class WallpaperModel {
     @ObservationIgnored private var themeVariants: [ThemeWallpaper: Int] = [:]
     @ObservationIgnored private var autoTimer: Timer?
     @ObservationIgnored private var spaceObserver: NSObjectProtocol?
+    @ObservationIgnored private var screenObserver: NSObjectProtocol?
     /// 调试截图用：不读本机现在的壁纸（可能是私人照片），换成一张主题壁纸占位
     @ObservationIgnored var hideDesktop = false
     @ObservationIgnored private var previewTask: Task<Void, Never>?
@@ -516,7 +538,7 @@ final class WallpaperModel {
         library.favorites = library.favorites.map(patched)
         library.history = library.history.map(patched)
         if before.0 != library.favorites || before.1 != library.history { library.save() }
-        currentItem = currentItem.map(patched)
+        for i in desktops.indices { desktops[i].item = desktops[i].item.map(patched) }
     }
 
     // MARK: - 二次元（Danbooru）
@@ -651,13 +673,41 @@ final class WallpaperModel {
 
     var screens: [NSScreen] { NSScreen.screens }
 
-    private var targetScreens: [NSScreen] {
-        if screenID != "all", let s = screens.first(where: { Self.screenKey($0) == screenID }) { return [s] }
-        return screens
-    }
-
     static func screenKey(_ s: NSScreen) -> String {
         (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber).map { "\($0)" } ?? s.localizedName
+    }
+
+    /// 现在接着的显示器（每次现读：自动换在后台跑，不靠页面上那份）。主屏是带菜单栏的那块，就是 NSScreen.screens 的第一块
+    private func liveDisplays() -> [WallpaperDisplay] {
+        let all = screens
+        return WallpaperDisplays.ordered(all.map { s in
+            WallpaperDisplay(key: Self.screenKey(s), name: s.localizedName, isMain: s == all.first, frame: s.frame)
+        })
+    }
+
+    private func nsScreens(_ ds: [WallpaperDisplay]) -> [NSScreen] {
+        let keys = Set(ds.map(\.key))
+        return screens.filter { keys.contains(Self.screenKey($0)) }
+    }
+
+    /// “设到”选中的那几块屏幕
+    private var targetScreens: [NSScreen] { nsScreens(WallpaperDisplays.selected(screenID, in: liveDisplays())) }
+
+    /// 主屏 / 副屏 / 副屏 2（有好几块副屏时按从左到右编号）
+    func roleTitle(_ d: WallpaperDisplay) -> String {
+        if d.isMain { return L("主屏") }
+        if let i = WallpaperDisplays.secondaryIndex(of: d.key, in: displays) { return L("副屏 \(i)") }
+        return L("副屏")
+    }
+
+    /// “设到”下拉里的一项：主屏 · HP 727pk · 横屏
+    func displayTitle(_ d: WallpaperDisplay) -> String {
+        "\(roleTitle(d)) · \(d.name) · \(d.orientation == .portrait ? L("竖屏") : L("横屏"))"
+    }
+
+    /// 提示里说到几块屏幕：主屏（HP 727pk）、副屏（LS27D80xU）
+    private func displayNames(_ ds: [WallpaperDisplay]) -> String {
+        ds.map { L("\(roleTitle($0))（\($0.name)）") }.joined(separator: L("、"))
     }
 
     /// 要设的屏幕都是竖着放的就用竖屏，否则横屏
@@ -672,23 +722,62 @@ final class WallpaperModel {
         return L("竖屏壁纸适合竖着放的显示器或手机：设到横屏上会裁掉一大半，可以先存到“图片”里")
     }
 
+    /// 设到所有显示器、屏幕有横有竖：说清楚横图、竖图各去哪块
+    var splitHint: String? {
+        let groups = WallpaperDisplays.groups(selection: screenID, in: displays)
+        guard groups.count > 1,
+              let land = groups.first(where: { $0.orientation == .landscape }),
+              let port = groups.first(where: { $0.orientation == .portrait }) else { return nil }
+        return L("横屏的图设到\(displayNames(land.displays))，竖屏的图设到\(displayNames(port.displays))；“换一张”和自动换两边各换一张")
+    }
+
+    /// 卡片上“设为壁纸”的悬停说明：有好几块屏幕时说清楚会设到哪块
+    func applyHelp(_ item: WallpaperItem) -> String {
+        guard displays.count > 1 else { return L("设为壁纸") }
+        return L("设到\(displayNames(WallpaperDisplays.targets(for: item.orientation, selection: screenID, in: displays)))")
+    }
+
+    /// 设为壁纸：横图设到横着的屏幕、竖图设到竖着的屏幕（“设到”选了某一块就只设那一块）
     func apply(_ item: WallpaperItem) {
-        guard applyingID == nil else { return }
-        applyingID = item.id
+        let targets = WallpaperDisplays.targets(for: item.orientation, selection: screenID, in: liveDisplays())
+        apply([(item, targets)])
+    }
+
+    /// 按计划一张张设上（换一张、跟着主题换时横屏、竖屏各一张）；有一张设上了就记下换之前的样子，“上一张”能换回去
+    private func apply(_ plan: [(item: WallpaperItem, displays: [WallpaperDisplay])]) {
+        guard applyingID == nil, let first = plan.first else { return }
+        applyingID = first.item.id
         message = nil
+        let before = desktopFiles(Set(plan.flatMap { $0.displays.map(\.key) }))
         Task {
             defer { applyingID = nil }
-            do {
-                let file = try await localFile(for: item)
-                try setDesktop(file, on: targetScreens)
-                library.recordApplied(item)
-                library.save()
-                if !libraryUnreadable { library.prune(keeping: inUseFiles()) }
-                refreshCurrent()
-            } catch {
-                fail(item, badge: L("没设上"), message: L("没能设为壁纸：\(error.localizedDescription)"))
+            var changed: Set<String> = []
+            for step in plan {
+                applyingID = step.item.id
+                do {
+                    let file = try await localFile(for: step.item)
+                    try setDesktop(file, on: nsScreens(step.displays))
+                    library.recordApplied(step.item)
+                    changed.formUnion(step.displays.map(\.key))
+                } catch {
+                    fail(step.item, badge: L("没设上"), message: L("没能设为壁纸：\(error.localizedDescription)"))
+                }
             }
+            guard !changed.isEmpty else { return }
+            lastChange = before.filter { changed.contains($0.key) }
+            library.save()
+            if !libraryUnreadable { library.prune(keeping: inUseFiles()) }
+            refreshCurrent()
         }
+    }
+
+    /// 这几块屏幕现在铺着的壁纸文件
+    private func desktopFiles(_ keys: Set<String>) -> [String: URL] {
+        var out: [String: URL] = [:]
+        for s in screens where keys.contains(Self.screenKey(s)) {
+            if let url = NSWorkspace.shared.desktopImageURL(for: s) { out[Self.screenKey(s)] = url }
+        }
+        return out
     }
 
     /// 原图放进 Wallpapers 目录（已经有了就直接用；放大预览时下好的挪过来，不再下一遍）；主题壁纸按屏幕分辨率现画（至少 4K）
@@ -826,33 +915,71 @@ final class WallpaperModel {
         refreshCurrent()
     }
 
-    /// 各块屏幕现在用着的壁纸文件（清理旧文件时不能删）
+    /// 各块屏幕现在用着的壁纸文件，和“上一张”要换回去的那几张（清理旧文件时不能删）
     private func inUseFiles() -> Set<String> {
-        Set(screens.compactMap { NSWorkspace.shared.desktopImageURL(for: $0)?.path })
+        Set(screens.compactMap { NSWorkspace.shared.desktopImageURL(for: $0)?.path }).union(lastChange.values.map(\.path))
     }
 
-    /// 读主显示器现在的壁纸，看是不是我们设的哪一张
+    /// 读每块屏幕现在的壁纸，看是不是我们设的哪一张；顺便更新显示器列表（插拔、转屏之后）
     func refreshCurrent() {
+        let ds = liveDisplays()
+        if ds != displays { displays = ds }
         if hideDesktop {
-            let item = themeItem(.deepSea)
-            currentItem = item
-            Task { currentPreview = await Self.thumbnail(for: item) }
+            // 调试截图：不读本机的壁纸（可能是私人照片），每块屏幕放一张对应朝向的主题壁纸
+            desktops = ds.map { d in
+                let item = themeItem(.deepSea, orientation: d.orientation)
+                return Desktop(display: d, file: nil, item: item, preview: Self.thumbs.object(forKey: item.id as NSString))
+            }
+            for d in desktops where d.preview == nil {
+                guard let item = d.item else { continue }
+                Task { setPreview(await Self.thumbnail(for: item), for: d.id, file: nil) }
+            }
             return
         }
-        guard let screen = NSScreen.main ?? screens.first,
-              let url = NSWorkspace.shared.desktopImageURL(for: screen) else { return }
-        let changed = url != currentFile
-        currentFile = url
-        let name = url.lastPathComponent
         let known = library.history + library.favorites + bingItems + potd + commonsFeeds.values.flatMap { $0 }
             + animeFeeds.values.flatMap { $0 }
             + themeItems(.landscape) + themeItems(.portrait)
-        currentItem = known.first { name.hasPrefix($0.fileStem + "-") }
-        if changed || currentPreview == nil {
-            Task {
-                currentPreview = await Self.downsampled(url, maxPixel: 1200)
-            }
+        let byKey = Dictionary(screens.map { (Self.screenKey($0), $0) }, uniquingKeysWith: { a, _ in a })
+        let old = Dictionary(desktops.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        desktops = ds.map { d in
+            let url = byKey[d.key].flatMap { NSWorkspace.shared.desktopImageURL(for: $0) }
+            let name = url?.lastPathComponent ?? ""
+            let item = url == nil ? nil : known.first { name.hasPrefix($0.fileStem + "-") }
+            // 文件没变就接着用读过的缩略图
+            let preview = old[d.key].flatMap { $0.file == url ? $0.preview : nil }
+            return Desktop(display: d, file: url, item: item, preview: preview)
         }
+        for d in desktops where d.preview == nil {
+            guard let url = d.file else { continue }
+            Task { setPreview(await Self.downsampled(url, maxPixel: 1200), for: d.id, file: url) }
+        }
+    }
+
+    /// 缩略图读好了：那块屏幕还是这个文件才放上去（读的时候又换了就不要了）
+    private func setPreview(_ image: NSImage?, for key: String, file: URL?) {
+        guard let image, let i = desktops.firstIndex(where: { $0.id == key && $0.file == file }) else { return }
+        desktops[i].preview = image
+    }
+
+    /// 插拔显示器、转屏、改排布：更新屏幕列表和每块的壁纸；选中的那块拔掉了就回到所有显示器
+    private func screensChanged() {
+        refreshCurrent()
+        if screenID != WallpaperDisplays.all, !displays.contains(where: { $0.key == screenID }) {
+            screenID = WallpaperDisplays.all
+        }
+    }
+
+    /// 在每块屏幕中间显示它是主屏还是副屏（型号、横竖、分辨率），几秒后自己消失
+    func identifyDisplays() {
+        let ds = liveDisplays()
+        let selected = screenID == WallpaperDisplays.all ? [] : [screenID]
+        DisplayIdentifier.show(nsScreens(ds).compactMap { screen in
+            guard let d = ds.first(where: { $0.key == Self.screenKey(screen) }) else { return nil }
+            let px = "\(Int(screen.frame.width * screen.backingScaleFactor))×\(Int(screen.frame.height * screen.backingScaleFactor))"
+            return DisplayIdentifier.Badge(screen: screen, title: roleTitle(d),
+                                           detail: "\(d.name) · \(d.orientation == .portrait ? L("竖屏") : L("横屏")) · \(px)",
+                                           selected: selected.contains(d.key))
+        })
     }
 
     // MARK: - 放大预览
@@ -1042,20 +1169,50 @@ final class WallpaperModel {
         next(from: source, browsing: source != nil)
     }
 
-    /// 上一张：最近设过的记录里排在现在这张后面的那张（“换一张”换到不喜欢的，一下就能换回去）
+    /// 上一张（App 刚启动、这次还没换过时用）：最近设过的记录里，排在现在这张后面、横竖一样的那张
     var previousItem: WallpaperItem? {
         let history = library.history
         guard let current = currentItem, let i = history.firstIndex(where: { $0.id == current.id }) else { return history.first }
-        return history.indices.contains(i + 1) ? history[i + 1] : nil
+        return history[(i + 1)...].first { $0.orientation == current.orientation }
     }
 
+    var canGoBack: Bool { !lastChange.isEmpty || previousItem != nil }
+
+    /// “换一张”换到不喜欢的，一下就能换回去：上一次换了哪几块屏幕，就把那几块换回去（两块屏幕各换了一张时一起换回）。
+    /// 换回去时也记下换之前的样子，再点一下又换回来
     func previous() {
-        guard let item = previousItem else { return }
-        apply(item)
+        guard applyingID == nil else { return }
+        let usable = lastChange.filter { FileManager.default.fileExists(atPath: $0.value.path) }
+        guard !usable.isEmpty else {
+            lastChange = [:]
+            if let item = previousItem { apply(item) }
+            return
+        }
+        let now = desktopFiles(Set(usable.keys))
+        var last = UserDefaults.standard.dictionary(forKey: "wallpaperLastFiles") as? [String: String] ?? [:]
+        let known = library.history + library.favorites
+        for screen in screens {
+            let key = Self.screenKey(screen)
+            guard let url = usable[key] else { continue }
+            let options = NSWorkspace.shared.desktopImageOptions(for: screen) ?? [:]
+            do {
+                try NSWorkspace.shared.setDesktopImageURL(url, for: screen, options: options)
+            } catch {
+                message = L("没能换回上一张：\(error.localizedDescription)")
+                continue
+            }
+            // 是这里设过的就接着记（切桌面时同步、“最近”的顺序）；换回的是系统或别处的壁纸，切桌面时就不再把我们的同步过去
+            last[key] = url.path.hasPrefix(WallpaperLibrary.directory + "/") ? url.path : nil
+            if let item = known.first(where: { url.lastPathComponent.hasPrefix($0.fileStem + "-") }) { library.recordApplied(item) }
+        }
+        UserDefaults.standard.set(last, forKey: "wallpaperLastFiles")
+        library.save()
+        lastChange = now
+        refreshCurrent()
     }
 
     /// 挑一张不是现在这张的，设上。source 不传就用“自动换”的来源（启动器、链接）。
-    /// 二次元、必应、维基按页面上选的分类挑，横竖按要设的屏幕。
+    /// 二次元、必应、维基按页面上选的分类挑，横竖按要设的屏幕；屏幕有横有竖时横屏、竖屏各挑一张。
     /// - Parameters:
     ///   - automatic: 定时自动换（到点了自己换，不是谁点的）
     ///   - browsing: 从页面上点的：必应按页面上筛出来的那些挑
@@ -1067,65 +1224,113 @@ final class WallpaperModel {
                 loaded = true
                 orientation = defaultOrientation()
             }
-            let o = defaultOrientation()
-            var pool: [WallpaperItem]
-            switch src {
-            case .favorites:
-                pool = library.favorites.filter { $0.orientation == o }
-                if pool.isEmpty { pool = library.favorites }
-            case .theme:
+            let ds = liveDisplays()
+            var groups = WallpaperDisplays.groups(selection: screenID, in: ds)
+            if groups.isEmpty { groups = [WallpaperDisplayGroup(orientation: .landscape, displays: [])] }
+            let mixed = groups.count > 1
+            if src == .theme {
                 let kind = ThemeWallpaper.matching(skin: app.prefs.themeSkin, dark: effectiveDark)
                 themeVariants[kind, default: 0] += 1
-                pool = [themeItem(kind, variant: themeVariants[kind] ?? 0, orientation: o)]
-            case .bing:
-                await ensureBing()
-                let t = topic(for: .bing)
-                pool = o == .portrait ? [] : (browsing ? bingFiltered : bingItems.filter { $0.has(t) })
-            case .commons:
-                let t = topic(for: .commons)
-                if t == .daily {
-                    if potd.isEmpty { try? await fetchPotd() }
-                    pool = potd.filter { $0.orientation == o }
-                } else {
-                    let key = FeedKey(topic: t, orientation: o)
-                    if commonsFeeds[key]?.isEmpty != false { _ = try? await fetchCommons(key) }
-                    pool = commonsFeeds[key] ?? []
-                }
-            case .anime:
-                let key = animeKey(o)
-                if animeFeeds[key]?.isEmpty != false { _ = try? await fetchAnime(key) }
-                pool = animeFeeds[key] ?? []
             }
-            guard !pool.isEmpty else {
-                message = src == .favorites ? L("收藏里还没有壁纸")
-                    : (src == .bing && o == .portrait ? L("必应只有横屏的图，竖屏请换成二次元、维基精选或主题壁纸") : L("没有拿到图片，稍后再试"))
+            var plan: [(item: WallpaperItem, displays: [WallpaperDisplay])] = []
+            var skipped: [String] = []
+            var onlyCurrent = false
+            for g in groups {
+                let o = g.orientation
+                var pool = await pool(from: src, orientation: o, browsing: browsing)
+                // 只有一种朝向时，收藏里没有这个朝向的就从全部收藏里挑（和以前一样）；有横有竖时不拿横图去铺竖屏
+                if pool.isEmpty, src == .favorites, !mixed { pool = library.favorites }
+                guard !pool.isEmpty else {
+                    skipped.append(emptyPoolMessage(src, orientation: o, mixed: mixed))
+                    continue
+                }
+                // 这一组现在铺着的那张（看组里第一块屏幕）
+                let current = desktops.first { $0.id == g.displays.first?.key }?.item ?? currentItem
+                let pick: WallpaperItem
+                switch src {
+                case .favorites:
+                    // 收藏按顺序轮着换
+                    let i = pool.firstIndex { $0.id == current?.id }.map { ($0 + 1) % pool.count } ?? 0
+                    pick = pool[i]
+                case .bing where automatic && AutoInterval(rawValue: app.prefs.wallpaperAuto) == .daily && topic(for: .bing) == .all:
+                    // 每天自动换必应：就用今天的那张（自己点“换一张”时照常随机挑，不然今天那张已经设上了，点了没反应）
+                    pick = pool[0]
+                default:
+                    let recent = Set(library.history.prefix(8).map(\.id))
+                    pick = pool.filter { !recent.contains($0.id) }.randomElement() ?? pool.randomElement()!
+                }
+                if pick.id == current?.id, src != .theme {
+                    onlyCurrent = true
+                    continue
+                }
+                plan.append((pick, g.displays.isEmpty ? WallpaperDisplays.targets(for: o, selection: screenID, in: ds) : g.displays))
+            }
+            guard !plan.isEmpty else {
+                if onlyCurrent && skipped.isEmpty {
+                    // 能挑的只有现在这一张（比如收藏里只有一张）：自己点的要说一声，不能点了没反应
+                    if !automatic {
+                        // 不是出错，只是说明一下：用普通提示的样子
+                        let text = L("能换的只有现在这一张")
+                        plainMessage = text
+                        message = text
+                    }
+                } else if let first = skipped.first {
+                    message = first
+                }
                 return
             }
-            let pick: WallpaperItem
-            switch src {
-            case .favorites:
-                // 收藏按顺序轮着换
-                let i = pool.firstIndex { $0.id == currentItem?.id }.map { ($0 + 1) % pool.count } ?? 0
-                pick = pool[i]
-            case .bing where automatic && AutoInterval(rawValue: app.prefs.wallpaperAuto) == .daily && topic(for: .bing) == .all:
-                // 每天自动换必应：就用今天的那张（自己点“换一张”时照常随机挑，不然今天那张已经设上了，点了没反应）
-                pick = pool[0]
-            default:
-                let recent = Set(library.history.prefix(8).map(\.id))
-                pick = pool.filter { !recent.contains($0.id) }.randomElement() ?? pool.randomElement()!
+            apply(plan)
+            // 一块换了、另一块没换成（比如必应没有竖图）：自己点的说一声
+            if !skipped.isEmpty, !automatic, applyingID != nil {
+                let text = skipped.joined(separator: L("；"))
+                plainMessage = text
+                message = text
             }
-            if pick.id == currentItem?.id, src != .theme {
-                // 能挑的只有现在这一张（比如收藏里只有一张）：自己点的要说一声，不能点了没反应
-                if !automatic {
-                    // 不是出错，只是说明一下：用普通提示的样子
-                    let text = L("能换的只有现在这一张")
-                    plainMessage = text
-                    message = text
-                }
-                return
-            }
-            apply(pick)
         }
+    }
+
+    /// 换一张时从哪些图里挑（这个来源、这个朝向）；列表还没拉过就先拉一页
+    private func pool(from src: AutoSource, orientation o: WallpaperOrientation, browsing: Bool) async -> [WallpaperItem] {
+        switch src {
+        case .favorites:
+            return library.favorites.filter { $0.orientation == o }
+        case .theme:
+            let kind = ThemeWallpaper.matching(skin: app.prefs.themeSkin, dark: effectiveDark)
+            return [themeItem(kind, variant: themeVariants[kind] ?? 0, orientation: o)]
+        case .bing:
+            guard o == .landscape else { return [] }
+            await ensureBing()
+            let t = topic(for: .bing)
+            return browsing ? bingFiltered : bingItems.filter { $0.has(t) }
+        case .commons:
+            let t = topic(for: .commons)
+            if t == .daily {
+                if potd.isEmpty { try? await fetchPotd() }
+                return potd.filter { $0.orientation == o }
+            }
+            let key = FeedKey(topic: t, orientation: o)
+            if commonsFeeds[key]?.isEmpty != false { _ = try? await fetchCommons(key) }
+            return commonsFeeds[key] ?? []
+        case .anime:
+            let key = animeKey(o)
+            if animeFeeds[key]?.isEmpty != false { _ = try? await fetchAnime(key) }
+            return animeFeeds[key] ?? []
+        }
+    }
+
+    /// 某个朝向挑不出图时说什么。有横有竖时说清楚是哪边没换
+    private func emptyPoolMessage(_ src: AutoSource, orientation o: WallpaperOrientation, mixed: Bool) -> String {
+        if mixed, o == .portrait {
+            switch src {
+            case .bing: return L("必应只有横屏的图，竖着的屏幕这次没换")
+            case .favorites: return L("收藏里没有竖屏的壁纸，竖着的屏幕这次没换")
+            default: return L("没拿到竖屏的图，竖着的屏幕这次没换")
+            }
+        }
+        if mixed, src == .favorites { return L("收藏里没有横屏的壁纸，横着的屏幕这次没换") }
+        if src == .favorites { return L("收藏里还没有壁纸") }
+        if src == .bing, o == .portrait { return L("必应只有横屏的图，竖屏请换成二次元、维基精选或主题壁纸") }
+        return L("没有拿到图片，稍后再试")
     }
 
     /// App 启动时调用：监听切换桌面（同步壁纸），开始自动换的定时检查
@@ -1134,6 +1339,12 @@ final class WallpaperModel {
             spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
                 forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.syncSpace() }
+            }
+        }
+        if screenObserver == nil {
+            screenObserver = NotificationCenter.default.addObserver(
+                forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.screensChanged() }
             }
         }
         startAuto()
@@ -1169,7 +1380,9 @@ final class WallpaperModel {
     func themeChanged() {
         guard app.prefs.wallpaperFollowSkin else { return }
         let kind = ThemeWallpaper.matching(skin: app.prefs.themeSkin, dark: effectiveDark)
-        apply(themeItem(kind, variant: themeVariants[kind] ?? 0, orientation: defaultOrientation()))
+        // 屏幕有横有竖：横着的铺横版、竖着的铺竖版
+        let groups = WallpaperDisplays.groups(selection: screenID, in: liveDisplays())
+        apply(groups.map { (themeItem(kind, variant: themeVariants[kind] ?? 0, orientation: $0.orientation), $0.displays) })
     }
 
     /// 当前实际是深色还是浅色（跟随系统时看系统）

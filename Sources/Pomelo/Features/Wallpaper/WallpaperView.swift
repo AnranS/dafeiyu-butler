@@ -12,8 +12,8 @@ struct WallpaperView: View {
             ModuleHeader(section: .wallpaper) {
                 Button { m.previous() } label: { Label(L("上一张"), systemImage: "arrow.uturn.backward") }
                     .buttonStyle(StudioButtonStyle(kind: .secondary))
-                    .disabled(m.applyingID != nil || m.previousItem == nil)
-                    .help(L("换回上一次设的那张"))
+                    .disabled(m.applyingID != nil || !m.canGoBack)
+                    .help(L("换回上一次设的那张（两块屏幕一起换的就一起换回）"))
                 Button { m.nextOnPage() } label: { Label(L("换一张"), systemImage: "shuffle") }
                     .buttonStyle(StudioButtonStyle(kind: .primary))
                     .disabled(m.applyingID != nil)
@@ -50,7 +50,7 @@ private struct CurrentWallpaperCard: View {
             preview
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Eyebrow(text: L("现在的壁纸"))
+                    Eyebrow(text: eyebrow)
                     Text(title).font(.geist(17, .semibold)).lineLimit(2)
                     if let credit { Text(credit).font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(2) }
                 }
@@ -113,7 +113,15 @@ private struct CurrentWallpaperCard: View {
         .studioCard()
     }
 
-    private var preview: some View {
+    @ViewBuilder private var preview: some View {
+        if model.wallpaper.desktops.count > 1 {
+            DisplayArrangement()
+        } else {
+            singlePreview
+        }
+    }
+
+    private var singlePreview: some View {
         let m = model.wallpaper
         return ZStack {
             RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surface)
@@ -136,6 +144,13 @@ private struct CurrentWallpaperCard: View {
         .help(m.currentItem != nil ? L("点一下放大预览") : "")
     }
 
+    /// 好几块屏幕时说清楚是哪块（“设到”选了某一块就是它，否则是主屏；下面的按钮也是对它）
+    private var eyebrow: String {
+        let m = model.wallpaper
+        guard m.desktops.count > 1, let d = m.currentDesktop else { return L("现在的壁纸") }
+        return L("现在的壁纸 · \(m.roleTitle(d.display))")
+    }
+
     private var title: String {
         let m = model.wallpaper
         if let item = m.currentItem { return item.title }
@@ -147,6 +162,80 @@ private struct CurrentWallpaperCard: View {
         guard let item = model.wallpaper.currentItem else { return nil }
         let parts = [item.credit, item.license ?? ""].filter { !$0.isEmpty }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+/// 好几块屏幕时，“现在的壁纸”画成屏幕的真实排布：每块铺着它现在的壁纸，左下角标主屏 / 副屏，
+/// “设到”选中的那块描主题色边。点一块放大看它的壁纸（是这里设过的才行），右键可以只设到这块
+private struct DisplayArrangement: View {
+    @Environment(AppModel.self) private var model
+    private let size = CGSize(width: 320, height: 200)
+
+    var body: some View {
+        let m = model.wallpaper
+        let desktops = m.desktops
+        let rects = WallpaperDisplays.layout(desktops.map(\.display), in: size, padding: 6)
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surface)
+            ForEach(Array(zip(desktops, rects)), id: \.0.id) { desktop, rect in
+                tile(desktop, selected: m.screenID == desktop.id)
+                    // 真实排布里屏幕是挨着的，各缩一点留出缝
+                    .frame(width: max(1, rect.width - 4), height: max(1, rect.height - 4))
+                    .offset(x: rect.minX + 2, y: rect.minY + 2)
+            }
+            if m.applyingID != nil {
+                Color.black.opacity(0.35)
+                ProgressView().controlSize(.regular).frame(width: size.width, height: size.height)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.ink.opacity(0.08)))
+    }
+
+    private func tile(_ d: WallpaperModel.Desktop, selected: Bool) -> some View {
+        let m = model.wallpaper
+        let role = m.roleTitle(d.display)
+        return ZStack {
+            Rectangle().fill(Theme.ink.opacity(0.08))
+            if let img = d.preview {
+                Image(nsImage: img).resizable().scaledToFill()
+            } else {
+                Image(systemName: "photo").font(.system(size: 18)).foregroundStyle(Theme.ink3)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .overlay(alignment: .bottomLeading) {
+            Text(role)
+                .font(.uiCaption.weight(.semibold))
+                .padding(.horizontal, 6).padding(.vertical, 2)
+                .background(Capsule().fill(selected ? Theme.accent : Color.black.opacity(0.55)))
+                .foregroundStyle(selected && ThemeAccent.current.prefersDarkText ? Theme.onAccent : .white)
+                .padding(5)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .strokeBorder(selected ? Theme.accent : Color.white.opacity(0.18), lineWidth: selected ? 2 : 1)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .onTapGesture { if let item = d.item { m.openPreview(item, in: [item]) } }
+        .contextMenu {
+            if let item = d.item { Button(L("放大预览")) { m.openPreview(item, in: [item]) } }
+            if !selected { Button(L("只设到这块屏幕")) { m.selectScreen(d.id) } }
+            if m.screenID != WallpaperDisplays.all { Button(L("设到所有显示器")) { m.selectScreen(WallpaperDisplays.all) } }
+        }
+        .help(tileHelp(d, role: role))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("\(role)（\(d.display.name)）"))
+        .accessibilityValue(d.item?.title ?? d.file.map { ($0.lastPathComponent as NSString).deletingPathExtension } ?? L("系统壁纸"))
+    }
+
+    private func tileHelp(_ d: WallpaperModel.Desktop, role: String) -> String {
+        let name = d.item?.title ?? d.file.map { ($0.lastPathComponent as NSString).deletingPathExtension } ?? L("系统壁纸")
+        var lines = ["\(role) · \(d.display.name)", name]
+        if d.item != nil { lines.append(L("点一下放大预览")) }
+        lines.append(L("右键可以只设到这块屏幕"))
+        return lines.joined(separator: "\n")
     }
 }
 
@@ -164,12 +253,15 @@ private struct GalleryBar: View {
                 Spacer(minLength: 8)
                 LeafTabs(options: [(WallpaperOrientation.landscape, L("横屏")), (.portrait, L("竖屏"))],
                          selection: Binding(get: { m.orientation }, set: { m.setOrientation($0) }), itemWidth: L10n.isEnglish ? 84 : 52)
-                if m.screens.count > 1 {
+                if m.displays.count > 1 {
                     Picker(L("设到"), selection: Binding(get: { m.screenID }, set: { m.selectScreen($0) })) {
-                        Text("所有显示器").tag("all")
-                        ForEach(m.screens, id: \.self) { s in Text(s.localizedName).tag(WallpaperModel.screenKey(s)) }
+                        Text("所有显示器").tag(WallpaperDisplays.all)
+                        ForEach(m.displays, id: \.key) { d in Text(m.displayTitle(d)).tag(d.key) }
                     }
                     .fixedSize()
+                    Button { m.identifyDisplays() } label: { Label(L("识别"), systemImage: "rectangle.on.rectangle") }
+                        .buttonStyle(StudioButtonStyle(kind: .quiet))
+                        .help(L("在每块屏幕正中显示它是主屏还是副屏"))
                 }
             }
             if !m.tab.topics.isEmpty {
@@ -202,6 +294,10 @@ private struct GalleryBar: View {
                             .help(L("按 Danbooru 的标签搜，中文、日文名会先查成标签；回车搜，清空后回车回到分类"))
                     }
                 }
+            }
+            if let hint = m.splitHint {
+                Label(hint, systemImage: "rectangle.split.2x1")
+                    .font(.uiCaption).foregroundStyle(Theme.ink3)
             }
             if let hint = m.orientationHint {
                 Label(hint, systemImage: "rectangle.portrait")
@@ -319,7 +415,7 @@ private struct WallpaperCard: View {
     var body: some View {
         let m = model.wallpaper
         let busy = m.applyingID == item.id || m.savingID == item.id
-        let inUse = m.currentItem?.id == item.id
+        let inUse = m.isInUse(item)
         let favorite = m.isFavorite(item)
         let failure = m.failure(for: item)
         // 鼠标在上面，或者键盘焦点在这张卡片（或它里面的按钮）上：显示操作
@@ -345,6 +441,7 @@ private struct WallpaperCard: View {
                                 Button { m.apply(item) } label: { Label(L("设为壁纸"), systemImage: "checkmark.rectangle") }
                                     .buttonStyle(StudioButtonStyle(kind: .primary))
                                     .disabled(m.applyingID != nil)
+                                    .help(m.applyHelp(item))
                                     .focused($focus, equals: .apply)
                                 Button { m.openPreview(item) } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
                                     .buttonStyle(IconCircleButtonStyle())

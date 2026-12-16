@@ -160,7 +160,9 @@
 "%@已被系统或其他应用（例如 Raycast、Alfred、输入法）占用，请换一个。" = "%@ is already used by the system or another app (such as Raycast, Alfred or an input method). Choose a different one.";
 "%@设置" = "%@ Settings";
 "%@（%@ 行）" = "%@ (%@ lines)";
+"%@（%@）" = "%@ (%@)";
 "%@（pid %@，端口 %@）" = "%@ (pid %@, port %@)";
+"%@（↩）" = "%@ (↩)";
 "%@（可用 %@）" = "%@ (%@ available)";
 "%@（新建配置）" = "%@ (New Config)";
 "%@：%@" = "%@: %@";
@@ -482,6 +484,7 @@
 "中键点按" = "Middle Click";
 "中间文件与索引，下次编译时自动重建" = "Intermediate files and indexes, rebuilt automatically on the next build";
 "临时文件" = "Temporary Files";
+"主屏" = "Main";
 "主显示器" = "Main display";
 "主目录" = "Home Folder";
 "主目录中的配置" = "Config in home folder";
@@ -611,9 +614,9 @@
 "关闭状态" = "Off state";
 "关闭窗口后常驻后台" = "Keep running after closing the window";
 "关闭鼠标增强" = "Turn Off Mouse Enhancements";
+"关闭（Esc）" = "Close (Esc)";
 "其中 %@ token 用的模型没有价格，没算进去" = "%@ of these tokens used models without a price and are not included";
 "其中 %@ 个不在当前筛选出的列表里，也会一起处理。" = "%@ of them aren't in the currently filtered list and will be processed as well.";
-"关闭（Esc）" = "Close (Esc)";
 "其他" = "Other";
 "其他任务" = "Other Tasks";
 "其他应用目录中的日志" = "Logs in other app folders";
@@ -682,6 +685,8 @@
 "剩余 %@%%" = "%@%% free";
 "剩余 %lld%%" = "%lld%% free";
 "剪贴板历史" = "Clipboard History";
+"副屏" = "Secondary";
+"副屏 %@" = "Secondary %@";
 "加到 %@" = "Add to %@";
 "加到 Claude Code" = "Add to Claude Code";
 "加载失败：%@" = "Couldn't load: %@";
@@ -746,8 +751,9 @@
 "只显示 %lld 天未活动的项目" = "Only show projects inactive for %lld days";
 "只留下 %@" = "Keep only %@";
 "只自动勾选照片、视频、文档等；勾选的文件会移到废纸篓，每组至少保留一份" = "Only photos, videos, documents and the like are selected automatically; selected files are moved to the Trash, and at least one copy in each group is kept";
-"只读" = "Read-Only";
 "只要至少 4K 的图（横屏 3840×2160 以上，竖屏 2160×3840 以上）。二次元来自 Danbooru，只要全年龄（rating:g）的图，再滤掉漫画、设定图和不适合放在桌面上的；版权归各画师，只供个人当壁纸用，每张都能点出处看原帖。必应每日一图：最近两周来自必应，更早的按 GitHub 上 niumoo/bing-wallpaper 每天记下的列表从必应下载，必应注明这些图只能用作壁纸，版权归各摄影师和图片社；分类按标题里的词归，难免有分错的。维基精选来自维基共享资源的精选图片（Featured pictures），按分类随机挑，每张图的作者和许可证不同，卡片上写着，出处页有完整署名。主题壁纸用两套形象主题的配色在本机画，不联网。设过的壁纸存在 ~/Library/Application Support/Dafeiyu/Wallpapers（不在收藏里的最多留 24 张），缩略图缓存在 ~/Library/Caches/Dafeiyu/Wallpapers，放大预览时下载的原图缓存在 ~/Library/Caches/Dafeiyu/WallpaperPreviews（最多留 8 张，设为壁纸时直接拿来用）。系统只给当前这个桌面（空间）换壁纸：切到别的桌面时，那里如果还是这里设过的壁纸，会同步成最新的一张，你在别处单独设的壁纸不会被改。只在打开这一页或开了自动换时联网，请求里不带任何个人信息。" = "Only images of at least 4K are shown (landscape 3840×2160 or larger, portrait 2160×3840 or larger). Anime art comes from Danbooru, all-ages (rating:g) only, with comics, reference sheets and anything unsuited to a desktop filtered out; copyright belongs to the artists, for personal wallpaper use only, and every image links to its original post. Bing daily images: the last two weeks come from Bing, older ones are downloaded from Bing using the daily list kept on GitHub by niumoo/bing-wallpaper. Bing states these images may be used as wallpaper only; copyright belongs to the photographers and agencies. Categories are guessed from words in the titles, so some may be off. Wiki Featured comes from the Featured pictures on Wikimedia Commons, picked at random per category; each image has its own author and license, shown on its card, with full attribution on its source page. Theme wallpapers are drawn on this Mac in the two theme palettes, with no network. Wallpapers you set are stored in ~/Library/Application Support/Dafeiyu/Wallpapers (up to 24 kept besides favorites), and thumbnails are cached in ~/Library/Caches/Dafeiyu/Wallpapers, and originals downloaded for the large preview in ~/Library/Caches/Dafeiyu/WallpaperPreviews (up to 8, reused when you set one as wallpaper). macOS only changes the wallpaper of the current desktop (Space): when you switch to another desktop that still shows a wallpaper set here, it's synced to the latest one; wallpapers you set elsewhere are left alone. The network is used only while this page is open or auto-change is on, and requests carry no personal information.";
+"只设到这块屏幕" = "Set on This Display Only";
+"只读" = "Read-Only";
 "只读卷" = "Read-only volume";
 "只读本机文件：Codex 的会话记录、Claude Code 状态栏存下的额度、Persona 汇总的额度（装了 Persona 时），以及 Claude Code、Codex、Antigravity 会话记录里的用量数字（Antigravity 还从它的会话索引里查每个会话的工作目录）。不读、也不发送任何登录凭据，不保存对话内容。额度的算法参考 Persona：同一账号按“窗口长度 + 重置时间”合并，节奏按时间均匀消耗来比。" = "Only local files are read: Codex session logs, limits saved by the Claude Code status line, limits collected by Persona (if installed), and the usage numbers in Claude Code, Codex and Antigravity session logs (for Antigravity, also each session’s working folder from its session index). No login credentials are read or sent, and no conversation content is saved. The limit logic follows Persona: windows of one account are merged by “window length + reset time”, and pace is compared with even use over time.";
 "可从云端重新下载" = "Can be downloaded again from the cloud";
@@ -773,6 +779,7 @@
 "可释放 %@" = "%@ can be freed";
 "右边的桌面" = "Move Right a Space";
 "右键" = "Right";
+"右键可以只设到这块屏幕" = "Right-click to set wallpapers on this display only";
 "右键点菜单栏上的图标（或按住 Control 点）可以随时收起 / 展开，菜单栏面板标题栏的 » 按钮也可以" = "Right-click (or Control-click) the menu bar icon to collapse or expand at any time, or use the » button in the menu bar panel's title bar";
 "各语言的版本、PATH 体检，安装和切换默认版本" = "Language versions, PATH health check, install and switch default versions";
 "各项目用到的 Gradle 版本会被重新下载" = "The Gradle versions your projects use will be downloaded again";
@@ -836,6 +843,7 @@
 "在所有文件中搜索“%@”" = "Search all files for “%@”";
 "在搜索结果最后显示“用%@搜索 …”" = "Show “Search %@ for …” at the end of the results";
 "在标题后面输入空格和%@" = "Type a space and %@ after the title";
+"在每块屏幕正中显示它是主屏还是副屏" = "Show on each display whether it's the main or a secondary display";
 "在浏览器打开" = "Open in Browser";
 "在浏览器打开 http://localhost:%lld" = "Open http://localhost:%lld in your browser";
 "在浏览器打开“%@”" = "Open “%@” in Browser";
@@ -1128,6 +1136,7 @@
 "必应" = "Bing";
 "必应只有横屏的 4K 图，竖屏壁纸在“二次元”“维基精选”和“主题壁纸”里" = "Bing only has landscape 4K images. Portrait wallpapers are in “Anime”, “Wiki Featured” and “Theme”.";
 "必应只有横屏的图，竖屏请换成二次元、维基精选或主题壁纸" = "Bing only has landscape images — for portrait, switch to Anime, Wiki Featured or Theme";
+"必应只有横屏的图，竖着的屏幕这次没换" = "Bing only has landscape images, so the portrait display wasn't changed this time";
 "忙时延迟 %@ 毫秒" = "%@ ms latency under load";
 "快" = "Fast";
 "快捷链接" = "Quicklinks";
@@ -1257,7 +1266,7 @@
 "换一张壁纸" = "Next wallpaper";
 "换一张桌面壁纸" = "change the desktop wallpaper";
 "换一组气泡的位置" = "Shuffle the bubbles";
-"换回上一次设的那张" = "Switch back to the previous wallpaper";
+"换回上一次设的那张（两块屏幕一起换的就一起换回）" = "Switch back to the previous wallpaper (displays changed together are switched back together)";
 "换形象主题或深浅外观时，跟着换上对应的主题壁纸" = "Switch to the matching theme wallpaper when the theme or light/dark appearance changes";
 "排队中" = "Queued";
 "排队中 · 前面还有 %@ 个任务" = "Queued · %@ ahead of it";
@@ -1290,6 +1299,8 @@
 "收到的文件本身，请确认已另存" = "These are the received files themselves; make sure you've saved them elsewhere";
 "收藏" = "Favorites";
 "收藏和记录的文件读不出来，已经另存了一份（Wallpapers 文件夹里的 library.json.corrupt-…），这次先从空的开始" = "The favorites and history file couldn't be read. A copy was saved (library.json.corrupt-… in the Wallpapers folder), and this session starts from an empty library";
+"收藏里没有横屏的壁纸，横着的屏幕这次没换" = "No landscape wallpapers in Favorites, so the landscape display wasn't changed this time";
+"收藏里没有竖屏的壁纸，竖着的屏幕这次没换" = "No portrait wallpapers in Favorites, so the portrait display wasn't changed this time";
 "收藏里还没有壁纸" = "No favorite wallpapers yet";
 "收起" = "Collapse";
 "收起数字，只显示头像" = "Collapse the numbers, show only the avatar";
@@ -1424,9 +1435,10 @@
 "模拟触控板" = "Trackpad simulation";
 "横向滚动" = "Horizontal scrolling";
 "横屏" = "Landscape";
+"横屏的图设到%@，竖屏的图设到%@；“换一张”和自动换两边各换一张" = "Landscape images go on %@, portrait images on %@; “Next” and auto-change pick one for each";
+"正在下载原图 %@%%" = "Downloading original %@%%";
 "正在停止…" = "Stopping…";
 "正在停用…" = "Disabling…";
-"正在下载原图 %@%%" = "Downloading original %@%%";
 "正在分析“%@”…" = "Analyzing “%@”…";
 "正在分析图片…" = "Analyzing images…";
 "正在分析图片（%@/%@）" = "Analyzing images (%@/%@)";
@@ -1495,6 +1507,7 @@
 "沙盒容器" = "Sandbox containers";
 "沙盒应用缓存" = "Sandboxed app caches";
 "没存下来" = "Not saved";
+"没拿到竖屏的图，竖着的屏幕这次没换" = "Couldn't get portrait images, so the portrait display wasn't changed this time";
 "没提交 %@" = "Uncommitted %@";
 "没有亮度键的键盘可以设置快捷键；鼠标按键也可以在“鼠标增强”里设成调高 / 调低亮度。" = "Keyboards without brightness keys can use hotkeys; mouse buttons can also be set to Brightness Up / Down in “Mouse”.";
 "没有价格、没算进去的模型：%@" = "Models without a price (not included): %@";
@@ -1551,6 +1564,7 @@
 "没法在这块磁盘上创建测试文件（%@）。可能是只读磁盘，或者大肥鱼管家没有访问它的权限。" = "Couldn't create a test file on this disk (%@). The disk may be read-only, or Dafeiyu may not have access to it.";
 "没能停用 Mac Mouse Fix（%@）。请打开 Mac Mouse Fix，在“通用”里关闭“启用 Mac Mouse Fix”。" = "Couldn't disable Mac Mouse Fix (%@). Open Mac Mouse Fix and turn off “Enable Mac Mouse Fix” under “General”.";
 "没能切换麦克风（没有找到输入设备，或设备不支持）" = "Couldn’t toggle the microphone (no input device, or the device doesn’t support it)";
+"没能换回上一张：%@" = "Couldn't switch back to the previous wallpaper: %@";
 "没能接管鼠标" = "Couldn't take over the mouse";
 "没能移到废纸篓：%@" = "Couldn't move to the Trash: %@";
 "没能结束：%@" = "Couldn't stop: %@";
@@ -1641,6 +1655,7 @@
 "现在清理一次" = "Clean Now";
 "现在用的是别的状态栏命令" = "Another status line command is in use";
 "现在的壁纸" = "Current wallpaper";
+"现在的壁纸 · %@" = "Current wallpaper · %@";
 "现在的滚动设置和 %lld 条按键规则会换成 Mac Mouse Fix 里的。" = "Your current scrolling settings and %lld button rules will be replaced with those from Mac Mouse Fix.";
 "现在退出会把它们打断，可能只做了一部分。" = "Quitting now will interrupt it and may leave it half done.";
 "珊瑚" = "Coral";
@@ -1855,9 +1870,10 @@
 "记录剪贴板历史" = "Record clipboard history";
 "记录有几 GB 时要十几秒；之后只读新增的部分。" = "With several GB of logs this takes 10–20 seconds; after that only new content is read.";
 "设为壁纸" = "Set as wallpaper";
-"设为壁纸（↩）" = "Set as wallpaper (↩)";
 "设为默认" = "Set as Default";
 "设到" = "Set on";
+"设到%@" = "Set on %@";
+"设到所有显示器" = "Set on All Displays";
 "设置" = "Settings";
 "设置 ANDROID_HOME" = "Set ANDROID_HOME";
 "设置…" = "Settings…";
@@ -1866,6 +1882,7 @@
 "访达不再显示隐藏文件" = "Finder no longer shows hidden files";
 "访达会重新打开" = "Finder will relaunch";
 "访达已显示隐藏文件" = "Finder now shows hidden files";
+"识别" = "Identify";
 "试一试" = "Try It Out";
 "说明" = "Notes";
 "请在这个窗口里按一下鼠标的中键或侧键…" = "Press the middle or a side mouse button in this window…";

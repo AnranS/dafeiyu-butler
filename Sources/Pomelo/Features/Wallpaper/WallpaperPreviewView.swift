@@ -169,7 +169,7 @@ private struct WallpaperPreviewContent: View {
     private var bottomBar: some View {
         let m = model.wallpaper
         let applying = m.applyingID == item.id
-        let inUse = m.currentItem?.id == item.id
+        let inUse = m.isInUse(item)
         let favorite = m.isFavorite(item)
         let subtitle = item.gallerySubtitle
         return HStack(spacing: 10) {
@@ -190,7 +190,7 @@ private struct WallpaperPreviewContent: View {
             }
             .buttonStyle(StudioButtonStyle(kind: .primary))
             .disabled(m.applyingID != nil)
-            .help(L("设为壁纸（↩）"))
+            .help(L("\(m.applyHelp(item))（↩）"))
             if item.source != .theme {
                 Button { m.toggleFavorite(item) } label: {
                     Image(systemName: favorite ? "heart.fill" : "heart")
