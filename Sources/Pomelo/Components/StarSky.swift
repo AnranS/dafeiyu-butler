@@ -10,6 +10,18 @@ import SwiftUI
 // 星座可以固定一个、跟着日期（今天在哪个星座的日子里），或者隔几分钟换下一个（只在窗口看得见时换）。
 // 全部是 Core Animation 图层和低帧率的图层动画；窗口看不见、或者“减弱动态效果”时都停下来。
 
+private struct HidesConstellationKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// 这一屏不画星座、只要星空（官网截图里内容很满的页面用，免得星座的名字压在字上）
+    var hidesConstellation: Bool {
+        get { self[HidesConstellationKey.self] }
+        set { self[HidesConstellationKey.self] = newValue }
+    }
+}
+
 struct StarSkyLayer: NSViewRepresentable {
     var dark: Bool
     var animated: Bool

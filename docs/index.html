@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>大肥鱼管家 · 你的 Mac 管家：清理、监控、开发环境与 AI 用量</title>
-<meta name="description" content="大肥鱼管家（Dafeiyu）：原生 SwiftUI 的 macOS 工具。智能清理、空间透镜、大文件、重复文件、相似照片、应用卸载、项目清理与菜单栏系统监控，以及开发环境、项目、端口与扩展管理。Dafeiyu is your Mac butler: a native SwiftUI app for cleanup, monitoring, dev environments and AI usage.">
+<meta name="description" content="大肥鱼管家（Dafeiyu）：原生 SwiftUI 的 macOS 工具。智能清理、空间透镜、大文件、重复文件、相似照片、应用卸载、项目清理与菜单栏系统监控；启动器、任务看板、测速、壁纸、AI 用量与桌面小组件；开发环境、项目、端口与扩展管理，以及给 AI 工具用的 MCP 服务器。Dafeiyu is your Mac butler: a native SwiftUI app for cleanup, monitoring, tasks, dev environments and AI usage.">
 <meta name="theme-color" content="#0b0b0d">
 <meta property="og:title" content="大肥鱼管家 Dafeiyu · 你的 Mac 管家 · Your Mac butler">
 <meta property="og:description" content="磁盘清理、系统监控、开发环境、AI 用量和效率工具，一个原生 App 全管了 · Cleanup, monitoring, dev environment, AI usage and everyday tools in one native macOS app.">
@@ -147,6 +147,45 @@
   </div>
 </section>
 
+<section id="tools">
+  <div class="wrap">
+    <div class="section-head center">
+      <span class="eyebrow"><span lang="zh-CN">日常工具</span><span lang="en">Everyday tools</span></span>
+      <h2 lang="zh-CN">不只是清理</h2>
+      <h2 lang="en">More than a cleaner</h2>
+      <p lang="zh-CN">记事、测速、换壁纸、看 AI 额度——每天用得上的小事，也交给大肥鱼管家。</p>
+      <p lang="en">Tasks, speed tests, wallpapers and AI quotas — the small daily things, handled by the same app.</p>
+    </div>
+    <div class="grid cols-4">
+      <article class="glass feature" style="--c: var(--sky)">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15 4v16"/><path d="m4.8 9 1 1 1.7-2"/></svg></div>
+        <h3><span lang="zh-CN">任务看板</span><span lang="en">Task board</span></h3>
+        <p lang="zh-CN">待办 / 进行中 / 卡住 / 已完成四列，截止、提醒、清单和进展；Claude Code 等 AI 工具能通过 MCP 列任务、边做边记。</p>
+        <p lang="en">To Do / In Progress / Blocked / Done with due dates, reminders, checklists and a progress log — and AI tools can read and update it over MCP.</p>
+      </article>
+      <article class="glass feature" style="--c: var(--accent)">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+        <h3><span lang="zh-CN">AI 用量与小组件</span><span lang="en">AI usage &amp; widgets</span></h3>
+        <p lang="zh-CN">Codex、Claude Code 的额度还剩多少，每天用了多少 token、折算多少钱；桌面小组件随时看。</p>
+        <p lang="en">How much Codex and Claude Code quota is left, daily tokens and their API-price cost — also as desktop widgets.</p>
+      </article>
+      <article class="glass feature" style="--c: var(--teal)">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="m12 13 4-5"/><circle cx="12" cy="13" r="1.2"/></svg></div>
+        <h3><span lang="zh-CN">测速</span><span lang="en">Speed test</span></h3>
+        <p lang="zh-CN">磁盘顺序和 4K 随机读写；网速、响应能力和延迟，默认连就近节点。</p>
+        <p lang="en">Disk sequential and 4K random read/write; network speed, responsiveness and latency against a nearby node.</p>
+      </article>
+      <article class="glass feature" style="--c: var(--pink)">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="2.5" y="4" width="13" height="10" rx="2"/><rect x="17.5" y="4" width="4" height="10" rx="1.5"/><path d="M6 18h6M9 14v4"/></svg></div>
+        <h3><span lang="zh-CN">壁纸</span><span lang="en">Wallpaper</span></h3>
+        <p lang="zh-CN">4K 二次元插画、必应和维基精选、主题壁纸；分主屏副屏、认横竖屏，定时自动换。</p>
+        <p lang="en">4K anime art, Bing and Wikimedia Commons picks and theme wallpapers — per display, portrait-aware, changing on a schedule.</p>
+      </article>
+    </div>
+    <p class="center" style="margin-top:22px;font-size:15px"><a href="guide.html#tasks" data-keep-lang><span lang="zh-CN">任务看板、测速、壁纸的用法 →</span><span lang="en">How to use the task board, speed test and wallpapers →</span></a></p>
+  </div>
+</section>
+
 <section id="safety">
   <div class="wrap">
     <div class="section-head">
@@ -220,8 +259,8 @@
       <span class="eyebrow"><span lang="zh-CN">系统监控</span><span lang="en">System monitor</span></span>
       <h2 style="font-size:clamp(28px,3.4vw,38px);margin-top:14px" lang="zh-CN">菜单栏里的实时仪表盘</h2>
       <h2 style="font-size:clamp(28px,3.4vw,38px);margin-top:14px" lang="en">A live dashboard in your menu bar</h2>
-      <p style="margin-top:14px;color:var(--ink3)" lang="zh-CN">网速、CPU、GPU、内存、温度、磁盘可选显示在菜单栏；点开是监控面板，主窗口还有完整的监控页。数据全部来自系统公开接口，只读，每次采样约 1–2 毫秒。</p>
-      <p style="margin-top:14px;color:var(--ink3)" lang="en">Pick any of network, CPU, GPU, memory, temperature and disk for the menu bar; click it for a detailed panel, or open the full monitor page. Everything comes from public, read-only system APIs, at about 1–2 ms per sample.</p>
+      <p style="margin-top:14px;color:var(--ink3)" lang="zh-CN">网速、CPU、GPU、内存、温度、磁盘、AI 余量可选显示在菜单栏；点开是监控面板，主窗口还有完整的监控页。数据全部来自系统公开接口，只读，每次采样不到 1 毫秒。</p>
+      <p style="margin-top:14px;color:var(--ink3)" lang="en">Pick any of network, CPU, GPU, memory, temperature, disk and AI quota for the menu bar; click it for a detailed panel, or open the full monitor page. Everything comes from public, read-only system APIs, at under 1 ms per sample.</p>
       <div class="menubar-strip"><img src="assets/menubar.png" width="474" height="60" alt="菜单栏监控 / Menu bar monitor" loading="lazy"></div>
       <ul class="checks" lang="zh-CN">
         <li>性能核 / 能效核分开显示，每个核心的负载一目了然</li>
@@ -323,14 +362,14 @@
         <li>安装和切换默认版本，只改 env.sh 里属于大肥鱼管家的那一段</li>
         <li>项目一键用编辑器、终端或 Claude Code 打开；启动器里的开发小工具和脚本命令</li>
         <li>编辑器扩展、Homebrew、全局包、MCP 配置；端口、容器、Homebrew 服务</li>
-        <li><span><code>dafeiyu mcp</code>：让 AI 工具只读地查询这些信息，密钥自动打码</span></li>
+        <li><span><code>dafeiyu mcp</code>：让 AI 工具查询这些信息（密钥自动打码），还能用你的任务看板列任务、记进展</span></li>
       </ul>
       <ul class="checks" lang="en">
         <li>Health check: PATH order, duplicate and missing entries, conflicting version managers — each with a fix</li>
         <li>Install and switch default versions, touching only Dafeiyu's own block in env.sh</li>
         <li>Open a project in your editor, terminal or Claude Code; dev tools and script commands in the launcher</li>
         <li>Editor extensions, Homebrew, global packages, MCP configs; ports, containers, Homebrew services</li>
-        <li><span><code>dafeiyu mcp</code>: lets AI tools query all of this read-only, with secrets masked</span></li>
+        <li><span><code>dafeiyu mcp</code>: lets AI tools query all of this (secrets masked) and work with your task board</span></li>
       </ul>
       <p style="margin-top:18px"><a href="guide.html#devenv" data-keep-lang><span lang="zh-CN">开发环境使用说明 →</span><span lang="en">How to use the dev tools →</span></a></p>
     </div>
@@ -342,7 +381,7 @@
         <li><b>Go · Rust · Java</b><em lang="zh-CN">已托管</em><em lang="en">Managed</em></li>
         <li><b lang="zh-CN">PATH 体检</b><b lang="en">PATH check</b><em lang="zh-CN">2 条建议</em><em lang="en">2 suggestions</em></li>
         <li class="cmd" style="--sym:'⇄'"><b lang="zh-CN">端口 3000 · node</b><b lang="en">Port 3000 · node</b><em lang="zh-CN">服务与端口</em><em lang="en">Services</em></li>
-        <li class="cmd" style="--sym:'✦'"><b lang="zh-CN">AI 工具接入（MCP）</b><b lang="en">AI tools (MCP)</b><em lang="zh-CN">9 个只读工具</em><em lang="en">9 read-only tools</em></li>
+        <li class="cmd" style="--sym:'✦'"><b lang="zh-CN">AI 工具接入（MCP）</b><b lang="en">AI tools (MCP)</b><em lang="zh-CN">17 个工具</em><em lang="en">17 tools</em></li>
       </ul>
     </div>
   </div>
@@ -352,10 +391,10 @@
   <div class="wrap">
     <div class="section-head center">
       <span class="eyebrow"><span lang="zh-CN">界面</span><span lang="en">Design</span></span>
-      <h2 lang="zh-CN">液态玻璃，深浅两用</h2>
-      <h2 lang="en">Liquid Glass, light or dark</h2>
-      <p lang="zh-CN">macOS 26 起使用系统 Liquid Glass，更早的系统自动退回毛玻璃。侧边栏一键切换深浅色，六种主题色随心换。</p>
-      <p lang="en">Uses system Liquid Glass on macOS 26 and later, with a frosted-glass fallback on older systems. Switch light/dark from the sidebar and choose from six accent colors.</p>
+      <h2 lang="zh-CN">星空下的玻璃，深浅两用</h2>
+      <h2 lang="en">Glass under the stars, light or dark</h2>
+      <p lang="zh-CN">默认背景是一片慢慢漂移的星空，主窗口右下方画着一个星座（黄道十二星座、猎户座、北斗七星，可以轮换、跟着日期或固定一个）；卡片和侧边栏是通透的玻璃，macOS 26 起使用系统 Liquid Glass，更早的系统退回毛玻璃。侧边栏一键切换深浅色，两套形象主题、每套六种主题色，也能换回深海背景；开启“减弱动态效果”后动画全部停下。</p>
+      <p lang="en">The default background is a slowly drifting starry sky with a constellation at the bottom right of the window (the twelve zodiac constellations, Orion and the Big Dipper — rotating, following the date, or one you pick). Cards and the sidebar are clear glass: system Liquid Glass on macOS 26 and later, frosted glass on older systems. Switch light/dark from the sidebar, pick one of two character themes with six accents each, or go back to the deep-sea background; Reduce Motion stops all animation.</p>
       <div class="swatches" style="justify-content:center">
         <span style="--c:#5aaef5" title="海蓝 Sea Blue"></span><span style="--c:#7e9fe6" title="深海 Deep Sea"></span><span style="--c:#7fd8f5" title="海雾 Sea Mist"></span><span style="--c:#f7a08a" title="珊瑚 Coral"></span><span style="--c:#e2be8a" title="沙滩 Sand"></span><span style="--c:#5fd9c2" title="海藻 Seaweed"></span>
       </div>
@@ -382,8 +421,8 @@
         <p lang="zh-CN">在“终端”里运行，会下载最新版、校验 SHA-256、安装到“应用程序”并打开：</p>
         <p lang="en">Run this in Terminal. It downloads the latest release, verifies its SHA-256, installs it to Applications and opens it:</p>
         <pre><span class="p">$ </span>curl -fsSL https://anrans.github.io/dafeiyu-butler/install.sh | bash</pre>
-        <p lang="zh-CN" style="margin-top:14px">也可以 <a href="https://github.com/AnranS/dafeiyu-butler/releases/latest"><strong>下载 DMG</strong></a>，把大肥鱼管家拖进“应用程序”。大肥鱼管家没有付费的 Apple 开发者签名，第一次打开会被系统拦下：到 系统设置 › 隐私与安全性，在页面下方点 <strong>仍要打开</strong> 即可（只需一次）。想自己编译请看 <a href="https://github.com/AnranS/dafeiyu-butler#构建与安装">从源码构建</a>。</p>
-        <p lang="en" style="margin-top:14px">Or <a href="https://github.com/AnranS/dafeiyu-butler/releases/latest"><strong>download the DMG</strong></a> and drag Dafeiyu into Applications. Dafeiyu isn't signed with a paid Apple Developer ID, so macOS blocks the first launch: open System Settings › Privacy &amp; Security and click <strong>Open Anyway</strong> near the bottom (only once). To compile it yourself, see <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/README.en.md#build-from-source">build from source</a>.</p>
+        <p lang="zh-CN" style="margin-top:14px">也可以 <a href="https://github.com/AnranS/dafeiyu-butler/releases/latest"><strong>下载 DMG</strong></a>，把大肥鱼管家拖进“应用程序”。大肥鱼管家没有付费的 Apple 开发者签名，第一次打开会被系统拦下：到 系统设置 › 隐私与安全性，在页面下方点 <strong>仍要打开</strong> 即可（只需一次）。想自己编译请看 <a href="guide.html#source" data-keep-lang>从源码构建</a>。</p>
+        <p lang="en" style="margin-top:14px">Or <a href="https://github.com/AnranS/dafeiyu-butler/releases/latest"><strong>download the DMG</strong></a> and drag Dafeiyu into Applications. Dafeiyu isn't signed with a paid Apple Developer ID, so macOS blocks the first launch: open System Settings › Privacy &amp; Security and click <strong>Open Anyway</strong> near the bottom (only once). To compile it yourself, see <a href="guide.html#source" data-keep-lang>building from source</a>.</p>
       </div>
       <div class="glass step">
         <h3><span lang="zh-CN">授予“完全磁盘访问权限”</span><span lang="en">Grant Full Disk Access</span></h3>
@@ -410,7 +449,7 @@
       <a href="https://github.com/AnranS/dafeiyu-butler">GitHub</a> ·
       <a href="guide.html" data-keep-lang><span lang="zh-CN">使用指南</span><span lang="en">Guide</span></a> ·
       <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/CREDITS.md"><span lang="zh-CN">致谢</span><span lang="en">Credits</span></a> ·
-      <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/README.en.md">README</a>
+      <a lang="zh-CN" href="https://github.com/AnranS/dafeiyu-butler/blob/main/README.zh-CN.md">README</a><a lang="en" href="https://github.com/AnranS/dafeiyu-butler#readme">README</a>
     </span>
   </div>
 </footer>

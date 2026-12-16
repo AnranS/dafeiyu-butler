@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>使用指南 · 大肥鱼管家</title>
-<meta name="description" content="大肥鱼管家使用指南：安装、权限、智能清理、空间透镜、大文件、重复文件、相似照片、应用卸载、项目清理、系统监控、鼠标增强、显示器亮度、开发环境、项目、扩展与服务、AI 工具接入（MCP）与常见问题。Dafeiyu user guide.">
+<meta name="description" content="大肥鱼管家使用指南：安装、权限、智能清理、空间透镜、大文件、重复文件、相似照片、应用卸载、项目清理、安全设计、系统监控、通知与定时清理、外观与星空背景、启动器、任务看板、鼠标增强、显示器亮度、测速、壁纸、开发环境、项目、扩展与服务、AI 用量、桌面小组件、AI 工具接入（MCP）、命令行与常见问题。Dafeiyu user guide: cleanup, monitoring, task board, speed test, wallpaper, dev environment, AI usage, widgets and MCP.">
 <meta name="theme-color" content="#0b0b0d">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/icon-256.png">
@@ -59,17 +59,26 @@
     <a href="#similar"><span lang="zh-CN">相似照片</span><span lang="en">Similar Photos</span></a>
     <a href="#uninstall"><span lang="zh-CN">应用卸载</span><span lang="en">Uninstaller</span></a>
     <a href="#projects"><span lang="zh-CN">项目清理</span><span lang="en">Project Cleanup</span></a>
+    <a href="#safety"><span lang="zh-CN">安全设计</span><span lang="en">Safety design</span></a>
     <a href="#monitor"><span lang="zh-CN">系统监控与菜单栏</span><span lang="en">Monitor &amp; menu bar</span></a>
     <a href="#background"><span lang="zh-CN">后台、退出与开机自启</span><span lang="en">Background, quit &amp; login</span></a>
+    <a href="#notify"><span lang="zh-CN">通知、更新与定时清理</span><span lang="en">Notifications &amp; updates</span></a>
+    <a href="#appearance"><span lang="zh-CN">外观与背景</span><span lang="en">Appearance &amp; background</span></a>
     <a href="#settings"><span lang="zh-CN">设置一览</span><span lang="en">Settings reference</span></a>
     <a href="#launcher"><span lang="zh-CN">启动器与剪贴板历史</span><span lang="en">Launcher &amp; clipboard</span></a>
+    <a href="#tasks"><span lang="zh-CN">任务看板</span><span lang="en">Task board</span></a>
     <a href="#mouse"><span lang="zh-CN">鼠标增强</span><span lang="en">Mouse</span></a>
     <a href="#display"><span lang="zh-CN">显示器亮度</span><span lang="en">Display brightness</span></a>
+    <a href="#speedtest"><span lang="zh-CN">测速</span><span lang="en">Speed test</span></a>
+    <a href="#wallpaper"><span lang="zh-CN">壁纸</span><span lang="en">Wallpaper</span></a>
     <a href="#devenv"><span lang="zh-CN">开发环境</span><span lang="en">Dev environment</span></a>
     <a href="#extensions"><span lang="zh-CN">扩展与包、服务与端口</span><span lang="en">Extensions &amp; services</span></a>
     <a href="#repos"><span lang="zh-CN">项目、小工具与脚本</span><span lang="en">Projects, tools &amp; scripts</span></a>
+    <a href="#ai"><span lang="zh-CN">AI 用量</span><span lang="en">AI usage</span></a>
+    <a href="#widgets"><span lang="zh-CN">桌面小组件</span><span lang="en">Desktop widgets</span></a>
     <a href="#mcp"><span lang="zh-CN">AI 工具接入（MCP）</span><span lang="en">AI tools (MCP)</span></a>
     <a href="#cli"><span lang="zh-CN">命令行与链接</span><span lang="en">Command line &amp; links</span></a>
+    <a href="#source"><span lang="zh-CN">从源码构建与参与开发</span><span lang="en">Build from source</span></a>
     <a href="#faq"><span lang="zh-CN">常见问题</span><span lang="en">FAQ</span></a>
   </aside>
 
@@ -82,7 +91,7 @@
       <p class="note info" lang="en" style="margin-top:18px"><strong>Note:</strong> the app speaks English and Simplified Chinese (Settings › General › Language). This guide gives the Chinese label next to each English name, e.g. Smart Clean (智能清理), in case you use the Chinese interface.</p>
     </header>
 
-    <!-- 1 安装 -->
+    <!-- 1 安装与首次运行 -->
     <h2 id="install"><span class="num">01</span><span lang="zh-CN">安装与首次运行</span><span lang="en">Install &amp; first run</span></h2>
     <div lang="zh-CN">
       <h3>系统要求</h3>
@@ -105,7 +114,9 @@
       <pre><span class="p">$ </span>git clone https://github.com/AnranS/dafeiyu-butler.git &amp;&amp; cd dafeiyu-butler
 <span class="p">$ </span>./scripts/build_app.sh                 <span class="c"># 生成 build/Dafeiyu.app</span>
 <span class="p">$ </span>UNIVERSAL=1 ./scripts/build_app.sh     <span class="c"># 可选：Apple 芯片 + Intel 通用版</span>
-<span class="p">$ </span>cp -R build/Dafeiyu.app /Applications/  <span class="c"># 安装到“应用程序”</span></pre>
+<span class="p">$ </span>cp -R build/Dafeiyu.app /Applications/  <span class="c"># 安装到“应用程序”</span>
+<span class="p">$ </span>./scripts/install_local.sh             <span class="c"># 或者一步完成构建和安装</span></pre>
+      <p>签名、图标、界面翻译和发布的做法见 <a href="#source">从源码构建与参与开发</a>。</p>
       <h3>授予“完全磁盘访问权限”</h3>
       <p>没有这个权限时，邮件、Safari、部分聊天软件和废纸篓等受保护的位置扫描不到，结果会偏少。智能清理、空间透镜、大文件的首页会显示“建议开启‘完全磁盘访问权限’”的提示：</p>
       <ol>
@@ -141,7 +152,9 @@
       <pre><span class="p">$ </span>git clone https://github.com/AnranS/dafeiyu-butler.git &amp;&amp; cd dafeiyu-butler
 <span class="p">$ </span>./scripts/build_app.sh                 <span class="c"># builds build/Dafeiyu.app</span>
 <span class="p">$ </span>UNIVERSAL=1 ./scripts/build_app.sh     <span class="c"># optional: Apple Silicon + Intel</span>
-<span class="p">$ </span>cp -R build/Dafeiyu.app /Applications/  <span class="c"># install</span></pre>
+<span class="p">$ </span>cp -R build/Dafeiyu.app /Applications/  <span class="c"># install</span>
+<span class="p">$ </span>./scripts/install_local.sh             <span class="c"># or build + install in one step</span></pre>
+      <p>Signing, icons, translations and releases are covered in <a href="#source">Building from source &amp; contributing</a>.</p>
       <h3>Grant Full Disk Access</h3>
       <p>Without it, protected locations such as Mail, Safari, some chat apps and the Trash can't be scanned, so results will be smaller. Smart Clean, Space Lens and Large Files show a banner suggesting Full Disk Access (建议开启“完全磁盘访问权限”):</p>
       <ol>
@@ -163,20 +176,22 @@
       <figcaption><span lang="zh-CN">主窗口：左侧是模块和磁盘概况，右侧是当前模块。</span><span lang="en">The main window: modules and disk summary on the left, the current module on the right.</span></figcaption></figure>
     <div lang="zh-CN">
       <ul>
-        <li><strong>侧边栏</strong>按用途分组：CLEAN（智能清理）、ANALYZE（空间透镜、大文件、重复文件、相似照片）、APPS（应用卸载）、DEVELOP（开发环境、项目、扩展与包、服务与端口、项目清理）、TOOLS（鼠标增强、显示器）、MONITOR（系统监控），设置固定在最底部。点分组标题可以收起。</li>
-        <li>顶部的 <strong>月亮 / 太阳</strong> 按钮一键切换深浅色；<strong>调色盘</strong> 按钮可选外观（跟随系统 / 深色 / 浅色）和六种主题色。界面语言在“设置 › 通用 › 语言”里切换（简体中文 / English）。</li>
-        <li>底部的磁盘卡片显示可用空间和使用比例。智能清理有结果时，侧边栏会显示已勾选的大小。</li>
-        <li>快捷键（菜单栏“前往”菜单）：<kbd>⌘1</kbd>–<kbd>⌘8</kbd> 依次切到智能清理 … 系统监控，<kbd>⌘9</kbd> 鼠标增强，<kbd>⌘0</kbd> 显示器，<kbd>⌥⌘1</kbd>–<kbd>⌥⌘4</kbd> 开发环境、项目、扩展与包、服务与端口。</li>
-        <li>每个扫描页都有 <strong>停止</strong> 按钮；扫描本身只读，可以随时停。</li>
+        <li><strong>侧边栏</strong>按用途分组：CLEAN（智能清理）、ANALYZE（空间透镜、大文件、重复文件、相似照片）、APPS（应用卸载）、DEVELOP（开发环境、项目、扩展与包、服务与端口、AI 用量、项目清理）、TOOLS（任务、鼠标增强、显示器、测速、壁纸）、MONITOR（系统监控），设置固定在最底部。点分组标题可以收起。</li>
+        <li>顶部的 <strong>月亮 / 太阳</strong> 按钮一键切换深浅色；<strong>调色盘</strong> 按钮里选形象主题、外观、主题色和背景（见 <a href="#appearance">外观与背景</a>）。界面语言在“设置 › 通用 › 语言”里切换（简体中文 / English）。</li>
+        <li>底部的磁盘卡片显示可用空间和使用比例，插着的外置硬盘、U 盘和网络共享接着列出还剩多少，快满时变红。智能清理有结果时，侧边栏会显示已勾选的大小。</li>
+        <li>快捷键（菜单栏“前往”菜单）：<kbd>⌘1</kbd>–<kbd>⌘8</kbd> 依次切到智能清理 … 系统监控，<kbd>⌘9</kbd> 鼠标增强，<kbd>⌘0</kbd> 显示器，<kbd>⌥⌘1</kbd>–<kbd>⌥⌘8</kbd> 开发环境、项目、扩展与包、服务与端口、AI 用量、测速、壁纸、任务，<kbd>⌘,</kbd> 设置。</li>
+        <li>在页面里：<kbd>⌘F</kbd> 把光标放进当前页的搜索框，<kbd>⌘R</kbd> 重新扫描 / 刷新当前页。</li>
+        <li>每个扫描页都有 <strong>停止</strong> 按钮（这个窗口在最前面时按 <kbd>Esc</kbd> 也行）；扫描本身只读，可以随时停。</li>
       </ul>
     </div>
     <div lang="en">
       <ul>
-        <li>The <strong>sidebar</strong> is grouped by purpose: CLEAN (Smart Clean), ANALYZE (Space Lens, Large Files, Duplicates, Similar Photos), APPS (Uninstaller), DEVELOP (Dev environment, Projects, Extensions, Services, Project Cleanup), TOOLS (Mouse, Displays) and MONITOR (System Monitor). Settings (设置) sits at the bottom. Click a group title to collapse it.</li>
-        <li>The <strong>moon / sun</strong> button at the top switches dark and light; the <strong>palette</strong> button chooses the appearance (system / dark / light) and one of six accent colors. Switch the interface language (English / 简体中文) in Settings › General › Language.</li>
-        <li>The disk card at the bottom shows free space and usage. When Smart Clean has results, the sidebar shows the selected size.</li>
-        <li>Shortcuts (the "前往" menu): <kbd>⌘1</kbd>–<kbd>⌘8</kbd> jump to Smart Clean … System Monitor, <kbd>⌘9</kbd> Mouse, <kbd>⌘0</kbd> Displays, <kbd>⌥⌘1</kbd>–<kbd>⌥⌘4</kbd> Dev environment, Projects, Extensions, Services.</li>
-        <li>Every scanning screen has a <strong>Stop</strong> (停止) button; scans are read-only and can be stopped at any time.</li>
+        <li>The <strong>sidebar</strong> is grouped by purpose: CLEAN (Smart Clean), ANALYZE (Space Lens, Large Files, Duplicates, Similar Photos), APPS (Uninstaller), DEVELOP (Dev environment, Projects, Extensions, Services, AI Usage, Project Cleanup), TOOLS (Tasks, Mouse, Displays, Speed Test, Wallpaper) and MONITOR (System Monitor). Settings (设置) sits at the bottom. Click a group title to collapse it.</li>
+        <li>The <strong>moon / sun</strong> button at the top switches dark and light; the <strong>palette</strong> button picks the character theme, appearance, accent color and background (see <a href="#appearance">Appearance &amp; background</a>). Switch the interface language (English / 简体中文) in Settings › General › Language.</li>
+        <li>The disk card at the bottom shows free space and usage, followed by any connected external drives, USB sticks and network shares (red when nearly full). When Smart Clean has results, the sidebar shows the selected size.</li>
+        <li>Shortcuts (the Go menu): <kbd>⌘1</kbd>–<kbd>⌘8</kbd> jump to Smart Clean … System Monitor, <kbd>⌘9</kbd> Mouse, <kbd>⌘0</kbd> Displays, <kbd>⌥⌘1</kbd>–<kbd>⌥⌘8</kbd> Dev environment, Projects, Extensions, Services, AI Usage, Speed Test, Wallpaper, Tasks, and <kbd>⌘,</kbd> Settings.</li>
+        <li>On a page, <kbd>⌘F</kbd> puts the cursor in its search field and <kbd>⌘R</kbd> rescans / refreshes it.</li>
+        <li>Every scanning screen has a <strong>Stop</strong> (停止) button (or press <kbd>Esc</kbd> while the window is in front); scans are read-only and can be stopped at any time.</li>
       </ul>
     </div>
 
@@ -201,7 +216,7 @@
       </table>
       <p>项目上还可能出现 <strong>需管理员</strong>（系统级目录，清理时会弹一次系统密码框）和 <strong>移到废纸篓</strong> 标记。小于 100 KB 的项目不显示。</p>
       <h3>扫描的类别</h3>
-      <p>应用缓存、浏览器缓存、聊天与办公软件（飞书、微信、QQ、企业微信、钉钉、Telegram）、开发工具、日志与崩溃报告、临时文件、安装包与固件、废纸篓、邮件附件、iOS 设备备份、Time Machine 本地快照。</p>
+      <p>应用缓存、浏览器缓存、聊天与办公软件（飞书、微信、QQ、企业微信、钉钉、Telegram）、开发工具（Xcode、模拟器运行时、真机安装缓存、npm / pnpm / pip / uv / Gradle / Go / Cargo / CocoaPods / Homebrew / Docker / Android 模拟器……）、日志与崩溃报告、临时文件、安装包与固件、废纸篓、邮件附件、iOS 设备备份、Time Machine 本地快照。另外会自动识别 Chromium / Electron 应用（Chrome、飞书、Notion、Cursor、VS Code 等）的缓存与离线网页缓存，以及自动更新器的残留（ShipIt / Sparkle / 旧版命令行工具）。</p>
       <h3>确认框里的选项</h3>
       <ul>
         <li><strong>正在运行的应用</strong>：如果勾选的缓存属于正在运行的应用（例如浏览器、飞书），会列出来，并提供“清理前自动退出这些应用”（默认开启）。大肥鱼管家只发送普通的退出请求，最多等 8 秒，不会强制结束。</li>
@@ -212,7 +227,8 @@
         <li><strong>废纸篓</strong>是“可安全清理”并且默认勾选：只会清空扫描时已经在废纸篓里的东西，<strong>清空后无法恢复</strong>。不想清空就取消勾选它。没有完全磁盘访问权限时，它会变成“通过访达清空”，默认不勾选。</li>
         <li>本次清理“移到废纸篓”的个人数据不会被同一次清理清空，可以从废纸篓“放回原处”。</li>
         <li>结果页的 <strong>立即清空废纸篓</strong> 会<strong>永久清空整个废纸篓</strong>，包括刚移进去的个人数据，请确认后再点。</li>
-        <li>清理开始后不能中途取消。需要管理员权限的项目会合并成<strong>一次</strong>密码框；取消授权的话这些项目会跳过。</li>
+        <li>清理中途可以点 <strong>停止</strong>：手上这个文件删完就停，没清到的都不动。需要管理员权限的项目会合并成<strong>一次</strong>密码框；取消授权的话这些项目会跳过。</li>
+        <li>想让它自己定时清缓存和日志，见 <a href="#notify">定时自动清理</a>。</li>
         <li>Time Machine 本地快照的大小无法精确统计，删除需要管理员权限。</li>
       </ul>
     </div>
@@ -235,7 +251,7 @@
       </table>
       <p>Items can also carry <strong>Needs admin</strong> (需管理员 — system folders, one password prompt at clean time) and <strong>Move to Trash</strong> (移到废纸篓) tags. Items under 100 KB are hidden.</p>
       <h3>Categories</h3>
-      <p>App caches, browser caches, chat &amp; office apps (Feishu/Lark, WeChat, QQ, WeCom, DingTalk, Telegram), developer tools, logs &amp; crash reports, temporary files, installers &amp; firmware, Trash, mail attachments, iOS device backups and Time Machine local snapshots.</p>
+      <p>App caches, browser caches, chat &amp; office apps (Feishu/Lark, WeChat, QQ, WeCom, DingTalk, Telegram), developer tools (Xcode, simulator runtimes, device support, npm / pnpm / pip / uv / Gradle / Go / Cargo / CocoaPods / Homebrew / Docker / Android emulators…), logs &amp; crash reports, temporary files, installers &amp; firmware, Trash, mail attachments, iOS device backups and Time Machine local snapshots. It also detects Chromium / Electron apps (Chrome, Feishu, Notion, Cursor, VS Code…) with their offline web caches, and leftovers of auto-updaters (ShipIt / Sparkle / old CLI versions).</p>
       <h3>Options in the confirmation sheet</h3>
       <ul>
         <li><strong>Running apps</strong>: if selected caches belong to running apps (a browser, Feishu…), they are listed with the option "Quit these apps before cleaning" (清理前自动退出这些应用, on by default). Dafeiyu sends a normal quit request and waits up to 8 seconds; it never force-quits.</li>
@@ -246,7 +262,8 @@
         <li><strong>The Trash</strong> is a Safe item and selected by default. Only what was already in the Trash at scan time is emptied, and <strong>that can't be undone</strong>. Untick it if you want to keep it. Without Full Disk Access it becomes "Empty via Finder" and is not selected.</li>
         <li>Personal data moved to the Trash in a run is never emptied by the same run — you can use "Put Back" in Finder.</li>
         <li><strong>Empty Trash now</strong> (立即清空废纸篓) on the result screen <strong>permanently empties the whole Trash</strong>, including personal data that was just moved there. Be sure before you click it.</li>
-        <li>Cleaning can't be cancelled once it has started. Items that need admin rights are batched into <strong>one</strong> password prompt; if you cancel it, those items are skipped.</li>
+        <li>You can click <strong>Stop</strong> (停止) while cleaning: it finishes the file in hand and leaves everything not yet cleaned alone. Items that need admin rights are batched into <strong>one</strong> password prompt; if you cancel it, those items are skipped.</li>
+        <li>To have caches and logs cleaned on a schedule, see <a href="#notify">Scheduled cleanup</a>.</li>
         <li>The size of Time Machine local snapshots can't be measured precisely, and deleting them needs admin rights.</li>
       </ul>
     </div>
@@ -433,15 +450,54 @@
       </ul>
     </div>
 
-    <!-- 10 系统监控 -->
-    <h2 id="monitor"><span class="num">10</span><span lang="zh-CN">系统监控与菜单栏</span><span lang="en">Monitor &amp; menu bar</span></h2>
+    <!-- 10 安全设计 -->
+    <h2 id="safety"><span class="num">10</span><span lang="zh-CN">安全设计</span><span lang="en">Safety design</span></h2>
+    <div lang="zh-CN">
+      <p>清理软件最怕删错。大肥鱼管家的原则是“默认保守、可解释、可恢复”，以上几个清理模块都按这套规则来：</p>
+      <ul>
+        <li><strong>分级勾选</strong>：只有能自动重新生成的缓存和日志默认勾选（可安全清理）；重新下载代价大的（模拟器运行时、Gradle 依赖、AI 模型、JetBrains 索引……）标为“谨慎”，默认不勾选；聊天图片视频文件、安装包、设备备份、Xcode 归档等标为“个人数据”，默认不勾选，并且<strong>默认移到废纸篓</strong>。</li>
+        <li><strong>永不触碰</strong>：iCloud 云盘、CloudKit、钥匙串、照片图库、邮件和聊天记录数据库（如飞书的 <code>messages.db</code>、微信的 <code>db_storage</code>）、Cookies / Local Storage / IndexedDB 等站点数据、Yarn Berry 全局缓存、<code>npx</code> / <code>pnpm dlx</code> 缓存；安全、终端管控、VPN、输入法、密码管理、网盘同步类软件的任何数据；Office 共享容器。</li>
+        <li><strong>路径认领</strong>：具体的规则（如“Chrome 缓存”）先认领路径，通用规则（如 <code>~/Library/Caches/*</code>）自动排除已认领的子目录——同一份数据只会出现一次，取消勾选一项不会被另一项“顺带”删掉。</li>
+        <li><strong>删除前再查一遍</strong>：每个路径删除前都再过一遍路径安全检查：受保护目录、系统目录、云盘目录、带 <code>..</code> 的和经过符号链接的路径一律拒绝；“清空内容”和“删除目录本身”分开判断。遍历时<strong>不跟随符号链接、不跨越挂载点</strong>，不删除套接字等特殊文件；按时间过滤时保留最近修改的文件和目录。</li>
+        <li><strong>和扫描结果核对</strong>：大肥鱼管家常驻后台，扫描结果可能是很久以前的。大文件、重复文件、相似照片轮到哪个文件就先核对它，扫描之后被改过、换过的不删；同一组打算留下的几份都变了或没了，这一组一个也不删。项目清理删之前确认它还是构建产物；应用残留用刚读到的应用列表再对一遍。</li>
+        <li><strong>管理员权限</strong>：系统级目录只在你确认后，通过系统密码框一次性授权，没有常驻的特权 Helper；只重试真正失败的路径，绝不越过被排除的子路径；用 <code>find -xdev -delete</code>（不跨设备、不清除“已锁定”标记）而不是 root 身份的 <code>rm -rf</code>；移到废纸篓用 <code>mv -n</code>，重名也绝不覆盖。</li>
+        <li><strong>废纸篓</strong>：只删除扫描时已经在废纸篓里的项目，并且最先执行——同一次清理中“移到废纸篓”的个人数据不会被顺手清空。</li>
+        <li><strong>卸载</strong>：应用本体和所有残留（包括系统目录中的）都移到废纸篓，可以恢复；同一 bundle id 装了两份（如 Xcode 与 Xcode-beta）时，共用的数据不会默认勾选；安全 / 管控类软件不允许在这里卸载。</li>
+        <li><strong>运行中的应用</strong>：清理浏览器、飞书等的缓存前提示退出（可以自动退出）。</li>
+        <li><strong>不修改 App 本体</strong>：不删除语言文件、不瘦身二进制（会破坏代码签名）。</li>
+        <li><strong>重复文件 / 相似照片</strong>：跳过 git 仓库与依赖目录，只对照片、视频、文档、安装包等自动勾选，每组强制至少保留一份；相似照片的每一张都必须与保留的那张直接相似。</li>
+        <li><strong>独立审查</strong>：删除相关的代码经过一轮独立的只读安全审查，发现的问题都已修复并补了回归测试（<code>swift test</code>，删除只发生在临时目录里）。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <p>The worst thing a cleaner can do is delete the wrong file. Dafeiyu is conservative, explainable and recoverable by default, and every cleaning module above follows the same rules:</p>
+      <ul>
+        <li><strong>Tiered selection</strong>: only caches and logs that regenerate automatically are selected by default (Safe). Things that are expensive to download again (simulator runtimes, Gradle dependencies, AI models, JetBrains indexes…) are marked Caution and left unselected. Chat media and files, installers, device backups and Xcode archives are Personal data: unselected, and <strong>moved to the Trash</strong> by default.</li>
+        <li><strong>Never touched</strong>: iCloud Drive, CloudKit, Keychain, the Photos library, mail and chat history databases (e.g. Feishu's <code>messages.db</code>, WeChat's <code>db_storage</code>), site data such as cookies / Local Storage / IndexedDB, the Yarn Berry global cache, <code>npx</code> / <code>pnpm dlx</code> caches; anything that belongs to security, device management, VPN, input method, password manager or cloud sync software; Office shared containers.</li>
+        <li><strong>Path claiming</strong>: specific rules (e.g. "Chrome cache") claim their paths first and generic rules (e.g. <code>~/Library/Caches/*</code>) automatically skip claimed subfolders — the same data never shows up twice, and unticking one item can't get it deleted by another.</li>
+        <li><strong>Checked again before deletion</strong>: every path goes through the path safety check right before it is removed. Protected, system and cloud folders, paths containing <code>..</code> and paths through symlinks are refused; "empty contents" and "delete the folder" are judged separately. Traversal <strong>never follows symlinks or crosses mount points</strong>, skips sockets and other special files, and keeps recently modified files and folders when an age filter applies.</li>
+        <li><strong>Matched against the scan</strong>: Dafeiyu stays running, so a scan may be old. Large Files, Duplicates and Similar Photos re-check each file just before deleting it and skip anything changed or replaced since the scan; if every copy you meant to keep in a group has changed or gone, nothing in that group is deleted. Project Cleanup confirms a folder is still a build artifact, and app leftovers are matched against a fresh list of installed apps.</li>
+        <li><strong>Administrator rights</strong>: system-level folders are only touched after you confirm, through a one-time system password prompt — there is no resident privileged helper. Only paths that actually failed are retried, excluded subpaths are never crossed, and it uses <code>find -xdev -delete</code> (no device crossing, no clearing of "locked" flags) rather than <code>rm -rf</code> as root. Moving to the Trash uses <code>mv -n</code>, so nothing is ever overwritten.</li>
+        <li><strong>Trash</strong>: only items that were already in the Trash at scan time are emptied, and that happens first — personal data moved to the Trash in the same run is never emptied along with it.</li>
+        <li><strong>Uninstalling</strong>: the app and all its leftovers (including in system folders) go to the Trash and can be restored. When two copies share a bundle ID (e.g. Xcode and Xcode-beta), shared data is not pre-selected. Security and device-management software can't be uninstalled here.</li>
+        <li><strong>Running apps</strong>: Dafeiyu asks you to quit browsers, Feishu and the like before cleaning their caches (and can quit them for you).</li>
+        <li><strong>App bundles are never modified</strong>: no language-file stripping or binary thinning (both break code signatures).</li>
+        <li><strong>Duplicates / Similar Photos</strong>: git repos and dependency folders are skipped, only photos, videos, documents and installers are auto-selected, and at least one item per group is always kept; every similar photo must be directly similar to the one being kept.</li>
+        <li><strong>Independent review</strong>: the deletion code went through an independent read-only safety review; everything it found was fixed and covered by regression tests (<code>swift test</code>, which only deletes inside temporary folders).</li>
+      </ul>
+    </div>
+
+    <!-- 11 系统监控与菜单栏 -->
+    <h2 id="monitor"><span class="num">11</span><span lang="zh-CN">系统监控与菜单栏</span><span lang="en">Monitor &amp; menu bar</span></h2>
     <figure class="glass"><img lang="zh-CN" src="assets/monitor-dark.png" width="1800" height="1350" alt="系统监控" loading="lazy"><img lang="en" src="assets/monitor-dark-en.png" width="1800" height="1350" alt="System Monitor" loading="lazy"></figure>
     <div lang="zh-CN">
       <h3>菜单栏</h3>
       <ul>
-        <li>默认开启，显示网速和内存。在 设置 › 通用 › 菜单栏监控 里可勾选要显示的指标：网速、CPU、GPU、内存、温度、磁盘可用空间；刷新间隔 1 / 2 / 5 秒（默认 2 秒）。一个都不勾时显示一个仪表图标。</li>
-        <li>点菜单栏图标打开监控面板：磁盘可用空间与读写速度、<strong>智能清理</strong> 按钮（直接打开主窗口开始扫描）、CPU（每个核心）、GPU、内存压力、温度与风扇、网络、占用最高的 5 个进程、电池。</li>
-        <li>面板顶部有 <strong>设置</strong>（齿轮）和 <strong>打开主窗口</strong>，底部的 <strong>退出</strong> 会彻底退出大肥鱼管家。</li>
+        <li>默认开启，显示网速和内存。在 设置 › 通用 › 菜单栏监控 里可勾选要显示的指标：网速、CPU、GPU、内存、温度、磁盘可用空间、磁盘剩余百分比、AI 余量、AI 输出速度（见 <a href="#ai">AI 用量</a>）；刷新间隔 1 / 2 / 5 秒（默认 2 秒）。</li>
+        <li>数字左边是形象主题的彩色小头像（大肥鱼或奶蛙，可以在设置里关掉；一项数字都没选时仍保留头像），字的颜色跟着菜单栏的深浅自己换。</li>
+        <li><strong>收起</strong>：右键点菜单栏上的图标（或按住 Control 点），数字收起来、只留头像，再右键一次展开；面板标题栏的 » 按钮、设置里的“收起数字，只显示头像”也能切换。</li>
+        <li>点菜单栏图标打开监控面板：磁盘可用空间与读写速度（外置硬盘、网络共享接着列出还剩多少）、<strong>智能清理</strong> 按钮（直接打开主窗口开始扫描）、CPU（每个核心）、GPU、内存压力、温度与风扇、网络、占用最高的 5 个进程、电池，以及 AI 余量和亮度卡片；顶部可以快速开关鼠标增强。面板太长时中间的卡片区域可以滚动。</li>
+        <li>面板顶部有 <strong>设置</strong>（齿轮）和 <strong>打开主窗口</strong>，有新版本时也在顶部提示；底部的 <strong>退出</strong> 会彻底退出大肥鱼管家。</li>
       </ul>
       <h3>系统监控页</h3>
       <ul>
@@ -450,13 +506,18 @@
         <li>进程表可搜索进程名或 PID，按进程 / CPU / 内存 / PID 排序；右键可“在访达中显示所属应用”。只能看到当前用户的进程，不提供结束进程。</li>
         <li>进程列表只在面板或监控页打开时采样，窗口隐藏后暂停，平时开销很小。</li>
       </ul>
+      <h3>数据来源与开销</h3>
+      <p>全部是系统公开接口，只读：CPU 来自 mach 的 <code>host_processor_info</code>，内存来自 <code>host_statistics64</code>（口径与“活动监视器”一致），网络来自 <code>sysctl NET_RT_IFLIST2</code>（只统计物理网卡，不重复计算 VPN 隧道），磁盘读写来自 IOKit 的 <code>IOBlockStorageDriver</code>，GPU 来自 IOKit <code>IOAccelerator</code> 的性能统计，温度与风扇来自 AppleSMC（只读），进程来自 libproc（只能看到当前用户的进程）。</p>
+      <p>每次采样不到 1 毫秒；进程列表只在面板或监控页打开时才采样；“可清除空间”计算较慢，30 秒刷新一次；温度 4 秒读一次（没有界面显示时放慢到 15 秒）。主窗口被挡住、最小化、在别的桌面或屏幕睡着时，持续动画、监控采样和页面自己的定时刷新都会停下。</p>
     </div>
     <div lang="en">
       <h3>Menu bar</h3>
       <ul>
-        <li>On by default, showing network speed and memory. Choose metrics under Settings › General › Menu bar monitor (菜单栏监控): network, CPU, GPU, memory, temperature and free disk space; refresh every 1 / 2 / 5 seconds (default 2). With nothing selected, a gauge icon is shown.</li>
-        <li>Click it for the monitor panel: free space and disk read/write, a <strong>Smart Clean</strong> button (opens the main window and starts a scan), CPU per core, GPU, memory pressure, temperatures and fans, network, the top 5 processes and battery.</li>
-        <li>The panel has <strong>Settings</strong> (gear) and <strong>Open main window</strong> (打开主窗口) at the top; <strong>Quit</strong> (退出) at the bottom quits Dafeiyu completely.</li>
+        <li>On by default, showing network speed and memory. Choose metrics under Settings › General › Menu bar monitor (菜单栏监控): network, CPU, GPU, memory, temperature, free disk space, remaining disk percentage, AI quota left and AI output speed (see <a href="#ai">AI usage</a>); refresh every 1 / 2 / 5 seconds (default 2).</li>
+        <li>The character theme's colored avatar (Dafeiyu or Milk Frog) sits to the left of the numbers — you can turn it off in Settings, and it stays when no metric is selected. The text color follows the menu bar's light or dark look.</li>
+        <li><strong>Collapse</strong>: right-click the menu bar icon (or Control-click it) to fold the numbers away and keep just the avatar; right-click again to expand. The » button in the panel's title bar and "Collapse the numbers, show only the avatar" in Settings do the same.</li>
+        <li>Click it for the monitor panel: free space and disk read/write (plus how much is left on external drives and network shares), a <strong>Smart Clean</strong> button (opens the main window and starts a scan), CPU per core, GPU, memory pressure, temperatures and fans, network, the top 5 processes, battery, and the AI quota and brightness cards; the mouse features can be toggled at the top. When the panel gets long, the cards in the middle scroll.</li>
+        <li>The panel has <strong>Settings</strong> (gear) and <strong>Open main window</strong> (打开主窗口) at the top, where a new version is announced as well; <strong>Quit</strong> (退出) at the bottom quits Dafeiyu completely.</li>
       </ul>
       <h3>System Monitor page</h3>
       <ul>
@@ -465,10 +526,13 @@
         <li>The process table can be searched by name or PID and sorted by process / CPU / memory / PID; right-click to reveal the owning app in Finder. Only the current user's processes are shown, and there is no "kill process".</li>
         <li>Processes are only sampled while the panel or page is open, and sampling pauses while the window is hidden, so the overhead stays tiny.</li>
       </ul>
+      <h3>Data sources and overhead</h3>
+      <p>Public, read-only system interfaces only: CPU from mach <code>host_processor_info</code>, memory from <code>host_statistics64</code> (the same accounting as Activity Monitor), network from <code>sysctl NET_RT_IFLIST2</code> (physical interfaces only, so VPN tunnels aren't double-counted), disk I/O from IOKit <code>IOBlockStorageDriver</code>, GPU from IOKit <code>IOAccelerator</code> performance statistics, temperatures and fans from AppleSMC (read-only), and processes from libproc (the current user's processes only).</p>
+      <p>Each sample takes under 1 ms. The process list is only sampled while the panel or monitor page is open; purgeable space is slow to compute and refreshes every 30 seconds; temperatures are read every 4 seconds (every 15 when nothing shows them). When the main window is covered, minimized, on another desktop or the display is asleep, continuous animations, monitor sampling and the page's own timers all stop.</p>
     </div>
 
-    <!-- 11 后台 -->
-    <h2 id="background"><span class="num">11</span><span lang="zh-CN">后台运行、退出与开机自启</span><span lang="en">Background, quitting &amp; launch at login</span></h2>
+    <!-- 12 后台运行、退出与开机自启 -->
+    <h2 id="background"><span class="num">12</span><span lang="zh-CN">后台运行、退出与开机自启</span><span lang="en">Background, quitting &amp; launch at login</span></h2>
     <div lang="zh-CN">
       <table>
         <tr><th>操作</th><th>结果</th></tr>
@@ -481,7 +545,9 @@
         <li>以上“只隐藏”的行为来自 设置 › 通用 › 启动与后台 › <strong>关闭窗口后常驻后台</strong>（默认开启）。关掉后：关闭窗口会真正关闭它（菜单栏监控开着时大肥鱼管家仍留在菜单栏），从程序坞退出或按 <kbd>⌘Q</kbd> 会彻底退出。</li>
         <li><strong>开机自启</strong>：首次运行时自动开启一次，开机后在后台启动、不弹窗口。如果系统要求批准，到 系统设置 › 通用 › 登录项 里允许大肥鱼管家。</li>
         <li>登录项绑定 App 所在的位置：把 Dafeiyu.app 移到“应用程序”后，在设置里把“开机自启”关掉再打开一次。</li>
+        <li>清理、删除、卸载、开发任务、磁盘测速做到一半时彻底退出（或在语言设置里点“立即重新打开”），大肥鱼管家会先列出正在进行的事，再问一次。</li>
         <li>关机、重启、注销时大肥鱼管家会正常退出，不会阻止。“强制退出”会直接结束整个进程（包括菜单栏）。</li>
+        <li>主窗口关掉 1 分钟后，界面会被释放以节省内存（后台常驻约 70 MB），再打开时重新建好。</li>
       </ul>
     </div>
     <div lang="en">
@@ -496,63 +562,188 @@
         <li>The "hide instead of quit" behavior comes from Settings › General › Launch &amp; Background › <strong>Keep running after closing the window</strong> (关闭窗口后常驻后台, on by default). With it off, closing the window really closes it (Dafeiyu stays in the menu bar if the monitor is on), and Dock › Quit or <kbd>⌘Q</kbd> quits completely.</li>
         <li><strong>Launch at login</strong> (开机自启) is enabled once on first run; Dafeiyu then starts in the background after login without a window. If macOS asks for approval, allow Dafeiyu under System Settings › General › Login Items.</li>
         <li>The login item is tied to the app's location: after moving Dafeiyu.app to Applications, turn "Launch at login" off and on again.</li>
+        <li>If you quit completely (or click "Reopen Now" after changing the language) while a cleanup, deletion, uninstall, dev task or disk speed test is still running, Dafeiyu lists what's in progress and asks once more.</li>
         <li>Dafeiyu never blocks shutdown, restart or logout. Force Quit ends the whole process, menu bar included.</li>
+        <li>A minute after you close the main window, its interface is released to save memory (about 70 MB in the background) and rebuilt when you open it again.</li>
       </ul>
     </div>
 
-    <!-- 12 设置 -->
-    <h2 id="settings"><span class="num">12</span><span lang="zh-CN">设置一览</span><span lang="en">Settings reference</span></h2>
+    <!-- 13 通知、检查更新与定时自动清理 -->
+    <h2 id="notify"><span class="num">13</span><span lang="zh-CN">通知、检查更新与定时自动清理</span><span lang="en">Notifications, update check &amp; scheduled cleanup</span></h2>
+    <div lang="zh-CN">
+      <h3>通知</h3>
+      <p>都在 设置 › 通用 › 通知 里，可以分别关掉。收不到通知时，点那里的“通知设置”，在系统设置里允许大肥鱼管家发通知。</p>
+      <table>
+        <tr><th>通知</th><th>什么时候发</th><th>默认</th></tr>
+        <tr><td>AI 额度提醒</td><td>订阅额度用到 80%、用完、照现在的速度会在重置前用完、用完后重置时各提醒一次（见 <a href="#ai">AI 用量</a>）。只读本机记录，不联网</td><td>开启</td></tr>
+        <tr><td>磁盘空间不足提醒</td><td>启动盘剩余不到 20 GB 或 10% 时，一天最多一次；点通知打开智能清理并开始扫描</td><td>开启</td></tr>
+        <tr><td>任务提醒</td><td>到了任务上设的提醒时间（没设提醒、截止带着具体时间的，到截止时间）；通知上可以直接点“完成”或“1 小时后提醒”（见 <a href="#tasks">任务看板</a>）</td><td>开启</td></tr>
+        <tr><td>每日任务摘要</td><td>每天在设好的时间说一声今天到期几项、逾期几项；那天没有到期和逾期的任务就不发</td><td>关闭（9:00）</td></tr>
+      </table>
+      <h3>检查更新</h3>
+      <p>打开 1 分钟后、之后每 6 小时看一眼，一天最多向 GitHub 查一次最新发布的版本号，不发送任何个人信息。有新版本时在菜单栏面板顶部提示，点一下打开下载页——<strong>不会自动下载或安装</strong>。设置 › 关于 里可以关掉“自动检查更新”，或点“检查更新”手动查。更新的方法：彻底退出大肥鱼管家，再运行一次 <a href="#install">安装命令</a>。</p>
+      <h3>定时自动清理</h3>
+      <p>默认关闭。在 设置 › 清理 › 定时自动清理 里打开“按时清理缓存和日志”，频率选每天或每周（默认每周）；“现在清理一次”立刻跑一遍，“上次”显示上回清了多少。</p>
+      <ul>
+        <li>在后台扫描一次，只清默认勾选的安全项目：应用缓存、日志、临时文件、开发工具缓存。npm、pip、Homebrew 这类命令行工具的缓存除外——没人看着的时候判断不了它是不是正装到一半。</li>
+        <li>不清废纸篓、个人数据、安装包、邮件附件和设备备份，不跑清理命令，不要管理员密码；相关应用开着时跳过它的缓存；忽略列表照样生效；省电模式下不清。</li>
+        <li>每次都记进清理记录（设置 › 清理 › 清理记录），释放超过 50 MB 时发通知。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <h3>Notifications</h3>
+      <p>All of them live under Settings › General › Notifications and can be turned off one by one. If nothing arrives, click "Notification Settings" there and allow Dafeiyu to send notifications in System Settings.</p>
+      <table>
+        <tr><th>Notification</th><th>When</th><th>Default</th></tr>
+        <tr><td>AI quota alerts</td><td>Once each when a subscription limit reaches 80%, is used up, will run out before it resets at the current pace, or has reset after running out (see <a href="#ai">AI usage</a>). Local records only, no network</td><td>On</td></tr>
+        <tr><td>Low disk space alerts</td><td>When the startup disk has less than 20 GB or 10% left, at most once a day; clicking it opens Smart Clean and starts a scan</td><td>On</td></tr>
+        <tr><td>Task reminders</td><td>At a task's reminder time (or its due time, when it has a due time but no reminder), with "Done" and "Remind in 1 Hour" right on the notification (see <a href="#tasks">Task board</a>)</td><td>On</td></tr>
+        <tr><td>Daily task digest</td><td>Every day at the time you pick: how many tasks are due today and overdue; skipped on days with neither</td><td>Off (9:00)</td></tr>
+      </table>
+      <h3>Update check</h3>
+      <p>A minute after launch and then every 6 hours Dafeiyu looks in, asking GitHub for the latest release number at most once a day; nothing personal is sent. A new version shows up at the top of the menu bar panel, and clicking it opens the download page — <strong>nothing is downloaded or installed automatically</strong>. Turn off "Check for updates automatically" or click "Check for Updates" under Settings › About. To update, quit Dafeiyu completely and run the <a href="#install">install command</a> again.</p>
+      <h3>Scheduled cleanup</h3>
+      <p>Off by default. Turn on "Clean caches and logs on a schedule" under Settings › Cleaning › Scheduled Cleanup and pick daily or weekly (weekly by default); "Clean Now" runs it right away, and the last run shows how much it freed.</p>
+      <ul>
+        <li>It scans in the background and cleans only the safe items that are selected by default: app caches, logs, temporary files and developer tool caches — except caches of command-line tools such as npm, pip and Homebrew, since with nobody watching it can't tell whether an install is half done.</li>
+        <li>It never touches the Trash, personal data, installers, mail attachments or device backups, never runs cleanup commands and never asks for an administrator password. Caches of apps that are open are skipped, the ignore list still applies, and nothing runs in Low Power Mode.</li>
+        <li>Every run goes into the cleanup history (Settings › Cleaning › Cleanup History), with a notification when it frees more than 50 MB.</li>
+      </ul>
+    </div>
+
+    <!-- 14 外观与背景 -->
+    <h2 id="appearance"><span class="num">14</span><span lang="zh-CN">外观与背景</span><span lang="en">Appearance &amp; background</span></h2>
+    <div lang="zh-CN">
+      <p>侧边栏顶部的 <strong>月亮 / 太阳</strong> 按钮一键切换深色和浅色；<strong>调色盘</strong> 按钮弹出形象主题、外观、主题色和背景，选了马上生效，可以连着选。同样的选项在 设置 › 通用 › 外观 里。</p>
+      <table>
+        <tr><th style="white-space:nowrap">选项</th><th>可选</th><th>默认</th></tr>
+        <tr><td style="white-space:nowrap">形象主题</td><td>大肥鱼 / 奶蛙：配色、头像、背景氛围一起换，每个主题记住自己上次用的主题色。切到奶蛙后，程序坞图标和界面里的名字（奶蛙管家）也跟着换</td><td>大肥鱼</td></tr>
+        <tr><td style="white-space:nowrap">外观</td><td>跟随系统 / 深色 / 浅色</td><td>深色</td></tr>
+        <tr><td style="white-space:nowrap">主题色</td><td>大肥鱼：海蓝、深海、海雾、珊瑚、沙滩、海藻；奶蛙：奶条黄、蛙眼绿、奶橙、粉奶、平静蓝、愤怒红</td><td>海蓝（奶蛙是奶条黄）</td></tr>
+        <tr><td style="white-space:nowrap">背景</td><td>星空星座 / 跟着形象主题（大肥鱼是深海，奶蛙是奶节氛围）</td><td>星空星座</td></tr>
+        <tr><td style="white-space:nowrap">星座</td><td>自动轮换（几分钟换一个）/ 跟着日期 / 固定某一个</td><td>自动轮换</td></tr>
+      </table>
+      <h3>星空星座背景</h3>
+      <ul>
+        <li>默认的背景：夜空的底色上，远、中、近三层星星慢慢横移（有视差），十来颗一闪一闪，两团很淡的星云光，二十几秒划过一颗流星。</li>
+        <li>主窗口右下方画着一个星座：黄道十二星座，以及猎户座、北斗七星。按真实的星表坐标画（东在左、北在上），亮星大、暗星小，细线连起来，下面写着名字、拉丁名和日期。</li>
+        <li>换星座时，旧的淡出、连线收回，新的星星一颗颗亮起，连线按顺序一笔笔描出来，名字最后浮上来；平时星星各自一明一暗，隔一会儿有一小段光沿着连线走一遍，整个星座轻轻浮动。</li>
+        <li>“自动轮换”几分钟换一个，只在窗口看得见时换；“跟着日期”画今天所在的那个星座；也可以固定一个。菜单栏面板和启动器里只有星空，不画星座。</li>
+        <li>想换回原来的样子，把背景选成“跟着形象主题”：大肥鱼是深海（几团很大、很柔的光慢慢流动、呼吸，水面透下来的一大片柔光，轻轻摆动的光束和稀稀落落往下沉的“海雪”）；奶蛙是奶节氛围（奶黄、奶橙、嫩绿的光晕和慢慢上浮的奶泡）。</li>
+      </ul>
+      <h3>玻璃与动效</h3>
+      <ul>
+        <li>侧边栏、卡片、底部操作栏和菜单栏面板都是通透的玻璃，背景的星空和星座透得过来；主按钮和扫描球是彩色玻璃。macOS 26 及以上使用系统的 Liquid Glass，更早的系统退回到毛玻璃材质。</li>
+        <li>换页时新页面淡入、轻轻上移；侧边栏选中的底色滑到新的一项；开关按住时圆钮被拉长一点，松开回弹；进度条和进度环第一次出现时从 0 长到当前值；数字变化时滚动过渡。</li>
+        <li>头像会动：平时轻轻浮动；扫描、清理时大肥鱼换成干饭的样子；CPU 很烫时大肥鱼冒汗、奶蛙切到“愤怒模式”；清理完冒一串气泡（奶蛙是爱心）。</li>
+        <li>背景全部是 Core Animation 图层，交给系统去合成，几乎不占 CPU：窗口被挡住、最小化、在别的桌面或屏幕睡着时都停下来。系统设置里打开 <strong>减弱动态效果</strong> 后，持续动画全部停用，只保留静态样式。</li>
+      </ul>
+      <h3>界面风格</h3>
+      <p>版式取自 <a href="https://github.com/guanmo-ai/ui-moments">UI Moments · 界面图鉴</a>（MIT）：近黑的页面，卡片是“舞台 + 标题条”的结构。在原作单色的基础上提高了对比度，并加了一套颜色：大肥鱼主题取自形象的海蓝色系（深色外观是深海，浅色外观是海雾白，App 和桌面小组件共用），强调色用在按钮、开关和进度上，CPU、GPU、内存、磁盘、网络、温度、电池各有固定的颜色，另有安全、注意、危险三种状态色。正文用 Geist，数字用 Geist Mono，缓动曲线是 <code>cubic-bezier(.16,1,.3,1)</code>。</p>
+      <p>原作的几个控件用 SwiftUI 重写，不嵌网页、不加依赖：呼吸球（首页的“扫描”按钮和没有进度时的等待状态）、潮汐进度（有进度的扫描和清理）、长按确认（清理确认框里要按住约 1 秒）、墨滴开关（所有开关）、叶片分段（刷新间隔、进程排序、卸载页切换）、下载环（进度环和完成时的对勾）。来源与许可见 <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/CREDITS.md">CREDITS.md</a>。</p>
+      <h3>界面语言</h3>
+      <p>支持简体中文和 English，默认跟随系统语言，可以在 设置 › 通用 › 语言 里随时切换（重新打开后生效，旁边有“立即重新打开”）。命令行工具和 MCP 服务器也跟着这个设置。从 1.x 升级的用户默认保持中文。</p>
+    </div>
+    <div lang="en">
+      <p>The <strong>moon / sun</strong> button at the top of the sidebar switches between dark and light. The <strong>palette</strong> button opens the character theme, appearance, accent color and background; choices apply right away, so you can try several in a row. The same options live under Settings › General › Appearance.</p>
+      <table>
+        <tr><th style="white-space:nowrap">Option</th><th>Choices</th><th>Default</th></tr>
+        <tr><td style="white-space:nowrap">Character theme</td><td>Dafeiyu / Milk Frog (奶蛙): colors, avatar and background mood change together, and each theme remembers its last accent. With Milk Frog, the Dock icon and the app's name in the interface (Naiwa) change too</td><td>Dafeiyu</td></tr>
+        <tr><td style="white-space:nowrap">Appearance</td><td>Match System / Dark / Light</td><td>Dark</td></tr>
+        <tr><td style="white-space:nowrap">Accent color</td><td>Dafeiyu: Sea Blue, Deep Sea, Sea Mist, Coral, Sand, Seaweed. Milk Frog: Naitiao Yellow, Frog-eye Green, Milk Orange, Pink Milk, Calm Blue, Angry Red</td><td>Sea Blue (Naitiao Yellow for Milk Frog)</td></tr>
+        <tr><td style="white-space:nowrap">Background</td><td>Stars &amp; constellations / Match theme (deep sea for Dafeiyu, Naijie mood for Milk Frog)</td><td>Stars &amp; constellations</td></tr>
+        <tr><td style="white-space:nowrap">Constellation</td><td>Rotate (a new one every few minutes) / Follow the date / one fixed constellation</td><td>Rotate</td></tr>
+      </table>
+      <h3>Stars &amp; constellations</h3>
+      <ul>
+        <li>The default background: a night sky where three layers of stars drift slowly sideways at different speeds (parallax), a dozen or so twinkle, two faint nebula glows hang in the dark, and a meteor streaks across every twenty-odd seconds.</li>
+        <li>The bottom right of the main window shows a constellation — the twelve zodiac constellations, plus Orion and the Big Dipper — drawn from real star-catalog positions (east on the left, north up), bright stars larger, faint ones smaller, joined by fine lines, with the name, Latin name and dates underneath.</li>
+        <li>When it changes, the old one fades and its lines retract; the new stars light up one by one, the lines are drawn stroke by stroke in order, and the name floats in last. In between, each star twinkles on its own, a short glint runs along the lines every so often, and the whole figure drifts gently.</li>
+        <li>"Rotate" moves on every few minutes, only while the window is visible; "Follow the date" shows the constellation whose dates include today; or pick one to keep. The menu bar panel and the launcher show only the stars, no constellation.</li>
+        <li>For the previous look, set the background to "Match theme": deep sea for Dafeiyu (large, soft glows flowing and breathing, a wide wash of light from the surface, gently swaying light beams and sparse "marine snow" sinking down), or the Naijie mood for Milk Frog (milk-yellow, orange and fresh-green glows with milk bubbles rising slowly).</li>
+      </ul>
+      <h3>Glass and motion</h3>
+      <ul>
+        <li>The sidebar, cards, bottom action bar and menu bar panel are clear glass, so the stars and the constellation show through; primary buttons and the scan orb are tinted glass. macOS 26 and later use the system Liquid Glass; older systems fall back to frosted materials.</li>
+        <li>A new page fades in and rises slightly; the sidebar highlight slides to the new item; a switch's knob stretches while pressed and springs back; progress bars and rings grow from zero the first time they appear; changing numbers roll.</li>
+        <li>The avatar is alive: it floats gently; Dafeiyu tucks into a bowl of rice while scanning or cleaning; when the CPU runs hot Dafeiyu sweats and Milk Frog switches to "angry mode"; a cleanup ends with a burst of bubbles (hearts for Milk Frog).</li>
+        <li>Backgrounds are Core Animation layers composited by the system, so they cost almost no CPU, and they stop while the window is covered, minimized, on another desktop or the display is asleep. With <strong>Reduce motion</strong> turned on in System Settings, all continuous animations stop and only the static look remains.</li>
+      </ul>
+      <h3>Visual style</h3>
+      <p>The layout follows <a href="https://github.com/guanmo-ai/ui-moments">UI Moments</a> (MIT): a near-black page with "stage + caption strip" cards. On top of the original monochrome look, Dafeiyu raises the contrast and adds color: the Dafeiyu theme takes the character's sea-blue palette (deep sea in dark mode, sea-mist white in light mode, shared by the app and the widgets), the accent marks buttons, switches and progress, CPU, GPU, memory, disk, network, temperature and battery each have a fixed color, and there are safe / caution / danger status colors. Text uses Geist, numbers Geist Mono, and the easing curve is <code>cubic-bezier(.16,1,.3,1)</code>.</p>
+      <p>Several of the original controls were rewritten natively in SwiftUI — no web views, no dependencies: the breathing orb (the "Scan" button on the start page and indeterminate waiting states), tide progress (scans and cleanups with known progress), hold to confirm (the clean confirmation needs about a second of holding), the ink switch (every toggle), leaf tabs (refresh interval, process sorting, uninstaller tabs) and the download ring (progress rings and the completion checkmark). Sources and licenses are in <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/CREDITS.md">CREDITS.md</a>.</p>
+      <h3>Interface language</h3>
+      <p>English and Simplified Chinese. The app follows your macOS language by default; switch any time under Settings › General › Language (it applies after reopening, and there's a "Reopen Now" button). The command-line tool and the MCP server follow the same setting. When upgrading from Pomelo 1.x, which was Chinese-only, the app stays in Chinese until you pick a language.</p>
+    </div>
+
+    <!-- 15 设置一览 -->
+    <h2 id="settings"><span class="num">15</span><span lang="zh-CN">设置一览</span><span lang="en">Settings reference</span></h2>
     <div lang="zh-CN">
       <p>设置分为五页，在页面右上角切换（也可以用 <code>dafeiyu://settings?tab=dev</code> 直接打开某一页）。</p>
       <table>
-        <tr><th>分页</th><th>选项</th><th>默认</th></tr>
-        <tr><td>通用</td><td>外观（跟随系统 / 深色 / 浅色）、主题色、界面语言（跟随系统 / 简体中文 / English，重新打开后生效）；开机自启、关闭窗口后常驻后台；完全磁盘访问权限状态；菜单栏监控（是否显示、显示哪些指标、刷新间隔）</td><td>深色、靛蓝、跟随系统语言；都开启；网速 + 内存、2 秒</td></tr>
-        <tr><td>清理</td><td>个人数据移到废纸篓（推荐）、清理前自动退出相关应用（仅对智能清理生效）；忽略列表（也可在结果里右键“以后忽略此位置”添加）；清理记录（累计释放、最近 15 条、清空）</td><td>都开启；忽略列表为空</td></tr>
-        <tr><td>启动器</td><td>启用、快捷键、是否同时搜索文件；剪贴板历史（是否记录、保留天数、单独的快捷键、辅助功能权限、清空）</td><td>开启、<kbd>⌥空格</kbd>、搜索文件；记录 7 天</td></tr>
-        <tr><td>开发</td><td>项目目录（“项目”和“项目清理”共用）；打开项目用的编辑器和终端；脚本命令文件夹、新建示例；AI 工具接入（MCP）；开发环境目录和下载源</td><td>主目录；第一个找到的编辑器、“终端”；官方或国内镜像（按地区）</td></tr>
-        <tr><td>关于</td><td>版本号、命令行工具的位置、官网和使用指南</td><td>—</td></tr>
+        <tr><th style="white-space:nowrap">分页</th><th>选项</th><th>默认</th></tr>
+        <tr><td style="white-space:nowrap">通用</td><td><strong>外观</strong>：形象主题、外观（跟随系统 / 深色 / 浅色）、主题色、背景与星座（见 <a href="#appearance">外观与背景</a>）、界面语言（跟随系统 / 简体中文 / English，重新打开后生效）；<strong>启动与后台</strong>：开机自启、关闭窗口后常驻后台；<strong>权限</strong>：完全磁盘访问权限状态；<strong>菜单栏监控</strong>：是否显示、显示哪些指标、形象图标、收起数字只显示头像、刷新间隔；<strong>通知</strong>：AI 额度提醒、磁盘空间不足提醒、任务提醒、每日任务摘要和几点发（见 <a href="#notify">通知</a>）；<strong>链接</strong>：选过“始终允许”的来源，可以移除</td><td>大肥鱼、深色、海蓝、星空星座（自动轮换）、跟随系统语言；都开启；网速 + 内存、显示头像、2 秒；三项提醒开启、每日摘要关闭（9:00）</td></tr>
+        <tr><td style="white-space:nowrap">清理</td><td>个人数据移到废纸篓（推荐）、清理前自动退出相关应用（仅对智能清理生效）；定时自动清理（频率、上次的结果、现在清理一次）；忽略列表（也可在结果里右键“以后忽略此位置”添加）；清理记录（累计释放、最近 15 条、清空）</td><td>都开启；定时清理关闭（打开后每周一次）；忽略列表为空</td></tr>
+        <tr><td style="white-space:nowrap">启动器</td><td>启用、快捷键、是否同时搜索文件；打开时切到英文输入法；关掉后多久内再打开保留上次的搜索；快捷链接；剪贴板历史（是否记录、保留天数、单独的快捷键、辅助功能权限、清空）</td><td>开启、<kbd>⌥空格</kbd>、搜索文件；切到 ABC；不保留；记录 7 天</td></tr>
+        <tr><td style="white-space:nowrap">开发</td><td>项目目录（“项目”和“项目清理”共用）；打开项目用的编辑器和终端；脚本命令文件夹、新建示例；AI 工具接入（MCP）；开发环境目录和下载源</td><td>主目录；第一个找到的编辑器、“终端”；官方或国内镜像（按地区）</td></tr>
+        <tr><td style="white-space:nowrap">关于</td><td>版本号、检查更新、自动检查更新、命令行工具的位置、官网、使用指南和源代码</td><td>自动检查更新开启</td></tr>
       </table>
-      <p>大文件、重复文件、相似照片的扫描位置和阈值在各自页面里设置；鼠标增强和显示器的选项在各自页面里。</p>
+      <p>大文件、重复文件、相似照片的扫描位置和阈值在各自页面里设置；鼠标增强、显示器、壁纸（自动换、刘海屏）的选项在各自页面里；测速的“测速节点”在测速页的网络卡片上选，选过会记住。</p>
     </div>
     <div lang="en">
       <p>Settings has five tabs, switched at the top right (or open one directly with <code>dafeiyu://settings?tab=dev</code>).</p>
       <table>
-        <tr><th>Tab</th><th>Options</th><th>Default</th></tr>
-        <tr><td>General (通用)</td><td>Appearance (system / dark / light), accent color, interface language (system / 简体中文 / English, applies after reopening); launch at login, keep running after closing the window; Full Disk Access status; menu bar monitor (show or hide, metrics, refresh interval)</td><td>Dark, indigo, system language; both on; network + memory, 2 s</td></tr>
-        <tr><td>Cleaning (清理)</td><td>Move personal data to Trash (recommended), quit related apps before cleaning (Smart Clean only); ignore list (also added via "Ignore this location" in results); history (total freed, latest 15 entries, clear)</td><td>Both on; empty ignore list</td></tr>
-        <tr><td>Launcher (启动器)</td><td>Enable, hotkey, also search files; clipboard history (record or not, retention, its own hotkey, Accessibility status, clear)</td><td>On, <kbd>⌥Space</kbd>, files on; 7 days</td></tr>
-        <tr><td>Develop (开发)</td><td>Project folders (shared by Projects and Project Cleanup); editor and terminal for opening projects; script commands folder and example; AI tools (MCP); dev-environment folder and download source</td><td>Home folder; first editor found, Terminal; official or China mirrors (by region)</td></tr>
-        <tr><td>About (关于)</td><td>Version, location of the command-line tool, website and guide</td><td>—</td></tr>
+        <tr><th style="white-space:nowrap">Tab</th><th>Options</th><th>Default</th></tr>
+        <tr><td style="white-space:nowrap">General (通用)</td><td><strong>Appearance</strong>: character theme, appearance (system / dark / light), accent color, background and constellation (see <a href="#appearance">Appearance &amp; background</a>), interface language (system / 简体中文 / English, applies after reopening). <strong>Launch &amp; Background</strong>: launch at login, keep running after closing the window. <strong>Permissions</strong>: Full Disk Access status. <strong>Menu Bar Monitor</strong>: show or hide, metrics, mascot icon, collapse to the avatar, refresh interval. <strong>Notifications</strong>: AI quota alerts, low disk space alerts, task reminders, daily task digest and its time (see <a href="#notify">Notifications</a>). <strong>Links</strong>: sources you chose to always allow, removable</td><td>Dafeiyu, dark, Sea Blue, stars &amp; constellations (rotating), system language; both on; network + memory, avatar on, 2 s; the three alerts on, daily digest off (9:00)</td></tr>
+        <tr><td style="white-space:nowrap">Cleaning (清理)</td><td>Move personal data to Trash (recommended), quit related apps before cleaning (Smart Clean only); scheduled cleanup (frequency, last result, Clean Now); ignore list (also added via "Ignore this location" in results); history (total freed, latest 15 entries, clear)</td><td>Both on; scheduled cleanup off (weekly once on); empty ignore list</td></tr>
+        <tr><td style="white-space:nowrap">Launcher (启动器)</td><td>Enable, hotkey, also search files; switch to an English input source when it opens; keep the last search when reopened within a while; quicklinks; clipboard history (record or not, retention, its own hotkey, Accessibility status, clear)</td><td>On, <kbd>⌥Space</kbd>, files on; ABC; don't keep; 7 days</td></tr>
+        <tr><td style="white-space:nowrap">Develop (开发)</td><td>Project folders (shared by Projects and Project Cleanup); editor and terminal for opening projects; script commands folder and example; AI tools (MCP); dev-environment folder and download source</td><td>Home folder; first editor found, Terminal; official or China mirrors (by region)</td></tr>
+        <tr><td style="white-space:nowrap">About (关于)</td><td>Version, Check for Updates, check for updates automatically, location of the command-line tool, website, guide and source code</td><td>Automatic update check on</td></tr>
       </table>
-      <p>Locations and thresholds for Large Files, Duplicates and Similar Photos are set on their own pages, as are the Mouse and Displays options.</p>
+      <p>Locations and thresholds for Large Files, Duplicates and Similar Photos are set on their own pages, as are the options for Mouse, Displays and Wallpaper (auto-change, notch). The speed test's "Test node" is chosen on the Speed Test page's network card and remembered.</p>
     </div>
 
-    <!-- 13 启动器 -->
-    <h2 id="launcher"><span class="num">13</span><span lang="zh-CN">启动器与剪贴板历史</span><span lang="en">Launcher &amp; clipboard history</span></h2>
+    <!-- 16 启动器与剪贴板历史 -->
+    <h2 id="launcher"><span class="num">16</span><span lang="zh-CN">启动器与剪贴板历史</span><span lang="en">Launcher &amp; clipboard history</span></h2>
     <div lang="zh-CN">
       <p>在任何应用里按 <kbd>⌥空格</kbd> 呼出大肥鱼管家的启动器（类似 Spotlight / Raycast），输入几个字就能打开应用、找文件、执行系统命令或直接进入大肥鱼管家的某个模块。再按一次快捷键、按 <kbd>Esc</kbd> 或点别处即可关闭。</p>
       <h3>能搜什么</h3>
       <ul>
-        <li><strong>应用</strong>：支持拼音和首字母（<code>wx</code>、<code>weixin</code> 都能找到微信）、英文缩写（<code>vsc</code> 找到 Visual Studio Code）。常用的会排到前面，空白时显示“最近使用”。可以打开、在访达中显示、复制路径、退出正在运行的应用、用大肥鱼管家卸载。</li>
-        <li><strong>文件</strong>：用 Spotlight 索引搜索主目录，结果里显示前 8 个，选“在所有文件中搜索”看更多。可以打开、在访达中显示、复制路径、用空间透镜分析文件夹、移到废纸篓（先确认，可以恢复）。</li>
-        <li><strong>大肥鱼管家</strong>：磁盘余量，以及每个模块——直接打开，或打开并立即开始扫描。</li>
-        <li><strong>系统命令</strong>：锁定屏幕、睡眠、关闭显示器、切换深色 / 浅色模式、显示 / 隐藏隐藏文件、清空废纸篓、推出所有磁盘、退出应用…、重新启动、关机、注销。</li>
+        <li><strong>应用</strong>：支持拼音和首字母（<code>wx</code>、<code>weixin</code> 都能找到微信）、英文缩写（<code>vsc</code> 找到 Visual Studio Code）；中文系统里也能用英文名搜（<code>calculator</code> 找到计算器），旧名字也行（“系统偏好设置”）；应用包里带的应用（Xcode 里的 Instruments 等）也能搜到。空白时显示“最近使用”。可以打开、在访达中显示、复制路径、退出、重新打开（等它退出后再打开）、用大肥鱼管家卸载。</li>
+        <li><strong>系统设置的面板</strong>：声音、蓝牙、通用、锁屏……<kbd>↩</kbd> 直接打开对应的设置页。</li>
+        <li><strong>文件</strong>：用 Spotlight 索引搜索主目录（可以在设置里关掉），至少输入 3 个字符或 2 个汉字才开始搜。结果里显示前 8 个，选“在所有文件中搜索”看更多。可以打开、在访达中显示、复制路径、用空间透镜分析文件夹、移到废纸篓（先确认，可以恢复）。</li>
+        <li><strong>大肥鱼管家</strong>：磁盘余量，以及每个模块——直接打开，或打开并立即开始扫描。输入“额度”“用量”看 AI 余量，“测网速”“测磁盘速度”开始测速，“换一张壁纸”，“亮度 60”调亮度。</li>
+        <li><strong>系统命令</strong>：锁定屏幕、睡眠、关闭显示器、切换深色 / 浅色模式、调高 / 调低音量、静音、麦克风静音、播放 / 暂停、上一首 / 下一首、显示桌面、隐藏其他应用、显示 / 隐藏隐藏文件、清空废纸篓、推出所有磁盘、退出应用…、退出所有应用、重新启动、关机、注销。“退出所有应用”会先列出要退出的应用，不会退出大肥鱼管家自己、访达，以及安全软件、VPN、输入法。</li>
+        <li><strong>网址和快捷链接</strong>：输入像网址的内容（<code>github.com/apple</code>、<code>localhost:3000</code>）时，最上面一行是“在浏览器打开”；输入“关键词 内容”直接搜索（<code>bd 天气</code>、<code>gh swift</code>、<code>fy hello</code>），结果最后是“用百度搜索…”这类网页搜索。预设百度、必应、GitHub、B 站、知乎、翻译（有道），可以在 设置 › 启动器 › 快捷链接 里增删改，网址里的 <code>{argument}</code> 会换成输入的内容。打字时不联网，选中后才打开浏览器。</li>
+        <li><strong>开发者</strong>：项目、开发小工具（时间戳、JSON、Base64、颜色、端口……）和自己写的脚本命令，见 <a href="#repos">项目、开发小工具与脚本命令</a>。</li>
       </ul>
+      <h3>排序</h3>
+      <p>启动器会记住你用什么输入找到了什么。规则依次是：快捷链接的关键词完全一致 &gt; 名字完全一致 &gt; 17 天内用同样的输入选过它 &gt; 17 天内选它时的输入以现在的输入开头（上次输入 <code>termi</code> 选了终端，这次输入 <code>te</code> 终端也排在前面）&gt; 匹配程度（完全一致 / 开头 / 单词开头 / 包含 / 按顺序出现）&gt; 使用频率（每用一次加 100 分，每 10 天减半）&gt; 应用优先。记录只存在本机（<code>~/Library/Application Support/Dafeiyu/launcher-memory.json</code>）。</p>
       <h3>按键</h3>
       <table>
         <tr><th>按键</th><th>作用</th></tr>
         <tr><td><kbd>↑</kbd> <kbd>↓</kbd>（或 <kbd>⌃P</kbd> <kbd>⌃N</kbd>）</td><td>上下移动</td></tr>
         <tr><td><kbd>↩</kbd> / <kbd>⌘↩</kbd></td><td>默认操作 / 第二个操作（底栏会显示默认操作是什么）</td></tr>
-        <tr><td><kbd>⌘K</kbd></td><td>查看这一项的全部操作</td></tr>
+        <tr><td><kbd>⌘K</kbd></td><td>查看这一项的全部操作；打开后直接打字筛选（<kbd>⌫</kbd> 删字，<kbd>Esc</kbd> 先清空筛选再关闭）</td></tr>
         <tr><td><kbd>⌘⇧C</kbd></td><td>复制路径</td></tr>
         <tr><td><kbd>⌃X</kbd></td><td>移到废纸篓 / 删除这条剪贴板记录</td></tr>
+        <tr><td><kbd>⌃⇧X</kbd></td><td>清空剪贴板历史</td></tr>
+        <tr><td><kbd>⌫</kbd>（输入框为空时）</td><td>返回上一级</td></tr>
         <tr><td><kbd>Esc</kbd></td><td>清空输入 → 返回上一级 → 关闭</td></tr>
+        <tr><td><kbd>⌘W</kbd></td><td>关闭</td></tr>
         <tr><td><kbd>⌘,</kbd></td><td>打开大肥鱼管家设置</td></tr>
       </table>
+      <h3>设置 › 启动器</h3>
+      <ul>
+        <li>启用、快捷键、是否同时搜索文件。</li>
+        <li><strong>打开时切到英文输入法</strong>：默认切到 ABC，也可以选别的英文输入源或不切换；关掉启动器后，如果还是它，就切回原来的输入法。</li>
+        <li><strong>保留上次的搜索</strong>：关掉后 15～90 秒内再打开，保留上次的搜索和选中的条目（默认不保留）。</li>
+        <li>快捷链接和剪贴板历史（见下）。</li>
+      </ul>
       <h3>剪贴板历史</h3>
       <ul>
         <li>在启动器里搜“剪贴板”，或在设置里给它单独设一个快捷键。左边是记录（按今天 / 昨天 / 更早分组），右边预览文字、图片或文件列表，以及来源应用和复制时间。</li>
-        <li><kbd>↩</kbd> 粘贴回呼出启动器之前的应用，<kbd>⌘↩</kbd> 只复制。直接粘贴需要在 系统设置 › 隐私与安全性 › <strong>辅助功能</strong> 里勾选大肥鱼管家；没勾选时会复制到剪贴板并提示你按 <kbd>⌘V</kbd>。</li>
+        <li><kbd>↩</kbd> 粘贴回呼出启动器之前的应用，<kbd>⌘↩</kbd> 只复制。直接粘贴需要在 系统设置 › 隐私与安全性 › <strong>辅助功能</strong> 里勾选大肥鱼管家；没勾选时会复制到剪贴板并提示你按 <kbd>⌘V</kbd>。粘贴时按当前的键盘布局找 V 键，Dvorak 等布局也能粘贴。</li>
         <li>记录只保存在本机 <code>~/Library/Application Support/Dafeiyu/Clipboard</code>（仅当前用户可读），默认保留 7 天（可选 1 / 7 / 30 / 90 天），最多 300 条。</li>
         <li>不会记录：密码管理器（钥匙串、密码、1Password、Bitwarden 等）里复制的内容，以及其他应用标记为“机密 / 临时”的内容。</li>
         <li>在 设置 › 启动器 › 剪贴板历史 里可以关闭记录或一键清空。</li>
@@ -562,42 +753,140 @@
       <p>Press <kbd>⌥Space</kbd> in any app to open Dafeiyu's launcher (think Spotlight / Raycast): type a few letters to open apps, find files, run system commands or jump straight into a Dafeiyu module. Press the hotkey again, press <kbd>Esc</kbd> or click elsewhere to close it.</p>
       <h3>What you can search</h3>
       <ul>
-        <li><strong>Apps</strong> — pinyin and initials work (<code>wx</code> or <code>weixin</code> finds 微信 WeChat), as do abbreviations (<code>vsc</code> for Visual Studio Code). Frequently used items rank first and show under "Recent" (最近使用) when the box is empty. Open, reveal in Finder, copy path, quit a running app, or uninstall with Dafeiyu.</li>
-        <li><strong>Files</strong> — searches your home folder through the Spotlight index. The top 8 appear inline; choose "Search all files" (在所有文件中搜索) for more. Open, reveal in Finder, copy path, analyze a folder with Space Lens, or move to Trash (asks first, recoverable).</li>
-        <li><strong>Dafeiyu</strong> — free disk space and every module, opened directly or opened with a scan started.</li>
-        <li><strong>System commands</strong> — lock screen, sleep, turn off display, toggle dark / light mode, show / hide hidden files, empty Trash, eject all disks, quit apps…, restart, shut down, log out.</li>
+        <li><strong>Apps</strong> — pinyin and initials work (<code>wx</code> or <code>weixin</code> finds 微信 WeChat), as do abbreviations (<code>vsc</code> for Visual Studio Code). English names work on a Chinese system and vice versa (<code>calculator</code> finds 计算器), and so do old names ("System Preferences"); apps bundled inside other apps (Instruments in Xcode…) are found too. "Recent" (最近使用) shows when the box is empty. Open, reveal in Finder, copy path, quit, relaunch (waits for it to quit, then opens it again), or uninstall with Dafeiyu.</li>
+        <li><strong>System Settings panes</strong> — Sound, Bluetooth, General, Lock Screen… <kbd>↩</kbd> opens the matching settings page directly.</li>
+        <li><strong>Files</strong> — searches your home folder through the Spotlight index (can be turned off in Settings), starting at 3 characters or 2 Chinese characters. The top 8 appear inline; choose "Search all files" (在所有文件中搜索) for more. Open, reveal in Finder, copy path, analyze a folder with Space Lens, or move to Trash (asks first, recoverable).</li>
+        <li><strong>Dafeiyu</strong> — free disk space and every module, opened directly or opened with a scan started. Type "quota" or "usage" for AI quota, "speed test" to run one, "换一张壁纸" for a new wallpaper, or "亮度 60" to set brightness.</li>
+        <li><strong>System commands</strong> — lock screen, sleep, turn off display, toggle dark / light mode, volume up / down, mute, mute microphone, play / pause, next / previous track, show desktop, hide other apps, show / hide hidden files, empty Trash, eject all disks, quit apps…, quit all apps, restart, shut down, log out. "Quit All Apps" lists what it will quit first and never quits Dafeiyu itself, Finder, or security software, VPNs and input methods.</li>
+        <li><strong>URLs and quicklinks</strong> — when the input looks like a URL (<code>github.com/apple</code>, <code>localhost:3000</code>), the top row opens it in the browser. Type "keyword text" to search a site directly (<code>bd 天气</code>, <code>gh swift</code>, <code>fy hello</code>); the end of the results offers web searches ("Search Baidu for …"). Presets: Baidu, Bing, GitHub, Bilibili, Zhihu and Translate (Youdao); add, edit or remove them under Settings › Launcher › Quicklinks — <code>{argument}</code> in the URL is replaced with what you type. Nothing goes over the network while you type; the browser opens only when you pick a row.</li>
+        <li><strong>For developers</strong> — projects, quick tools (timestamps, JSON, Base64, colors, ports…) and your own script commands; see <a href="#repos">Projects, quick tools &amp; scripts</a>.</li>
       </ul>
+      <h3>Ranking</h3>
+      <p>The launcher remembers what you picked for what you typed. The rules, in order: quicklink keyword matches exactly &gt; name matches exactly &gt; you picked it with the same input within 17 days &gt; you picked it with an input that starts with the current one within 17 days (typed <code>termi</code> for Terminal last time, so <code>te</code> puts Terminal first now) &gt; match quality (exact / prefix / word prefix / contains / letters in order) &gt; frecency (+100 per use, halving every 10 days) &gt; apps first. The data stays on this Mac (<code>~/Library/Application Support/Dafeiyu/launcher-memory.json</code>).</p>
       <h3>Keys</h3>
       <table>
         <tr><th>Key</th><th>Action</th></tr>
         <tr><td><kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>⌃P</kbd> <kbd>⌃N</kbd>)</td><td>Move</td></tr>
         <tr><td><kbd>↩</kbd> / <kbd>⌘↩</kbd></td><td>Default action / second action (the footer shows the default)</td></tr>
-        <tr><td><kbd>⌘K</kbd></td><td>All actions for the selected item</td></tr>
+        <tr><td><kbd>⌘K</kbd></td><td>All actions for the selected item; type to filter them (<kbd>⌫</kbd> deletes, <kbd>Esc</kbd> clears the filter, then closes)</td></tr>
         <tr><td><kbd>⌘⇧C</kbd></td><td>Copy path</td></tr>
         <tr><td><kbd>⌃X</kbd></td><td>Move to Trash / delete this clipboard entry</td></tr>
+        <tr><td><kbd>⌃⇧X</kbd></td><td>Clear clipboard history</td></tr>
+        <tr><td><kbd>⌫</kbd> (empty input)</td><td>Go back</td></tr>
         <tr><td><kbd>Esc</kbd></td><td>Clear input → go back → close</td></tr>
+        <tr><td><kbd>⌘W</kbd></td><td>Close</td></tr>
         <tr><td><kbd>⌘,</kbd></td><td>Open Dafeiyu settings</td></tr>
       </table>
+      <h3>Settings › Launcher</h3>
+      <ul>
+        <li>Enable, hotkey, and whether to search files too.</li>
+        <li><strong>Switch to an English input source when it opens</strong>: ABC by default, or any English source you pick, or none; when the launcher closes and that source is still active, your previous one comes back.</li>
+        <li><strong>Keep the last search</strong>: reopen within 15–90 seconds and the last search and selection are still there (off by default).</li>
+        <li>Quicklinks and clipboard history (below).</li>
+      </ul>
       <h3>Clipboard history</h3>
       <ul>
         <li>Search "clipboard" (剪贴板) in the launcher, or give it its own hotkey in Settings. Entries are on the left (grouped by today / yesterday / earlier); the right side previews the text, image or file list along with the source app and time.</li>
-        <li><kbd>↩</kbd> pastes into the app you were using before the launcher opened; <kbd>⌘↩</kbd> only copies. Pasting directly needs Dafeiyu to be enabled under System Settings › Privacy &amp; Security › <strong>Accessibility</strong>; without it the entry is copied and you are reminded to press <kbd>⌘V</kbd>.</li>
+        <li><kbd>↩</kbd> pastes into the app you were using before the launcher opened; <kbd>⌘↩</kbd> only copies. Pasting directly needs Dafeiyu to be enabled under System Settings › Privacy &amp; Security › <strong>Accessibility</strong>; without it the entry is copied and you are reminded to press <kbd>⌘V</kbd>. The V key is looked up in your current keyboard layout, so pasting works with Dvorak and similar layouts.</li>
         <li>History is stored only on this Mac in <code>~/Library/Application Support/Dafeiyu/Clipboard</code> (readable only by your user), kept 7 days by default (1 / 7 / 30 / 90 days), at most 300 entries.</li>
         <li>Never recorded: anything copied from password managers (Keychain, Passwords, 1Password, Bitwarden…) and content other apps mark as concealed / transient.</li>
         <li>Turn recording off or clear everything under Settings › Launcher › Clipboard history (剪贴板历史).</li>
       </ul>
     </div>
     <div class="note info" lang="zh-CN">
-      <p><strong>安全：</strong>移到废纸篓、清空废纸篓、强制退出、重新启动、关机、注销都会先在启动器里确认（<kbd>↩</kbd> 确认，<kbd>Esc</kbd> 取消）。“退出应用”列表不会显示安全软件和 VPN。</p>
-      <p><strong>权限：</strong>切换深浅色、重新启动、关机、注销通过“系统事件”执行，第一次使用时系统会询问是否允许大肥鱼管家控制“系统事件”。如果 <kbd>⌥空格</kbd> 已被其他应用（例如 Raycast、Alfred、输入法）占用，设置页会提示，在 设置 › 启动器 里换一个即可。</p>
+      <p><strong>安全：</strong>移到废纸篓、清空废纸篓、退出所有应用、强制退出、重新启动、关机、注销都会先在启动器里确认（<kbd>↩</kbd> 确认，<kbd>Esc</kbd> 取消；按住回车不放时连发的按键不算）。“退出应用”列表不会显示安全软件和 VPN。</p>
+      <p><strong>权限：</strong>播放 / 暂停、上一首 / 下一首、显示桌面是模拟按键，和直接粘贴一样需要“辅助功能”权限；音量、静音、麦克风直接调系统音频，不需要权限。切换深浅色、重新启动、关机、注销通过“系统事件”执行，第一次使用时系统会询问是否允许大肥鱼管家控制“系统事件”。如果 <kbd>⌥空格</kbd> 已被其他应用（例如 Raycast、Alfred、输入法）占用，设置页会提示，在 设置 › 启动器 里换一个即可。</p>
     </div>
     <div class="note info" lang="en">
-      <p><strong>Safety:</strong> moving to Trash, emptying the Trash, force quitting, restarting, shutting down and logging out all ask for confirmation inside the launcher (<kbd>↩</kbd> confirms, <kbd>Esc</kbd> cancels). Security software and VPNs never appear in the "Quit apps" list.</p>
-      <p><strong>Permissions:</strong> dark mode, restart, shut down and log out go through System Events; macOS asks whether Dafeiyu may control System Events the first time. If <kbd>⌥Space</kbd> is already taken by another app (Raycast, Alfred, an input method…), Settings tells you — choose another under Settings › Launcher (启动器).</p>
+      <p><strong>Safety:</strong> moving to Trash, emptying the Trash, quitting all apps, force quitting, restarting, shutting down and logging out all ask for confirmation inside the launcher (<kbd>↩</kbd> confirms, <kbd>Esc</kbd> cancels; holding Return down doesn't count). Security software and VPNs never appear in the "Quit apps" list.</p>
+      <p><strong>Permissions:</strong> play / pause, next / previous track and show desktop send simulated key presses, so like direct pasting they need Accessibility; volume, mute and microphone talk to the audio system directly and need no permission. Dark mode, restart, shut down and log out go through System Events; macOS asks whether Dafeiyu may control System Events the first time. If <kbd>⌥Space</kbd> is already taken by another app (Raycast, Alfred, an input method…), Settings tells you — choose another under Settings › Launcher (启动器).</p>
     </div>
 
-    <!-- 14 鼠标增强 -->
-    <h2 id="mouse"><span class="num">14</span><span lang="zh-CN">鼠标增强</span><span lang="en">Mouse (鼠标增强)</span></h2>
+    <!-- 17 任务看板 -->
+    <h2 id="tasks"><span class="num">17</span><span lang="zh-CN">任务看板</span><span lang="en">Task board</span></h2>
+    <div lang="zh-CN">
+      <p>侧边栏 TOOLS › <strong>任务</strong>（<kbd>⌥⌘8</kbd>，<code>dafeiyu://tasks</code>）是一块个人看板：给自己记事，也给 AI 工具用。</p>
+      <h3>看板</h3>
+      <ul>
+        <li>待办 / 进行中 / 卡住 / 已完成四列，拖动卡片换列、排先后；右键可以移到别的列、编辑、删除（先确认）。</li>
+        <li>卡片上是标题、优先级（三格信号，高红 / 中黄 / 低灰）、截止（逾期红，今天和明天黄）、提醒、标签、所属项目、清单进度条和最近一笔进展；最近一次是 AI 工具改的，右上角标着“AI”。</li>
+        <li>已完成那一列默认只显示 7 天内完成的，点“显示更早的”看全部。</li>
+        <li>顶上一排是已逾期、今天到期、进行中、本周完成几项（点前两个只看这些）；筛选“全部 / 今天 / 已逾期 / 本周（7 天内到期）/ 各个标签”；<kbd>⌘F</kbd> 搜标题、备注、标签、清单和进展，<kbd>⌘N</kbd> 新建。</li>
+      </ul>
+      <h3>编辑任务</h3>
+      <p>点卡片打开编辑框：标题、状态、优先级、截止（日期，可以带具体时间）、提醒（有常用时间可选）、标签、所属项目（名字或本机仓库路径）、备注、清单（勾选、改字、上移下移、删除；没有清单时可以手动拖进度）、进展记录（时间、谁记的、状态变化）。<kbd>⌘↩</kbd> 保存。保存时只写在框里改过的地方：编辑期间 AI 工具记的进展、改的别的字段都还在。</p>
+      <h3>提醒</h3>
+      <ul>
+        <li>到了任务上设的提醒时间——没设提醒、截止带着具体时间的，到截止时间——发系统通知；通知上可以直接点“完成”或“1 小时后提醒”，点通知本身打开这个任务。</li>
+        <li>“每日任务摘要”（默认关闭）：每天在设好的时间（默认 9:00）说一声今天到期几项、逾期几项。</li>
+        <li>两项都在 设置 › 通用 › 通知 里。提醒交给系统按时发（<code>UNCalendarNotificationTrigger</code>），不靠 App 自己的定时器；看板每次变了（包括 AI 工具、命令行改的）就重新对一遍排着的通知，任务完成或删掉后它的通知也撤掉。</li>
+      </ul>
+      <h3>让 AI 工具一起用</h3>
+      <p>接入 MCP（见 <a href="#mcp">AI 工具接入</a>）后，Claude Code、Cursor、Codex 等可以：</p>
+      <ul>
+        <li>回答“我现在该做什么”（<code>task_agenda</code>：逾期的 → 今天到期的 → 进行中的 → 接下来的待办，高优先级在前，卡住的单列）；</li>
+        <li>帮你建任务、拆清单（<code>create_task</code>）；</li>
+        <li>做事时一步一步记进展（<code>log_progress</code>，可以顺便勾掉清单项、填进度、改成卡住）；</li>
+        <li>做完了标记完成（<code>complete_task</code>）。</li>
+      </ul>
+      <p>它们只能改任务看板，不能删任务；进展记录里写着每一笔是谁记的（App / MCP / 命令行），改动马上出现在看板上。</p>
+      <h3>命令行</h3>
+    </div>
+    <div lang="en">
+      <p>The <strong>Tasks</strong> (任务) page under TOOLS (<kbd>⌥⌘8</kbd>, <code>dafeiyu://tasks</code>) is a personal kanban, for you and for your AI tools.</p>
+      <h3>The board</h3>
+      <ul>
+        <li>Four columns — To Do / In Progress / Blocked / Done. Drag cards between columns and to reorder them; right-click to move, edit or delete (with confirmation).</li>
+        <li>Cards show the title, priority (signal bars: high red, medium amber, low gray), due date (overdue red, today and tomorrow amber), reminder, tags, project, checklist progress and the latest progress note; an "AI" badge marks tasks last changed by an AI tool.</li>
+        <li>The Done column shows the last 7 days by default; "Show older" brings back the rest.</li>
+        <li>Across the top: overdue, due today, in progress and done this week (click the first two to filter). Filters: All / Today / Overdue / Next 7 Days / each tag. <kbd>⌘F</kbd> searches titles, notes, tags, checklists and progress notes; <kbd>⌘N</kbd> creates a task.</li>
+      </ul>
+      <h3>Editing a task</h3>
+      <p>Click a card to edit the title, status, priority, due date (optionally with a time), reminder (with common presets), tags, project (a name or a local repository path), notes, checklist (check, rename, move up / down, delete; without a checklist you can set progress by hand) and the progress log (time, who, status changes). <kbd>⌘↩</kbd> saves. Saving writes only what you changed in the editor, so progress an AI tool logged in the meantime is kept.</p>
+      <h3>Reminders</h3>
+      <ul>
+        <li>A macOS notification arrives at a task's reminder time — or at its due time, when it has a due time but no reminder — with "Done" and "Remind in 1 Hour" right on it; clicking the notification opens the task.</li>
+        <li>An optional daily task digest (off by default) tells you at a set time (9:00 by default) how many tasks are due today and overdue.</li>
+        <li>Both are in Settings › General › Notifications. Reminders are scheduled with the system (<code>UNCalendarNotificationTrigger</code>), not an app timer, and re-synced whenever the board changes — including changes from AI tools and the command line; finished or deleted tasks have their notifications removed.</li>
+      </ul>
+      <h3>Working with AI tools</h3>
+      <p>Once connected over MCP (see <a href="#mcp">AI tools</a>), Claude Code, Cursor, Codex and others can:</p>
+      <ul>
+        <li>answer "what should I do now" (<code>task_agenda</code>: overdue → due today → in progress → next to-dos, high priority first, blocked ones listed separately);</li>
+        <li>create tasks and break them into checklists (<code>create_task</code>);</li>
+        <li>log progress step by step while they work (<code>log_progress</code>, optionally ticking checklist items, setting a percentage or marking the task blocked);</li>
+        <li>mark tasks done (<code>complete_task</code>).</li>
+      </ul>
+      <p>They can change the board but never delete tasks, the progress log records who wrote each entry (app / MCP / CLI), and changes show up on the board right away.</p>
+      <h3>Command line</h3>
+    </div>
+    <pre lang="zh-CN"><span class="p">$ </span>dafeiyu tasks                          <span class="c"># 现在该做什么</span>
+<span class="p">$ </span>dafeiyu tasks list --due today         <span class="c"># 也可以 --all、--status、--tag、-q</span>
+<span class="p">$ </span>dafeiyu tasks show &lt;id&gt;
+<span class="p">$ </span>dafeiyu tasks add "写周报" --due 明天 --priority high --tag 工作
+<span class="p">$ </span>dafeiyu tasks note &lt;id&gt; "初稿写完了" --check 1 --progress 60
+<span class="p">$ </span>dafeiyu tasks move &lt;id&gt; blocked        <span class="c"># todo | doing | blocked | done</span>
+<span class="p">$ </span>dafeiyu tasks done &lt;id&gt;</pre>
+    <pre lang="en"><span class="p">$ </span>dafeiyu tasks                          <span class="c"># what to do now</span>
+<span class="p">$ </span>dafeiyu tasks list --due today         <span class="c"># also --all, --status, --tag, -q</span>
+<span class="p">$ </span>dafeiyu tasks show &lt;id&gt;
+<span class="p">$ </span>dafeiyu tasks add "Weekly report" --due tomorrow --priority high --tag work
+<span class="p">$ </span>dafeiyu tasks note &lt;id&gt; "Draft done" --check 1 --progress 60
+<span class="p">$ </span>dafeiyu tasks move &lt;id&gt; blocked        <span class="c"># todo | doing | blocked | done</span>
+<span class="p">$ </span>dafeiyu tasks done &lt;id&gt;</pre>
+    <div lang="zh-CN">
+      <p>都支持 <code>--json</code>。时间可以写 <code>2026-12-20</code>、<code>2026-12-20T15:00</code>、带时区的 ISO 8601、<code>今天</code> / <code>明天 15:00</code> / <code>后天</code>、<code>+2h</code>、<code>3 天后</code>。记一笔进展时，待办的任务会变成进行中。</p>
+      <h3>存储</h3>
+      <p>任务存在 <code>~/Library/Application Support/Dafeiyu/Tasks/tasks.json</code>（可读的 JSON）。App、命令行、MCP 服务器是不同的进程：每次改都先加文件锁、重新读最新的文件再改、整个文件原子替换，同时改也不会互相覆盖；App 盯着这个文件夹（系统的文件事件，不轮询），别处一改看板马上跟着变。认不出来的字段和任务（更新的版本写的）原样保留；文件整个解不开时另存一份 <code>tasks.json.corrupt-…</code>、从空的开始，并在页面上说一声。试用 MCP、写脚本时可以用环境变量 <code>DAFEIYU_TASKS_FILE</code> 换一个文件，不碰自己真的任务。</p>
+    </div>
+    <div lang="en">
+      <p>All with <code>--json</code>. Times can be <code>2026-12-20</code>, <code>2026-12-20T15:00</code>, ISO 8601 with an offset, <code>today</code> / <code>tomorrow 15:00</code> (or <code>今天</code> / <code>明天</code> / <code>后天</code>), <code>+2h</code> or <code>in 3 days</code>. Logging progress on a to-do task moves it to In Progress.</p>
+      <h3>Storage</h3>
+      <p>Tasks live in <code>~/Library/Application Support/Dafeiyu/Tasks/tasks.json</code> (readable JSON). The app, the command line and the MCP server are separate processes: every change takes a file lock, re-reads the latest file, applies the change and replaces the file atomically, so simultaneous edits never overwrite each other. The app watches the folder (file system events, no polling), so changes made elsewhere appear immediately. Fields and tasks it doesn't recognize (written by a newer version) are kept as they are; if the file can't be read at all, it is saved aside as <code>tasks.json.corrupt-…</code> and the board starts empty, with a note on the page. Set <code>DAFEIYU_TASKS_FILE</code> to use another file while trying out MCP or writing scripts, without touching your real tasks.</p>
+    </div>
+
+    <!-- 18 鼠标增强 -->
+    <h2 id="mouse"><span class="num">18</span><span lang="zh-CN">鼠标增强</span><span lang="en">Mouse (鼠标增强)</span></h2>
     <div lang="zh-CN">
       <p>让普通鼠标用起来像触控板：平滑滚动、按住修饰键横向滚动或缩放、侧键前进后退、按住侧键拖动切换桌面。只接管普通鼠标的滚轮和中键 / 侧键，<strong>触控板、妙控鼠标和左右键不受影响</strong>。默认关闭，在侧边栏“鼠标增强”页右上角打开。</p>
       <h3>滚动</h3>
@@ -661,14 +950,16 @@
       </ul>
     </div>
     <div class="note info" lang="zh-CN">
-      <p><strong>权限：</strong>鼠标增强需要 系统设置 › 隐私与安全性 › <strong>辅助功能</strong> 里勾选大肥鱼管家（和启动器直接粘贴用的是同一个权限）。如果列表里已有大肥鱼管家但不生效，先关掉再打开一次。也可以在菜单栏面板顶部、启动器里搜“鼠标增强”快速开关。设计参考了 <a href="https://github.com/noah-nuebling/mac-mouse-fix">Mac Mouse Fix</a>，代码为独立实现。</p>
+      <p><strong>权限：</strong>鼠标增强需要 系统设置 › 隐私与安全性 › <strong>辅助功能</strong> 里勾选大肥鱼管家（和启动器直接粘贴用的是同一个权限）。如果列表里已有大肥鱼管家但不生效，先关掉再打开一次。也可以在菜单栏面板顶部、启动器里搜“鼠标增强”快速开关；某些应用（游戏、远程桌面）可以排除在外。设计参考了 <a href="https://github.com/noah-nuebling/mac-mouse-fix">Mac Mouse Fix</a>，代码为独立实现。</p>
+      <p><strong>实现：</strong>独立线程上的 <code>CGEventTap</code>，加上跟显示器刷新同步的 <code>CADisplayLink</code> 动画（实测 240 Hz 显示器上每 4.16 ms 一帧）；滚动距离用“匀速 + 摩擦减速”的解析解计算，单元测试覆盖滚动物理、触控板阶段、按键状态机和设置导入。</p>
     </div>
     <div class="note info" lang="en">
-      <p><strong>Permissions:</strong> the mouse features need Dafeiyu enabled under System Settings › Privacy &amp; Security › <strong>Accessibility</strong> (the same permission the launcher uses for pasting). If Dafeiyu is already listed but nothing happens, switch it off and on again. You can also toggle it from the top of the menu bar panel or by searching "mouse" in the launcher. Inspired by <a href="https://github.com/noah-nuebling/mac-mouse-fix">Mac Mouse Fix</a>; the code is an independent implementation.</p>
+      <p><strong>Permissions:</strong> the mouse features need Dafeiyu enabled under System Settings › Privacy &amp; Security › <strong>Accessibility</strong> (the same permission the launcher uses for pasting). If Dafeiyu is already listed but nothing happens, switch it off and on again. You can also toggle it from the top of the menu bar panel or by searching "mouse" in the launcher, and exclude apps such as games or remote desktops. Inspired by <a href="https://github.com/noah-nuebling/mac-mouse-fix">Mac Mouse Fix</a>; the code is an independent implementation.</p>
+      <p><strong>Under the hood:</strong> a <code>CGEventTap</code> on its own thread plus a <code>CADisplayLink</code> animation synced to the display (one frame every 4.16 ms measured on a 240 Hz display). Scroll distances come from closed-form "constant speed + friction" curves; unit tests cover the scroll physics, trackpad phases, the button state machine and settings import.</p>
     </div>
 
-    <!-- 15 显示器 -->
-    <h2 id="display"><span class="num">15</span><span lang="zh-CN">显示器亮度</span><span lang="en">Display brightness</span></h2>
+    <!-- 19 显示器亮度 -->
+    <h2 id="display"><span class="num">19</span><span lang="zh-CN">显示器亮度</span><span lang="en">Display brightness</span></h2>
     <div lang="zh-CN">
       <p>侧边栏 TOOLS › <strong>显示器</strong>（<kbd>⌘0</kbd>）列出每台显示器的分辨率、刷新率和调节方式，可以直接拖动亮度和对比度。</p>
       <table>
@@ -704,8 +995,124 @@
       <p><strong>Can't read or change it?</strong> Enable DDC/CI in the monitor's own menu; many monitors lock brightness in HDR mode, and monitors with auto brightness / ambient light sensing change it back on their own.</p>
     </div>
 
-    <!-- 16 开发环境 -->
-    <h2 id="devenv"><span class="num">16</span><span lang="zh-CN">开发环境</span><span lang="en">Dev environment</span></h2>
+    <!-- 20 测速 -->
+    <h2 id="speedtest"><span class="num">20</span><span lang="zh-CN">测速</span><span lang="en">Speed test</span></h2>
+    <div lang="zh-CN">
+      <p>侧边栏 TOOLS › <strong>测速</strong>（<kbd>⌥⌘6</kbd>，<code>dafeiyu://speedtest</code>；加 <code>?run=disk</code>、<code>net</code> 或 <code>all</code> 直接开始）。启动器里输入“测网速”“测磁盘速度”也行。</p>
+      <h3>磁盘</h3>
+      <ul>
+        <li>选一块磁盘和测试文件大小（256 MB / 1 GB / 4 GB），大肥鱼管家在上面写一个临时文件（启动盘写在系统的临时文件夹里），测顺序写入、顺序读取（8 MB 块，取几轮里最好的一轮）和 4K 随机写入、读取（队列深度 1，各 3 秒）。</li>
+        <li>读写都绕过系统缓存（<code>F_NOCACHE</code>），写入的计时包含真正落盘（<code>F_FULLFSYNC</code>）。测完立刻删除，上次没删掉的也会先清掉。</li>
+        <li>剩余空间不够“文件大小 + 2 GB（或总容量的 5%）”时不测。测试期间这块磁盘会很忙。</li>
+      </ul>
+      <h3>网络</h3>
+      <ul>
+        <li>用 macOS 自带的 <code>networkQuality</code> 和苹果的测速服务，最长 20 秒，测下载、上传、响应能力和空闲延迟。会用掉几百 MB 到几 GB 流量，按流量计费的网络慎用。</li>
+        <li><strong>测速节点</strong>（网络卡片上选，会记住）：
+          <ul>
+            <li><strong>就近节点</strong>（默认）：下载、延迟和响应能力连测速域名按 DNS 就近解析到的 CDN 节点（国内一般就在本省或邻省）；这些节点不收大的上传，上传仍交给苹果分配的节点。</li>
+            <li><strong>苹果分配</strong>：照苹果下发的配置，所有连接都去它指定的那一个节点（在国内常常分到东京，空闲延迟要高一个数量级）。</li>
+          </ul>
+        </li>
+        <li>下载、上传格子下面写着各连的是哪里（例如“苹果东京节点”），测速时显示正在测哪一步；就近节点没测成时自动改用苹果分配的节点，结果上会注明。</li>
+        <li><strong>响应能力</strong>是网络忙的时候每分钟能完成多少次往返（RPM），越高越不卡：1000 以上为高，300 到 1000 为中，300 以下为低。</li>
+      </ul>
+      <h3>记录与命令行</h3>
+      <p>最近 20 次结果存在 <code>~/Library/Application Support/Dafeiyu/SpeedTest/history.json</code>。命令行：</p>
+    </div>
+    <div lang="en">
+      <p>The <strong>Speed Test</strong> (测速) page under TOOLS (<kbd>⌥⌘6</kbd>, <code>dafeiyu://speedtest</code>; add <code>?run=disk</code>, <code>net</code> or <code>all</code> to start right away). Typing "speed test" in the launcher works too.</p>
+      <h3>Disk</h3>
+      <ul>
+        <li>Pick a disk and a test file size (256 MB / 1 GB / 4 GB). Dafeiyu writes a temporary file there (in the system's temporary folder on the startup disk) and measures sequential write and read (8 MB blocks, best of several passes) and 4K random write and read (queue depth 1, 3 seconds each).</li>
+        <li>Reads and writes bypass the system cache (<code>F_NOCACHE</code>), and write timing includes flushing to the disk (<code>F_FULLFSYNC</code>). The file is deleted right away, and any file left over from an interrupted test is removed first.</li>
+        <li>The test won't run unless there's room for the file plus 2 GB (or 5% of the disk). The disk is busy while it runs.</li>
+      </ul>
+      <h3>Network</h3>
+      <ul>
+        <li>Uses macOS's built-in <code>networkQuality</code> and Apple's speed test service for up to 20 seconds, measuring download, upload, responsiveness and idle latency. It uses hundreds of MB to several GB of data, so be careful on metered connections.</li>
+        <li><strong>Test node</strong> (picked on the network card and remembered):
+          <ul>
+            <li><strong>Nearby node</strong> (default): download, latency and responsiveness go to the CDN node the test domain resolves to near you; those nodes don't accept large uploads, so upload still goes to the Apple-assigned node.</li>
+            <li><strong>Apple-assigned</strong>: follows Apple's configuration and sends everything to the single node it picks (from mainland China often Tokyo, with idle latency an order of magnitude higher).</li>
+          </ul>
+        </li>
+        <li>Under the download and upload tiles you can see where each one connected (e.g. "Apple Tokyo node"), and the current step shows while the test runs. If the nearby node fails, the Apple-assigned node is used and the result says so.</li>
+        <li><strong>Responsiveness</strong> is how many round trips per minute (RPM) the connection manages while busy — higher means less lag: 1000 and up is high, 300–1000 medium, below 300 low.</li>
+      </ul>
+      <h3>History and command line</h3>
+      <p>The last 20 results are kept in <code>~/Library/Application Support/Dafeiyu/SpeedTest/history.json</code>. On the command line:</p>
+    </div>
+    <pre lang="zh-CN"><span class="p">$ </span>dafeiyu speedtest                         <span class="c"># 磁盘和网络都测</span>
+<span class="p">$ </span>dafeiyu speedtest disk --size 4g --path /Volumes/&lt;名字&gt;
+<span class="p">$ </span>dafeiyu speedtest net --server apple      <span class="c"># --server nearby|apple</span></pre>
+    <pre lang="en"><span class="p">$ </span>dafeiyu speedtest                         <span class="c"># disk + network</span>
+<span class="p">$ </span>dafeiyu speedtest disk --size 4g --path /Volumes/&lt;name&gt;
+<span class="p">$ </span>dafeiyu speedtest net --server apple      <span class="c"># --server nearby|apple</span></pre>
+    <div lang="zh-CN"><p><code>--path</code> 测某个目录所在的磁盘（默认启动盘），<code>--size</code> 默认 1 GB。加 <code>--json</code> 输出 JSON，网络结果里有 <code>server</code>（下载连的哪种节点：nearby / apple）、<code>appleEndpoint</code>（苹果分配的那个节点）和 <code>fellBack</code>（想用就近节点但没测成，这次改用了苹果分配的节点）。</p></div>
+    <div lang="en"><p><code>--path</code> tests the disk a folder is on (the startup disk by default); <code>--size</code> defaults to 1 GB. With <code>--json</code>, network results include <code>server</code> (which kind of node the download used: nearby / apple), <code>appleEndpoint</code> (the Apple-assigned node) and <code>fellBack</code> (the nearby node failed, so the Apple-assigned one was used instead).</p></div>
+
+    <!-- 21 壁纸 -->
+    <h2 id="wallpaper"><span class="num">21</span><span lang="zh-CN">壁纸</span><span lang="en">Wallpaper</span></h2>
+    <div lang="zh-CN">
+      <p>侧边栏 TOOLS › <strong>壁纸</strong>（<kbd>⌥⌘7</kbd>，<code>dafeiyu://wallpaper</code>，加 <code>?next=1</code> 直接换一张；启动器里输入“换一张壁纸”）。功能设计参考了 macOS 壁纸应用 Pap.er，代码为独立实现。</p>
+      <h3>图从哪来</h3>
+      <ul>
+        <li><strong>只要 4K</strong>：横屏至少 3840×2160，竖屏至少 2160×3840，比例也要像屏幕（全景长条、接近正方形的不要）。可以切 <strong>横屏 / 竖屏</strong>，默认跟着要设的显示器；竖屏图设到横屏显示器上会提示裁切，可以先存到“图片”给手机用。</li>
+        <li><strong>二次元</strong>（默认）：<a href="https://danbooru.donmai.us">Danbooru</a> 上全年龄（rating:g）的插画，另外滤掉漫画、设定图、文字为主的图、梗图、黑白图、草稿和不适合放在桌面上的图，同一张图的几个版本只留一张。分类：热门（最近两个月最受欢迎的）、全部、风光、星空、城市、冰雪、花木、少女、原创；也可以按角色或作品搜，中文、日文名会先查成 Danbooru 的标签（比如“初音未来” → <code>hatsune_miku</code>）。版权归各画师，只供个人当壁纸用，每张都能点出处看原帖。</li>
+        <li><strong>必应</strong>：必应每日一图。最近两周从必应拿，更早的按 GitHub 上 <a href="https://github.com/niumoo/bing-wallpaper">niumoo/bing-wallpaper</a> 每天记下的列表从必应下载 UHD 原图（2021 年 2 月以来约 2100 张，只有横屏，只用必应标明可以做壁纸的图）；按标题里的词分成风光、山峰、水景、冰雪、星空、花木、动物、城市、建筑（难免有分错的），也可以搜标题。</li>
+        <li><strong>维基精选</strong>：维基共享资源的精选图片（Featured pictures），按分类每次随机挑一批：每日一图、全部、风光、山峰、水景、冰雪、星空、花木、动物、城市、建筑、室内，横竖都有；卡片上写着作者和许可证。</li>
+        <li><strong>主题壁纸</strong>：深海 / 海雾 / 奶节夜 / 奶油，按屏幕分辨率在本机画（至少 4K，横竖都有），不联网；点“换一组气泡的位置”重新排。</li>
+        <li><strong>收藏与最近</strong>：点爱心收藏；“最近”列出设过的壁纸；可以保存到 <code>~/Pictures/Dafeiyu</code>、在访达中显示、打开出处页。</li>
+      </ul>
+      <h3>设为桌面和多台显示器</h3>
+      <ul>
+        <li>鼠标移到缩略图上点“设为壁纸”，旁边的按钮直接存到“图片”；不用悬停也行：键盘、右键菜单、读屏都能操作。</li>
+        <li>有多台显示器时，“设到”下拉写清楚是哪块：主屏 / 副屏 · 型号 · 横屏 / 竖屏（好几块副屏时按从左到右编号）。旁边的 <strong>识别</strong> 在每块屏幕正中显示它是主屏还是副屏、型号、横竖和分辨率，三秒后淡掉。</li>
+        <li>设到所有显示器、屏幕有横有竖时，横屏的图设到横着的屏幕、竖屏的图设到竖着的屏幕；“换一张”、定时自动换和跟着形象主题换都是两边各换一张（必应没有竖图，竖屏那边不动，并说一声）。</li>
+        <li>“现在的壁纸”按屏幕的真实排布画出每块屏幕现在的壁纸，标着主屏 / 副屏；点一块放大看，右键可以只设到这块屏幕。“上一张”把上次换掉的那几块屏幕换回去。插拔显示器、转屏后列表马上更新。</li>
+        <li>系统只给当前这个桌面（空间）换壁纸。切到别的桌面时，那里如果还是这里设过的壁纸，会同步成最新的一张；你在别处单独设的不会被改。</li>
+      </ul>
+      <h3>放大预览</h3>
+      <p>点缩略图（或悬停时的放大按钮、右键菜单）在整个窗口里看大图：先显示缩略图，原图下好了再换上，下好的原图设为壁纸时直接用，不再下一遍。双指捏合、双击或点放大镜放大到原图像素，放大后拖动或两指滑动看细节；<kbd>←</kbd> <kbd>→</kbd> 切换（翻到最后一张会接着加载下一批），<kbd>↩</kbd> 设为壁纸，<kbd>Esc</kbd> 或空格关闭，点图外面的空白也关闭。“全屏看”按设成桌面时的样子铺满整块屏幕，按任意键退出。“现在的壁纸”是这里设过的，点它的预览图也能放大看。</p>
+      <h3>自动换与刘海屏</h3>
+      <ul>
+        <li><strong>自动换</strong>：每小时或每天从选定的来源换一张（默认二次元，也可以选必应、维基、主题或收藏）；二次元、必应和维基按页面上选的分类挑，横竖跟着显示器；每天换必应、分类是“全部”时就用当天那张；省电模式下不从网上换。可以勾选换形象主题或深浅外观时跟着换上对应的主题壁纸。</li>
+        <li><strong>刘海屏</strong>：可以在图片顶部画一条和菜单栏一样高的黑边，刘海就看不出来了。</li>
+      </ul>
+      <p class="note">设过的壁纸存在 <code>~/Library/Application Support/Dafeiyu/Wallpapers</code>（不在收藏里的最多留 24 张），缩略图缓存在 <code>~/Library/Caches/Dafeiyu/Wallpapers</code>，放大预览时下载的原图缓存在 <code>~/Library/Caches/Dafeiyu/WallpaperPreviews</code>（最多留 8 张）。只在打开这一页或开了自动换时联网，请求里不带任何个人信息。图片版权见 <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/CREDITS.md">CREDITS.md</a>。</p>
+    </div>
+    <div lang="en">
+      <p>The <strong>Wallpaper</strong> (壁纸) page under TOOLS (<kbd>⌥⌘7</kbd>, <code>dafeiyu://wallpaper</code>; add <code>?next=1</code> to change right away, or type "换一张壁纸" in the launcher). The feature set is inspired by the macOS wallpaper app Pap.er; the code is an independent implementation.</p>
+      <h3>Sources</h3>
+      <ul>
+        <li><strong>4K only</strong>: landscape at least 3840×2160, portrait at least 2160×3840, with a screen-like aspect ratio (no panoramas or near-squares). Switch between <strong>Landscape / Portrait</strong>; it defaults to the display you're setting. Applying a portrait image to a landscape display shows a cropping hint — save it to Pictures for your phone instead.</li>
+        <li><strong>Anime</strong> (default): all-ages (rating:g) illustrations from <a href="https://danbooru.donmai.us">Danbooru</a>, with comics, reference sheets, text-heavy images, memes, black-and-white images, sketches and anything unsuited to a desktop filtered out, and only one image per set of variants. Categories: Popular (most liked in the last two months), All, Scenery, Night Sky, Cities, Snow &amp; Ice, Plants, Girls, Original. You can also search for a character or series; Chinese and Japanese names are looked up as Danbooru tags first (e.g. 初音未来 → <code>hatsune_miku</code>). Copyright belongs to the artists; for personal wallpaper use only, and every image links to its original post.</li>
+        <li><strong>Bing</strong>: Bing daily images. The last two weeks come from Bing; older ones are downloaded from Bing as UHD originals using the daily list kept on GitHub by <a href="https://github.com/niumoo/bing-wallpaper">niumoo/bing-wallpaper</a> (about 2,100 images since February 2021, landscape only, only images Bing marks as wallpaper-usable). They're sorted into Scenery, Mountains, Water, Snow &amp; Ice, Night Sky, Plants, Animals, Cities and Architecture by words in the titles (some may be off), and titles are searchable.</li>
+        <li><strong>Wiki Featured</strong>: Featured pictures on Wikimedia Commons, a fresh random batch per category: Picture of the Day, All, Scenery, Mountains, Water, Snow &amp; Ice, Night Sky, Plants, Animals, Cities, Architecture, Interiors — landscape and portrait. Each card shows the author and license.</li>
+        <li><strong>Theme</strong>: Deep Sea / Sea Mist / Naijie Night / Cream, drawn on your Mac at your screen resolution (at least 4K, landscape and portrait), no network; "Shuffle the bubbles" redraws them.</li>
+        <li><strong>Favorites and Recent</strong>: tap the heart to favorite; "Recent" lists wallpapers you've set; save to <code>~/Pictures/Dafeiyu</code>, reveal in Finder or open the source page.</li>
+      </ul>
+      <h3>Setting it, on one display or several</h3>
+      <ul>
+        <li>Hover a thumbnail and click "Set as wallpaper", or the button next to it to save straight to Pictures. Hovering isn't required: the keyboard, the context menu and VoiceOver work too.</li>
+        <li>With several displays, the "Set on" menu names each one: Main / Secondary · model · landscape / portrait (secondary displays are numbered left to right). <strong>Identify</strong> next to it shows that label, the model, orientation and resolution in the middle of each screen for three seconds.</li>
+        <li>On all displays with mixed orientations, landscape images go on landscape displays and portrait images on portrait ones; "Next", the automatic change and the theme-following change all pick one for each orientation (Bing has no portrait images, so portrait displays are left alone, with a note).</li>
+        <li>"Current wallpaper" draws each display's wallpaper in their real arrangement, labelled main / secondary; click one to view it large, or right-click to set a wallpaper on just that display. "Previous" restores the displays that were changed last time. The list updates as soon as you plug in, unplug or rotate a display.</li>
+        <li>macOS only changes the current desktop (Space). When you switch to another desktop that still shows a wallpaper set here, it is synced to the latest one; wallpapers you set elsewhere are left alone.</li>
+      </ul>
+      <h3>Large preview</h3>
+      <p>Click a thumbnail (or the expand button on hover, or the context menu) to view it across the whole window. The thumbnail shows right away and the original replaces it once downloaded; that download is reused when you set it as wallpaper, so it isn't fetched twice. Pinch, double-click or use the magnifier to zoom to actual pixels, then drag or two-finger scroll around; <kbd>←</kbd> <kbd>→</kbd> browse (stepping past the last one loads the next batch), <kbd>↩</kbd> sets it as wallpaper, <kbd>Esc</kbd> or Space closes, and so does clicking outside the image. "Full screen" fills the whole screen the way it will look as your desktop; press any key to leave. If the current wallpaper was set here, click its preview to view it large too.</p>
+      <h3>Auto-change and the notch</h3>
+      <ul>
+        <li><strong>Auto-change</strong>: every hour or day from the chosen source (Anime by default; also Bing, Wiki, Theme or Favorites). Anime, Bing and Wiki pick from the category selected on the page, and the orientation follows the display; daily Bing with "All" uses that day's image; nothing is downloaded in Low Power Mode. Optionally switch to the matching theme wallpaper when the character theme or light/dark appearance changes.</li>
+        <li><strong>Notch</strong>: optionally draw a black strip as tall as the menu bar across the top so the notch disappears.</li>
+      </ul>
+      <p class="note">Wallpapers you set are stored in <code>~/Library/Application Support/Dafeiyu/Wallpapers</code> (up to 24 kept besides favorites); thumbnails are cached in <code>~/Library/Caches/Dafeiyu/Wallpapers</code>, and originals downloaded for the large preview in <code>~/Library/Caches/Dafeiyu/WallpaperPreviews</code> (up to 8). The network is used only while the page is open or auto-change is on, and requests carry no personal information. Image credits are in <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/CREDITS.md">CREDITS.md</a>.</p>
+    </div>
+
+    <!-- 22 开发环境 -->
+    <h2 id="devenv"><span class="num">22</span><span lang="zh-CN">开发环境</span><span lang="en">Dev environment</span></h2>
     <div lang="zh-CN">
       <p>侧边栏 DEVELOP › <strong>开发环境</strong>（<kbd>⌥⌘1</kbd>）。大肥鱼管家先跑一次你的登录 shell，拿到和终端里一模一样的 PATH，再检测 Node、Python、Rust、Go、Java、.NET、Ruby、Deno、Bun、Swift / Xcode 和 Android SDK。</p>
       <h3>总览</h3>
@@ -749,8 +1156,8 @@
       </ul>
     </div>
 
-    <!-- 17 扩展与服务 -->
-    <h2 id="extensions"><span class="num">17</span><span lang="zh-CN">扩展与包、服务与端口</span><span lang="en">Extensions &amp; services</span></h2>
+    <!-- 23 扩展与包、服务与端口 -->
+    <h2 id="extensions"><span class="num">23</span><span lang="zh-CN">扩展与包、服务与端口</span><span lang="en">Extensions &amp; services</span></h2>
     <div lang="zh-CN">
       <h3>扩展与包（<kbd>⌥⌘3</kbd>）</h3>
       <ul>
@@ -765,7 +1172,7 @@
         <li><strong>容器</strong>：Docker Desktop、colima、OrbStack；容器按 compose 项目分组，可启停、重启、看日志、删除；colima 本身可启停。</li>
         <li><strong>Homebrew 服务</strong>和<strong>后台任务</strong>（<code>~/Library/LaunchAgents</code>）：停用 / 启用 / 重启。</li>
       </ul>
-      <p>所有会改动东西的操作都先确认并显示要执行的命令。</p>
+      <p>所有会改动东西的操作都先确认并显示要执行的命令，执行时在任务控制台里实时输出。命令一次只跑一个，后面的排队（排队中的可以取消）；控制台转到后台后，侧边栏底部显示正在执行、完成或失败，点一下回到控制台。</p>
     </div>
     <div lang="en">
       <h3>Extensions &amp; packages (<kbd>⌥⌘3</kbd>)</h3>
@@ -781,11 +1188,11 @@
         <li><strong>Containers</strong>: Docker Desktop, colima, OrbStack; containers grouped by compose project with start / stop / restart / logs / remove; colima itself can be started and stopped.</li>
         <li><strong>Homebrew services</strong> and <strong>LaunchAgents</strong> (<code>~/Library/LaunchAgents</code>): stop / start / restart.</li>
       </ul>
-      <p>Anything that changes something asks first and shows the exact command.</p>
+      <p>Anything that changes something asks first and shows the exact command, then streams its output in the task console. Commands run one at a time and the rest queue up (queued ones can be cancelled); with the console in the background, the bottom of the sidebar shows what is running, done or failed — click it to return to the console.</p>
     </div>
 
-    <!-- 18 项目与脚本 -->
-    <h2 id="repos"><span class="num">18</span><span lang="zh-CN">项目、开发小工具与脚本命令</span><span lang="en">Projects, quick tools &amp; scripts</span></h2>
+    <!-- 24 项目、开发小工具与脚本命令 -->
+    <h2 id="repos"><span class="num">24</span><span lang="zh-CN">项目、开发小工具与脚本命令</span><span lang="en">Projects, quick tools &amp; scripts</span></h2>
     <div lang="zh-CN">
       <h3>项目（<kbd>⌥⌘2</kbd>）</h3>
       <p>在项目目录（设置 › 开发，和“项目清理”共用，默认是主目录）里找出所有 git 仓库（含工作树），按最近活动 / 最近打开 / 名称排序。每行显示分支、改动数、未推送 / 未拉取的提交、技术栈，以及项目声明的版本（<code>.nvmrc</code>、<code>.python-version</code>、<code>package.json</code> 的 engines、<code>pyproject.toml</code>、<code>go.mod</code>、<code>rust-toolchain.toml</code>、<code>.tool-versions</code>……），本机没有符合的版本时标红。查状态用 <code>git status --no-optional-locks</code>，不会在仓库里留下锁文件。</p>
@@ -852,52 +1259,179 @@ docker compose restart "$1"</pre>
       </ul>
     </div>
 
-    <!-- 19 MCP -->
-    <h2 id="mcp"><span class="num">19</span><span lang="zh-CN">AI 工具接入（MCP）</span><span lang="en">AI tools (MCP)</span></h2>
+    <!-- 25 AI 用量 -->
+    <h2 id="ai"><span class="num">25</span><span lang="zh-CN">AI 用量</span><span lang="en">AI usage</span></h2>
     <div lang="zh-CN">
-      <p><code>dafeiyu mcp</code> 是一个 <a href="https://modelcontextprotocol.io">MCP</a> 服务器。接入后，Claude Code、Cursor、Codex、Gemini CLI 等 AI 编程工具可以直接问大肥鱼管家这台 Mac 的情况，不用猜，也不用跑一堆命令。<strong>全部只读</strong>：只查询，不安装、不删除、不结束进程、不改配置。</p>
+      <p>侧边栏 DEVELOP › <strong>AI 用量</strong>（<kbd>⌥⌘5</kbd>，<code>dafeiyu://ai</code>）分两块：订阅还剩多少，以及用了多少 token。只读本机文件；不读、也不发送任何登录凭据（不读 <code>~/.codex/auth.json</code>、钥匙串，不调用额度接口）。</p>
+      <h3>订阅余量</h3>
+      <p>每个账号的 5 小时 / 每周额度还剩多少、什么时候重置；按时间均匀消耗来比，标出“用得偏快 / 偏慢 / 节奏正常”，照现在的速度会在重置前用完时提醒。算法参考了 Persona 的做法：</p>
+      <ul>
+        <li><strong>Codex</strong>：会话记录（<code>~/.codex/sessions</code>）里自带额度，用过一次就有。</li>
+        <li><strong>Claude Code</strong>：额度只交给“状态栏命令”。把 <code>~/.claude/settings.json</code> 的 <code>statusLine</code> 设成 <code>dafeiyu statusline</code>（页面里可以一键复制，见下），它只把额度存到 <code>~/Library/Application Support/Dafeiyu/AIUsage/claude.json</code>，再显示一行“模型 · 目录 · 5h 23% · 7d 41%”。已经有状态栏命令的，写成 <code>dafeiyu statusline -- 原来的命令</code>。用 API Key 或第三方网关登录时没有订阅额度。大肥鱼管家不会自己改 settings.json。</li>
+        <li><strong>Persona</strong>：装了 Persona 时，也读它汇总的 <code>~/.persona/usage/windows.json</code>。</li>
+        <li>同一账号按“窗口长度 + 重置时间”合并（Codex 同时开着几个会话时，同一窗口的重置时间会差十几分钟，所以 Codex 放宽到 20 分钟以内）；超过 3 天的样本、已过重置时间的窗口不显示；账号名是邮箱时只显示服务名。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <p>The <strong>AI Usage</strong> (AI 用量) page under DEVELOP (<kbd>⌥⌘5</kbd>, <code>dafeiyu://ai</code>) has two parts: how much of your subscriptions is left, and how many tokens you've used. It reads local files only; no login credentials are read or sent (no <code>~/.codex/auth.json</code>, no Keychain, no quota API calls).</p>
+      <h3>Subscription quota</h3>
+      <p>How much of each account's 5-hour / weekly limits is left and when they reset. Usage is compared with an even pace over the window ("ahead of pace / behind pace / on pace"), with a warning when you'll run out before the reset at the current rate. The logic follows Persona's approach:</p>
+      <ul>
+        <li><strong>Codex</strong>: its session logs (<code>~/.codex/sessions</code>) include the limits, so they show up once you've used Codex.</li>
+        <li><strong>Claude Code</strong>: it only passes the limits to its "status line command". Set <code>statusLine</code> in <code>~/.claude/settings.json</code> to <code>dafeiyu statusline</code> (the page has a copy button; see below). It saves only the limits to <code>~/Library/Application Support/Dafeiyu/AIUsage/claude.json</code> and prints one line, "model · folder · 5h 23% · 7d 41%". If you already have a status line command, use <code>dafeiyu statusline -- your original command</code>. There are no subscription limits with an API key or a third-party gateway. Dafeiyu never edits settings.json itself.</li>
+        <li><strong>Persona</strong>: if Persona is installed, its <code>~/.persona/usage/windows.json</code> is read too.</li>
+        <li>Windows of one account are merged by "window length + reset time" (Codex sessions running at the same time can report the same window's reset ten-odd minutes apart, so Codex allows up to 20 minutes). Samples older than 3 days and windows past their reset are hidden, and an account name that is an email is replaced by the service name.</li>
+      </ul>
+    </div>
+    <pre>"statusLine": {
+  "type": "command",
+  "command": "/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu statusline"
+}</pre>
+    <div lang="zh-CN">
+      <h3>Token 消耗</h3>
+      <ul>
+        <li>Claude Code（<code>~/.claude/projects</code>）、Codex（<code>~/.codex/sessions</code>）和 Antigravity CLI（<code>~/.gemini/antigravity-cli</code>，Google 的编程助手，跑的是 Gemini）今天 / 近 7 天 / 近 30 天用了多少 token，按工具、模型、输入 / 输出 / 缓存写入 / 缓存读取拆开，并画出每小时 / 每天的柱状图。</li>
+        <li>流式输出的重复行、续聊复制过来的旧消息只算一次。Antigravity 的记录是每次模型调用一行，只取这一行开头的用量数字（模型、输入、命中缓存、输出、时间），压缩上下文的那次调用也算；正文和对话内容不读。会话目录挪到别的盘再链回来的照样读，盘拔掉以后已经记下的数字还在。没用过 Antigravity 的电脑上不会多出这一栏。</li>
+        <li>第一次要把几 GB 的记录读一遍（十几秒）：先读最近 36 小时、先显示今天的数字，再在后台读完其余的；之后只读新增的部分。账本只在有人看的时候更新（这一页、菜单栏面板、启动器、显示 token 的小组件）。统计结果存在 <code>~/Library/Application Support/Dafeiyu/AIUsage</code>（只有数字，没有对话内容）。</li>
+      </ul>
+      <h3>按 API 价格折算</h3>
+      <p>按各模型公开的 API 价格（美元 / 100 万 token，输入、输出、缓存写入、缓存读取分开算）折算成美元，只是参考，订阅用户实际不按这个付费。内置价格表在 <code>Sources/PomeloCore/AI/AIPricing.swift</code>，可以用 <code>~/Library/Application Support/Dafeiyu/AIUsage/prices.json</code> 覆盖或补充：</p>
+    </div>
+    <div lang="en">
+      <h3>Token usage</h3>
+      <ul>
+        <li>Tokens used by Claude Code (<code>~/.claude/projects</code>), Codex (<code>~/.codex/sessions</code>) and Antigravity CLI (<code>~/.gemini/antigravity-cli</code>, Google's coding agent, which runs Gemini) today and over the last 7 / 30 days, split by tool, model and input / output / cache write / cache read, with hourly and daily bar charts.</li>
+        <li>Streamed duplicate lines and old messages copied into resumed sessions count once. Antigravity logs one line per model call; only the usage numbers at the start of that line are taken (model, input, cache hits, output, time), the calls that compact the context count too, and message content is never read. Session folders moved to another disk and linked back are still read, and numbers already recorded stay when that disk is unplugged. On a Mac that has never run Antigravity, the extra column doesn't appear.</li>
+        <li>The first read goes through several GB of logs (10–20 seconds). It reads the last 36 hours first so today's numbers show up right away, then finishes the rest in the background; after that only new content is read. The ledger is only updated while something shows it (this page, the menu bar panel, the launcher, a widget with tokens). Totals are kept in <code>~/Library/Application Support/Dafeiyu/AIUsage</code> (numbers only, no conversation content).</li>
+      </ul>
+      <h3>Estimated cost at API prices</h3>
+      <p>Tokens are priced with each model's public API prices (USD per million tokens, with input, output, cache write and cache read priced separately). It's only a reference — subscriptions aren't billed this way. The built-in price table lives in <code>Sources/PomeloCore/AI/AIPricing.swift</code>, and <code>~/Library/Application Support/Dafeiyu/AIUsage/prices.json</code> can override or extend it:</p>
+    </div>
+    <pre lang="zh-CN">{"模型 id": {"input": 3, "output": 15, "cacheWrite": 3.75, "cacheRead": 0.3}}</pre>
+    <pre lang="en">{"model id": {"input": 3, "output": 15, "cacheWrite": 3.75, "cacheRead": 0.3}}</pre>
+    <div lang="zh-CN">
+      <ul>
+        <li>没有价格的模型单独列出，不计入总数。内置的只有 Anthropic、OpenAI 的价格：Antigravity 里的 Gemini 模型不折算，想算就在 prices.json 里补上（模型名后面的推理档位 <code>-low</code> / <code>-medium</code> / <code>-high</code> / <code>-xhigh</code> 不用写）；它里面用的 Claude 模型按 Anthropic 的价格算。</li>
+        <li><strong>按项目</strong>：每个会话按开始时的工作目录归到项目（Antigravity 的从它的会话索引里查，只读工作目录这一列），列出近 7 天每个项目用了多少 token、折算多少钱，右键可以在访达中显示。</li>
+        <li><strong>通知</strong>：额度用到 80%、用完、照现在的速度会在重置前用完、已经重置时各提醒一次，见 <a href="#notify">通知</a>。</li>
+      </ul>
+      <h3>其他地方</h3>
+      <ul>
+        <li>菜单栏面板里有“AI 余量”卡片；菜单栏上也可以显示 AI 余量和 <strong>AI 输出速度（TPS）</strong>——本机 Claude Code、Codex、Antigravity 最近 2 分钟每秒输出多少 token，同时跑几个会话时是加起来的速度（按会话记录估算：从上一条消息或工具结果算到回复写完，包含等第一个 token 的时间；只在勾选这一项时才盯着记录文件）。</li>
+        <li>启动器输入“额度”“用量”直接看；命令行 <code>dafeiyu ai</code>（加 <code>--json</code>）；MCP 工具 <code>ai_usage</code>（含折算费用，不含项目路径）；桌面小组件“AI 余量”“今日 Token”。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <ul>
+        <li>Models without a price are listed separately and left out of the totals. Only Anthropic and OpenAI prices are built in: Gemini models used through Antigravity aren't priced unless you add them to prices.json (leave off the reasoning-effort suffix <code>-low</code> / <code>-medium</code> / <code>-high</code> / <code>-xhigh</code>); Claude models used through Antigravity are priced at Anthropic's rates.</li>
+        <li><strong>By project</strong>: each session is assigned to the working folder it started in (for Antigravity it's looked up in its session index, reading only the workspace column); the page lists tokens and estimated cost per project for the last 7 days (right-click to reveal the folder in Finder).</li>
+        <li><strong>Notifications</strong>: one each when a limit reaches 80%, is used up, will run out before it resets at the current pace, or has reset; see <a href="#notify">Notifications</a>.</li>
+      </ul>
+      <h3>Elsewhere</h3>
+      <ul>
+        <li>The menu bar panel has an "AI Quota" card, and the menu bar itself can show the quota left and the <strong>AI output speed (TPS)</strong> — tokens per second output by Claude Code, Codex and Antigravity on this Mac over the last 2 minutes, summed across concurrent sessions (estimated from the session logs: from the previous message or tool result to the end of the reply, including time to first token; the logs are only watched while this item is enabled).</li>
+        <li>Type "quota" or "usage" in the launcher; on the command line there's <code>dafeiyu ai</code> (with <code>--json</code>); over MCP, the <code>ai_usage</code> tool (with the cost estimate, without project paths); and the "AI Quota" and "Tokens Today" desktop widgets.</li>
+      </ul>
+    </div>
+
+    <!-- 26 桌面小组件 -->
+    <h2 id="widgets"><span class="num">26</span><span lang="zh-CN">桌面小组件</span><span lang="en">Desktop widgets</span></h2>
+    <figure class="glass" style="max-width:560px"><img lang="zh-CN" src="assets/widgets-dark.png" width="1000" height="1000" alt="桌面小组件（示例数据）" loading="lazy"><img lang="en" src="assets/widgets-dark-en.png" width="1000" height="1000" alt="Desktop widgets (sample data)" loading="lazy">
+      <figcaption><span lang="zh-CN">AI 余量、今日 Token、电脑状态的小号和中号（示例数据）。</span><span lang="en">AI Quota, Tokens Today and Mac Status in small and medium sizes (sample data).</span></figcaption></figure>
+    <div lang="zh-CN">
+      <p>在桌面或通知中心点右键 › “编辑小组件…”，搜索“大肥鱼”。四个小组件都有小、中两种尺寸，点一下打开对应的页面：</p>
+      <ul>
+        <li><strong>AI 余量</strong>：最紧张的那个额度还剩多少、什么时候重置（中号列出前三个）。</li>
+        <li><strong>今日 Token</strong>：今天 Claude Code、Codex、Antigravity 各用了多少，近 7 天的柱状图。</li>
+        <li><strong>电脑状态</strong>：磁盘可用空间、内存、CPU，智能清理上次扫描能清出多少。</li>
+        <li><strong>开发</strong>：正在监听的端口（是哪个项目在跑）、有没提交改动的项目。只在桌面上放了这个小组件时才去查，最多 10 分钟一次；项目来自“项目”页扫描过的仓库（按最近活动取前 40 个）。</li>
+      </ul>
+      <p class="note">小组件在系统沙盒里运行，只能读大肥鱼管家写的快照 <code>~/Library/Application Support/Dafeiyu/Widgets/snapshot.json</code>（不含邮箱等账号信息），磁盘和内存自己实时读。大肥鱼管家运行时每 10 分钟更新一次快照，语言跟随 App 的设置。临时签名（ad-hoc）的构建，系统可能不加载小组件；<code>install_local.sh</code> 会自动使用钥匙串里的 Apple Development 证书签名。</p>
+    </div>
+    <div lang="en">
+      <p>Right-click the desktop or Notification Center › "Edit Widgets…" and search for "Dafeiyu". All four widgets come in small and medium sizes, and clicking one opens the matching page:</p>
+      <ul>
+        <li><strong>AI Quota</strong>: how much of the tightest limit is left and when it resets (the medium size lists the top three).</li>
+        <li><strong>Tokens Today</strong>: today's Claude Code, Codex and Antigravity tokens, plus a 7-day bar chart.</li>
+        <li><strong>Mac Status</strong>: free disk space, memory, CPU, and how much Smart Clean's last scan can free.</li>
+        <li><strong>Develop</strong>: listening ports (and which project is running on them) and projects with uncommitted changes. Only checked while this widget is on your desktop, at most every 10 minutes; projects come from the repositories the Projects page has found (the 40 most recently active).</li>
+      </ul>
+      <p class="note">Widgets run in the system sandbox and can only read the snapshot Dafeiyu writes to <code>~/Library/Application Support/Dafeiyu/Widgets/snapshot.json</code> (no emails or other account details); disk and memory are read live. While Dafeiyu runs it refreshes the snapshot every 10 minutes, and the widgets use the app's language. With an ad-hoc signed build macOS may not load the widgets; <code>install_local.sh</code> signs with the Apple Development certificate from your keychain when there is one.</p>
+    </div>
+
+    <!-- 27 AI 工具接入（MCP） -->
+    <h2 id="mcp"><span class="num">27</span><span lang="zh-CN">AI 工具接入（MCP）</span><span lang="en">AI tools (MCP)</span></h2>
+    <div lang="zh-CN">
+      <p><code>dafeiyu mcp</code> 是一个 <a href="https://modelcontextprotocol.io">MCP</a> 服务器。接入后，Claude Code、Cursor、Codex、Gemini CLI 等 AI 编程工具可以直接问大肥鱼管家这台 Mac 的情况，不用猜，也不用跑一堆命令；还能和你共用 <a href="#tasks">任务看板</a>。一共 17 个工具：</p>
+      <ul>
+        <li><strong>13 个只读</strong>：只查询，不安装、不删除、不结束进程、不改配置。</li>
+        <li><strong>4 个任务看板的写入工具</strong>（<code>create_task</code>、<code>update_task</code>、<code>log_progress</code>、<code>complete_task</code>）：只改大肥鱼管家自己的任务文件，不能删任务。它们在 <code>tools/list</code> 里标着 <code>readOnlyHint: false</code>、<code>destructiveHint: false</code>，客户端可以据此决定要不要先问你。</li>
+      </ul>
       <table>
         <tr><th>工具</th><th>返回什么</th></tr>
-        <tr><td><code>dev_environment</code></td><td>各语言终端里实际用的版本和路径、装了哪些、从哪来；shell、PATH、DEVTOOLS_HOME</td></tr>
-        <tr><td><code>dev_doctor</code></td><td>开发环境体检结果和具体的修复命令</td></tr>
-        <tr><td><code>list_projects</code></td><td>项目目录里的 git 仓库，可按名字筛选、带上 git 状态</td></tr>
-        <tr><td><code>project_details</code></td><td>某个项目的分支和改动、最近提交、声明的版本本机有没有、从这个目录启动的端口、构建产物大小</td></tr>
-        <tr><td><code>listening_ports</code></td><td>正在监听的端口：进程、命令行、工作目录、容器</td></tr>
-        <tr><td><code>dev_services</code></td><td>Homebrew 服务、容器、LaunchAgents</td></tr>
+        <tr><td><code>dev_environment</code></td><td>各语言（Node、Python、Rust、Go、Java、.NET、Ruby、Deno、Bun、Swift、Android SDK）终端里实际用的版本和路径、装了哪些、从哪来；shell、PATH、DEVTOOLS_HOME</td></tr>
+        <tr><td><code>dev_doctor</code></td><td>开发环境体检：PATH、Homebrew 被挡住、重复安装、pip 和 python 不配套、JDK、Android、git 身份……带具体的修复命令</td></tr>
+        <tr><td><code>list_projects</code></td><td>项目目录里的 git 仓库：分支、技术栈、声明的版本、最近活动，可按名字筛选、带上 git 状态</td></tr>
+        <tr><td><code>project_details</code></td><td>某个项目：分支和改动、最近的提交、声明的版本本机有没有、从这个目录启动的端口、node_modules 等构建产物的大小</td></tr>
+        <tr><td><code>listening_ports</code></td><td>正在监听的端口：进程、命令行、工作目录、对应的容器</td></tr>
+        <tr><td><code>dev_services</code></td><td>Homebrew 服务、Docker / colima / OrbStack 容器、LaunchAgents</td></tr>
         <tr><td><code>installed_packages</code></td><td>编辑器扩展、Homebrew、全局包、各 AI 工具配置的 MCP 服务器</td></tr>
-        <tr><td><code>disk_overview</code></td><td>磁盘余量（启动盘、外置硬盘和网络共享）、智能清理能清出多少（按类别），可选项目构建产物</td></tr>
+        <tr><td><code>disk_overview</code></td><td>磁盘余量（启动盘，以及外置硬盘和网络共享），智能清理能清出多少（按类别），可选项目构建产物</td></tr>
         <tr><td><code>system_status</code></td><td>CPU、GPU、内存压力、温度、网络和磁盘读写、电池、占用最高的进程</td></tr>
+        <tr><td><code>ai_usage</code></td><td>AI 订阅还剩多少：每个窗口已用 / 剩余、重置时间、节奏、照现在的速度多久用完；今天 / 7 天 / 30 天的 token 消耗和折算费用，近 7 天按模型</td></tr>
+        <tr><td><code>list_tasks</code></td><td>任务看板上的任务（默认没完成的 + 最近 7 天完成的），可按状态、标签、项目、文字、截止范围（已逾期 / 今天 / 7 天内）筛选</td></tr>
+        <tr><td><code>get_task</code></td><td>一个任务的全部：备注、清单（带 id）、进展记录（谁记的：app / mcp / cli）、截止、提醒</td></tr>
+        <tr><td><code>task_agenda</code></td><td>现在该做什么：逾期的、今天到期的、进行中的、接下来的待办（高优先级在前），卡住的单列；带现在的本地时间和一句建议</td></tr>
+        <tr><td><code>create_task</code> ✎</td><td>新建任务（标题、备注、状态、优先级、截止、提醒、标签、项目、清单）；已经有同名的没完成的任务时返回那个，不重复建</td></tr>
+        <tr><td><code>update_task</code> ✎</td><td>改任务的任意字段；清单可以加项、勾选、取消、删除；传 null 清掉截止、提醒、项目</td></tr>
+        <tr><td><code>log_progress</code> ✎</td><td>记一笔进展（AI 边做边记），可以顺便勾掉清单项、填进度百分比、改成卡住；待办的会变成进行中</td></tr>
+        <tr><td><code>complete_task</code> ✎</td><td>完成任务，可以附一句收尾的话</td></tr>
       </table>
+      <p>✎ 是会改动任务看板的工具。</p>
       <h3>接入</h3>
       <ol>
         <li>打开 设置 › 开发 › <strong>AI 工具接入（MCP）</strong>，列出本机检测到的工具。</li>
-        <li>点工具旁边的“接入”：Claude Code 用它自己的 <code>claude mcp add-json --scope user</code>（所有项目都能用，<code>/mcp</code> 里能看到）；Cursor、VS Code、Windsurf、Claude Desktop、Gemini CLI 写它们的 MCP 配置文件，Codex 写 <code>~/.codex/config.toml</code>，写之前都先备份。</li>
+        <li>点工具旁边的“接入”：Claude Code 用它自己的 <code>claude mcp add-json --scope user</code>（所有项目都能用，<code>/mcp</code> 里能看到）；Cursor、VS Code、Windsurf、Claude Desktop、Gemini CLI 写它们的 MCP 配置文件，Codex 写 <code>~/.codex/config.toml</code>（已有同名的一段就在原地改），写之前都先备份。</li>
         <li>点“测试”会真的启动一次服务器，握手并列出工具。重新打开对应的 AI 工具后生效。</li>
       </ol>
-      <p>其他支持 MCP 的工具，点“复制 JSON 配置”粘贴进去即可：</p>
+      <p>手动接入 Claude Code，或给其他支持 MCP 的工具点“复制 JSON 配置”粘贴进去：</p>
     </div>
     <div lang="en">
-      <p><code>dafeiyu mcp</code> is an <a href="https://modelcontextprotocol.io">MCP</a> server. Once connected, AI coding tools such as Claude Code, Cursor, Codex and Gemini CLI can ask Dafeiyu about this Mac instead of guessing or running a pile of commands. <strong>Everything is read-only</strong>: it inspects, it never installs, deletes, stops processes or edits configs.</p>
+      <p><code>dafeiyu mcp</code> is an <a href="https://modelcontextprotocol.io">MCP</a> server. Once connected, AI coding tools such as Claude Code, Cursor, Codex and Gemini CLI can ask Dafeiyu about this Mac instead of guessing or running a pile of commands, and share your <a href="#tasks">task board</a> with you. There are 17 tools:</p>
+      <ul>
+        <li><strong>13 read-only tools</strong>: they inspect; they never install, delete, stop processes or edit configs.</li>
+        <li><strong>4 task board write tools</strong> (<code>create_task</code>, <code>update_task</code>, <code>log_progress</code>, <code>complete_task</code>): they only change Dafeiyu's own task file and cannot delete tasks. <code>tools/list</code> marks them <code>readOnlyHint: false</code>, <code>destructiveHint: false</code>, so clients can decide whether to ask you first.</li>
+      </ul>
       <table>
         <tr><th>Tool</th><th>Returns</th></tr>
-        <tr><td><code>dev_environment</code></td><td>The version and path your terminal uses per language, every installed version and its source; shell, PATH, DEVTOOLS_HOME</td></tr>
-        <tr><td><code>dev_doctor</code></td><td>Health check findings with exact fix commands</td></tr>
-        <tr><td><code>list_projects</code></td><td>Git repos in your project folders, filterable by name, optionally with git status</td></tr>
-        <tr><td><code>project_details</code></td><td>One project's branch and changes, recent commits, whether declared versions are installed, ports started from that folder, build artifact sizes</td></tr>
+        <tr><td><code>dev_environment</code></td><td>For Node, Python, Rust, Go, Java, .NET, Ruby, Deno, Bun, Swift and the Android SDK: the version and path your terminal actually uses, every installed version and where it came from; shell, PATH, DEVTOOLS_HOME</td></tr>
+        <tr><td><code>dev_doctor</code></td><td>Health check: PATH, Homebrew shadowed by system commands, duplicate installs, pip/python mismatch, JDK, Android, git identity… with exact fix commands</td></tr>
+        <tr><td><code>list_projects</code></td><td>Git repos in your project folders: branch, stack, declared versions, last activity; filter by name, optionally with git status</td></tr>
+        <tr><td><code>project_details</code></td><td>One project: branch and changes, recent commits, whether declared versions are installed, ports started from that folder, build artifact sizes</td></tr>
         <tr><td><code>listening_ports</code></td><td>Listening ports with process, command line, working directory and container</td></tr>
-        <tr><td><code>dev_services</code></td><td>Homebrew services, containers, LaunchAgents</td></tr>
+        <tr><td><code>dev_services</code></td><td>Homebrew services, Docker / colima / OrbStack containers, LaunchAgents</td></tr>
         <tr><td><code>installed_packages</code></td><td>Editor extensions, Homebrew, global packages, MCP servers configured in other AI tools</td></tr>
-        <tr><td><code>disk_overview</code></td><td>Free space (startup disk, external drives and network shares) and what Smart Clean can reclaim by category, optionally project build artifacts</td></tr>
+        <tr><td><code>disk_overview</code></td><td>Free space (startup disk, plus external drives and network shares) and what Smart Clean can reclaim (by category), optionally project build artifacts</td></tr>
         <tr><td><code>system_status</code></td><td>CPU, GPU, memory pressure, temperatures, network and disk throughput, battery, top processes</td></tr>
+        <tr><td><code>ai_usage</code></td><td>AI subscription quota: used / remaining, reset time, pace and time to run out for each window; tokens and estimated cost today / 7 / 30 days, top models over 7 days</td></tr>
+        <tr><td><code>list_tasks</code></td><td>Tasks on the board (default: open ones plus those completed in the last 7 days), filterable by status, tag, project, text and due window (overdue / today / next 7 days)</td></tr>
+        <tr><td><code>get_task</code></td><td>Everything about one task: notes, checklist (with ids), progress log (who wrote each entry: app / mcp / cli), due date, reminder</td></tr>
+        <tr><td><code>task_agenda</code></td><td>What to do now: overdue, due today, in progress, next to-dos (high priority first); blocked ones listed separately; with the current local time and a one-line suggestion</td></tr>
+        <tr><td><code>create_task</code> ✎</td><td>Create a task (title, notes, status, priority, due, reminder, tags, project, checklist); returns the existing one instead of a duplicate when an open task has the same title</td></tr>
+        <tr><td><code>update_task</code> ✎</td><td>Change any field; add / check / uncheck / remove checklist items; pass null to clear the due date, reminder or project</td></tr>
+        <tr><td><code>log_progress</code> ✎</td><td>Add a progress note (how an AI tool tracks its work), optionally ticking checklist items, setting a percentage or marking it blocked; a to-do task moves to In Progress</td></tr>
+        <tr><td><code>complete_task</code> ✎</td><td>Mark a task done, optionally with a closing note</td></tr>
       </table>
+      <p>✎ marks the tools that change the task board.</p>
       <h3>Connecting</h3>
       <ol>
         <li>Open Settings › Develop › <strong>AI tools (MCP)</strong> (AI 工具接入), which lists the tools found on this Mac.</li>
-        <li>Click "Connect" (接入) next to one: Claude Code uses its own <code>claude mcp add-json --scope user</code> (available in every project, visible under <code>/mcp</code>); Cursor, VS Code, Windsurf, Claude Desktop and Gemini CLI get their MCP config file written, Codex gets <code>~/.codex/config.toml</code> — always with a backup first.</li>
+        <li>Click "Connect" (接入) next to one: Claude Code uses its own <code>claude mcp add-json --scope user</code> (available in every project, visible under <code>/mcp</code>); Cursor, VS Code, Windsurf, Claude Desktop and Gemini CLI get their MCP config file written, and Codex gets <code>~/.codex/config.toml</code> (an existing entry is updated in place) — always with a backup first.</li>
         <li>"Test" (测试) actually starts the server, handshakes and lists the tools. Restart the AI tool to pick it up.</li>
       </ol>
-      <p>For any other MCP client, use "Copy JSON config" (复制 JSON 配置) and paste:</p>
+      <p>To add it to Claude Code by hand, or to any other MCP client via "Copy JSON config" (复制 JSON 配置):</p>
     </div>
+    <pre><span class="p">$ </span>claude mcp add-json --scope user dafeiyu '{"command":"/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu","args":["mcp"]}'</pre>
     <pre>{
   "mcpServers": {
     "dafeiyu": {
@@ -907,55 +1441,182 @@ docker compose restart "$1"</pre>
   }
 }</pre>
     <div class="note info" lang="zh-CN">
-      <p><strong>隐私与安全：</strong>服务器只在本机运行，由 AI 工具按需启动，大肥鱼管家自己不联网。工具结果会作为对话内容发给你所用的 AI 服务；命令行、LaunchAgents 和 MCP 配置里像密钥的部分（<code>--token</code>、<code>KEY=</code>、URL 里的账号和查询参数、长随机串）会打码，其他工具配置里的环境变量和请求头的值从不返回。协议支持 2026-07-28（无状态）和 2025-11-25 及以前的版本。</p>
+      <p><strong>隐私与安全：</strong>服务器只在本机运行，由 AI 工具按需启动，大肥鱼管家自己不为此联网。工具结果会作为对话内容发给你所用的 AI 服务，所以命令行、LaunchAgents 和 MCP 配置里像密钥的部分（<code>--token</code>、<code>KEY=</code>、URL 里的账号和查询参数、长随机串）会打码，其他工具配置里的环境变量和请求头的值从不返回；<code>ai_usage</code> 不带项目路径。</p>
+      <p><strong>协议：</strong>支持 2026-07-28（无状态，<code>server/discover</code>）以及 2025-11-25、2025-06-18、2025-03-26、2024-11-05（<code>initialize</code> 握手）。日志只写 stderr，工具调用在后台并行执行。</p>
     </div>
     <div class="note info" lang="en">
-      <p><strong>Privacy &amp; safety:</strong> the server runs locally, started on demand by the AI tool; Dafeiyu itself makes no network requests for this. Tool results become part of your conversation with whichever AI service you use, so secret-looking parts of command lines, LaunchAgents and MCP configs (<code>--token</code>, <code>KEY=</code>, credentials and query strings in URLs, long random strings) are masked, and env / header values from other tools' configs are never returned. Protocol versions: 2026-07-28 (stateless) and 2025-11-25 and earlier.</p>
+      <p><strong>Privacy &amp; safety:</strong> the server runs locally, started on demand by the AI tool; Dafeiyu itself makes no network requests for this. Tool results become part of your conversation with whichever AI service you use, so secret-looking parts of command lines, LaunchAgents and MCP configs (<code>--token</code>, <code>KEY=</code>, credentials and query strings in URLs, long random strings) are masked, env / header values from other tools' configs are never returned, and <code>ai_usage</code> leaves out project paths.</p>
+      <p><strong>Protocol:</strong> 2026-07-28 (stateless, <code>server/discover</code>) plus 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05 (<code>initialize</code> handshake). Logs go to stderr only; tool calls run in parallel in the background.</p>
     </div>
 
-    <!-- 20 CLI -->
-    <h2 id="cli"><span class="num">20</span><span lang="zh-CN">命令行与链接</span><span lang="en">Command line &amp; links</span></h2>
-    <div lang="zh-CN"><p><code>dafeiyu</code> 使用同一套扫描引擎，随 App 安装在 <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>。除了 <code>trash</code> 之外<strong>只输出结果，从不删除</strong>，适合先看看能清出多少。</p></div>
-    <div lang="en"><p><code>dafeiyu</code> uses the same engine and ships inside the app at <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>. Apart from <code>trash</code>, it <strong>only prints results and never deletes anything</strong> — handy for a quick look at what could be freed.</p></div>
+    <!-- 28 命令行与链接 -->
+    <h2 id="cli"><span class="num">28</span><span lang="zh-CN">命令行与链接</span><span lang="en">Command line &amp; links</span></h2>
+    <div lang="zh-CN"><p><code>dafeiyu</code> 使用同一套引擎，随 App 安装在 <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>，<code>dafeiyu --help</code> 列出全部命令。除了 <code>trash</code> 之外<strong>只输出结果，从不删除</strong>（<code>speedtest</code> 会写一个临时文件，测完删除；<code>tasks</code> 只改大肥鱼管家自己的任务看板），适合先看看能清出多少。界面语言设成什么，命令行就用什么语言输出。</p></div>
+    <div lang="en"><p><code>dafeiyu</code> uses the same engine and ships inside the app at <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>; <code>dafeiyu --help</code> lists every command. Apart from <code>trash</code>, it <strong>only prints results and never deletes anything</strong> (<code>speedtest</code> writes a temporary file and deletes it when done; <code>tasks</code> only changes Dafeiyu's own task board) — handy for a quick look at what could be freed. It speaks whichever interface language you chose in the app.</p></div>
     <pre><span class="p">$ </span>alias dafeiyu=/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu
+<span class="p">$ </span>dafeiyu --help
 <span class="p">$ </span>dafeiyu junk -v</pre>
     <table>
       <tr><th><span lang="zh-CN">命令</span><span lang="en">Command</span></th><th><span lang="zh-CN">作用</span><span lang="en">What it does</span></th></tr>
       <tr><td><code>junk [-v]</code></td><td><span lang="zh-CN">智能清理预览，<code>-v</code> 列出每个位置</span><span lang="en">Smart Clean preview; <code>-v</code> lists every location</span></td></tr>
-      <tr><td><code>tree [path]</code></td><td><span lang="zh-CN">最大的 25 个子项（默认主目录）</span><span lang="en">The 25 largest items (home by default)</span></td></tr>
+      <tr><td><code>tree [path]</code></td><td><span lang="zh-CN">最大的 25 个子项（默认主目录）；分析外置硬盘：<code>tree /Volumes/&lt;名字&gt;</code></span><span lang="en">The 25 largest items (home by default); for an external drive: <code>tree /Volumes/&lt;name&gt;</code></span></td></tr>
       <tr><td><code>large [path] [MB]</code></td><td><span lang="zh-CN">大文件（默认 ≥ 500 MB）</span><span lang="en">Large files (default ≥ 500 MB)</span></td></tr>
       <tr><td><code>dup [path]</code></td><td><span lang="zh-CN">重复文件（默认“下载”）</span><span lang="en">Duplicates (Downloads by default)</span></td></tr>
       <tr><td><code>similar [path]</code></td><td><span lang="zh-CN">相似照片（默认“图片”）</span><span lang="en">Similar photos (Pictures by default)</span></td></tr>
       <tr><td><code>apps</code> · <code>leftovers &lt;bundle id&gt;</code> · <code>orphans</code></td><td><span lang="zh-CN">已安装应用、某个应用的相关文件、已删除应用的残留</span><span lang="en">Installed apps, an app's related files, leftovers of deleted apps</span></td></tr>
       <tr><td><code>projects [path]</code></td><td><span lang="zh-CN">项目构建产物</span><span lang="en">Project build artifacts</span></td></tr>
-      <tr><td><code>size &lt;path&gt;</code> · <code>disk</code> · <code>monitor</code></td><td><span lang="zh-CN">某个路径的占用；磁盘容量；系统监控采样</span><span lang="en">Disk usage of a path; disk capacity; monitor samples</span></td></tr>
+      <tr><td><code>size &lt;path&gt;</code> · <code>disk [-a]</code> · <code>monitor</code></td><td><span lang="zh-CN">某个路径的占用；磁盘容量：启动盘、外置硬盘、网络共享（<code>-a</code> 连磁盘映像一起列）；系统监控采样</span><span lang="en">Disk usage of a path; disk capacity of the startup disk, external drives and network shares (<code>-a</code> includes disk images); monitor samples</span></td></tr>
       <tr><td><code>trash &lt;path&gt;…</code></td><td><span lang="zh-CN">把指定路径移到废纸篓（可恢复；系统和受保护目录会被拒绝）</span><span lang="en">Move the given paths to the Trash (recoverable; system and protected folders are refused)</span></td></tr>
       <tr><td><code>env</code> · <code>doctor</code></td><td><span lang="zh-CN">开发环境总览；开发环境体检</span><span lang="en">Dev environment overview; health check</span></td></tr>
       <tr><td><code>repos [path…]</code></td><td><span lang="zh-CN">项目（git 仓库）和状态</span><span lang="en">Projects (git repos) with status</span></td></tr>
       <tr><td><code>extensions</code> · <code>ports</code> · <code>services</code></td><td><span lang="zh-CN">扩展与包；监听端口；Homebrew 服务、容器、LaunchAgents</span><span lang="en">Extensions &amp; packages; listening ports; Homebrew services, containers, LaunchAgents</span></td></tr>
       <tr><td><code>display</code> · <code>brightness [value] [display]</code></td><td><span lang="zh-CN">显示器列表；查看 / 设置亮度（<code>60</code>、<code>+10</code>、<code>-10</code>）</span><span lang="en">Displays; read / set brightness (<code>60</code>, <code>+10</code>, <code>-10</code>)</span></td></tr>
+      <tr><td><code>ai</code> · <code>statusline [-- …]</code></td><td><span lang="zh-CN">AI 用量；给 Claude Code 当状态栏命令（见 <a href="#ai">AI 用量</a>）</span><span lang="en">AI usage; the Claude Code status line command (see <a href="#ai">AI usage</a>)</span></td></tr>
+      <tr><td><code>speedtest [disk|net]</code></td><td><span lang="zh-CN">测速：<code>--size 256m|1g|4g</code>、<code>--path</code>、<code>--server nearby|apple</code>（见 <a href="#speedtest">测速</a>）</span><span lang="en">Speed test: <code>--size 256m|1g|4g</code>, <code>--path</code>, <code>--server nearby|apple</code> (see <a href="#speedtest">Speed test</a>)</span></td></tr>
+      <tr><td><code>tasks</code> · <code>tasks list|show|add|note|move|done</code></td><td><span lang="zh-CN">任务看板：现在该做什么，以及增改任务（见 <a href="#tasks">任务看板</a>）</span><span lang="en">Task board: what to do now, plus adding and updating tasks (see <a href="#tasks">Task board</a>)</span></td></tr>
       <tr><td><code>mcp</code></td><td><span lang="zh-CN">给 AI 工具用的 MCP 服务器（见 <a href="#mcp">AI 工具接入</a>）</span><span lang="en">MCP server for AI tools (see <a href="#mcp">AI tools</a>)</span></td></tr>
+      <tr><td><code>version</code></td><td><span lang="zh-CN">版本号</span><span lang="en">Version</span></td></tr>
     </table>
-    <div lang="zh-CN"><p>加 <code>--json</code> 输出机器可读的 JSON（<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code>），带 <code>schema</code> 版本号，字段只增不改，方便脚本和其他工具调用。</p>
+    <div lang="zh-CN"><p>加 <code>--json</code> 输出机器可读的 JSON（<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code> <code>ai</code> <code>speedtest</code> <code>tasks</code>），带 <code>schema</code> 版本号，字段只增不改，方便脚本和其他工具调用；<code>extensions</code> 的 JSON 里不包含 MCP 的原始配置。</p>
       <h3><code>dafeiyu://</code> 链接</h3>
       <p>快捷指令、Alfred、Raycast 或脚本可以用链接打开大肥鱼管家的某个页面或启动器。链接只会打开页面或开始扫描，<strong>从不删除任何东西</strong>。</p>
-      <p>有三个链接会改东西：调亮度（<code>brightness?set=</code> / <code>?step=</code>）、开始测速（<code>speedtest?run=</code>）、换壁纸（<code>wallpaper?next=1</code>）。它们从别的程序发来时会先问你：不允许 / 允许 / 始终允许这个来源；选过“始终允许”的来源在设置 › 通用 › 链接里可以收回。终端和脚本里的 <code>open</code> 发完就退出、认不出是谁，统一算“命令行和脚本”；写脚本更适合直接用命令行 <code>dafeiyu brightness 60</code>、<code>dafeiyu speedtest</code>。</p></div>
-    <div lang="en"><p>Add <code>--json</code> for machine-readable output (<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code>). Output carries a <code>schema</code> version and fields are only ever added, so scripts and other tools can rely on it.</p>
+      <p>有三个链接会改东西：调亮度（<code>brightness?set=</code> / <code>?step=</code>）、开始测速（<code>speedtest?run=</code>）、换壁纸（<code>wallpaper?next=1</code>）。它们从别的程序发来时会先问你：不允许 / 允许 / 始终允许这个来源；选过“始终允许”的来源在设置 › 通用 › 链接里可以收回。做什么只看链接自己写了什么，不看 App 当时停在哪一页。终端和脚本里的 <code>open</code> 发完就退出、认不出是谁，统一算“命令行和脚本”；写脚本更适合直接用命令行 <code>dafeiyu brightness 60</code>、<code>dafeiyu speedtest</code>。</p></div>
+    <div lang="en"><p>Add <code>--json</code> for machine-readable output (<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code> <code>ai</code> <code>speedtest</code> <code>tasks</code>). Output carries a <code>schema</code> version and fields are only ever added, so scripts and other tools can rely on it; the <code>extensions</code> JSON leaves out raw MCP configs.</p>
       <h3><code>dafeiyu://</code> links</h3>
       <p>Shortcuts, Alfred, Raycast or scripts can open a Dafeiyu page or the launcher with a link. Links only open a page or start a scan — <strong>they never delete anything</strong>.</p>
-      <p>Three links change something: brightness (<code>brightness?set=</code> / <code>?step=</code>), starting a speed test (<code>speedtest?run=</code>) and changing the wallpaper (<code>wallpaper?next=1</code>). When another program sends one of these, Dafeiyu asks first: Don't Allow / Allow / Always Allow this source. Sources you always allow can be removed in Settings › General › Links. An <code>open</code> command in Terminal or a script exits right after sending, so it counts as "command line and scripts"; for scripts, <code>dafeiyu brightness 60</code> and <code>dafeiyu speedtest</code> are a better fit.</p></div>
+      <p>Three links change something: brightness (<code>brightness?set=</code> / <code>?step=</code>), starting a speed test (<code>speedtest?run=</code>) and changing the wallpaper (<code>wallpaper?next=1</code>). When another program sends one of these, Dafeiyu asks first: Don't Allow / Allow / Always Allow this source. Sources you always allow can be removed in Settings › General › Links. What happens depends only on the link itself, never on which page the app is showing. An <code>open</code> command in Terminal or a script exits right after sending, so it counts as "command line and scripts"; for scripts, <code>dafeiyu brightness 60</code> and <code>dafeiyu speedtest</code> are a better fit.</p></div>
     <pre><span class="p">$ </span>open "dafeiyu://junk?scan=1"
 <span class="p">$ </span>open "dafeiyu://uninstaller?app=com.example.SomeApp"
-<span class="p">$ </span>open "dafeiyu://monitor"
+<span class="p">$ </span>open "dafeiyu://tasks?id=&lt;task id&gt;"
 <span class="p">$ </span>open "dafeiyu://clipboard"</pre>
-    <div lang="zh-CN"><p>页面名：<code>junk</code> <code>spacelens</code> <code>large-files</code> <code>duplicates</code> <code>similar</code> <code>uninstaller</code> <code>projects</code> <code>monitor</code> <code>settings</code> <code>mouse</code>（鼠标增强）<code>display</code> <code>env</code> <code>repos</code> <code>extensions</code> <code>services</code>，以及 <code>launcher</code>（启动器）和 <code>clipboard</code>（剪贴板历史）。<code>scan=1</code> 对智能清理、空间透镜、大文件、项目清理有效；<code>app=</code> 在卸载页选中指定应用；<code>settings?tab=dev</code> 打开设置的某一页；<code>brightness?set=60</code> / <code>?step=-10</code> 调亮度。</p></div>
-    <div lang="en"><p>Pages: <code>junk</code> <code>spacelens</code> <code>large-files</code> <code>duplicates</code> <code>similar</code> <code>uninstaller</code> <code>projects</code> <code>monitor</code> <code>settings</code> <code>mouse</code> <code>display</code> <code>env</code> <code>repos</code> <code>extensions</code> <code>services</code>, plus <code>launcher</code> and <code>clipboard</code>. <code>scan=1</code> works for Smart Clean, Space Lens, Large Files and Project Cleanup; <code>app=</code> selects an app in the Uninstaller; <code>settings?tab=dev</code> opens a settings tab; <code>brightness?set=60</code> / <code>?step=-10</code> adjusts brightness.</p></div>
+    <div lang="zh-CN"><p>页面名：<code>junk</code> <code>spacelens</code> <code>large-files</code> <code>duplicates</code> <code>similar</code> <code>uninstaller</code> <code>projects</code> <code>monitor</code> <code>settings</code> <code>mouse</code>（鼠标增强）<code>display</code> <code>env</code> <code>repos</code> <code>extensions</code> <code>services</code> <code>ai</code> <code>speedtest</code> <code>wallpaper</code> <code>tasks</code>，以及 <code>launcher</code>（启动器）和 <code>clipboard</code>（剪贴板历史）。<code>scan=1</code> 对智能清理、空间透镜、大文件、项目清理有效；<code>app=</code> 在卸载页选中指定应用；<code>tasks?id=</code> 打开某个任务；<code>settings?tab=dev</code> 打开设置的某一页（<code>general</code> <code>cleaning</code> <code>launcher</code> <code>dev</code> <code>about</code>）；<code>brightness?set=60</code> / <code>?step=-10</code> 调亮度；<code>speedtest?run=disk|net|all</code> 开始测速；<code>wallpaper?next=1</code> 换一张壁纸。</p></div>
+    <div lang="en"><p>Pages: <code>junk</code> <code>spacelens</code> <code>large-files</code> <code>duplicates</code> <code>similar</code> <code>uninstaller</code> <code>projects</code> <code>monitor</code> <code>settings</code> <code>mouse</code> <code>display</code> <code>env</code> <code>repos</code> <code>extensions</code> <code>services</code> <code>ai</code> <code>speedtest</code> <code>wallpaper</code> <code>tasks</code>, plus <code>launcher</code> and <code>clipboard</code>. <code>scan=1</code> works for Smart Clean, Space Lens, Large Files and Project Cleanup; <code>app=</code> selects an app in the Uninstaller; <code>tasks?id=</code> opens a task; <code>settings?tab=dev</code> opens a settings tab (<code>general</code> <code>cleaning</code> <code>launcher</code> <code>dev</code> <code>about</code>); <code>brightness?set=60</code> / <code>?step=-10</code> adjusts brightness; <code>speedtest?run=disk|net|all</code> starts a speed test; <code>wallpaper?next=1</code> changes the wallpaper.</p></div>
 
-    <!-- 21 FAQ -->
-    <h2 id="faq"><span class="num">21</span><span lang="zh-CN">常见问题</span><span lang="en">FAQ</span></h2>
+    <!-- 29 从源码构建与参与开发 -->
+    <h2 id="source"><span class="num">29</span><span lang="zh-CN">从源码构建与参与开发</span><span lang="en">Building from source &amp; contributing</span></h2>
+    <div lang="zh-CN">
+      <p>构建需要 Xcode 26 及以上（用到了 macOS 26 SDK 的 Liquid Glass 接口）；生成的 App 在 macOS 14 及以上运行，旧系统自动退回毛玻璃效果。没有第三方依赖。</p>
+    </div>
+    <div lang="en">
+      <p>Building requires Xcode 26 or later (Dafeiyu uses the Liquid Glass APIs from the macOS 26 SDK). The resulting app runs on macOS 14 and later, falling back to frosted glass on older systems. There are no third-party dependencies.</p>
+    </div>
+    <pre lang="zh-CN"><span class="p">$ </span>git clone https://github.com/AnranS/dafeiyu-butler.git &amp;&amp; cd dafeiyu-butler
+<span class="p">$ </span>./scripts/build_app.sh                 <span class="c"># 生成 build/Dafeiyu.app（本机架构）</span>
+<span class="p">$ </span>UNIVERSAL=1 ./scripts/build_app.sh     <span class="c"># Apple 芯片 + Intel 通用版</span>
+<span class="p">$ </span>open build/Dafeiyu.app                  <span class="c"># 运行</span>
+<span class="p">$ </span>./scripts/install_local.sh             <span class="c"># 构建并替换“应用程序”里的大肥鱼管家</span>
+<span class="p">$ </span>swift test                             <span class="c"># 单元测试（只在临时目录里建、删文件）</span>
+<span class="p">$ </span>swift build -c release --product dafeiyu   <span class="c"># 只构建命令行工具</span></pre>
+    <pre lang="en"><span class="p">$ </span>git clone https://github.com/AnranS/dafeiyu-butler.git &amp;&amp; cd dafeiyu-butler
+<span class="p">$ </span>./scripts/build_app.sh                 <span class="c"># build/Dafeiyu.app (native architecture)</span>
+<span class="p">$ </span>UNIVERSAL=1 ./scripts/build_app.sh     <span class="c"># Apple Silicon + Intel</span>
+<span class="p">$ </span>open build/Dafeiyu.app                  <span class="c"># run</span>
+<span class="p">$ </span>./scripts/install_local.sh             <span class="c"># build and replace Dafeiyu in /Applications</span>
+<span class="p">$ </span>swift test                             <span class="c"># unit tests (temporary folders only)</span>
+<span class="p">$ </span>swift build -c release --product dafeiyu   <span class="c"># just the command-line tool</span></pre>
+    <div lang="zh-CN">
+      <ul>
+        <li><strong>签名</strong>：默认使用临时签名（ad-hoc），每次重新构建签名都会变，需要在“完全磁盘访问权限”里重新勾选一次。有开发者证书的话可以用固定签名：<code>SIGN_IDENTITY="Apple Development: 你的名字" ./scripts/build_app.sh</code>。<code>install_local.sh</code> 有证书时自动用钥匙串里的 Apple Development 证书，重建后不用重新授权，桌面小组件也能正常加载；它把构建好的包直接移到“应用程序”，<code>build/</code> 里不留第二份。</li>
+        <li><strong>图标</strong>：<code>swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets</code> 用大肥鱼形象（<code>Resources/Icon/dafeiyu.png</code>）生成，同时输出官网用的 <code>icon.png</code>、<code>icon-256.png</code> 和 <code>favicon.png</code>。</li>
+        <li><strong>界面文字</strong>：代码里直接写中文（SwiftUI 的 <code>Text("…")</code> 自动本地化，其他地方用 <code>L("…")</code>），英文在 <code>Resources/Localization/en.lproj/Localizable.strings</code>。改了界面文字后运行 <code>python3 scripts/l10n.py check</code>，它会列出漏翻的、忘了包 <code>L()</code> 的中文和占位符不一致的译文；<code>missing</code> / <code>merge</code> 子命令用来导出和合并翻译。</li>
+        <li><strong>发布</strong>：<code>./scripts/make_release.sh</code> 在 <code>build/release/</code> 下生成 <code>Dafeiyu.dmg</code>、<code>Dafeiyu.zip</code> 和 <code>SHA256SUMS.txt</code>，上传到 GitHub Release 即可（文件名固定，<code>releases/latest/download/…</code> 始终指向最新版）。改动记在 <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/CHANGELOG.md">CHANGELOG.md</a>。</li>
+      </ul>
+      <h3>项目结构</h3>
+    </div>
+    <div lang="en">
+      <ul>
+        <li><strong>Signing</strong>: builds use an ad-hoc signature by default, which changes on every rebuild, so re-tick Dafeiyu under Full Disk Access afterwards. With a developer certificate you can sign with a stable identity: <code>SIGN_IDENTITY="Apple Development: Your Name" ./scripts/build_app.sh</code>. <code>install_local.sh</code> uses the Apple Development certificate from your keychain when there is one, so permissions survive rebuilds and the desktop widgets load; it moves the build straight into Applications, leaving no second copy in <code>build/</code>.</li>
+        <li><strong>Icon</strong>: generated from the Dafeiyu artwork (<code>Resources/Icon/dafeiyu.png</code>) with <code>swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets</code>, which also writes the website's <code>icon.png</code>, <code>icon-256.png</code> and <code>favicon.png</code>.</li>
+        <li><strong>UI text</strong>: the source language is Chinese — SwiftUI <code>Text("…")</code> is localized automatically, everything else goes through <code>L("…")</code> — and the English lives in <code>Resources/Localization/en.lproj/Localizable.strings</code>. After changing UI text, run <code>python3 scripts/l10n.py check</code>: it lists missing translations, Chinese literals not wrapped in <code>L()</code> and placeholder mismatches; <code>missing</code> / <code>merge</code> export and merge translations.</li>
+        <li><strong>Releases</strong>: <code>./scripts/make_release.sh</code> produces <code>Dafeiyu.dmg</code>, <code>Dafeiyu.zip</code> and <code>SHA256SUMS.txt</code> in <code>build/release/</code>; upload them to a GitHub Release (fixed file names keep <code>releases/latest/download/…</code> pointing at the newest version). Changes are recorded in <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</li>
+      </ul>
+      <h3>Project layout</h3>
+    </div>
+    <pre lang="zh-CN">Sources/PomeloCore/          与 UI 无关的引擎（可单测）
+  FS/                        getattrlistbulk 批量读目录、并行大小计算、删除引擎、路径安全检查
+  Junk/                      清理规则（系统 / 应用与聊天软件 / 开发工具）与扫描、清理流程
+  Analyzer/                  空间透镜：并行目录树扫描 + squarified treemap 布局
+  Files/                     大文件、重复文件、相似照片（Vision）
+  Apps/                      已安装应用索引、残留匹配、孤儿文件、卸载
+  Projects/                  项目构建产物识别
+  System/                    磁盘信息、权限检测、管理员命令、访达桥接
+  Launcher/                  启动器的搜索匹配（拼音、首字母、缩写）、排序规则和使用分、快捷链接与网址识别、应用名字
+  Mouse/                     鼠标增强：事件拦截与按键状态机、平滑滚动物理模型、合成手势、Mac Mouse Fix 设置导入
+  Display/                   显示器亮度：DDC/CI、系统亮度、软件调暗，键盘亮度键
+  Wallpaper/                 壁纸：Danbooru / 必应 / 维基共享资源的接口解析和分类，收藏、历史和本地文件管理
+  Dev/                       开发环境：登录环境解析、工具链检测、体检、托管 env.sh、版本安装、项目版本声明；
+                             扩展与包、MCP 配置、端口与服务；git 仓库、开发小工具、脚本命令
+  MCP/                       MCP 服务器（JSON-RPC over stdio，新旧两代协议）和大肥鱼管家提供的工具（任务看板以外都只读）
+  Tasks/                     任务看板：任务的格式（保留不认识的字段）、加锁读写、筛选和“现在该做什么”、时间写法、提醒排法
+  AI/                        AI 用量：订阅额度（Codex 会话记录、Claude Code 状态栏、Persona）、token 账本（增量读取会话记录）
+  Speed/                     测速：磁盘顺序 / 4K 随机读写，networkQuality 网络测速（就近节点 / 苹果分配）
+  Sky/                       星空背景的星座数据（星表坐标、连线、日期）
+Sources/DafeiyuWidgetUI/     App 和桌面小组件共用：大肥鱼配色（Palette.swift）、小组件界面、快照格式
+Sources/DafeiyuWidgets/      桌面小组件扩展（WidgetKit，沙盒）
+Sources/Pomelo/              SwiftUI App（每个模块一个 ViewModel + View；Features/Launcher 是启动器，Features/Mouse 是鼠标增强）
+Sources/PomeloCLI/           命令行工具（随 App 打包，--json 供脚本使用）
+Tests/PomeloCoreTests/       单元测试
+docs/                        官网（GitHub Pages）、截图、竞品调研 research.md
+scripts/                     打包脚本、图标生成、界面翻译检查（l10n.py）、官网截图
+Resources/                   Info.plist、图标（Icon/dafeiyu.png 是原图）、字体、Localization/（中英文 App 名和界面文字）、Widgets/（小组件的 Info.plist、权限和图片）</pre>
+    <pre lang="en">Sources/PomeloCore/          UI-independent engine (unit-testable)
+  FS/                        getattrlistbulk directory reading, parallel sizing, removal engine, path safety
+  Junk/                      cleaning rules (system / apps &amp; chat / developer tools), scan and clean pipeline
+  Analyzer/                  Space Lens: parallel tree scan + squarified treemap layout
+  Files/                     large files, duplicates, similar photos (Vision)
+  Apps/                      installed-app index, leftover matching, orphans, uninstall
+  Projects/                  project build-artifact detection
+  System/                    disk info, permission checks, admin commands, Finder bridge
+  Launcher/                  launcher matching (pinyin, initials, abbreviations), ranking and frecency, quicklinks and URL detection, app names
+  Mouse/                     mouse: event tap and button state machine, scroll physics, synthesized gestures, Mac Mouse Fix import
+  Display/                   display brightness: DDC/CI, system brightness, software dimming, brightness keys
+  Wallpaper/                 wallpaper: Danbooru / Bing / Wikimedia Commons parsing and categories, favorites, history and local files
+  Dev/                       dev environment: login-shell environment, toolchain detection, health check, managed env.sh, installers,
+                             project version files; extensions &amp; packages, MCP configs, ports &amp; services; git repos, quick tools, scripts
+  MCP/                       MCP server (JSON-RPC over stdio, both protocol eras) and Dafeiyu's tools (read-only except the task board)
+  Tasks/                     task board: task format (keeps unknown fields), locked reads and writes, filters and "what to do now",
+                             date input, reminder planning
+  AI/                        AI usage: subscription quota (Codex session logs, Claude Code status line, Persona), token ledger
+  Speed/                     speed test: disk sequential / 4K random I/O, networkQuality (nearby / Apple-assigned node)
+  Sky/                       constellation data for the star-sky background (catalog positions, lines, dates)
+Sources/DafeiyuWidgetUI/     shared by the app and the widgets: Dafeiyu palette (Palette.swift), widget views, snapshot format
+Sources/DafeiyuWidgets/      desktop widget extension (WidgetKit, sandboxed)
+Sources/Pomelo/              SwiftUI app (one ViewModel + View per module; Features/Launcher, Features/Mouse…)
+Sources/PomeloCLI/           command-line tool (bundled with the app; --json for scripts)
+Tests/PomeloCoreTests/       unit tests
+docs/                        website (GitHub Pages), screenshots, competitor research (Chinese)
+scripts/                     packaging, icon generation, UI translation check (l10n.py), website screenshots
+Resources/                   Info.plist, the icon (Icon/dafeiyu.png is the artwork), fonts, Localization/, Widgets/</pre>
+    <div lang="zh-CN">
+      <h3>调研摘要</h3>
+      <p>完整报告见 <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/docs/research.md">docs/research.md</a>（功能矩阵、三款开源工具的规则与路径、各类坑）。要点：</p>
+      <ul>
+        <li><strong>腾讯柠檬</strong>：开源版内置规则只有 18 项 / 47 条路径，“100+ 应用专清”规则来自服务器、未开源；有微信 / QQ / 企业微信专清和相似照片；默认勾选“删除语言文件”（会破坏签名）。</li>
+        <li><strong>CleanMyMac</strong>：功能最全（智能扫描、空间透镜、大文件、重复与相似照片、卸载器、Xcode 垃圾、快照）。</li>
+        <li><strong>Pearcleaner</strong>：卸载与孤儿文件匹配最强，所有删除进废纸篓；但匹配过宽、默认全选，出现过误删用户数据的 issue。</li>
+        <li><strong>Mole</strong>：安全检查链最值得借鉴（进程占用、数据库 -wal/-shm、保护名单、预览与执行一致）；永久删除、没有选择界面。</li>
+        <li><strong>DaisyDisk / GrandPerspective</strong>：空间可视化。<strong>npkill / kondo</strong>：项目构建产物。</li>
+        <li>三家开源工具都没有覆盖、但实际很占空间的：飞书内置浏览器的 CacheStorage（约 30 GB）、自动更新器残留（ShipIt / Sparkle，GB 级）、旧版命令行工具。大肥鱼管家都做了规则。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <h3>Research summary</h3>
+      <p>The full report (in Chinese) is in <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/docs/research.md">docs/research.md</a>: feature matrix, rules and paths of three open-source tools, and known pitfalls. Highlights:</p>
+      <ul>
+        <li><strong>Tencent Lemon</strong>: the open-source build ships only 18 rules / 47 paths; the "100+ app-specific rules" come from a server and were never open-sourced. It has WeChat / QQ / WeCom cleaning and similar photos, and pre-selects "remove language files" (which breaks signatures).</li>
+        <li><strong>CleanMyMac</strong>: the most complete feature set (smart scan, Space Lens, large files, duplicates &amp; similar photos, uninstaller, Xcode junk, snapshots).</li>
+        <li><strong>Pearcleaner</strong>: the strongest uninstall and orphan matching, and everything goes to the Trash; but matching is broad and everything is pre-selected, with reported cases of deleting user data.</li>
+        <li><strong>Mole</strong>: the safety chain worth copying (open-file checks, database -wal/-shm, protection lists, preview identical to execution); deletes permanently with no selection UI.</li>
+        <li><strong>DaisyDisk / GrandPerspective</strong>: space visualization. <strong>npkill / kondo</strong>: project build artifacts.</li>
+        <li>Big space consumers none of the three open-source tools cover: Feishu's embedded-browser CacheStorage (~30 GB), auto-updater leftovers (ShipIt / Sparkle, GB-scale) and old CLI versions. Dafeiyu has rules for all of them.</li>
+      </ul>
+    </div>
+
+    <!-- 30 常见问题 -->
+    <h2 id="faq"><span class="num">30</span><span lang="zh-CN">常见问题</span><span lang="en">FAQ</span></h2>
     <div lang="zh-CN">
       <h3>Pomelo 柚子清理去哪了？</h3>
-      <p>2.0 起改名为<strong>大肥鱼管家</strong>（英文名 Dafeiyu）：App 是 <code>Dafeiyu.app</code>，命令行工具是 <code>dafeiyu</code>，链接是 <code>dafeiyu://</code>。从旧版本升级时，设置和系统授权都保留；数据目录从 <code>~/Library/Application Support/Pomelo</code> 自动搬到 <code>…/Dafeiyu</code>；env.sh 里旧的托管段照常生效，下次修改时换成新标记；旧的 <code>pomelo://</code> 链接和脚本里的 <code>@pomelo.</code> 写法也还能用。</p>
+      <p>2.0 起改名为<strong>大肥鱼管家</strong>（英文名 Dafeiyu），图标是“爱干饭的鲸鱼女仆”大肥鱼：App 是 <code>Dafeiyu.app</code>，命令行工具是 <code>dafeiyu</code>，链接是 <code>dafeiyu://</code>。从旧版本升级时，设置和系统授权都保留；数据目录从 <code>~/Library/Application Support/Pomelo</code> 自动搬到 <code>…/Dafeiyu</code>；env.sh 里旧的托管段照常生效，下次修改时换成新标记；旧的 <code>pomelo://</code> 链接和脚本里的 <code>@pomelo.</code> 写法也还能用。</p>
       <h3>清理完可用空间没怎么变？</h3>
       <ul>
         <li>移到废纸篓的文件要清空废纸篓后才会释放空间。</li>
@@ -965,7 +1626,13 @@ docker compose restart "$1"</pre>
       <h3>删错了怎么办？</h3>
       <p>个人数据、卸载的应用、重复文件、相似照片默认都在废纸篓里，在访达里选中后“放回原处”即可。直接删除的是缓存、日志、构建产物等，应用和工具需要时会自动重新生成。</p>
       <h3>大肥鱼管家会联网或上传数据吗？</h3>
-      <p>不会上传任何数据，也没有统计或自动更新组件，字体打包在 App 里；所有扫描和分析（包括相似照片）都在本机完成。只有在“开发环境”里你主动查看可安装的版本或点“安装”时，才会从你选的下载源（官方或国内镜像）下载版本列表和安装包，或运行 uv、rustup、Homebrew 自己的命令。</p>
+      <p>不会上传任何数据，也没有统计，字体打包在 App 里；所有扫描和分析（包括相似照片、AI 用量）都在本机完成。只有这些时候会联网：</p>
+      <ul>
+        <li><strong>检查更新</strong>：一天最多向 GitHub 查一次最新的版本号，不自动下载安装，可以在 设置 › 关于 里关掉（见 <a href="#notify">检查更新</a>）。</li>
+        <li><strong>壁纸</strong>：只在打开壁纸页或开了自动换时，从 Danbooru、必应、维基共享资源取图，请求里不带个人信息；主题壁纸在本机画。</li>
+        <li><strong>网络测速</strong>：你点开始时，用 macOS 自带的 <code>networkQuality</code> 连苹果的测速服务。</li>
+        <li><strong>你自己发起的操作</strong>：在“开发环境”里查看可安装的版本或点“安装”时，从你选的下载源（官方或国内镜像）下载版本列表和安装包，或运行 uv、rustup、Homebrew 自己的命令；在项目页点 <code>git fetch</code> / <code>pull</code>、在扩展与包里升级等。</li>
+      </ul>
       <h3>env.sh 被改了什么？怎么撤销？</h3>
       <p>大肥鱼管家只改开发环境目录里 <code>env.sh</code> 中 <code># &gt;&gt;&gt; 大肥鱼管家托管 &gt;&gt;&gt;</code> 和 <code># &lt;&lt;&lt; 大肥鱼管家托管 &lt;&lt;&lt;</code> 之间的一段，其他内容原样保留。每次写入前的版本都备份在 <code>~/Library/Application Support/Dafeiyu/Backups</code>；删掉这一段或拷回备份就恢复了原样。<code>~/.zshrc</code> 等其他配置文件大肥鱼管家不会自己改。</p>
       <h3>接入 MCP 后，AI 工具里看不到大肥鱼管家？</h3>
@@ -974,6 +1641,8 @@ docker compose restart "$1"</pre>
         <li>在 设置 › 开发 › AI 工具接入 里点“测试”，确认服务器能正常握手。</li>
         <li>移动过 Dafeiyu.app 的位置后，配置里的路径会失效（页面上会提示），重新接入即可。</li>
       </ul>
+      <h3>桌面小组件里找不到大肥鱼管家，或者一直不更新？</h3>
+      <p>小组件显示的是大肥鱼管家写下的快照，大肥鱼管家运行时每 10 分钟更新一次，所以请让它在后台开着。另外，临时签名（ad-hoc）的 App，系统可能不加载它的小组件；自己从源码构建时，用 <code>./scripts/install_local.sh</code> 安装，它会用钥匙串里的 Apple Development 证书签名（见 <a href="#widgets">桌面小组件</a>）。</p>
       <h3>某个位置不想再被扫描？</h3>
       <p>在智能清理结果里右键它选“以后忽略此位置”，或在 设置 › 清理 › 忽略列表 里添加文件夹。</p>
       <h3>为什么有些项目显示“大小未知”？</h3>
@@ -987,7 +1656,7 @@ docker compose restart "$1"</pre>
     </div>
     <div lang="en">
       <h3>Where did Pomelo go?</h3>
-      <p>Since 2.0 it's called <strong>Dafeiyu</strong> (大肥鱼管家): the app is <code>Dafeiyu.app</code>, the command-line tool is <code>dafeiyu</code> and links use <code>dafeiyu://</code>. Upgrading keeps your settings and system permissions; the data folder moves from <code>~/Library/Application Support/Pomelo</code> to <code>…/Dafeiyu</code> automatically; the old managed block in env.sh keeps working and switches to the new markers the next time it's changed; old <code>pomelo://</code> links and <code>@pomelo.</code> script tags still work.</p>
+      <p>Since 2.0 it's called <strong>Dafeiyu</strong> (大肥鱼管家, "Big Fat Fish the Butler"), and the icon is Dafeiyu, the rice-loving whale maid: the app is <code>Dafeiyu.app</code>, the command-line tool is <code>dafeiyu</code> and links use <code>dafeiyu://</code>. Upgrading keeps your settings and system permissions; the data folder moves from <code>~/Library/Application Support/Pomelo</code> to <code>…/Dafeiyu</code> automatically; the old managed block in env.sh keeps working and switches to the new markers the next time it's changed; old <code>pomelo://</code> links and <code>@pomelo.</code> script tags still work.</p>
       <h3>Why didn't free space go up much after cleaning?</h3>
       <ul>
         <li>Files moved to the Trash only free space once the Trash is emptied.</li>
@@ -997,7 +1666,13 @@ docker compose restart "$1"</pre>
       <h3>I deleted something by mistake</h3>
       <p>Personal data, uninstalled apps, duplicates and similar photos go to the Trash by default — select them in Finder and choose "Put Back". What gets deleted directly is caches, logs and build artifacts, which apps and tools regenerate when needed.</p>
       <h3>Does Dafeiyu connect to the internet or upload anything?</h3>
-      <p>It never uploads anything, and there are no analytics or auto-update components; the fonts are bundled, and all scanning and analysis — including similar photos — happens on your Mac. The only downloads happen when you ask for them in Dev environment: listing installable versions or clicking Install fetches release lists and packages from the source you chose (official or China mirrors), or runs uv, rustup or Homebrew's own commands.</p>
+      <p>It never uploads anything and there are no analytics; the fonts are bundled, and all scanning and analysis — including similar photos and AI usage — happens on your Mac. The network is only used for:</p>
+      <ul>
+        <li><strong>The update check</strong>: at most once a day it asks GitHub for the latest version number; nothing is downloaded or installed automatically, and you can turn it off under Settings › About (see <a href="#notify">Update check</a>).</li>
+        <li><strong>Wallpapers</strong>: only while the Wallpaper page is open or auto-change is on, images come from Danbooru, Bing and Wikimedia Commons, with no personal information in the requests; theme wallpapers are drawn locally.</li>
+        <li><strong>The network speed test</strong>: when you start it, macOS's built-in <code>networkQuality</code> talks to Apple's speed test service.</li>
+        <li><strong>Things you start yourself</strong>: in Dev environment, listing installable versions or clicking Install fetches release lists and packages from the source you chose (official or China mirrors), or runs uv, rustup or Homebrew's own commands; likewise <code>git fetch</code> / <code>pull</code> on the Projects page or upgrades under Extensions &amp; packages.</li>
+      </ul>
       <h3>What does Dafeiyu change in env.sh, and how do I undo it?</h3>
       <p>Only the block between <code># &gt;&gt;&gt; Dafeiyu 托管 &gt;&gt;&gt;</code> and <code># &lt;&lt;&lt; Dafeiyu 托管 &lt;&lt;&lt;</code> in the dev-environment folder's <code>env.sh</code>; everything else is left as is. Every previous version is backed up in <code>~/Library/Application Support/Dafeiyu/Backups</code> — delete the block or copy a backup back to undo. Dafeiyu never edits <code>~/.zshrc</code> or other config files on its own.</p>
       <h3>Dafeiyu doesn't show up in my AI tool after connecting</h3>
@@ -1006,6 +1681,8 @@ docker compose restart "$1"</pre>
         <li>Click "Test" (测试) in Settings › Develop › AI tools to confirm the server handshakes.</li>
         <li>If you moved Dafeiyu.app, the configured path is stale (the settings page warns about it) — connect again.</li>
       </ul>
+      <h3>The widgets don't show up, or never update</h3>
+      <p>Widgets show the snapshot Dafeiyu writes every 10 minutes while it runs, so keep it running in the background. Also, macOS may not load the widgets of an ad-hoc signed app; if you build from source, install with <code>./scripts/install_local.sh</code>, which signs with the Apple Development certificate from your keychain (see <a href="#widgets">Desktop widgets</a>).</p>
       <h3>How do I stop a location from being scanned?</h3>
       <p>Right-click it in Smart Clean results and choose "Ignore this location", or add the folder under Settings › Cleaning › Ignore list (忽略列表).</p>
       <h3>Why do some items say "size unknown"?</h3>

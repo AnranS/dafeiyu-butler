@@ -97,9 +97,10 @@ extension AppModel {
                     for (s, name) in [(AppSection.junk, "clean"), (.monitor, "monitor")] {
                         section = s
                         for dark in [true, false] {
-                            // 真实窗口顶部有 28 pt 的隐藏标题栏（红绿灯所在），内容在它下面
+                            // 真实窗口顶部有 28 pt 的隐藏标题栏（红绿灯所在），内容在它下面。
+                            // 系统监控那页右下角都是图表，星座的名字会压在字上：那张只要星空
                             await shot("\(name)-\(dark ? "dark" : "light")",
-                                       view: RootView().environment(self)
+                                       view: RootView().environment(self).environment(\.hidesConstellation, s == .monitor)
                                            .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 28) },
                                        size: NSSize(width: 1240, height: 930), dark: dark)
                         }
