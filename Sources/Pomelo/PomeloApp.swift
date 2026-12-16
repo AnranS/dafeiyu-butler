@@ -29,6 +29,8 @@ struct PomeloApp: App {
                     Color.clear
                 }
             }
+                // 调色盘弹出框挂在 RootView 的 .id 外面：选主题时界面重建，弹出框不跟着关（见 ThemePaletteHost）
+                .overlayPreferenceValue(ThemePaletteAnchorKey.self) { ThemePaletteHost(anchor: $0) }
                 .environment(\.windowOnScreen, model.mainWindowOnScreen)
                 .environment(model)
                 .frame(minWidth: 1080, minHeight: 680)
@@ -51,6 +53,15 @@ struct PomeloApp: App {
                     NSApp.activate(ignoringOtherApps: true)
                 }
                 .keyboardShortcut(",", modifiers: .command)
+            }
+            // ⌘F 把焦点放进当前页的搜索框，⌘R 当前页重新扫描 / 刷新
+            CommandGroup(after: .pasteboard) {
+                Divider()
+                FindCommand(model: model)
+            }
+            // 后面不自己加分隔线：系统往“显示”菜单里加“进入全屏幕”那几项时会自己带一条，再加就成两条了
+            CommandGroup(before: .toolbar) {
+                RefreshCommand(model: model)
             }
             CommandGroup(replacing: .appTermination) {
                 if model.prefs.showMenuBarMonitor && model.prefs.keepRunningInBackground {
@@ -109,9 +120,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return !args.contains("-PomeloRenderPages") || args.contains("menubar-live")
     }
 
-    /// pomelo:// 链接。自己注册 Apple Event 处理，避免 SwiftUI 为外部链接另开一个窗口
-    nonisolated(unsafe) static var urlHandler: ((URL) -> Void)?
-    nonisolated(unsafe) static var pendingURLs: [URL] = []
+    /// dafeiyu:// 链接（改名前的 pomelo:// 也认）。自己注册 Apple Event 处理，避免 SwiftUI 为外部链接另开一个窗口；
+    /// 同时记下是谁发来的（会改东西的链接要按来源决定问不问，见 LinkGuard）
+    nonisolated(unsafe) static var urlHandler: ((URL, LinkSender) -> Void)?
+    nonisolated(unsafe) static var pendingURLs: [(URL, LinkSender)] = []
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSAppleEventManager.shared().setEventHandler(
@@ -122,7 +134,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func handleGetURL(_ event: NSAppleEventDescriptor, withReply reply: NSAppleEventDescriptor) {
         guard let s = event.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))?.stringValue,
               let url = URL(string: s) else { return }
-        if let handler = AppDelegate.urlHandler { handler(url) } else { AppDelegate.pendingURLs.append(url) }
+        // 发送方现在就查：open 这类命令发完链接就退出，晚一步就认不出来了
+        let sender = LinkGuard.sender(pid: event.attributeDescriptor(forKeyword: AEKeyword(keySenderPIDAttr))?.int32Value)
+        if let handler = AppDelegate.urlHandler { handler(url, sender) } else { AppDelegate.pendingURLs.append((url, sender)) }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -141,15 +155,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             LoginItem.applyDefaultOnce()
             LoginItem.refreshLocationIfMoved()
         }
-        // 关机 / 重启 / 注销时一定放行退出
+        // 关机 / 重启 / 注销时一定放行退出（不收到菜单栏，也不问“还有操作在进行”）
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.willPowerOffNotification, object: nil, queue: .main) { _ in
             AppDelegate.allowTermination = true
+            AppDelegate.poweringOff = true
         }
     }
 
-    /// 为 true 时不再拦截退出（菜单栏面板 / 菜单里的“彻底退出”、关机注销）
+    /// 为 true 时不再把退出改成“收到菜单栏”（菜单栏面板 / 菜单里的“彻底退出”、关机注销）
     nonisolated(unsafe) static var allowTermination = false
+    /// 系统正在关机 / 重启 / 注销
+    nonisolated(unsafe) static var poweringOff = false
+    /// 现在正在做、退出就会被打断的事（AppModel.workInFlight）
+    nonisolated(unsafe) static var workInFlight: (() -> [String])?
+    /// “还有操作在进行”已经问过、用户选了继续（重新打开时先问，真正退出时不再问第二遍）
+    nonisolated(unsafe) static var busyQuitConfirmed = false
     /// 程序坞“退出”、⌘Q：返回 true 表示已转为只在菜单栏运行，取消这次退出
     nonisolated(unsafe) static var quitToMenuBarHandler: (() -> Bool)?
 
@@ -161,12 +182,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// 彻底退出后重新打开（换界面语言后用）：等这个进程结束再 open，避免只是激活了还没退出的旧进程
     static func relaunch() {
+        // 有清理、删除、安装做到一半时先问。要在起那个“等我退出再打开”的小进程之前问：
+        // 起了之后用户又不退了的话，它会一直等着，哪天退出时把 App 又打开
+        guard confirmQuitIfBusy() else { return }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
         p.arguments = ["-c", "while /bin/kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; /usr/bin/open \"$0\"",
                        Bundle.main.bundlePath, String(getpid())]
         do { try p.run() } catch { return }
+        busyQuitConfirmed = true
         quitCompletely()
+    }
+
+    /// 有清理 / 删除 / 卸载 / 开发任务正在进行时，退出前问一句。
+    /// 返回 true 表示可以退出：没有在进行的事，或者用户选了“继续退出”
+    static func confirmQuitIfBusy() -> Bool {
+        let running = workInFlight?() ?? []
+        guard !running.isEmpty else { return true }
+        let list = running.map { "· " + $0 }.joined(separator: "\n")
+        let choice = runAlert(title: L("还有操作正在进行，确定要退出吗？"),
+                              message: list + "\n\n" + L("现在退出会把它们打断，可能只做了一部分。"),
+                              buttons: [L("取消"), L("继续退出")], destructiveIndex: 1,
+                              scheme: UserDefaults.standard.string(forKey: "appearance").flatMap(AppearanceMode.init(rawValue:))?.colorScheme)
+        return choice == 1
+    }
+
+    /// 弹一个要用户回答的提示框，返回点了第几个按钮。App 级的模态框：主窗口关着、只剩菜单栏图标时也能问。
+    /// 第一个按钮是默认按钮（回车）；按 Esc 等于点第 cancelIndex 个
+    /// （系统只认英文的 Cancel 当取消按钮，中文的“取消”“不允许”要自己接 Esc）
+    static func runAlert(title: String, message: String, buttons: [String], cancelIndex: Int = 0,
+                         destructiveIndex: Int? = nil, scheme: ColorScheme? = nil) -> Int {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = title
+        alert.informativeText = message
+        for (i, text) in buttons.enumerated() {
+            let button = alert.addButton(withTitle: text)
+            if i == destructiveIndex { button.hasDestructiveAction = true }
+        }
+        // 提示框跟着 App 的深浅外观（不跟系统）
+        if let scheme { alert.window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua) }
+        let panel = alert.window
+        let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.keyCode == 53, event.window === panel, alert.buttons.indices.contains(cancelIndex) else { return event }
+            alert.buttons[cancelIndex].performClick(nil)
+            return nil
+        }
+        defer { if let monitor { NSEvent.removeMonitor(monitor) } }
+        NSApp.activate(ignoringOtherApps: true)
+        let response = alert.runModal()
+        return response.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
     }
 
     /// 这次退出是否来自系统的关机 / 重启 / 注销（退出事件里带有 quit reason）
@@ -178,10 +243,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return e.attributeDescriptor(forKeyword: key) != nil || e.paramDescriptor(forKeyword: key) != nil
     }
 
-    /// 开着菜单栏监控且允许常驻后台时，从程序坞退出 / ⌘Q 只关掉主界面，菜单栏继续运行
+    /// 开着菜单栏监控且允许常驻后台时，从程序坞退出 / ⌘Q 只关掉主界面，菜单栏继续运行。
+    /// 真的要退出时（彻底退出、没开菜单栏监控时的 ⌘Q），有清理 / 删除 / 安装做到一半就先问一句
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if AppDelegate.allowTermination || AppDelegate.isSystemQuit { return .terminateNow }
-        if let handler = AppDelegate.quitToMenuBarHandler, handler() { return .terminateCancel }
+        // 关机 / 重启 / 注销：不拦、不问（问了会卡住系统的关机流程）
+        if AppDelegate.poweringOff || AppDelegate.isSystemQuit { return .terminateNow }
+        if !AppDelegate.allowTermination, let handler = AppDelegate.quitToMenuBarHandler, handler() { return .terminateCancel }
+        if !AppDelegate.busyQuitConfirmed, !AppDelegate.confirmQuitIfBusy() {
+            // 这次不退了：之后的 ⌘Q 照常只收到菜单栏
+            AppDelegate.allowTermination = false
+            return .terminateCancel
+        }
         return .terminateNow
     }
 

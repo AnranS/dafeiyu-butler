@@ -63,6 +63,13 @@ final class IconCache {
     private var stamps: [String: (mtime: Double, checked: Date)] = [:]
     private var loading: [String: Task<NSImage?, Never>] = [:]
 
+    /// 主窗口的界面拆掉之后调：图标再用到时现取
+    func purge() {
+        full.removeAllObjects()
+        rows.removeAllObjects()
+        stamps.removeAll()
+    }
+
     func icon(forPath path: String) -> NSImage {
         let key = "\(path)|\(stamp(path))" as NSString
         if let b = full.object(forKey: key) { return b.image }
@@ -221,7 +228,17 @@ struct ThumbnailView: View {
 
 actor ThumbnailCache {
     static let shared = ThumbnailCache()
-    private let cache = NSCache<NSString, NSImage>()
+    /// 有上限：最多 600 张、约 96 MB（相似照片的 280pt 缩略图在 2x 屏上一张 1.2 MB 左右）。
+    /// 不设上限的 NSCache 只在系统内存吃紧时才清，翻过一大组照片之后几百 MB 会一直占着
+    private let cache: NSCache<NSString, NSImage> = {
+        let c = NSCache<NSString, NSImage>()
+        c.countLimit = 600
+        c.totalCostLimit = 96 << 20
+        return c
+    }()
+
+    /// 主窗口的界面拆掉之后调：缩略图只有界面用，再打开时现取
+    func purge() { cache.removeAllObjects() }
 
     func thumbnail(path: String, size: CGFloat) async -> NSImage? {
         let key = "\(path)#\(Int(size))" as NSString
@@ -231,7 +248,8 @@ actor ThumbnailCache {
                                                scale: scale, representationTypes: .thumbnail)
         guard let rep = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: req) else { return nil }
         let img = rep.nsImage
-        cache.setObject(img, forKey: key)
+        let cg = rep.cgImage
+        cache.setObject(img, forKey: key, cost: max(1, cg.width * cg.height * 4))
         return img
     }
 }
@@ -240,12 +258,21 @@ actor ThumbnailCache {
 
 enum CheckState { case on, off, mixed }
 
-/// 勾选框：未选是 1.2px 描边方块，选中是白色墨水方块 + 黑色对勾（对勾用描线动画画出）
+/// 勾选框：未选是 1.2px 描边方块，选中是白色墨水方块 + 黑色对勾（对勾用描线动画画出）。
+/// 看得见的方块是 16pt，四周各多出 4pt 也算点中（24pt 的点击范围），排版上仍按 16pt 占位；
+/// 是个按钮，开着“键盘导航”时能用 Tab 选中、空格勾选；读屏念 label 和勾选状态
 struct Checkbox: View {
     let state: CheckState
     var disabled = false
+    /// 读屏念的名字：这一个勾的是什么（文件名、分类名…）。不传就只念“勾选框”和状态
+    var label: String = ""
     let action: () -> Void
     @State private var hover = false
+
+    /// 看得见的方块边长
+    private static let box: CGFloat = 16
+    /// 点击范围比方块每边多出来的宽度
+    private static let slop: CGFloat = 4
 
     var body: some View {
         Button(action: action) {
@@ -262,15 +289,23 @@ struct Checkbox: View {
                     .stroke(Theme.onAccent, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                     .frame(width: 13, height: 13)
             }
-            .frame(width: 16, height: 16)
-            .contentShape(Rectangle())
+            .frame(width: Self.box, height: Self.box)
             .animation(Motion.spring(0.35), value: state)
             .animation(Motion.ease, value: hover)
+            .padding(Self.slop)
+            .contentShape(Rectangle())
+            // 键盘选中时的焦点环贴着看得见的方块，不画到点击范围的边上
+            .contentShape(.focusEffect, RoundedRectangle(cornerRadius: 6, style: .continuous).inset(by: Self.slop - 2))
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
+        // 多出来的点击范围不占排版的位置
+        .padding(-Self.slop)
         .disabled(disabled)
         .opacity(disabled ? 0.35 : 1)
+        .accessibilityLabel(label.isEmpty ? L("勾选框") : label)
+        .accessibilityValue(state == .on ? L("已勾选") : state == .mixed ? L("部分勾选") : L("未勾选"))
+        .accessibilityAddTraits(.isToggle)
     }
 }
 
@@ -336,7 +371,8 @@ struct DiskUsageBar: View {
                     Rectangle().fill(usageColor.opacity(0.35)).frame(width: purgeW)
                 }
                 .clipShape(Capsule())
-                .animation(Motion.easeSlow, value: disk.used)
+                // 已用空间几乎每次采样都差几个字节：按千分之一取整，看得出变化时才过渡（不然每 2 秒白白重画 0.7 秒）
+                .animation(Motion.easeSlow, value: Int((Double(disk.used) / total * 1000).rounded()))
             }
         }
         .frame(height: height)
@@ -358,7 +394,7 @@ struct DiskSummaryCard: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(ByteFormat.string(disk.free)).font(.geist(28, .semibold)).tracking(-0.8)
-                    .rollingNumber(Double(disk.free))
+                    .rollingNumber(Double(disk.free), shown: ByteFormat.string(disk.free))
                 Text("可用").font(.geist(13)).foregroundStyle(Theme.ink3)
             }
             DiskUsageBar(disk: disk, height: 6)
@@ -487,8 +523,13 @@ struct ProgressRing: View {
         ZStack {
             Circle().stroke(Theme.rail, lineWidth: lineWidth)
             if let fraction {
-                RingArc(fraction: max(0.01, min(1, fraction)), lineWidth: lineWidth, color: color)
-                    .animation(reduceMotion ? nil : Motion.easeSlow, value: fraction)
+                // 数值变化的过渡交给 Core Animation（TickLayers.swift）：圆环常常每次采样都在变，
+                // 用 SwiftUI 的动画过渡的话每一帧都要在本进程里重画。截图用的调试渲染走静态的 RingArc
+                if TickLayers.drawsStatically {
+                    RingArc(fraction: max(0.01, min(1, fraction)), lineWidth: lineWidth, color: color)
+                } else {
+                    TickRingArc(fraction: fraction, lineWidth: lineWidth, color: color)
+                }
             } else {
                 RingArc(fraction: 0.24, lineWidth: lineWidth, color: color)
                     .rotationEffect(.degrees(spin ? 360 : 0))
@@ -544,6 +585,8 @@ struct ScanningView: View {
     var fraction: Double? = nil
     var bigNumber: String? = nil
     var onCancel: (() -> Void)? = nil
+    /// 所在窗口是不是当前（接收键盘的）窗口
+    @Environment(\.controlActiveState) private var activeState
 
     var body: some View {
         VStack(spacing: 26) {
@@ -566,7 +609,10 @@ struct ScanningView: View {
                     .frame(maxWidth: 520)
             }
             if let onCancel {
+                // Esc = 停止。只在这个窗口是当前窗口时才算：在菜单栏面板、弹出的表单里按 Esc 是关它们自己，
+                // 不能顺带把后面窗口里的扫描 / 清理停了。没有“停止”按钮的地方（onCancel 为空）Esc 什么都不做
                 Button("停止", action: onCancel)
+                    .keyboardShortcut(activeState == .key ? KeyboardShortcut.cancelAction : nil)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -663,6 +709,8 @@ struct FolderListEditor: View {
                         paths.removeAll { $0 == p }
                     } label: { Image(systemName: "minus.circle.fill").foregroundStyle(Theme.ink3) }
                         .buttonStyle(.plain)
+                        .help("从列表里移除")
+                        .accessibilityLabel(L("从列表里移除 \(Paths.display(p))"))
                 }
                 .font(.uiCallout)
             }

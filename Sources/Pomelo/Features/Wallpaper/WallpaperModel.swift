@@ -127,7 +127,39 @@ final class WallpaperModel {
     private(set) var applyingID: String?
     /// 正在下载、保存到“图片”的那张
     private(set) var savingID: String?
+    /// 页面上那一句提示（钉在滚动区域上方，见 WallpaperView）。没设上、没存下来、没拿到图都是“失败”的样子
     var message: String?
+    /// 提示只是普通说明（不是没成）时，记下是哪一句
+    @ObservationIgnored private var plainMessage: String?
+    var messageKind: NoticeKind { message != nil && message == plainMessage ? .info : .failure }
+    /// 最近一次没设上 / 没存下来的是哪一张：除了页面上的提示，那张卡片上也标出来
+    private(set) var failedItem: ItemFailure?
+
+    struct ItemFailure {
+        let id: String
+        /// 卡片上的短标签：“没设上”“没存下来”
+        let badge: String
+        /// 提示里的整句（卡片标签的悬停说明、读屏念的也是它）
+        let message: String
+    }
+
+    /// 这一张刚才是不是没设上 / 没存下来。页面上的提示还是那一句时才算：提示关了、换了，或者又试了一次，就不再标
+    func failure(for item: WallpaperItem) -> ItemFailure? {
+        guard let f = failedItem, f.id == item.id, f.message == message else { return nil }
+        return f
+    }
+
+    private func fail(_ item: WallpaperItem, badge: String, message text: String) {
+        failedItem = ItemFailure(id: item.id, badge: badge, message: text)
+        message = text
+    }
+
+    #if DEBUG
+    /// 调试截图用：假装这一张的原图没下载下来
+    func debugFail(_ item: WallpaperItem) {
+        fail(item, badge: L("没设上"), message: L("没能设为壁纸：\(WallpaperError.download.localizedDescription)"))
+    }
+    #endif
     /// 现在桌面上的壁纸（主显示器）：文件、缩略图，以及是不是我们设的哪一张
     private(set) var currentFile: URL?
     private(set) var currentPreview: NSImage?
@@ -635,7 +667,7 @@ final class WallpaperModel {
                 if !libraryUnreadable { library.prune(keeping: inUseFiles()) }
                 refreshCurrent()
             } catch {
-                message = L("没能设为壁纸：\(error.localizedDescription)")
+                fail(item, badge: L("没设上"), message: L("没能设为壁纸：\(error.localizedDescription)"))
             }
         }
     }
@@ -785,7 +817,7 @@ final class WallpaperModel {
             do {
                 try copyToPictures(try await localFile(for: item))
             } catch {
-                message = L("保存失败：\(error.localizedDescription)")
+                fail(item, badge: L("没存下来"), message: L("保存失败：\(error.localizedDescription)"))
             }
         }
     }
@@ -891,7 +923,12 @@ final class WallpaperModel {
             }
             if pick.id == currentItem?.id, src != .theme {
                 // 能挑的只有现在这一张（比如收藏里只有一张）：自己点的要说一声，不能点了没反应
-                if !automatic { message = L("能换的只有现在这一张") }
+                if !automatic {
+                    // 不是出错，只是说明一下：用普通提示的样子
+                    let text = L("能换的只有现在这一张")
+                    plainMessage = text
+                    message = text
+                }
                 return
             }
             apply(pick)
@@ -1006,6 +1043,9 @@ final class WallpaperModel {
         c.totalCostLimit = 192 << 20
         return c
     }()
+
+    /// 主窗口的界面拆掉之后调：缩略图只有壁纸页用，再打开时从磁盘上的缓存里读
+    static func purgeThumbnails() { thumbs.removeAllObjects() }
 
     /// 一张缩略图解码后大约占多少内存（像素数 × 4 字节）
     nonisolated private static func memoryCost(_ image: NSImage) -> Int {

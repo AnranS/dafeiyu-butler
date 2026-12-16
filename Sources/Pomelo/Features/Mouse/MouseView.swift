@@ -12,7 +12,7 @@ struct MouseView: View {
             ModuleHeader(section: .mouse) {
                 HStack(spacing: 10) {
                     Text(mouse.statusText).font(.uiCallout).foregroundStyle(statusColor(mouse))
-                    InkSwitch(isOn: Binding(get: { mouse.settings.enabled }, set: { mouse.setEnabled($0) }), height: 24)
+                    InkSwitch(isOn: Binding(get: { mouse.settings.enabled }, set: { mouse.setEnabled($0) }), height: 24, label: L("鼠标增强"))
                         .help("打开 / 关闭鼠标增强")
                 }
             }
@@ -489,6 +489,7 @@ private struct ModifierChips: View {
                 } label: {
                     Text(key.symbol)
                         .font(.geist(12, on ? .semibold : .regular))
+                        .snapsFontWeight(on: on)
                         .foregroundStyle(on ? Theme.onAccent : Theme.ink3)
                         .frame(width: 22, height: 22)
                         .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(on ? Theme.accent : Theme.rail))

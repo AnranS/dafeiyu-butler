@@ -156,8 +156,17 @@ public enum EditorExtensions {
         var profilesReadable = true
         if let userData {
             let profiles = Paths.join(userData, "User/profiles")
+            // 普通配置档在 profiles/<id>/ 下；编辑器自带的配置档（VS Code 的 Agents 窗口）在 profiles/builtin/<id>/ 下，
+            // 所以多看一层（对照 VS Code 源码 userDataProfile.ts：profilesHome、SYSTEM_PROFILES_HOME）
+            var manifests: [String] = []
             for id in Paths.children(profiles) {
-                let manifest = Paths.join(profiles, id, "extensions.json")
+                let profileDir = Paths.join(profiles, id)
+                manifests.append(Paths.join(profileDir, "extensions.json"))
+                for sub in Paths.children(profileDir) where Paths.isDirectory(Paths.join(profileDir, sub)) {
+                    manifests.append(Paths.join(profileDir, sub, "extensions.json"))
+                }
+            }
+            for manifest in manifests {
                 guard let d = FileManager.default.contents(atPath: manifest) else { continue }
                 guard let list = try? JSONDecoder().decode([Entry].self, from: d) else {
                     profilesReadable = false

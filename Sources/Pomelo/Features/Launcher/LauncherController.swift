@@ -22,12 +22,14 @@ final class LauncherController {
     private(set) var sections: [LauncherSection] = []
     var selectedID: String?
     var showingActions = false {
-        didSet { if !showingActions { actionQuery = "" } }
+        didSet { if !showingActions { actionQuery = ""; flushDeferredRefresh() } }
     }
     var actionIndex = 0
     /// ⌘K 面板里输入的文字（只显示匹配的操作）
     private(set) var actionQuery = ""
-    var confirming: PendingConfirm?
+    var confirming: PendingConfirm? {
+        didSet { if confirming == nil { flushDeferredRefresh() } }
+    }
     private(set) var toast: String?
     /// 每次打开都会变，让搜索框重新获得焦点
     private(set) var focusToken = 0
@@ -51,10 +53,22 @@ final class LauncherController {
     @ObservationIgnored private(set) var previousApp: NSRunningApplication?
     @ObservationIgnored private var toastWork: DispatchWorkItem?
     @ObservationIgnored private var appIconPaths: [String: String] = [:]
-    /// 根页面的条目（应用、命令、项目、快捷链接）：打开启动器、应用索引更新、执行操作后重建一次，打字时只打分排序
+    /// 根页面的条目（应用、命令、项目、快捷链接）：面板出现以后、应用索引更新、执行操作后重建一次，打字时只打分排序。
+    /// 打开启动器时先用上一次建好的这份把面板显示出来（见 show）
     @ObservationIgnored private var rootCache: RootItems?
     /// 名字 → 搜索键（拼音转换很慢，同样的名字只算一次）
-    @ObservationIgnored private var keysMemo: [String: [String]] = [:]
+    @ObservationIgnored private var keysMemo: [String: SearchMatcher.Keys] = [:]
+    /// 音量、麦克风、废纸篓、可推出的磁盘（后台线程读，建条目时只用读好的结果）
+    @ObservationIgnored let systemState = LauncherSystemState()
+    /// 打开以后那一次“把会变的条目换成新的”还没做（等后台读完，最多等 80 毫秒）
+    @ObservationIgnored private var openRefreshPending = false
+    @ObservationIgnored private var openRefreshTimer: DispatchWorkItem?
+    /// ⌘K 面板或确认框开着的时候来了刷新：先记着，关掉以后再刷
+    @ObservationIgnored private var refreshDeferred = false
+    @ObservationIgnored private var prewarmWork: DispatchWorkItem?
+    @ObservationIgnored private var volumeObservers: [NSObjectProtocol] = []
+    /// 正挂着“AI 用量变了就重画”的监听
+    @ObservationIgnored private var watchingAIUsage = false
     /// 上次关掉的时间和页面（“保留上次的搜索”）
     @ObservationIgnored private var hiddenAt: Date?
     @ObservationIgnored private var hiddenMode: LauncherMode = .root
@@ -73,6 +87,8 @@ final class LauncherController {
         var system: [LauncherItem]
         var repos: [LauncherItem]
         var links: [LauncherItem]
+        /// 应用 + 功能 + 系统命令 + 快捷链接（“结果”一栏要搜的），建的时候接好，不用每敲一个键接一次
+        var searchable: [LauncherItem]
     }
 
     init(app: AppModel) {
@@ -80,10 +96,13 @@ final class LauncherController {
         clipboard = ClipboardHistory(retentionDays: app.prefs.clipboardRetentionDays)
         appIndex.onUpdate = { [weak self] in
             guard let self else { return }
-            self.invalidateItems()
-            if self.isVisible { self.refresh(keepSelection: true) }
+            #if DEBUG
+            if self.traceOpenCost() { return }
+            #endif
+            self.itemsChanged()
         }
-        fileSearch.onUpdate = { [weak self] in self?.refresh(keepSelection: true) }
+        fileSearch.onUpdate = { [weak self] in self?.refreshFromBackground() }
+        systemState.onLanded = { [weak self] part, changed in self?.systemStateLanded(part, changed: changed) }
     }
 
     // MARK: - 启动与设置
@@ -92,6 +111,20 @@ final class LauncherController {
         applySettings()
         appIndex.refreshIfNeeded()
         reloadDevItems()
+        // 音量、废纸篓、磁盘先在后台读一次，第一次打开时条目上就有数
+        systemState.refresh()
+        // 面板开着的时候插上 / 推出了磁盘：重新列一遍
+        if volumeObservers.isEmpty {
+            let center = NSWorkspace.shared.notificationCenter
+            for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
+                volumeObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        guard let self, self.isVisible else { return }
+                        self.systemState.refresh([.volumes])
+                    }
+                })
+            }
+        }
     }
 
     /// 设置改变后调用：注册 / 注销快捷键，开关剪贴板记录
@@ -137,9 +170,11 @@ final class LauncherController {
             let front = NSWorkspace.shared.frontmostApplication
             previousApp = front?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : front
         }
+        let started = DispatchTime.now().uptimeNanoseconds
+        // 先把面板显示出来：列表用上一次建好的条目，这里不重建、不读音量、不碰文件系统。
+        // 应用索引和脚本在后台重读；音量、废纸篓、可推出的磁盘、正在运行的应用等面板出现以后再换成新的（refreshDynamicItems）
         appIndex.refreshIfNeeded()
         reloadDevItems()
-        invalidateItems()
         showingActions = false
         confirming = nil
         // 关掉后不久又打开：保留上次的搜索（设置 › 启动器）
@@ -164,6 +199,8 @@ final class LauncherController {
         isVisible = true
         focusToken += 1
         installKeyMonitor()
+        Self.trace("show: main thread until the panel is ordered front", since: started)
+        refreshDynamicItems()
         // 作为登录项启动后第一次打开时，面板有时拿不到键盘焦点：下一轮再确认一次
         DispatchQueue.main.async { [weak self, weak panel] in
             guard let self, let panel, self.isVisible, self.panel === panel else { return }
@@ -385,7 +422,16 @@ final class LauncherController {
     }
 
     func perform(_ a: LauncherAction) {
-        if let c = a.confirm {
+        // 确认框里写着数目的（废纸篓里有几项、要退出哪几个应用）按这一刻的算，不用建条目时的
+        let c: LauncherConfirm?
+        if let now = a.confirmNow {
+            c = now()
+            // 同时在后台把废纸篓重数一遍，数到了再把确认框里的数目换成最新的（见 systemStateLanded）
+            systemState.refresh([.trash])
+        } else {
+            c = a.confirm
+        }
+        if let c {
             confirming = PendingConfirm(action: a, confirm: c, itemID: selectedID)
             return
         }
@@ -463,21 +509,148 @@ final class LauncherController {
     }
 
     /// 让根页面的条目下次重建（状态可能变了：深浅色、亮度、正在运行的应用……）
-    func invalidateItems() { rootCache = nil }
+    func invalidateItems() {
+        rootCache = nil
+        // 面板关着：过一会儿在主线程空闲时先建好，下次按快捷键直接用
+        if !isVisible { schedulePrewarm() }
+    }
 
     private var rootItems: RootItems {
         if let c = rootCache { return c }
-        let c = RootItems(apps: appItems(), pomelo: pomeloCommands(), system: systemCommands(),
-                          repos: hidesPersonalItems ? [] : repoItems(), links: quicklinkItems())
+        let started = DispatchTime.now().uptimeNanoseconds
+        let apps = appItems(), pomelo = pomeloCommands(), system = systemCommands(), links = quicklinkItems()
+        let c = RootItems(apps: apps, pomelo: pomelo, system: system,
+                          repos: hidesPersonalItems ? [] : repoItems(), links: links,
+                          searchable: apps + pomelo + system + links)
         rootCache = c
+        if !Self.traceQuiet { Self.trace("root items rebuilt on the main thread", since: started) }
         return c
     }
 
-    /// SearchMatcher.keys 的缓存版
-    func searchKeys(_ names: [String]) -> [String] {
+    // MARK: 打开以后再刷新
+
+    /// 面板已经用旧条目显示出来了：在后台读音量、废纸篓、磁盘，读完（最多等 80 毫秒）把条目重建一次。
+    /// 重建只用内存里的状态和后台读好的结果，主线程不碰文件系统——哪个网络卷没响应也不会卡住面板
+    private func refreshDynamicItems() {
+        systemState.refresh()
+        openRefreshPending = true
+        openRefreshTimer?.cancel()
+        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.finishOpenRefresh() } }
+        openRefreshTimer = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08, execute: work)
+    }
+
+    private func finishOpenRefresh() {
+        guard openRefreshPending else { return }
+        openRefreshPending = false
+        openRefreshTimer?.cancel()
+        openRefreshTimer = nil
+        itemsChanged()
+    }
+
+    /// 后台读到了音量 / 废纸篓 / 磁盘
+    private func systemStateLanded(_ part: LauncherSystemState.Part, changed: Bool) {
+        // 废纸篓数到了，开着的确认框里写着数目：换成刚数到的
+        if part == .trash, let p = confirming, let now = p.action.confirmNow, let c = now(),
+           c.title != p.confirm.title || c.message != p.confirm.message || c.button != p.confirm.button {
+            confirming = PendingConfirm(action: p.action, confirm: c, itemID: p.itemID)
+        }
+        if openRefreshPending {
+            // 三样都读到了就不用等到 80 毫秒
+            if systemState.isFresh { finishOpenRefresh() }
+            return
+        }
+        if changed { itemsChanged() }
+    }
+
+    /// 条目的内容变了：重建；面板开着、在根页面时把列表重画一次（选中的那一项不变）
+    func itemsChanged() {
+        invalidateItems()
+        if mode == .root { refreshFromBackground() }
+    }
+
+    /// 后台的事做完了要重画列表。⌘K 面板或确认框开着时先不动——列表换了以后同一个序号可能对应另一个操作——关掉以后再画
+    func refreshFromBackground() {
+        guard isVisible else { return }
+        if showingActions || confirming != nil { refreshDeferred = true; return }
+        refresh(keepSelection: true)
+    }
+
+    private func flushDeferredRefresh() {
+        guard refreshDeferred, !showingActions, confirming == nil else { return }
+        refreshDeferred = false
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated { self?.refreshFromBackground() }
+        }
+    }
+
+    private func schedulePrewarm() {
+        prewarmWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.prewarmWork = nil
+                guard !self.isVisible, self.rootCache == nil, self.app.prefs.launcherEnabled, !self.appIndex.apps.isEmpty else { return }
+                _ = self.rootItems
+            }
+        }
+        prewarmWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: work)
+    }
+
+    /// 调试：DFY_LAUNCHER_TRACE=1 时打印主线程上的耗时（只有数字，不含任何条目内容）
+    static let tracesTimings = ProcessInfo.processInfo.environment["DFY_LAUNCHER_TRACE"] != nil
+    private static var traceQuiet = false
+
+    static func trace(_ what: String, since started: UInt64) {
+        guard tracesTimings else { return }
+        print(String(format: "TRACE %@: %.2f ms", what, Double(DispatchTime.now().uptimeNanoseconds - started) / 1_000_000))
+        fflush(stdout)
+    }
+
+    #if DEBUG
+    @ObservationIgnored private var tracedOpenCost = false
+
+    /// 调试（DFY_LAUNCHER_TRACE=1）：应用索引第一次建好时量一遍“按下快捷键到面板出现之间主线程要做的事”。
+    /// 以前 = 读音量、数废纸篓、列磁盘 + 重建全部条目 + 排出列表；现在 = 用建好的条目排出列表（重建挪到面板出现以后）。
+    /// 只打印耗时。返回 true 表示这次量过了（条目已经是新的）
+    private func traceOpenCost() -> Bool {
+        guard Self.tracesTimings, !tracedOpenCost, !appIndex.apps.isEmpty, !isVisible, mode == .root, query.isEmpty else { return false }
+        tracedOpenCost = true
+        func ms(_ body: () -> Void) -> Double {
+            let t = DispatchTime.now().uptimeNanoseconds
+            body()
+            return Double(DispatchTime.now().uptimeNanoseconds - t) / 1_000_000
+        }
+        func median(_ xs: [Double]) -> Double { xs.sorted()[xs.count / 2] }
+        Self.traceQuiet = true
+        var queries: [Double] = [], rebuild: [Double] = [], cached: [Double] = []
+        for _ in 0..<21 {
+            queries.append(ms {
+                _ = LauncherSystemState.Audio.read()
+                _ = SystemCommands.trashCount
+                _ = SystemCommands.ejectableVolumes()
+            })
+            rebuild.append(ms { rootCache = nil; refresh() })
+            cached.append(ms { refresh() })
+        }
+        Self.traceQuiet = false
+        print(String(format: "TRACE open, first time in this process: system queries %.2f ms + rebuild and list %.2f ms; list from cached items %.2f ms",
+                     queries[0], rebuild[0], cached[0]))
+        print(String(format: "TRACE open, warm (median of 20): before = system queries %.2f ms + rebuild and list %.2f ms = %.2f ms on the main thread before the panel; now = list from cached items %.2f ms before the panel, rebuild %.2f ms after it",
+                     median(Array(queries.dropFirst())), median(Array(rebuild.dropFirst())),
+                     median(Array(queries.dropFirst())) + median(Array(rebuild.dropFirst())),
+                     median(Array(cached.dropFirst())), median(Array(rebuild.dropFirst()))))
+        fflush(stdout)
+        return true
+    }
+    #endif
+
+    /// SearchMatcher.keys 的缓存版（建条目时就处理成能直接按字节比的形式）
+    func searchKeys(_ names: [String]) -> SearchMatcher.Keys {
         let k = names.joined(separator: "\u{1F}")
         if let v = keysMemo[k] { return v }
-        let v = SearchMatcher.keys(for: names)
+        let v = SearchMatcher.indexedKeys(for: names)
         if keysMemo.count > 3000 { keysMemo.removeAll(keepingCapacity: true) }
         keysMemo[k] = v
         return v
@@ -489,14 +662,16 @@ final class LauncherController {
 
     /// 按规则链排序（别名 > 标题完全一致 > 记住的查询 > 匹配程度 > 使用分 > 应用优先，见 LauncherRanking）
     private func ranked(_ items: [LauncherItem], _ q: SearchMatcher.Query, limit: Int) -> [LauncherItem] {
-        var hits: [(item: LauncherItem, match: SearchMatcher.Match)] = []
-        for item in items {
-            if let m = SearchMatcher.match(q, keys: item.keys) { hits.append((item, m)) }
+        // 只记下命中的是第几个，排好以后再取出前几个条目（不把每个命中的条目都拷一份）
+        var hits: [(index: Int, match: SearchMatcher.Match)] = []
+        for i in items.indices {
+            if let m = SearchMatcher.match(q, keys: items[i].keys) { hits.append((i, m)) }
         }
         let sorted = LauncherRanking.sorted(hits, query: q, memory: usage.memory) { h in
-            LauncherRanking.Candidate(id: h.item.id, title: h.item.title, isApp: h.item.isApp, aliases: h.item.aliases, match: h.match)
+            let item = items[h.index]
+            return LauncherRanking.Candidate(id: item.id, title: item.title, isApp: item.isApp, aliases: item.aliases, match: h.match)
         }
-        return sorted.prefix(limit).map(\.item)
+        return sorted.prefix(limit).map { items[$0.index] }
     }
 
     private func rootSections() -> [LauncherSection] {
@@ -529,7 +704,7 @@ final class LauncherController {
         if let quick = aiQuickItem(q) { out.append(LauncherSection(id: "quick-ai", title: L("AI 用量"), items: [quick])) }
         let tools = devToolItems(q) + portItems(q)
         if !tools.isEmpty { out.append(LauncherSection(id: "tools", title: L("开发小工具"), items: tools)) }
-        let results = ranked(items.apps + items.pomelo + items.system + items.links, pq, limit: 30)
+        let results = ranked(items.searchable, pq, limit: 30)
         if !results.isEmpty { out.append(LauncherSection(id: "results", title: L("结果"), items: results)) }
         let repoHits = ranked(items.repos, pq, limit: 6)
         if !repoHits.isEmpty { out.append(LauncherSection(id: "repos", title: L("项目"), items: repoHits)) }
@@ -578,6 +753,10 @@ final class LauncherController {
         let words = ["额度", "余量", "用量", "quota", "usage", "token", "tokens", "edu", "yuliang"]  // l10n:keep 输入的关键词
         guard lower == "ai" || words.contains(where: { lower.count >= 2 && ($0.hasPrefix(lower) || lower.hasPrefix($0)) }) else { return nil }
         let ai = app.aiUsage
+        // 额度或 token 数在后台更新了：重画这一条
+        watchAIUsage()
+        // token 账本平时不在后台读（没人看）：这一条显示出来时补一次
+        ai.glance()
         let quota = ai.accounts.prefix(3).map { "\($0.name) " + L("剩 \(Int((100 - $0.fullest).rounded()))%") }
         var sub: [String] = []
         if let t = ai.tokens {
@@ -591,6 +770,25 @@ final class LauncherController {
             actions: [LauncherAction(title: L("打开 AI 用量"), symbol: "arrow.up.right") { [weak self] in
                 self?.openPomelo(.aiUsage) ?? .close
             }])
+    }
+
+    /// AI 用量那一条正显示着：额度或 token 数变了就重画一次（重画时会再挂上）
+    private func watchAIUsage() {
+        guard !watchingAIUsage else { return }
+        watchingAIUsage = true
+        let ai = app.aiUsage
+        withObservationTracking {
+            _ = ai.tokens
+            _ = ai.accounts
+        } onChange: { [weak self] in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.watchingAIUsage = false
+                    if self.mode == .root, self.sections.contains(where: { $0.id == "quick-ai" }) { self.refreshFromBackground() }
+                }
+            }
+        }
     }
 
     private func fileSections() -> [LauncherSection] {
@@ -996,32 +1194,26 @@ final class LauncherController {
             },
         ]))
 
-        // 音量、麦克风（CoreAudio，不需要权限）
-        let volume = SystemAudio.volume(input: false).map { Int(($0 * 100).rounded()) }
-        let muted = SystemAudio.isMuted(input: false) == true
-        let volumeText = volume.map { muted ? L("当前 \($0)%（已静音）") : L("当前 \($0)%") } ?? L("读不到音量")
+        // 音量、麦克风（CoreAudio，不需要权限）。条目上显示的是后台读好的那份（还没读到时不写）；
+        // 调音量的操作在按下去的时候读当前的音量再调，调完马上把这份更新，列表里的数字跟着变
+        let state = systemState
+        let audio = state.audio
+        let muted = audio?.muted == true
+        let volumeText: String? = audio.map { a in
+            a.volume.map { muted ? L("当前 \($0)%（已静音）") : L("当前 \($0)%") } ?? L("读不到音量")
+        }
+        func step(_ up: Bool) -> LauncherAction {
+            LauncherAction(title: up ? L("调高音量") : L("调低音量"), symbol: up ? "speaker.wave.3.fill" : "speaker.wave.1.fill") {
+                let v = SystemAudio.stepVolume(up: up)
+                state.readAudioNow()
+                guard let v else { return .toast(L("当前的输出设备不能调音量")) }
+                return .toast(L("音量 \(v)%"))
+            }
+        }
         list.append(item("volume-up", L("调高音量"), volumeText, "speaker.wave.3.fill", Theme.sky,
-                         ["volume up", "louder", "音量", "声音", "yinliang"], [  // l10n:keep 搜索关键词
-            LauncherAction(title: L("调高音量"), symbol: "speaker.wave.3.fill") {
-                guard let v = SystemAudio.stepVolume(up: true) else { return .toast(L("当前的输出设备不能调音量")) }
-                return .toast(L("音量 \(v)%"))
-            },
-            LauncherAction(title: L("调低音量"), symbol: "speaker.wave.1.fill") {
-                guard let v = SystemAudio.stepVolume(up: false) else { return .toast(L("当前的输出设备不能调音量")) }
-                return .toast(L("音量 \(v)%"))
-            },
-        ]))
+                         ["volume up", "louder", "音量", "声音", "yinliang"], [step(true), step(false)]))  // l10n:keep 搜索关键词
         list.append(item("volume-down", L("调低音量"), volumeText, "speaker.wave.1.fill", Theme.sky,
-                         ["volume down", "quieter", "音量", "声音", "yinliang"], [  // l10n:keep 搜索关键词
-            LauncherAction(title: L("调低音量"), symbol: "speaker.wave.1.fill") {
-                guard let v = SystemAudio.stepVolume(up: false) else { return .toast(L("当前的输出设备不能调音量")) }
-                return .toast(L("音量 \(v)%"))
-            },
-            LauncherAction(title: L("调高音量"), symbol: "speaker.wave.3.fill") {
-                guard let v = SystemAudio.stepVolume(up: true) else { return .toast(L("当前的输出设备不能调音量")) }
-                return .toast(L("音量 \(v)%"))
-            },
-        ]))
+                         ["volume down", "quieter", "音量", "声音", "yinliang"], [step(false), step(true)]))  // l10n:keep 搜索关键词
         list.append(item("mute", muted ? L("取消静音") : L("静音"), volumeText, muted ? "speaker.fill" : "speaker.slash.fill", Theme.sky,
                          ["mute", "unmute", "静音", "声音", "jingyin"], [  // l10n:keep 搜索关键词
             LauncherAction(title: muted ? L("取消静音") : L("静音"), symbol: muted ? "speaker.fill" : "speaker.slash.fill") {
@@ -1031,12 +1223,18 @@ final class LauncherController {
                 return .close
             },
         ]))
-        let mic = SystemAudio.microphoneMuted
-        list.append(item("microphone", mic == true ? L("打开麦克风") : L("麦克风静音"),
-                         mic == nil ? L("没有找到麦克风") : (mic == true ? L("麦克风现在是静音的") : L("当前默认的输入设备")),
+        let mic = audio?.microphoneMuted
+        let micSubtitle: String? = audio == nil ? nil
+            : (mic == nil ? L("没有找到麦克风") : (mic == true ? L("麦克风现在是静音的") : L("当前默认的输入设备")))
+        list.append(item("microphone", mic == true ? L("打开麦克风") : L("麦克风静音"), micSubtitle,
                          mic == true ? "mic.fill" : "mic.slash.fill", Theme.orange,
                          ["microphone mute", "mic", "麦克风", "话筒", "maikefeng"], [  // l10n:keep 搜索关键词
             LauncherAction(title: mic == true ? L("打开麦克风") : L("麦克风静音"), symbol: mic == true ? "mic.fill" : "mic.slash.fill") {
+                // 按标题说的做：条目上的状态可能是面板打开前的，麦克风已经是那个状态时不再反过来切
+                let wantMuted = mic != true
+                if SystemAudio.microphoneMuted == wantMuted {
+                    return .closeWithHUD(wantMuted ? L("麦克风已静音") : L("麦克风已打开"))
+                }
                 guard let now = SystemAudio.toggleMicrophone() else { return .toast(L("没能切换麦克风（没有找到输入设备，或设备不支持）")) }
                 return .closeWithHUD(now ? L("麦克风已静音") : L("麦克风已打开"))
             },
@@ -1080,16 +1278,22 @@ final class LauncherController {
                 return .closeWithHUD(hidden ? L("访达不再显示隐藏文件") : L("访达已显示隐藏文件"))
             },
         ]))
-        let trashCount = SystemCommands.trashCount
+        // 废纸篓里有几项是后台数好的（主线程不读文件系统）。确认框里的数目在按下去的那一刻再定：
+        // 这份数是最近一次要求之后读到的才写数目，否则只写“所有项目”；同时在后台重数一遍，数到了把确认框里的换成最新的
+        let trashCount = state.trashCount
+        func trashConfirm(_ count: Int?) -> LauncherConfirm {
+            LauncherConfirm(
+                title: L("清空废纸篓？"),
+                message: L10n.sentences(count.map { L("废纸篓里的 \($0) 个项目会被永久删除，") } ?? L("废纸篓里的所有项目会被永久删除，"),
+                                       L("无法恢复。")),
+                button: L("清空废纸篓"))
+        }
         list.append(item("empty-trash", L("清空废纸篓"), trashCount.map { $0 == 0 ? L("废纸篓是空的") : L("\($0) 个项目") }, "trash.fill",
                          Theme.danger, ["empty trash", "废纸篓"], [  // l10n:keep 搜索关键词
             LauncherAction(
                 title: L("清空废纸篓"), symbol: "trash.fill", destructive: true,
-                confirm: LauncherConfirm(
-                    title: L("清空废纸篓？"),
-                    message: L10n.sentences(trashCount.map { L("废纸篓里的 \($0) 个项目会被永久删除，") } ?? L("废纸篓里的所有项目会被永久删除，"),
-                                           L("无法恢复。")),
-                    button: L("清空废纸篓"))
+                confirm: trashConfirm(trashCount),
+                confirmNow: { trashConfirm(state.isFresh(.trash) ? state.trashCount : nil) }
             ) {
                 // 和智能清理里“清空废纸篓”相同的删除引擎，并记入清理记录
                 Task.detached(priority: .userInitiated) {
@@ -1106,14 +1310,16 @@ final class LauncherController {
                 return .close
             },
         ]))
-        let volumes = hidesPersonalItems ? [] : SystemCommands.ejectableVolumes()
-        list.append(item("eject", L("推出所有磁盘"), volumes.isEmpty ? L("没有可推出的磁盘") : volumes.map(\.lastPathComponent).joined(separator: L("、")),
+        // 条目上写的磁盘是后台列好的（列磁盘要问每个卷，网络卷没响应时会卡住，不能在主线程做）；还没列到时不写。
+        // 按下去的时候在后台重新列一遍再推出，推出的一定是这一刻挂着的磁盘
+        let volumes = hidesPersonalItems ? [] : state.volumes
+        let volumesText: String? = volumes.map { $0.isEmpty ? L("没有可推出的磁盘") : $0.map(\.lastPathComponent).joined(separator: L("、")) }
+        list.append(item("eject", L("推出所有磁盘"), volumesText,
                          "eject.fill", Theme.sky, ["eject", "u盘", "移动硬盘", "外接磁盘"], [  // l10n:keep 搜索关键词
             LauncherAction(title: L("推出所有磁盘"), symbol: "eject.fill") {
-                let vols = SystemCommands.ejectableVolumes()
-                guard !vols.isEmpty else { return .toast(L("没有可推出的磁盘")) }
-                SystemCommands.eject(vols) { ok, failed in
-                    let text = failed.isEmpty ? L("已推出 \(ok) 个磁盘") : L("\(failed.joined(separator: L("、"))) 正在使用，没能推出")
+                SystemCommands.ejectAllVolumes { found, ok, failed in
+                    let text = found == 0 ? L("没有可推出的磁盘")
+                        : (failed.isEmpty ? L("已推出 \(ok) 个磁盘") : L("\(failed.joined(separator: L("、"))) 正在使用，没能推出"))
                     LauncherHUD.show(text, symbol: failed.isEmpty ? "eject" : "exclamationmark.triangle.fill", appearance: scheme)
                 }
                 return .close
@@ -1125,14 +1331,20 @@ final class LauncherController {
         // 退出所有应用：先确认；大肥鱼管家自己、访达、安全软件 / VPN / 输入法（ProtectedSoftware）永远不退出
         let own = app.ownBundleID
         let quittable = LauncherRunningApps.quittable(ownBundleID: own).compactMap(\.localizedName)
-        let preview = quittable.prefix(6).joined(separator: L("、")) + (quittable.count > 6 ? L(" 等") : "")
-        let quitAll = LauncherAction(
-            title: L("退出所有应用"), symbol: "xmark.rectangle", destructive: true,
-            confirm: quittable.isEmpty ? nil : LauncherConfirm(
+        func quitAllConfirm(_ names: [String]) -> LauncherConfirm? {
+            guard !names.isEmpty else { return nil }
+            let preview = names.prefix(6).joined(separator: L("、")) + (names.count > 6 ? L(" 等") : "")
+            return LauncherConfirm(
                 title: L("退出所有应用？"),
-                message: L10n.sentences(L("会退出 \(quittable.count) 个应用：\(preview)。"),
+                message: L10n.sentences(L("会退出 \(names.count) 个应用：\(preview)。"),
                                         L("有未保存内容的应用会先询问；\(ThemeSkin.current.appName)、访达和安全软件不会退出。")),
                 button: L("全部退出"))
+        }
+        let quitAll = LauncherAction(
+            title: L("退出所有应用"), symbol: "xmark.rectangle", destructive: true,
+            confirm: quitAllConfirm(quittable),
+            // 确认框里列的应用按按下去那一刻正在运行的算
+            confirmNow: { quitAllConfirm(LauncherRunningApps.quittable(ownBundleID: own).compactMap(\.localizedName)) }
         ) {
             let list = LauncherRunningApps.quittable(ownBundleID: own)
             guard !list.isEmpty else { return .toast(L("没有可以退出的应用")) }
@@ -1240,7 +1452,11 @@ final class LauncherController {
                 },
                 LauncherAction(title: L("清空剪贴板历史"), symbol: "trash.slash", shortcut: .removeAll, destructive: true,
                                confirm: LauncherConfirm(title: L("清空剪贴板历史？"), message: L("所有 \(clipboard.entries.count) 条记录都会被删除。"),
-                                                        button: L("清空"))) { [weak self] in
+                                                        button: L("清空")),
+                               confirmNow: { [clipboard] in
+                                   LauncherConfirm(title: L("清空剪贴板历史？"), message: L("所有 \(clipboard.entries.count) 条记录都会被删除。"),
+                                                   button: L("清空"))
+                               }) { [weak self] in
                     self?.clipboard.clear()
                     return .reload
                 },

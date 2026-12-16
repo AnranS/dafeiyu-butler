@@ -53,6 +53,11 @@ final class MonitorModel {
     var gpuTempHistory: [Double] = []
     /// 菜单栏上显示的图（模板图，自动适配深浅色菜单栏）
     var menuBarImage: NSImage?
+    /// 监控页进程表的排序、搜索和选中的行。放在这里而不是页面自己的 @State 里：
+    /// 切到别的页、主窗口关了一分钟界面被拆掉，页面的 @State 就没了，回来又变成按 CPU 排、搜索框清空
+    var tableSort = [KeyPathComparator(\ProcessStat.cpu, order: .reverse)]
+    var tableSearch = ""
+    var tableSelection: Int32?
     /// CPU 很烫或很忙（头像据此冒汗）。变了才赋值，头像不用跟着每次采样重画
     private(set) var isHot = false
 

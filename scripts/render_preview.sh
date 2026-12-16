@@ -10,7 +10,10 @@ cd "$(dirname "$0")/.."
 OUT="$1"
 LANG_CODE="$2"
 shift 2
-TEST_ID=app.dafeiyu.l10ntest
+# 同时跑两份（比如两个人各渲染各的）时用 DFY_TEST_ID 换一个测试包 id，互不清对方的设置
+TEST_ID="${DFY_TEST_ID:-app.dafeiyu.l10ntest}"
+# 收尾时会把这个 id 的设置整个删掉，所以只认测试包的 id，免得误删正式 App（app.pomelo.cleaner）的设置
+[[ "$TEST_ID" =~ ^app\.dafeiyu\.[A-Za-z0-9]*test[A-Za-z0-9]*$ ]] || { echo "DFY_TEST_ID 只能是 app.dafeiyu.<…test…> 这样的测试包 id" >&2; exit 1; }
 
 swift build --product DafeiyuApp
 BIN=$(swift build --product DafeiyuApp --show-bin-path)
@@ -19,6 +22,7 @@ APP="$WORK/DafeiyuPreview.app"
 LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 cleanup() {
   defaults delete "$TEST_ID" >/dev/null 2>&1 || true
+  rm -f "$HOME/Library/Preferences/$TEST_ID.plist"
   "$LSREGISTER" -u "$APP" >/dev/null 2>&1 || true
   rm -rf "$WORK"
 }

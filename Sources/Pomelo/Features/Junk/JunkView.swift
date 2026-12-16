@@ -37,11 +37,21 @@ struct JunkView: View {
                     CleanResultView(report: report, onDone: { vm.finish() },
                                     onEmptyTrash: report.trashedBytes > 0 ? { await vm.emptyTrash() } : nil)
                         .safeAreaInset(edge: .top, spacing: 0) {
-                            if vm.stoppedEarly {
-                                Label(L("清理中途停下了，没清到的都没有动。点“完成”后会重新扫描一遍"), systemImage: "stop.circle")
-                                    .font(.uiCallout).foregroundStyle(Theme.ink3)
-                                    .padding(.top, 22)
+                            VStack(spacing: 6) {
+                                if vm.stoppedEarly {
+                                    Label(L("清理中途停下了，没清到的都没有动。点“完成”后会重新扫描一遍"), systemImage: "stop.circle")
+                                        .font(.uiCallout).foregroundStyle(Theme.ink3)
+                                }
+                                // “退出并清理”时有应用没退掉：它的条目没清，说清楚是哪个、多少
+                                if let note = vm.heldBackNote {
+                                    Label(note, systemImage: "exclamationmark.triangle")
+                                        .font(.uiCallout).foregroundStyle(Theme.warn)
+                                        .multilineTextAlignment(.center)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .frame(maxWidth: 620)
+                                }
                             }
+                            .padding(.top, vm.stoppedEarly || vm.heldBackNote != nil ? 22 : 0)
                         }
                 }
             }
@@ -149,7 +159,7 @@ struct JunkResultsView: View {
         List(selection: Binding(get: { vm.focusedCategory }, set: { vm.focusedCategory = $0 })) {
             ForEach(vm.categories) { c in
                 HStack(spacing: 10) {
-                    Checkbox(state: vm.state(for: c.category)) { vm.toggle(category: c.category) }
+                    Checkbox(state: vm.state(for: c.category), label: c.category.title) { vm.toggle(category: c.category) }
                     SymbolTile(symbol: c.category.symbol, size: 28, color: c.category.tint)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(c.category.title).font(.uiCallout.weight(.medium))
@@ -207,7 +217,7 @@ struct JunkItemRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
-                Checkbox(state: vm.selected.contains(item.id) ? .on : .off) { vm.toggle(item) }
+                Checkbox(state: vm.selected.contains(item.id) ? .on : .off, label: item.title) { vm.toggle(item) }
                 HintIcon(hint: item.icon, size: 30)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {

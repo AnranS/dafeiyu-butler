@@ -32,9 +32,9 @@ extension LauncherController {
     /// 打开启动器时调用：在后台重新读脚本，读到的和上次不一样时刷新列表
     func reloadDevItems() {
         LauncherDevCache.shared.reloadScriptsInBackground { [weak self] in
-            guard let self else { return }
-            self.invalidateItems()
-            if self.isVisible { self.refresh(keepSelection: true) }
+            // 脚本条目每次排列表时现建，不在根页面的缓存里：只要重画
+            guard let self, self.mode == .root else { return }
+            self.refreshFromBackground()
         }
     }
 
@@ -83,7 +83,7 @@ extension LauncherController {
                     cache.ports = list
                     cache.portsAt = Date()
                     cache.portsLoading = false
-                    self.refresh(keepSelection: true)
+                    self.refreshFromBackground()
                 }
             }
         }
@@ -196,7 +196,7 @@ extension LauncherController {
             }
             var keys = searchKeys([s.title] + s.keywords + [s.subtitle ?? ""])
             // 带参数时整句也算命中（参数每次都不一样，不进缓存）
-            if let argument, !argument.isEmpty { keys += SearchMatcher.keys(for: [q]) }
+            if let argument, !argument.isEmpty { keys = keys + SearchMatcher.indexedKeys(for: [q]) }
             return LauncherItem(id: "script:" + s.path, title: s.title, subtitle: subtitle,
                                 icon: .symbol(s.icon ?? "terminal", Theme.purple), accessory: L("脚本"), actions: [run, edit, reveal], keys: keys)
         }

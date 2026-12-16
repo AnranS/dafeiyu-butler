@@ -63,6 +63,11 @@ public enum SimilarImageFinder {
     }
 
     static let imageExtensions: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "bmp", "gif", "webp", "dng", "cr2", "cr3", "nef", "arw", "raf"]
+    /// 相机的 RAW 格式：文件里带着相机生成好的预览图
+    static let rawExtensions: Set<String> = ["dng", "cr2", "cr3", "nef", "arw", "raf"]
+
+    /// 同时分析几张图。读图、缩小是 CPU 上的活，核心多就多开几个；Vision 那一步自己会排队，再多也不会更快
+    static var analysisWorkers: Int { min(8, max(4, ProcessInfo.processInfo.activeProcessorCount - 2)) }
 
     struct Entry {
         let image: SimilarImage
@@ -96,10 +101,15 @@ public enum SimilarImageFinder {
         let entries = Locked([Entry?](repeating: nil, count: files.count))
         let done = Counter()
         let throttle = Throttle(interval: 0.15)
-        let workers = 4
-        DispatchQueue.concurrentPerform(iterations: workers) { w in
-            var i = w
-            while i < files.count && !cancel.isCancelled {
+        // 各个线程从同一个计数器领下一张：图片大小差很多（RAW 几十 MB、截图几百 KB），按固定间隔分的话会有线程早早闲下来
+        let next = Locked(0)
+        DispatchQueue.concurrentPerform(iterations: min(analysisWorkers, files.count)) { _ in
+            while !cancel.isCancelled {
+                let i = next.withLock { n -> Int in
+                    defer { n += 1 }
+                    return n
+                }
+                if i >= files.count { break }
                 autoreleasepool {
                     let (path, e) = files[i]
                     // 读图前后各取一次指纹：对不上说明分析的过程中文件被改了，这张不算
@@ -116,7 +126,6 @@ public enum SimilarImageFinder {
                     progress(Progress(phase: L("正在分析图片（\(done.value)/\(files.count)）"),
                                       fraction: 0.05 + 0.85 * Double(done.value) / Double(files.count)))
                 }
-                i += workers
             }
         }
         if cancel.isCancelled { return [] }
@@ -183,18 +192,33 @@ public enum SimilarImageFinder {
         let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
         let w = (props?[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue ?? 0
         let h = (props?[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue ?? 0
-        let opts: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceThumbnailMaxPixelSize: 384,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceShouldCacheImmediately: true,
-        ]
-        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+        let isRaw = rawExtensions.contains((path as NSString).pathExtension.lowercased())
+        guard let cg = analysisImage(src, preferEmbeddedPreview: isRaw) else { return nil }
         let request = VNGenerateImageFeaturePrintRequest()
         let handler = VNImageRequestHandler(cgImage: cg, options: [:])
         do { try handler.perform([request]) } catch { return nil }
         guard let obs = request.results?.first else { return nil }
         return (vector(of: obs), w, h)
+    }
+
+    /// 给 Vision 看的小图（最长边 384 像素，已按拍摄方向转正）。
+    /// - Parameter preferEmbeddedPreview: 先试文件里自带的预览图。RAW 一张几十 MB，整张解出来再缩小要零点几秒，
+    ///   而相机写进去的预览图直接就能用；预览图太小（不到 256 像素）或者没有时，照旧解整张
+    static func analysisImage(_ src: CGImageSource, preferEmbeddedPreview: Bool) -> CGImage? {
+        var opts: [CFString: Any] = [
+            kCGImageSourceThumbnailMaxPixelSize: 384,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        if preferEmbeddedPreview {
+            opts[kCGImageSourceCreateThumbnailFromImageIfAbsent] = true
+            if let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary), max(cg.width, cg.height) >= 256 {
+                return cg
+            }
+            opts[kCGImageSourceCreateThumbnailFromImageIfAbsent] = nil
+        }
+        opts[kCGImageSourceCreateThumbnailFromImageAlways] = true
+        return CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary)
     }
 
     static func vector(of obs: VNFeaturePrintObservation) -> [Float] {

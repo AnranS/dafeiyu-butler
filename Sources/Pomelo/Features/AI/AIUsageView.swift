@@ -22,7 +22,6 @@ struct AIUsageView: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    if let n = m.notice { NoticeBanner(text: n) { m.notice = nil } }
                     QuotaSection()
                     TokenSection()
                     FooterNote(L("只读本机文件：Codex 的会话记录、Claude Code 状态栏存下的额度、Persona 汇总的额度（装了 Persona 时），以及 Claude Code、Codex 会话记录里的用量数字。不读、也不发送任何登录凭据，不保存对话内容。额度的算法参考 Persona：同一账号按“窗口长度 + 重置时间”合并，节奏按时间均匀消耗来比。"))
@@ -30,6 +29,8 @@ struct AIUsageView: View {
                 }
                 .padding(24)
             }
+            // “已复制…”这类提示钉在滚动区域上方：复制按钮在页面下半截，提示放在最上面的话看不到
+            .pinnedNotice(m.notice) { m.notice = nil }
         }
         // 窗口关到后台、被挡住时也算“没在看”：回到 5 分钟刷新一次
         .whileOnScreen { visible in

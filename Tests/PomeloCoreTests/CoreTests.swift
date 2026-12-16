@@ -301,7 +301,9 @@ final class RuleEngineTests: XCTestCase {
         }
         let m1 = AdminRunner.commands(for: CleanTarget(path: Paths.join(root, "one/Same Name")), method: .trash)
         let m2 = AdminRunner.commands(for: CleanTarget(path: Paths.join(root, "two/Same Name")), method: .trash)
-        XCTAssertEqual(m1.first.map { Array($0.suffix(4).prefix(3)) }, ["/bin/mv", "-n", "./Same Name"], "移到废纸篓时绝不覆盖")
+        // 移到废纸篓现在走两头都钉住的那段脚本（AdminRunner.trashScript）：目标所在的目录、身份、./名字、废纸篓、身份、中转文件夹、uid、新名字
+        XCTAssertEqual(m1.first.map { Array($0.prefix(4)) }, AdminRunner.trashPrefix)
+        XCTAssertEqual(m1.first?[6], "./Same Name")
         XCTAssertNotNil(m2.first)
         XCTAssertNotEqual(m1.first?.last, m2.first?.last, "同一批里的同名项目不能落到同一个位置")
     }

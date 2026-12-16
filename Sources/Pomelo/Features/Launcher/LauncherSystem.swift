@@ -103,6 +103,104 @@ enum SystemAudio {
     }
 }
 
+// MARK: - 启动器“系统”条目上会变的状态
+
+/// 音量、麦克风、废纸篓里有几项、可推出的磁盘：都在后台线程读，主线程只用这里存的上一次结果。
+///
+/// 废纸篓和磁盘是文件系统查询（网络卷没响应时会一直卡着），CoreAudio 在进程里第一次调用要几十毫秒，
+/// 都不能挡在“按下快捷键 → 面板出现”中间。某一项卡住时只占着一个后台线程，不会越开越多；别的项照常更新。
+@MainActor
+final class LauncherSystemState {
+    enum Part: Hashable, CaseIterable, Sendable { case audio, trash, volumes }
+
+    struct Audio: Equatable, Sendable {
+        /// 输出音量 0…100；当前的输出设备不能调音量时为 nil
+        var volume: Int?
+        var muted: Bool
+        /// 麦克风是否静音；没有输入设备时为 nil
+        var microphoneMuted: Bool?
+
+        /// 读当前的值（CoreAudio，哪个线程都能调）
+        nonisolated static func read() -> Audio {
+            Audio(volume: SystemAudio.volume(input: false).map { Int(($0 * 100).rounded()) },
+                  muted: SystemAudio.isMuted(input: false) == true,
+                  microphoneMuted: SystemAudio.microphoneMuted)
+        }
+    }
+
+    /// nil：还没读到
+    private(set) var audio: Audio?
+    /// 废纸篓里的顶层项目数；nil：还没读到，或者没有权限读
+    private(set) var trashCount: Int?
+    /// nil：还没读到
+    private(set) var volumes: [URL]?
+
+    /// 每一项被要求刷新了几次、现在存的结果对应第几次要求
+    private var requested: [Part: Int] = [:]
+    private var landed: [Part: Int] = [:]
+    private var reading: Set<Part> = []
+
+    /// 某一项读到了。changed：和上次的结果不一样
+    var onLanded: ((_ part: Part, _ changed: Bool) -> Void)?
+
+    /// 这一项存的结果不早于最近一次刷新的要求
+    func isFresh(_ part: Part) -> Bool { landed[part] != nil && landed[part] == requested[part] }
+    var isFresh: Bool { Part.allCases.allSatisfy(isFresh) }
+
+    /// 在后台线程重新读。上一次还没读完（卡住了）就不再开新的，等它回来以后再读一次
+    func refresh(_ parts: [Part] = Part.allCases) {
+        for part in parts {
+            requested[part, default: 0] += 1
+            startIfIdle(part)
+        }
+    }
+
+    /// 自己刚改了音量：直接在主线程读一次（CoreAudio 已经初始化过，不到 1 毫秒），列表马上显示新的数
+    func readAudioNow() {
+        requested[.audio, default: 0] += 1
+        audio = Audio.read()
+        landed[.audio] = requested[.audio]
+    }
+
+    private enum Value: Sendable {
+        case audio(Audio)
+        case trash(Int?)
+        case volumes([URL])
+    }
+
+    private func startIfIdle(_ part: Part) {
+        guard !reading.contains(part), landed[part] != requested[part] else { return }
+        reading.insert(part)
+        let ticket = requested[part] ?? 0
+        // 用 GCD 而不是 Swift 并发的线程池：这些调用可能卡很久，不能占着线程池里数量有限的线程
+        DispatchQueue.global(qos: .userInitiated).async {
+            let value: Value
+            switch part {
+            case .audio: value = .audio(Audio.read())
+            case .trash: value = .trash(SystemCommands.trashCount)
+            case .volumes: value = .volumes(SystemCommands.ejectableVolumes())
+            }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self.finish(part, ticket: ticket, value: value) }
+            }
+        }
+    }
+
+    private func finish(_ part: Part, ticket: Int, value: Value) {
+        reading.remove(part)
+        // 读的时候又有新的要求（或者主线程已经读过更新的）：这份可能是旧的，不用，再读一次
+        guard requested[part] == ticket else { startIfIdle(part); return }
+        var changed = false
+        switch value {
+        case .audio(let v): changed = audio != v; audio = v
+        case .trash(let v): changed = trashCount != v || landed[.trash] == nil; trashCount = v
+        case .volumes(let v): changed = volumes != v; volumes = v
+        }
+        landed[part] = ticket
+        onLanded?(part, changed)
+    }
+}
+
 // MARK: - 媒体键、显示桌面（模拟按键，需要“辅助功能”权限）
 
 enum SystemKeys {

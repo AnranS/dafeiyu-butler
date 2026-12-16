@@ -31,6 +31,17 @@ final class JunkViewModel {
     private(set) var stoppingClean = false
     /// 上一次清理是中途停下的：结果页上说一声，点“完成”后重新扫描
     private(set) var stoppedEarly = false
+    /// “退出并清理”时没退掉的应用（bundle id → 名字）：它们的条目这次没清，结果页上要说是哪几个
+    private(set) var heldBackNames: [String: String] = [:]
+
+    /// 结果页上的一句话：哪些应用没退掉、它们的条目没清（没有这种情况时为 nil）
+    var heldBackNote: String? {
+        guard let skips = report?.skippedForRunningApps, !skips.isEmpty else { return nil }
+        let names = skips.map { heldBackNames[$0.bundleID] ?? $0.bundleID }.joined(separator: L("、"))
+        let count = skips.reduce(0) { $0 + $1.items }
+        let bytes = skips.reduce(Int64(0)) { $0 + $1.bytes }
+        return L("\(names) 没有退出，相关的 \(count) 项（\(ByteFormat.string(bytes))）这次没有清理，还留在列表里。退出它之后可以再清一次")
+    }
 
     @ObservationIgnored private var cancel = CancelToken()
     /// 这批结果是按哪份忽略列表扫出来的（之后列表改过，清理前要按新的再筛一遍，见 JunkIgnoreList）
@@ -178,40 +189,42 @@ final class JunkViewModel {
         // 忽略列表读现在的，不用扫描时的那份：扫描之后才加进去的位置也不能删
         let ignored = app.prefs.ignoredPaths
         let quitIDs = quitApps ? runningApps.map(\.bundleID) : []
+        let names = Dictionary(runningApps.map { ($0.bundleID, $0.name) }, uniquingKeysWith: { a, _ in a })
         let token = CancelToken()
         cancel = token
         stoppingClean = false
         stoppedEarly = false
+        heldBackNames = names
         phase = .cleaning
         cleanProgress = JunkCleaner.Progress(title: L("准备中…"), fraction: 0, freedBytes: 0)
         Task {
-            let (report, processed) = await Task.detached(priority: .userInitiated) { () -> (RemovalReport, Int) in
-                let toClean = JunkIgnoreList.apply(ignored, to: picked)
-                guard !toClean.isEmpty else { return (RemovalReport(), 0) }
+            let (report, processed, heldBack) = await Task.detached(priority: .userInitiated) { () -> (RemovalReport, Int, [JunkItem]) in
+                var toClean = JunkIgnoreList.apply(ignored, to: picked)
+                guard !toClean.isEmpty else { return (RemovalReport(), 0, []) }
+                var held: (clean: [JunkItem], skipped: [JunkItem], report: RemovalReport) = (toClean, [], RemovalReport())
                 if !quitIDs.isEmpty {
                     onMain { [weak self] in self?.showCleanProgress(JunkCleaner.Progress(title: L("正在退出相关应用…"), fraction: 0, freedBytes: 0)) }
-                    _ = RunningApps.quit(quitIDs)
+                    // 有的应用退不掉（弹着“要不要保存”的对话框、或者干脆不理）：它的条目这次不清，免得清掉正在用的数据
+                    held = JunkCleaner.holdBack(toClean, stillRunning: RunningApps.quit(quitIDs), names: names)
+                    toClean = held.clean
                 }
-                guard !token.isCancelled else { return (RemovalReport(), 0) }
-                // 中途停下时，记录里写“处理到第几项”（进度按条目的顺序报，标题换了就是下一项）
-                let started = Locked<(last: String?, count: Int)>((nil, 0))
-                let r = JunkCleaner().clean(items: toClean, trashUserData: trash, allowAdmin: true, progress: { p in
-                    started.withLock { s in
-                        if s.last != p.title {
-                            s.last = p.title
-                            s.count += 1
-                        }
-                    }
+                guard !token.isCancelled, !toClean.isEmpty else { return (held.report, 0, held.skipped) }
+                // 中途停下时，记录里写“处理了几项”
+                let started = Locked(0)
+                var r = JunkCleaner().clean(items: toClean, trashUserData: trash, allowAdmin: true, progress: { p in
+                    started.withLock { $0 = max($0, p.itemsStarted) }
                     onMain { [weak self] in self?.showCleanProgress(p) }
                 }, cancel: token)
-                return (r, token.isCancelled ? min(toClean.count, started.withLock { $0.count }) : toClean.count)
+                r.merge(held.report)
+                return (r, token.isCancelled ? min(toClean.count, started.withLock { $0 }) : toClean.count, held.skipped)
             }.value
             let stopped = token.isCancelled
             self.report = report
             self.app.recordCleanup(module: AppSection.junk.titleKey, report: report, items: processed)
             // 勾选的条目从列表里拿掉：清掉的不用再列，落在忽略位置里的本来也不该再出现。
-            // 中途停下的，没来得及清的也先拿掉，点“完成”后重新扫描一遍，以磁盘上的实际情况为准
-            let pickedIDs = Set(picked.map(\.id))
+            // 中途停下的，没来得及清的也先拿掉，点“完成”后重新扫描一遍，以磁盘上的实际情况为准。
+            // 因为应用没退掉而没清的留在列表里（还勾着）：应用退了可以直接再清
+            let pickedIDs = Set(picked.map(\.id)).subtracting(heldBack.map(\.id))
             self.items.removeAll { pickedIDs.contains($0.id) }
             self.selected.subtract(pickedIDs)
             self.stoppingClean = false

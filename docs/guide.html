@@ -938,10 +938,12 @@ docker compose restart "$1"</pre>
     </table>
     <div lang="zh-CN"><p>加 <code>--json</code> 输出机器可读的 JSON（<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code>），带 <code>schema</code> 版本号，字段只增不改，方便脚本和其他工具调用。</p>
       <h3><code>dafeiyu://</code> 链接</h3>
-      <p>快捷指令、Alfred、Raycast 或脚本可以用链接打开大肥鱼管家的某个页面或启动器。链接只会打开页面或开始扫描，<strong>从不删除任何东西</strong>。</p></div>
+      <p>快捷指令、Alfred、Raycast 或脚本可以用链接打开大肥鱼管家的某个页面或启动器。链接只会打开页面或开始扫描，<strong>从不删除任何东西</strong>。</p>
+      <p>有三个链接会改东西：调亮度（<code>brightness?set=</code> / <code>?step=</code>）、开始测速（<code>speedtest?run=</code>）、换壁纸（<code>wallpaper?next=1</code>）。它们从别的程序发来时会先问你：不允许 / 允许 / 始终允许这个来源；选过“始终允许”的来源在设置 › 通用 › 链接里可以收回。终端和脚本里的 <code>open</code> 发完就退出、认不出是谁，统一算“命令行和脚本”；写脚本更适合直接用命令行 <code>dafeiyu brightness 60</code>、<code>dafeiyu speedtest</code>。</p></div>
     <div lang="en"><p>Add <code>--json</code> for machine-readable output (<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code>). Output carries a <code>schema</code> version and fields are only ever added, so scripts and other tools can rely on it.</p>
       <h3><code>dafeiyu://</code> links</h3>
-      <p>Shortcuts, Alfred, Raycast or scripts can open a Dafeiyu page or the launcher with a link. Links only open a page or start a scan — <strong>they never delete anything</strong>.</p></div>
+      <p>Shortcuts, Alfred, Raycast or scripts can open a Dafeiyu page or the launcher with a link. Links only open a page or start a scan — <strong>they never delete anything</strong>.</p>
+      <p>Three links change something: brightness (<code>brightness?set=</code> / <code>?step=</code>), starting a speed test (<code>speedtest?run=</code>) and changing the wallpaper (<code>wallpaper?next=1</code>). When another program sends one of these, Dafeiyu asks first: Don't Allow / Allow / Always Allow this source. Sources you always allow can be removed in Settings › General › Links. An <code>open</code> command in Terminal or a script exits right after sending, so it counts as "command line and scripts"; for scripts, <code>dafeiyu brightness 60</code> and <code>dafeiyu speedtest</code> are a better fit.</p></div>
     <pre><span class="p">$ </span>open "dafeiyu://junk?scan=1"
 <span class="p">$ </span>open "dafeiyu://uninstaller?app=com.example.SomeApp"
 <span class="p">$ </span>open "dafeiyu://monitor"

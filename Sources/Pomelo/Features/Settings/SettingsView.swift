@@ -201,6 +201,43 @@ private struct GeneralSettingsForm: View {
             } header: {
                 Text("通知")
             }
+
+            LinkSendersSection()
+        }
+    }
+}
+
+/// dafeiyu:// 链接：别的程序想通过链接调亮度、测速、换壁纸时会先问；这里列出选过“始终允许”的来源，可以收回
+private struct LinkSendersSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let prefs = model.prefs
+        let senders = prefs.linkAllowedSenders
+            .map { (key: $0.key, name: LinkGuard.displayName(key: $0.key, storedName: $0.value)) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        Section {
+            if senders.isEmpty {
+                Text("还没有选过“始终允许”的来源。").font(.uiCallout).foregroundStyle(Theme.ink3)
+            }
+            ForEach(senders, id: \.key) { sender in
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(sender.name)
+                        // 应用记的是 bundle id，命令行工具记的是路径：名字能随便起，认的是这一行
+                        if sender.key != LinkGuard.goneKey, sender.key != sender.name {
+                            Text(sender.key).font(.geistMono(10.5)).foregroundStyle(Theme.ink3)
+                                .lineLimit(1).truncationMode(.middle)
+                        }
+                    }
+                    Spacer()
+                    Button("移除") { prefs.linkAllowedSenders[sender.key] = nil }
+                }
+            }
+        } header: {
+            Text("链接")
+        } footer: {
+            FooterNote(L("别的应用通过 dafeiyu:// 链接调亮度、开始测速、换壁纸时，会先问你同不同意；只是打开某一页的链接不用问。问的时候选过“始终允许”的来源列在这里，移除后下次再问。写脚本的话用命令行 dafeiyu brightness、dafeiyu speedtest 更合适，不经过链接。"))
         }
     }
 }

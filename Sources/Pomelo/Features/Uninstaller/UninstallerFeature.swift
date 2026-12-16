@@ -342,6 +342,7 @@ struct UninstallerView: View {
             VStack(spacing: 0) {
                 HStack(spacing: 8) {
                     TextField("搜索应用", text: $vm.search).textFieldStyle(.roundedBorder)
+                        .pageSearchField()   // ⌘F
                     Picker("", selection: $vm.sortKey) {
                         ForEach(UninstallerViewModel.SortKey.allCases) { Text(L10n.lookup($0.rawValue)).tag($0) }
                     }
@@ -427,7 +428,7 @@ struct UninstallerView: View {
             .padding(.vertical, 10)
             List {
                 HStack(spacing: 10) {
-                    Checkbox(state: vm.includeApp ? .on : .off) { vm.includeApp.toggle() }
+                    Checkbox(state: vm.includeApp ? .on : .off, label: L("应用本体")) { vm.includeApp.toggle() }
                     HintIcon(hint: .file(entry.app.path), size: 22)
                     Text("应用本体").font(.uiCallout)
                     Spacer()
@@ -439,7 +440,7 @@ struct UninstallerView: View {
                         Section(kind.title) {
                             ForEach(items) { l in
                                 HStack(spacing: 10) {
-                                    Checkbox(state: vm.checkedLeftovers.contains(l.path) ? .on : .off) { vm.toggleLeftover(l) }
+                                    Checkbox(state: vm.checkedLeftovers.contains(l.path) ? .on : .off, label: Paths.display(l.path)) { vm.toggleLeftover(l) }
                                     FileIcon(path: l.path, size: 18)
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(Paths.display(l.path)).font(.uiCaption).lineLimit(1).truncationMode(.middle)
@@ -508,7 +509,7 @@ struct UninstallerView: View {
                         let expanded = vm.expandedOrphans.contains(g.id)
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(spacing: 10) {
-                                Checkbox(state: vm.orphanState(g)) { vm.toggleOrphanGroup(g) }
+                                Checkbox(state: vm.orphanState(g), label: g.displayName) { vm.toggleOrphanGroup(g) }
                                 SymbolTile(symbol: "shippingbox", size: 28)
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(spacing: 6) {
@@ -531,7 +532,7 @@ struct UninstallerView: View {
                             if expanded {
                                 ForEach(g.items) { l in
                                     HStack(spacing: 8) {
-                                        Checkbox(state: vm.checkedOrphans.contains(l.path) ? .on : .off) {
+                                        Checkbox(state: vm.checkedOrphans.contains(l.path) ? .on : .off, label: Paths.display(l.path)) {
                                             if vm.checkedOrphans.contains(l.path) { vm.checkedOrphans.remove(l.path) } else { vm.checkedOrphans.insert(l.path) }
                                         }
                                         Text(l.kind.title).font(.uiCaption).foregroundStyle(Theme.ink3).frame(width: 90, alignment: .leading)

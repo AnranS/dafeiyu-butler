@@ -3,14 +3,17 @@ import Observation
 import PomeloCore
 import SwiftUI
 
-/// 开发工具页共用：运行命令（实时输出）、执行前确认、最近的操作记录
+/// 开发工具页共用：运行命令（实时输出）、执行前确认、最近的操作记录。
+/// 同一时间只执行一个任务：前一个还没结束时再发起的，排在后面等（两条 brew 命令同时跑会互相抢锁，
+/// 以前第二个还会把第一个从控制台里顶掉，第一个在后台跑成什么样就看不到了）
 @MainActor
 @Observable
 final class DevTaskCenter {
     @MainActor
     @Observable
     final class TaskRun: Identifiable {
-        enum State: Equatable { case running, succeeded, failed(Int32), cancelled }
+        /// queued：排队中，等前面的任务结束
+        enum State: Equatable { case queued, running, succeeded, failed(Int32), cancelled }
 
         let id = UUID()
         let title: String
@@ -21,7 +24,8 @@ final class DevTaskCenter {
         let sensitive: Bool
         private(set) var lines: [String] = []
         var state: State = .running
-        let started = Date()
+        /// 开始执行的时间（排队的任务先记发起的时间，轮到它时改成真正开始的时间）
+        var started = Date()
         var finished: Date?
         @ObservationIgnored let cancel = CancelToken()
 
@@ -36,7 +40,11 @@ final class DevTaskCenter {
             if lines.count > 4000 { lines.removeFirst(lines.count - 4000) }
         }
 
-        var isRunning: Bool { state == .running }
+        /// 还没结束：正在执行，或者排队中还没轮到
+        var isRunning: Bool { state == .running || state == .queued }
+        var isQueued: Bool { state == .queued }
+        /// 正在执行（不含排队中）
+        var isExecuting: Bool { state == .running }
         var output: String { lines.joined(separator: "\n") }
     }
 
@@ -52,10 +60,24 @@ final class DevTaskCenter {
         var action: @MainActor () -> Void
     }
 
+    /// 控制台里显示的那个任务
     var current: TaskRun?
     var showConsole = false
     private(set) var history: [TaskRun] = []
     var confirm: Confirm?
+
+    /// 正在执行的任务（同一时间最多一个）
+    private(set) var running: TaskRun?
+    /// 排队中的任务，按发起的先后
+    private(set) var queued: [TaskRun] = []
+    /// 结束时没人在看的任务（控制台关着，或者正显示着别的任务）：侧边栏的提示条和控制台里列出它的结果，
+    /// 点开看过、或者成功的过一会儿，就不再提
+    private(set) var unseenFinished: TaskRun?
+    /// 有任务正在执行或排队（退出、重新打开 App 前要不要提醒，看这个）
+    var isBusy: Bool { running != nil || !queued.isEmpty }
+
+    /// 排队的任务轮到时怎么开始、被取消时怎么收尾
+    @ObservationIgnored private var pending: [UUID: (start: @MainActor () -> Void, dropped: @MainActor () -> Void)] = [:]
 
     // MARK: 运行
 
@@ -65,17 +87,16 @@ final class DevTaskCenter {
     ///   “复制输出”也不会把它带出去。不传就显示完整的命令
     func run(_ title: String, argv: [String], display: String? = nil, env: LoginEnvironment, extraEnv: [String: String] = [:],
              cwd: String? = nil, then: (@MainActor (Bool) -> Void)? = nil) {
-        let task = begin(title, commandLine: display ?? argv.map(Shell.quote).joined(separator: " "), sensitive: display != nil)
+        let task = TaskRun(title: title, commandLine: display ?? argv.map(Shell.quote).joined(separator: " "), sensitive: display != nil)
         var environment = env.processEnvironment
         environment.merge(extraEnv) { _, new in new }
         let cancel = task.cancel
-        Task.detached {
-            let status = await DevRunner.stream(argv, environment: environment, cwd: cwd, cancel: cancel) { line in
-                Task { @MainActor in task.append(line) }
-            }
-            await MainActor.run {
-                self.finish(task, ok: status == 0, code: status)
-                then?(status == 0)
+        submit(task, then: then) {
+            Task.detached {
+                let status = await DevRunner.stream(argv, environment: environment, cwd: cwd, cancel: cancel) { line in
+                    Task { @MainActor in task.append(line) }
+                }
+                await MainActor.run { self.finish(task, ok: status == 0, code: status, then: then) }
             }
         }
     }
@@ -84,55 +105,155 @@ final class DevTaskCenter {
     func run(_ title: String, detail: String? = nil,
              work: @escaping @Sendable (_ log: @escaping @Sendable (String) -> Void, _ cancel: CancelToken) async throws -> Void,
              then: (@MainActor (Bool) -> Void)? = nil) {
-        let task = begin(title, commandLine: detail)
+        let task = TaskRun(title: title, commandLine: detail)
         let cancel = task.cancel
-        Task.detached {
-            let log: @Sendable (String) -> Void = { line in Task { @MainActor in task.append(line) } }
-            let ok: Bool
-            do {
-                try await work(log, cancel)
-                ok = true
-            } catch {
-                ok = false
-                log(L("失败：\(error.localizedDescription)"))
-            }
-            // 等前面的输出排进队列
-            try? await Task.sleep(nanoseconds: 50_000_000)
-            await MainActor.run {
-                self.finish(task, ok: ok, code: ok ? 0 : 1)
-                then?(ok)
+        submit(task, then: then) {
+            Task.detached {
+                let log: @Sendable (String) -> Void = { line in Task { @MainActor in task.append(line) } }
+                let ok: Bool
+                do {
+                    try await work(log, cancel)
+                    ok = true
+                } catch {
+                    ok = false
+                    log(L("失败：\(error.localizedDescription)"))
+                }
+                // 等前面的输出排进队列
+                try? await Task.sleep(nanoseconds: 50_000_000)
+                await MainActor.run { self.finish(task, ok: ok, code: ok ? 0 : 1, then: then) }
             }
         }
     }
 
     /// 用管理员权限运行几条命令（系统密码框，一次授权）
     func runAdmin(_ title: String, commands: [[String]], prompt: String, then: (@MainActor (Bool) -> Void)? = nil) {
-        let task = begin(title, commandLine: commands.map { $0.map(Shell.quote).joined(separator: " ") }.joined(separator: "\n"))
-        Task.detached {
-            let outcome = AdminRunner.run(commands: commands, prompt: prompt)
-            await MainActor.run {
-                if outcome.cancelled { task.append(L("已取消（没有输入密码）")) }
-                else if !outcome.failedIndexes.isEmpty { task.append(L("有 \(outcome.failedIndexes.count) 条命令失败")) }
-                if !outcome.output.isEmpty { task.append(outcome.output) }
-                self.finish(task, ok: outcome.succeeded, code: outcome.succeeded ? 0 : 1)
-                then?(outcome.succeeded)
+        let task = TaskRun(title: title, commandLine: commands.map { $0.map(Shell.quote).joined(separator: " ") }.joined(separator: "\n"))
+        submit(task, then: then) {
+            Task.detached {
+                let outcome = AdminRunner.run(commands: commands, prompt: prompt)
+                await MainActor.run {
+                    if outcome.cancelled { task.append(L("已取消（没有输入密码）")) }
+                    else if !outcome.failedIndexes.isEmpty { task.append(L("有 \(outcome.failedIndexes.count) 条命令失败")) }
+                    if !outcome.output.isEmpty { task.append(outcome.output) }
+                    self.finish(task, ok: outcome.succeeded, code: outcome.succeeded ? 0 : 1, then: then)
+                }
             }
         }
     }
 
-    private func begin(_ title: String, commandLine: String?, sensitive: Bool = false) -> TaskRun {
-        let task = TaskRun(title: title, commandLine: commandLine, sensitive: sensitive)
-        current = task
-        showConsole = true
+    // MARK: 排队
+
+    /// 登记一个任务：没有别的任务在跑就马上开始，否则排到队尾。
+    /// - Parameters:
+    ///   - then: 任务结束后的回调。排队时被取消的任务没有执行过，也照样调一次（false），发起的页面好收尾
+    ///   - start: 真正开始执行（结束时必须调 finish）
+    private func submit(_ task: TaskRun, then: (@MainActor (Bool) -> Void)?, start: @escaping @MainActor () -> Void) {
         history.insert(task, at: 0)
         if history.count > 30 { history.removeLast(history.count - 30) }
-        return task
+        // 控制台正开着、显示的任务还在执行（比如一次修复要连着跑几条命令）：不把它换掉，新任务列在“其他任务”里；
+        // 别的情况都显示刚发起的这个，让人看到“点的这一下”生效了（排队中也看得到）
+        if !(showConsole && current?.isExecuting == true) { current = task }
+        showConsole = true
+        if running == nil && queued.isEmpty {
+            begin(task, start)
+        } else {
+            task.state = .queued
+            queued.append(task)
+            pending[task.id] = (start, { then?(false) })
+        }
     }
 
-    private func finish(_ task: TaskRun, ok: Bool, code: Int32) {
+    private func begin(_ task: TaskRun, _ start: @MainActor () -> Void) {
+        task.state = .running
+        task.started = Date()
+        running = task
+        start()
+    }
+
+    private func finish(_ task: TaskRun, ok: Bool, code: Int32, then: (@MainActor (Bool) -> Void)?) {
         task.finished = Date()
         if task.cancel.isCancelled { task.state = .cancelled }
         else { task.state = ok ? .succeeded : .failed(code) }
+        if running === task { running = nil }
+        let watching = showConsole && current === task
+        // 结束时没人在看（控制台关着，或者显示的是别的任务）：记下来，提示条和控制台里会列出结果。自己取消的不用提
+        if !watching, task.state != .cancelled { unseenFinished = task }
+        // 先调收尾回调（它可能接着发起下一步，照样排到队尾），再让排队的下一个开始
+        then?(ok)
+        startNext(after: task, watching: watching)
+    }
+
+    /// 让排队的第一个开始执行
+    private func startNext(after finished: TaskRun? = nil, watching: Bool = false) {
+        guard running == nil, !queued.isEmpty else { return }
+        let next = queued.removeFirst()
+        guard let entry = pending.removeValue(forKey: next.id) else { return startNext() }
+        if !showConsole {
+            // 控制台关着：下次打开时显示正在跑的这个
+            current = next
+        } else if watching, let finished, current === finished, finished.state == .succeeded {
+            // 正看着的那个顺利结束了、后面还有：控制台跟到下一个（刚结束的列在“其他任务”里，还能点回去看）。
+            // 失败的不跟，留在原地让人看清楚错在哪
+            unseenFinished = finished
+            current = next
+        }
+        begin(next, entry.start)
+    }
+
+    /// 取消一个任务：正在执行的发取消信号（等它自己停下来）；排队中的直接从队里拿掉，不会再执行
+    func cancel(_ task: TaskRun) {
+        switch task.state {
+        case .running:
+            task.cancel.cancel()
+        case .queued:
+            queued.removeAll { $0 === task }
+            let entry = pending.removeValue(forKey: task.id)
+            task.cancel.cancel()
+            task.state = .cancelled
+            task.finished = Date()
+            task.append(L("已取消（还没开始执行）"))
+            entry?.dropped()
+        default:
+            break
+        }
+    }
+
+    /// 打开控制台看某个任务（看过了，提示条就不再提它）
+    func show(_ task: TaskRun) {
+        current = task
+        showConsole = true
+        acknowledge(task)
+    }
+
+    /// 这个任务的结果已经看过了（或者不用再提了）
+    func acknowledge(_ task: TaskRun) {
+        if unseenFinished === task { unseenFinished = nil }
+    }
+
+    /// 排在这个任务前面的还有几个（含正在执行的那个）；不在队里时是 0
+    func position(of task: TaskRun) -> Int {
+        guard let i = queued.firstIndex(where: { $0 === task }) else { return 0 }
+        return i + (running == nil ? 0 : 1)
+    }
+
+    /// 确认框里显示的命令 / 文件列表：系统的提示框不会滚动，内容太长会把按钮顶到屏幕外面去。
+    /// 每一行从中间截短（头尾都留着，命令的名字和最后的参数都看得到），行数也封顶。
+    /// 完整的命令在执行时的控制台里看得到。只截短，不改内容（该隐去的密钥调用方已经隐去了）
+    nonisolated static func alertDetail(_ text: String, maxLineLength: Int = 200, maxLines: Int = 12) -> String {
+        var lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        var more = 0
+        if lines.count > maxLines {
+            more = lines.count - (maxLines - 1)
+            lines = Array(lines.prefix(maxLines - 1))
+        }
+        var out = lines.map { line -> String in
+            guard line.count > maxLineLength else { return line }
+            let head = (maxLineLength - 3) * 3 / 5
+            let tail = maxLineLength - 3 - head
+            return String(line.prefix(head)) + " … " + String(line.suffix(tail))
+        }
+        if more > 0 { out.append(L("…（还有 \(more) 行）")) }
+        return out.joined(separator: "\n")
     }
 
     /// 先确认再执行
@@ -143,6 +264,33 @@ final class DevTaskCenter {
 }
 
 // MARK: - 控制台
+
+/// 任务状态的小图标：排队中是时钟，执行中转圈，结束后是对勾 / 叉 / 停止。
+/// 窗口不在屏幕上时转圈换成静止的点，不在看不见的地方白转
+struct TaskStateIcon: View {
+    let state: DevTaskCenter.TaskRun.State
+    var spinner: ControlSize = .small
+    @Environment(\.windowOnScreen) private var onScreen
+
+    var body: some View {
+        switch state {
+        case .queued:
+            Image(systemName: "clock").foregroundStyle(Theme.ink3)
+        case .running:
+            if onScreen {
+                ProgressView().controlSize(spinner)
+            } else {
+                Image(systemName: "circle.dotted").foregroundStyle(Theme.ink3)
+            }
+        case .succeeded:
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.ok)
+        case .failed:
+            Image(systemName: "xmark.octagon.fill").foregroundStyle(Theme.danger)
+        case .cancelled:
+            Image(systemName: "stop.circle.fill").foregroundStyle(Theme.ink3)
+        }
+    }
+}
 
 struct TaskConsoleView: View {
     @Environment(AppModel.self) private var model
@@ -155,13 +303,14 @@ struct TaskConsoleView: View {
         VStack(alignment: .leading, spacing: 12) {
             if let task = center.current {
                 HStack(spacing: 10) {
-                    statusIcon(task.state)
+                    TaskStateIcon(state: task.state).font(.system(size: 20)).frame(width: 24)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(task.title).font(.geist(15, .semibold))
-                        Text(statusText(task)).font(.uiCaption).foregroundStyle(Theme.ink3)
+                        Text(statusText(task, center)).font(.uiCaption).foregroundStyle(Theme.ink3)
                     }
                     Spacer()
                 }
+                otherTasks(center, except: task)
                 if let cmd = task.commandLine {
                     Text(cmd)
                         .font(.geistMono(11.5))
@@ -180,7 +329,8 @@ struct TaskConsoleView: View {
                                     .id(i)
                             }
                             if task.lines.isEmpty {
-                                Text(task.isRunning ? "等待输出…" : "没有输出").font(.geistMono(11)).foregroundStyle(Theme.ink3)
+                                Text(task.isQueued ? "轮到它时才开始执行" : task.isExecuting ? "等待输出…" : "没有输出")
+                                    .font(.geistMono(11)).foregroundStyle(Theme.ink3)
                             }
                         }
                         .textSelection(.enabled)
@@ -203,8 +353,10 @@ struct TaskConsoleView: View {
                         NSPasteboard.general.writeObjects([item])
                     }
                     Spacer()
-                    if task.isRunning {
-                        Button("取消") { task.cancel.cancel() }
+                    if task.isQueued {
+                        Button("取消排队") { center.cancel(task) }
+                    } else if task.isExecuting {
+                        Button("取消") { center.cancel(task) }
                     }
                     Button(task.isRunning ? "在后台继续" : "关闭") { center.showConsole = false }
                         .keyboardShortcut(.defaultAction)
@@ -214,23 +366,67 @@ struct TaskConsoleView: View {
         .padding(20)
         .frame(width: 640)
         .momentsAppearance(model.prefs.appearanceMode.colorScheme)
-    }
-
-    private func statusIcon(_ s: DevTaskCenter.TaskRun.State) -> some View {
-        Group {
-            switch s {
-            case .running: ProgressView().controlSize(.small)
-            case .succeeded: Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.ok)
-            case .failed: Image(systemName: "xmark.octagon.fill").foregroundStyle(Theme.danger)
-            case .cancelled: Image(systemName: "stop.circle.fill").foregroundStyle(Theme.ink3)
-            }
+        // Esc 和回车一样是收起控制台（任务照常在后台跑），不是取消任务。一个按钮只能挂一个快捷键，
+        // 所以另放一个看不见的按钮接 Esc；焦点在控制台里时系统的“退出”命令也走同一个动作
+        .background {
+            Button("") { center.showConsole = false }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
+                .opacity(0)
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
         }
-        .font(.system(size: 20))
-        .frame(width: 24)
+        .onExitCommand { center.showConsole = false }
+        // 打开控制台看到了结果，侧边栏的提示条就不用再提它
+        .onAppear { if let t = center.current { center.acknowledge(t) } }
+        .onChange(of: center.current?.id) { _, _ in if let t = center.current { center.acknowledge(t) } }
     }
 
-    private func statusText(_ t: DevTaskCenter.TaskRun) -> String {
+    /// 控制台显示的这个以外，还有哪些任务：刚结束还没看过的、正在执行的、排队中的。可以点过去看，排队的可以取消
+    @ViewBuilder
+    private func otherTasks(_ center: DevTaskCenter, except task: DevTaskCenter.TaskRun) -> some View {
+        let others = ([center.unseenFinished, center.running].compactMap { $0 } + center.queued).filter { $0 !== task }
+        if !others.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("其他任务").font(.uiCaption).foregroundStyle(Theme.ink3)
+                ForEach(others.prefix(4)) { t in
+                    HStack(spacing: 8) {
+                        TaskStateIcon(state: t.state, spinner: .mini).font(.system(size: 12)).frame(width: 16)
+                        Text(t.title).font(.uiCallout).lineLimit(1).truncationMode(.middle)
+                        Text(shortStatus(t)).font(.uiCaption).foregroundStyle(Theme.ink3).fixedSize()
+                        Spacer(minLength: 8)
+                        if t.isQueued {
+                            Button("取消排队") { center.cancel(t) }.buttonStyle(StudioButtonStyle(kind: .quiet))
+                        }
+                        Button("查看") { center.show(t) }.buttonStyle(StudioButtonStyle(kind: .quiet))
+                    }
+                }
+                if others.count > 4 {
+                    Text("还有 \(others.count - 4) 个任务在排队").font(.uiCaption).foregroundStyle(Theme.ink3)
+                }
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.overlay(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+    }
+
+    private func shortStatus(_ t: DevTaskCenter.TaskRun) -> String {
         switch t.state {
+        case .queued: return L("排队中")
+        case .running: return L("正在执行…")
+        case .succeeded: return L("完成")
+        case .failed: return L("失败")
+        case .cancelled: return L("已取消")
+        }
+    }
+
+    private func statusText(_ t: DevTaskCenter.TaskRun, _ center: DevTaskCenter) -> String {
+        switch t.state {
+        case .queued:
+            let ahead = center.position(of: t)
+            if ahead <= 1, let r = center.running { return L("排队中 · 等“\(r.title)”结束后开始") }
+            return L("排队中 · 前面还有 \(ahead) 个任务")
         case .running: return L("正在执行…")
         case .succeeded: return L("完成 · 用时 \(duration(t))")
         case .failed(let code): return L("失败（退出码 \(code)）· 用时 \(duration(t))")
@@ -257,7 +453,8 @@ struct DevTaskOverlays: ViewModifier {
                 Button(c.button, role: c.destructive ? .destructive : nil) { c.action() }
                 Button("取消", role: .cancel) {}
             } message: { c in
-                Text(c.message + (c.detail.map { "\n\n" + $0 } ?? ""))
+                // 命令太长时截短显示（见 alertDetail），完整的在执行时的控制台里
+                Text(c.message + (c.detail.map { "\n\n" + DevTaskCenter.alertDetail($0) } ?? ""))
             }
     }
 }

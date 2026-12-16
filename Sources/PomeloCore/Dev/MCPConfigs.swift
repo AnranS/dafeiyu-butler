@@ -364,7 +364,9 @@ public enum MCPConfigs {
             for seg in segments where !seg.isArray && seg.path == path + ["env"] { removeWhole(seg) }
         }
         // 原来是 HTTP 服务器、现在写成 stdio：HTTP 专用的键和子表要拿掉，和 command 并存的话 Codex 会说配置有错
-        let httpOnly: Set<String> = ["url", "bearer_token", "bearer_token_env_var", "http_headers", "env_http_headers"]
+        // 键名对照 Codex 的配置参考（mcp_servers.<id>.*）里只对 HTTP 服务器有意义的那些；bearer_token 是旧版本用过的写法
+        let httpOnly: Set<String> = ["url", "bearer_token", "bearer_token_env_var", "http_headers", "env_http_headers",
+                                     "http_headers_helper", "auth", "oauth", "oauth_resource", "scopes"]
         for seg in segments where !seg.isArray && seg.path.count == 3 && Array(seg.path.prefix(2)) == path
             && httpOnly.contains(seg.path[2]) { removeWhole(seg) }
         for seg in mains.dropFirst() { removeWhole(seg) }

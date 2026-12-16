@@ -2,9 +2,11 @@ import AppKit
 import Observation
 import PomeloCore
 import SwiftUI
+import WidgetKit
 
 /// “AI 用量”：订阅余量（读本机记录，参考 Persona 的算法）+ token 消耗（增量账本）。
-/// App 启动后在后台每 5 分钟更新一次（菜单栏面板、桌面小组件用），页面打开时每分钟更新。
+/// 额度在后台每 5 分钟读一次；token 账本只在有人看的时候更新（页面开着时每分钟，菜单栏面板 / 启动器打开时补一次，
+/// 桌面上放着显示 token 的小组件时每 5 分钟），见 backgroundTick。
 @MainActor
 @Observable
 final class AIUsageModel {
@@ -45,10 +47,18 @@ final class AIUsageModel {
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var pageVisible = false
     @ObservationIgnored private var lastRefresh = Date.distantPast
+    /// token 账本上一次读完的时间
+    @ObservationIgnored private var ledgerAt = Date.distantPast
+    /// 正在进行的这一次读不读账本；只读额度的那种进行到一半时又有人要看 token，记在 ledgerQueued 里，读完接着读账本
+    @ObservationIgnored private var scanningLedger = false
+    @ObservationIgnored private var ledgerQueued = false
+
+    /// 桌面上会显示 token 数的小组件
+    private static let tokenWidgetKinds: Set<String> = ["DafeiyuAIQuota", "DafeiyuTokens"]
 
     init(app: AppModel) { self.app = app }
 
-    /// App 启动时：先显示上次的账本和额度，30 秒后在后台读新记录，之后每 5 分钟
+    /// App 启动时：先显示上次的账本和额度，30 秒后在后台更新一次，之后每 5 分钟（见 backgroundTick）
     func start() {
         let ledger = self.ledger
         Task.detached(priority: .utility) {
@@ -60,7 +70,7 @@ final class AIUsageModel {
                 self.app.widgets.update()
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in self?.refresh() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in self?.backgroundTick() }
         schedule(every: 300)
     }
 
@@ -74,23 +84,63 @@ final class AIUsageModel {
     func disappear() {
         pageVisible = false
         schedule(every: 300)
+        if !scanning { ledger.trimMemory() }
     }
 
     private func schedule(every seconds: TimeInterval) {
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refresh() }
+            MainActor.assumeIsolated { self?.backgroundTick() }
         }
     }
 
-    func refresh(force: Bool = false) {
-        guard !scanning else { return }
+    /// 定时的那一次。额度每次都读（几个小文件；菜单栏上的额度、快用完的提醒要用）。
+    /// token 账本只在有人看的时候读：AI 用量页开着、菜单栏面板开着、桌面上放着显示 token 的小组件。
+    /// 没人看就不读——读一遍要把这段时间新增的会话记录都过一遍，App 常驻后台时一天几百遍全是白读，
+    /// 读进来的账本还一直占着内存。到有人看的那一刻（appear / glance）再补
+    private func backgroundTick() {
+        if pageVisible || app.monitor.popoverOnScreen {
+            refresh()
+            return
+        }
+        WidgetCenter.shared.getCurrentConfigurations { [weak self] result in
+            let wanted = (try? result.get())?.contains { Self.tokenWidgetKinds.contains($0.kind) } ?? false
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.refresh(ledger: wanted) }
+            }
+        }
+    }
+
+    /// 有人要看 token 数了（菜单栏面板打开、启动器里显示 AI 用量那一条）：账本超过一分钟没更新就更新一次
+    func glance() {
+        if Date().timeIntervalSince(ledgerAt) > 60 { refresh() }
+    }
+
+    /// - Parameter wantsLedger: 读不读 token 账本。false = 只读额度（没人在看 token 数时的后台刷新）
+    func refresh(force: Bool = false, ledger wantsLedger: Bool = true) {
+        guard !scanning else {
+            // 只读额度的那一次还没完，这一次要账本：等它完了接着读
+            if wantsLedger && !scanningLedger { ledgerQueued = true }
+            return
+        }
         scanning = true
+        scanningLedger = wantsLedger
         lastRefresh = Date()
         let ledger = self.ledger
         Task.detached(priority: force ? .userInitiated : .utility) {
             let accounts = AIQuota.collect()
             await MainActor.run { self.setAccounts(accounts) }
+            guard wantsLedger else {
+                await MainActor.run {
+                    self.scanning = false
+                    self.app.widgets.update()
+                    if self.ledgerQueued {
+                        self.ledgerQueued = false
+                        self.refresh()
+                    }
+                }
+                return
+            }
             let summary = ledger.refresh(progress: { p in
                 Task { @MainActor in self.progress = p < 1 ? p : nil }
             }, partial: { early in
@@ -107,7 +157,12 @@ final class AIUsageModel {
                 self.partial = false
                 self.progress = nil
                 self.scanning = false
+                self.scanningLedger = false
+                self.ledgerQueued = false
+                self.ledgerAt = Date()
                 self.app.widgets.update()
+                // AI 用量页没开着：账本和去重表不留在内存里（页面开着时一分钟读一次，留着省得每次重新解码）
+                if !self.pageVisible { ledger.trimMemory() }
             }
         }
     }

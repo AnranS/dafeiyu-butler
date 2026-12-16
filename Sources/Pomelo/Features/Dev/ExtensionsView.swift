@@ -152,9 +152,9 @@ final class ExtensionsModel {
             tasks.ask(L("加到 \(client.name)"), message: L("会把 [mcp_servers.\(server.name)] 写进 \(Paths.display(client.configFile))：已有这一段就原地更新，没有就加在末尾（先备份）。"), button: L("添加")) { [weak self] in
                 do {
                     try MCPConfigs.addToCodex(name: server.name, server: obj, file: client.configFile)
-                    self?.app.devEnv.notice = L("已把 \(server.name) 加到 \(client.name)，重新打开 \(client.name) 生效")
+                    self?.app.devEnv.inform(L("已把 \(server.name) 加到 \(client.name)，重新打开 \(client.name) 生效"))
                 } catch {
-                    self?.app.devEnv.notice = L("添加失败：\(error.localizedDescription)")
+                    self?.app.devEnv.fail(L("添加失败：\(error.localizedDescription)"))
                 }
                 self?.load(.mcp)
             }
@@ -162,9 +162,9 @@ final class ExtensionsModel {
             tasks.ask(L("加到 \(client.name)"), message: L("会写进 \(Paths.display(client.configFile))（已有的配置保留，写之前先备份）。"), button: L("添加")) { [weak self] in
                 do {
                     try MCPConfigs.add(name: server.name, server: obj, to: client)
-                    self?.app.devEnv.notice = L("已把 \(server.name) 加到 \(client.name)，重新打开 \(client.name) 生效")
+                    self?.app.devEnv.inform(L("已把 \(server.name) 加到 \(client.name)，重新打开 \(client.name) 生效"))
                 } catch {
-                    self?.app.devEnv.notice = L("添加失败：\(error.localizedDescription)")
+                    self?.app.devEnv.fail(L("添加失败：\(error.localizedDescription)"))
                 }
                 self?.load(.mcp)
             }
@@ -172,6 +172,87 @@ final class ExtensionsModel {
     }
 
     func open(_ path: String) { NSWorkspace.shared.open(URL(fileURLWithPath: path)) }
+
+    #if DEBUG
+    /// 调试截图：换上 count 个示例编辑器和几条示例扩展（不读本机数据），看编辑器多、窗口窄时列表排不排得下
+    func loadSample(editorCount count: Int) {
+        let names = ["VS Code", "VS Code Insiders", "Cursor", "Windsurf", "VSCodium", "Antigravity", "Trae", "Kiro"]
+        let chosen = Array(names.prefix(max(1, min(count, names.count))))
+        let editors: [[String: Any]] = chosen.enumerated().map { i, name in
+            // 最后一个故意不带命令行工具（显示成“—”）
+            var e: [String: Any] = ["id": "sample\(i)", "name": name, "extensionsDir": "/sample/\(i)"]
+            if i == 0 || i < chosen.count - 1 { e["cli"] = "/usr/local/bin/sample\(i)" }
+            return e
+        }
+        let catalog: [(String, String, String)] = [
+            ("ms-python.python", "Python", "2026.18.0"), ("ms-python.vscode-pylance", "Pylance", "2026.12.1"),
+            ("rust-lang.rust-analyzer", "rust-analyzer", "0.3.2711"), ("esbenp.prettier-vscode", "Prettier - Code formatter", "11.0.2"),
+            ("dbaeumer.vscode-eslint", "ESLint", "3.0.20"), ("sswg.swift-lang", "Swift", "2.14.1"),
+            ("ms-vscode-remote.remote-containers", "Dev Containers", "0.431.0-pre-release"),
+            ("tamasfe.even-better-toml", "Even Better TOML", "0.21.2"),
+        ]
+        var extensions: [[String: Any]] = []
+        for (n, item) in catalog.enumerated() {
+            for i in chosen.indices where (n + i) % 3 != 2 {
+                extensions.append(["identifier": item.0, "editor": "sample\(i)", "version": item.2, "displayName": item.1,
+                                   "publisher": String(item.0.split(separator: ".")[0]), "path": "/sample/\(i)/\(item.0)",
+                                   "size": 1_200_000 * (n + 1)])
+            }
+        }
+        var scan = EditorExtensionsScan()
+        let decoder = JSONDecoder()
+        if let data = try? JSONSerialization.data(withJSONObject: editors), let list = try? decoder.decode([EditorInfo].self, from: data) {
+            scan.editors = list
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: extensions), let list = try? decoder.decode([EditorExtension].self, from: data) {
+            scan.extensions = list
+        }
+        self.editors = scan
+        tab = .editors
+    }
+    #endif
+}
+
+/// 扩展列表的列怎么排：表头写编辑器的名字，每个编辑器一列，格子里只写版本号（或“安装”）。
+/// 名字那一列至少留 `nameMin`；窗口窄、编辑器多、排不下时，把排在后面的编辑器收进最后一列的“其他”菜单。
+/// 所有行用同一套列，上下对得齐，任何宽度下都不会横向撑出窗口。
+/// 以前名字固定至少 240pt、每个编辑器固定 168pt，装了三个编辑器、窗口在最小宽度时就撑出去了
+struct EditorColumns: Equatable {
+    /// 各占一列的编辑器
+    var inline: [EditorInfo]
+    /// 收进“其他”菜单的编辑器
+    var overflow: [EditorInfo]
+    /// 每个编辑器那一列的宽度
+    var cell: CGFloat
+
+    static let nameMin: CGFloat = 180
+    static let sizeWidth: CGFloat = 70
+    static let spacing: CGFloat = 12
+    static let padding: CGFloat = 16
+    /// 一列最窄 96pt（放得下常见的版本号和“安装”按钮），最宽 124pt（放得下“VS Code Insiders”这样的表头）；
+    /// 多出来的地方都留给名字那一列
+    static let cellMin: CGFloat = 96
+    static let cellMax: CGFloat = 124
+    static let overflowWidth: CGFloat = 44
+    /// 窗口最小（1080pt）时列表的宽度：1080 − 侧边栏 234 − 两侧留白 48。量到实际宽度之前先按它排
+    static let narrowestList: CGFloat = 798
+
+    /// - Parameter width: 整行（含左右留白）的宽度
+    static func fit(_ editors: [EditorInfo], width: CGFloat) -> EditorColumns {
+        var count = editors.count
+        while count > 0 {
+            let hasOverflow = count < editors.count
+            // 名字 | 各编辑器 |（更多）| 大小：相邻两项之间一个间距
+            let gaps = CGFloat(count + 1 + (hasOverflow ? 1 : 0))
+            let room = width - padding * 2 - nameMin - sizeWidth - spacing * gaps - (hasOverflow ? overflowWidth : 0)
+            let cell = (room / CGFloat(count)).rounded(.down)
+            if cell >= cellMin {
+                return EditorColumns(inline: Array(editors.prefix(count)), overflow: Array(editors.dropFirst(count)), cell: min(cell, cellMax))
+            }
+            count -= 1
+        }
+        return EditorColumns(inline: [], overflow: editors, cell: 0)
+    }
 }
 
 struct ExtensionsView: View {
@@ -183,6 +264,7 @@ struct ExtensionsView: View {
             ModuleHeader(section: .extensions) {
                 HStack(spacing: 10) {
                     TextField("筛选", text: $m.search).textFieldStyle(.roundedBorder).frame(width: 180)
+                        .pageSearchField()   // ⌘F
                     Button {
                         m.reloadAll()
                     } label: {
@@ -201,9 +283,6 @@ struct ExtensionsView: View {
                 Spacer()
             }
             .padding(.horizontal, 28)
-            if let notice = model.devEnv.notice {
-                NoticeBanner(text: notice) { model.devEnv.notice = nil }.padding(.horizontal, 24).padding(.top, 8)
-            }
             ScrollView {
                 VStack(spacing: 14) {
                     switch m.tab {
@@ -215,6 +294,9 @@ struct ExtensionsView: View {
                 }
                 .padding(24)
             }
+            // 提示钉在列表上方（和“开发环境”页共用一句）
+            .pinnedNotice(model.devEnv.notice, kind: model.devEnv.noticeKind) { model.devEnv.notice = nil }
+            .padding(.top, model.devEnv.notice == nil ? 0 : 8)
         }
         .onAppear { m.loadIfNeeded() }
     }
@@ -243,6 +325,8 @@ private struct LoadingRow: View {
 
 private struct EditorsTab: View {
     @Environment(AppModel.self) private var model
+    /// 扩展列表的宽度。量到之前先按最小窗口（1080）时的宽度算，保证第一帧也不会撑出去
+    @State private var listWidth: CGFloat = EditorColumns.narrowestList
 
     var body: some View {
         let m = model.extensions
@@ -250,15 +334,17 @@ private struct EditorsTab: View {
             if scan.editors.isEmpty {
                 Text("没有找到 VS Code、Cursor 等编辑器的扩展目录。").font(.uiCallout).foregroundStyle(Theme.ink3)
             }
-            HStack(spacing: 12) {
+            // 编辑器多的时候自动换行（每张卡片至少 200pt 宽），不会挤成一条条细柱子
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12, alignment: .top)], spacing: 12) {
                 ForEach(scan.editors) { e in
                     let list = scan.extensions.filter { $0.editor == e.id }
+                    let cli = e.cli.map { L("命令行：\(Paths.display($0))") } ?? L("没有找到命令行工具，不能在这里安装 / 卸载")
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(e.name).font(.geist(14, .semibold))
+                        Text(e.name).font(.geist(14, .semibold)).lineLimit(1)
                         Text("\(list.count) 个扩展 · \(ByteFormat.string(list.reduce(0) { $0 + ($1.size ?? 0) }))")
-                            .font(.geistMono(11.5)).foregroundStyle(Theme.ink2)
-                        Text(e.cli.map { "命令行：\(Paths.display($0))" } ?? "没有找到命令行工具，不能在这里安装 / 卸载")
-                            .font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle)
+                            .font(.geistMono(11.5)).foregroundStyle(Theme.ink2).lineLimit(1)
+                        Text(cli).font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle)
+                            .help(cli)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
@@ -280,17 +366,54 @@ private struct EditorsTab: View {
             }
             let groups = scan.byIdentifier.filter { _, list in matches(m.search, list[0].displayName, list[0].identifier) }
                 .sorted { $0.value[0].displayName.localizedCaseInsensitiveCompare($1.value[0].displayName) == .orderedAscending }
+            // 列怎么排按列表的实际宽度算（见 EditorColumns）。行里没有比这个宽度更“硬”的东西
+            // （名字那一列可以一直让），所以量到的就是页面给的宽度，不会越量越宽
+            let columns = EditorColumns.fit(scan.editors, width: listWidth)
             VStack(spacing: 0) {
+                if !groups.isEmpty {
+                    ExtensionHeaderRow(columns: columns)
+                    Divider().overlay(Theme.line)
+                }
                 ForEach(groups, id: \.key) { id, list in
-                    ExtensionRow(identifier: id, installs: list, editors: scan.editors)
+                    ExtensionRow(identifier: id, installs: list, columns: columns)
                     Divider().overlay(Theme.line)
                 }
             }
+            .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
             .studioCard()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                if width > 300 { listWidth = width }
+            }
         } else {
             LoadingRow(text: L("正在读取编辑器扩展…"))
         }
+    }
+}
+
+/// 表头：名字 | 每个编辑器一列 |（其他）| 大小。和下面每一行用同一套列宽
+private struct ExtensionHeaderRow: View {
+    let columns: EditorColumns
+
+    var body: some View {
+        HStack(spacing: EditorColumns.spacing) {
+            Text("扩展").frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(columns.inline) { e in
+                Text(e.name).lineLimit(1).truncationMode(.middle)
+                    .frame(width: columns.cell, alignment: .trailing)
+                    .help(e.name)
+            }
+            if !columns.overflow.isEmpty {
+                Text("其他").lineLimit(1)
+                    .frame(width: EditorColumns.overflowWidth, alignment: .trailing)
+                    .help(columns.overflow.map(\.name).joined(separator: L("、")))
+            }
+            Text("大小").frame(width: EditorColumns.sizeWidth, alignment: .trailing)
+        }
+        .font(.geist(10.5, .medium))
+        .foregroundStyle(Theme.ink3)
+        .padding(.horizontal, EditorColumns.padding)
+        .frame(height: 30)
     }
 }
 
@@ -298,43 +421,110 @@ private struct ExtensionRow: View {
     @Environment(AppModel.self) private var model
     let identifier: String
     let installs: [EditorExtension]
-    let editors: [EditorInfo]
+    let columns: EditorColumns
 
     var body: some View {
-        let m = model.extensions
         let first = installs[0]
-        HStack(spacing: 12) {
+        HStack(spacing: EditorColumns.spacing) {
+            // 名字这一列没有最小宽度：列宽是按“名字至少 nameMin”算好的，这里只管占满剩下的地方
             VStack(alignment: .leading, spacing: 2) {
                 Text(first.displayName).font(.geist(13, .semibold)).lineLimit(1)
-                Text(identifier).font(.geistMono(10.5)).foregroundStyle(Theme.ink3).lineLimit(1)
+                Text(identifier).font(.geistMono(10.5)).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle)
             }
-            .frame(minWidth: 240, alignment: .leading)
-            Spacer()
-            ForEach(editors) { e in
-                Group {
-                if let inst = installs.first(where: { $0.editor == e.id }) {
-                    Menu {
-                        Button("在访达中显示") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: inst.path)]) }
-                        if e.cli != nil { Button("从 \(e.name) 卸载", role: .destructive) { m.uninstallExtension(inst) } }
-                    } label: {
-                        Text("\(e.name) \(inst.version)").font(.geistMono(10.5))
-                    }
-                    .menuStyle(.borderlessButton).fixedSize()
-                    .foregroundStyle(Theme.ok)
-                } else if e.cli != nil {
-                    Button("装到 \(e.name)") { m.installExtension(identifier, into: e) }
-                        .buttonStyle(StudioButtonStyle(kind: .quiet))
-                } else {
-                    Text("—").foregroundStyle(Theme.ink4)
-                }
-                }
-                .frame(width: 168, alignment: .trailing)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .help(first.displayName + "\n" + identifier)
+            ForEach(columns.inline) { e in
+                cell(e).frame(width: columns.cell, alignment: .trailing)
+            }
+            if !columns.overflow.isEmpty {
+                overflowMenu.frame(width: EditorColumns.overflowWidth, alignment: .trailing)
             }
             Text(ByteFormat.string(installs.reduce(0) { $0 + ($1.size ?? 0) })).font(.geistMono(11)).foregroundStyle(Theme.ink3)
-                .frame(width: 70, alignment: .trailing)
+                .lineLimit(1)
+                .frame(width: EditorColumns.sizeWidth, alignment: .trailing)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, EditorColumns.padding)
         .frame(minHeight: 44)
+    }
+
+    /// 一个编辑器那一格（编辑器的名字在表头）：装了就是版本号的菜单（在访达中显示 / 卸载），
+    /// 没装就是“安装”按钮，没有命令行工具装不了的画一条横线。完整的说法在悬停提示和读屏标签里
+    @ViewBuilder
+    private func cell(_ e: EditorInfo) -> some View {
+        let m = model.extensions
+        if let inst = installs.first(where: { $0.editor == e.id }) {
+            let full = "\(e.name) \(inst.version)"
+            Menu {
+                installedActions(inst, in: e)
+            } label: {
+                // 菜单按钮的标题不会自己截短，特别长的版本号（如 0.431.0-pre-release）按格子宽度从中间截
+                Text(Self.middleTruncated(inst.version, maxCharacters: Self.versionCharacters(in: columns.cell)))
+                    .font(.geistMono(10.5))
+            }
+            .menuStyle(.borderlessButton).fixedSize()
+            .foregroundStyle(Theme.ok)
+            .help(full)
+            .accessibilityLabel(full)
+        } else if e.cli != nil {
+            let title = L("装到 \(e.name)")
+            Button("安装") { m.installExtension(identifier, into: e) }
+                .buttonStyle(StudioButtonStyle(kind: .quiet))
+                .help(title)
+                .accessibilityLabel(title)
+        } else {
+            let why = L("没有找到 \(e.name) 的命令行工具，不能在这里安装")
+            Text("—").foregroundStyle(Theme.ink4)
+                .help(why)
+                .accessibilityLabel(why)
+        }
+    }
+
+    @ViewBuilder
+    private func installedActions(_ inst: EditorExtension, in e: EditorInfo) -> some View {
+        let m = model.extensions
+        Button("在访达中显示") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: inst.path)]) }
+        if e.cli != nil { Button("从 \(e.name) 卸载", role: .destructive) { m.uninstallExtension(inst) } }
+    }
+
+    /// 排不下的编辑器收在这里：按编辑器分段，装了的可以显示 / 卸载，没装的可以装。
+    /// 标签写这些编辑器里有几个装了这个扩展（一个都没装就是“…”）
+    private var overflowMenu: some View {
+        let m = model.extensions
+        let installed = columns.overflow.filter { e in installs.contains { $0.editor == e.id } }
+        let names = columns.overflow.map(\.name).joined(separator: L("、"))
+        let summary = installed.isEmpty ? L("其他编辑器：\(names)")
+                                        : L("还装在 \(installed.map(\.name).joined(separator: L("、"))) 里")
+        return Menu {
+            ForEach(columns.overflow) { e in
+                if let inst = installs.first(where: { $0.editor == e.id }) {
+                    Section("\(e.name) \(inst.version)") { installedActions(inst, in: e) }
+                } else if e.cli != nil {
+                    Button("装到 \(e.name)") { m.installExtension(identifier, into: e) }
+                }
+            }
+        } label: {
+            if installed.isEmpty {
+                Image(systemName: "ellipsis")
+            } else {
+                Text("+\(installed.count)").font(.geistMono(10.5))
+            }
+        }
+        .menuStyle(.borderlessButton).fixedSize()
+        .foregroundStyle(installed.isEmpty ? Theme.ink3 : Theme.ok)
+        .help(summary)
+        .accessibilityLabel(summary)
+    }
+
+    /// 一格里放得下几个 10.5pt 的等宽字符：Geist Mono 每个字符 0.6 em ≈ 6.3pt，再留出菜单箭头的 22pt
+    private static func versionCharacters(in cell: CGFloat) -> Int {
+        max(6, Int((cell - 22) / 6.4))
+    }
+
+    /// 超过 `maxCharacters` 个字符时保留头尾、中间换成“…”
+    private static func middleTruncated(_ s: String, maxCharacters: Int) -> String {
+        guard s.count > maxCharacters, maxCharacters >= 3 else { return s }
+        let keep = maxCharacters - 1
+        return s.prefix((keep + 1) / 2) + "…" + s.suffix(keep / 2)
     }
 }
 
@@ -496,13 +686,14 @@ private struct MCPTab: View {
         let m = model.extensions
         if let servers = m.mcp {
             let existing = m.mcpClients.filter(\.exists)
-            HStack(spacing: 8) {
+            // 装的工具多的时候换行，不把这一行撑出窗口
+            FlowLayout(spacing: 8, lineSpacing: 6) {
                 Text("配置了 MCP 的工具：").font(.uiCallout).foregroundStyle(Theme.ink3)
                 ForEach(existing) { c in
                     Button(c.name) { m.open(c.configFile) }.buttonStyle(StudioButtonStyle(kind: .quiet)).help("打开 \(Paths.display(c.configFile))")
                 }
-                Spacer()
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if servers.isEmpty {
                 Text("还没有配置任何 MCP 服务器。").font(.uiCallout).foregroundStyle(Theme.ink3).frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -543,7 +734,7 @@ private struct MCPRow: View {
                 if !first.envKeys.isEmpty {
                     Text("环境变量：\(first.envKeys.joined(separator: L("、")))").font(.uiCaption).foregroundStyle(Theme.ink4).lineLimit(1)
                 }
-                HStack(spacing: 6) {
+                FlowLayout(spacing: 6, lineSpacing: 4) {
                     ForEach(entries) { e in
                         let client = clients.first { $0.id == e.client }?.name ?? e.client
                         Pill(text: e.scope == "用户" ? client : "\(client) · \(Paths.name(e.scope))", color: Theme.ok)

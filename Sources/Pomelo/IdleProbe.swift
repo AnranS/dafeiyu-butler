@@ -12,6 +12,42 @@ extension AppModel {
         // （这时没有屏幕刷新来限速，量出来的是上限）
         let forceVisible = CommandLine.arguments.contains("-PomeloIdleProbeForceVisible")
         WindowVisibilityReader.ignoresOcclusion = forceVisible
+        if let i = CommandLine.arguments.firstIndex(of: "-PomeloIdleProbeTickLayers"), i + 1 < CommandLine.arguments.count {
+            let dir = CommandLine.arguments[i + 1]
+            // 再把真的监控面板（图层版的条和圆环在里面）摆在屏幕外，采几次样以后让图层树渲染一张：看它们在布局里的位置对不对
+            WindowVisibilityReader.ignoresOcclusion = true
+            let panel = NSWindow(contentRect: NSRect(x: -8000, y: -6000, width: 380, height: 640), styleMask: .borderless,
+                                 backing: .buffered, defer: false)
+            panel.isReleasedWhenClosed = false
+            panel.backgroundColor = NSColor(white: 0.08, alpha: 1)
+            let host = NSHostingView(rootView: Self.probePanelContent(self))
+            panel.contentView = host
+            panel.orderFrontRegardless()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.5) {
+                host.layoutSubtreeIfNeeded()
+                let size = host.bounds.size, scale: CGFloat = 2
+                if let ctx = CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale), bitsPerComponent: 8,
+                                       bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                    ctx.setFillColor(CGColor(gray: 0.08, alpha: 1))
+                    ctx.fill(CGRect(x: 0, y: 0, width: size.width * scale, height: size.height * scale))
+                    ctx.scaleBy(x: scale, y: scale)
+                    // 视图是翻转的：把位图也翻过来，出来的图才是正的
+                    ctx.translateBy(x: 0, y: size.height)
+                    ctx.scaleBy(x: 1, y: -1)
+                    host.layer?.render(in: ctx)
+                    if let img = ctx.makeImage(),
+                       let png = NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:]) {
+                        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+                        try? png.write(to: URL(fileURLWithPath: Paths.join(dir, "tick-popover.png")))
+                        print("PROBE saved tick-popover.png")
+                    }
+                }
+                Self.renderTickLayerSheet(to: dir)
+            }
+            return
+        }
+        Self.startFootprintWatch()
         Task { @MainActor in
             if forceVisible { print("PROBE (occlusion ignored: windows count as on screen while ordered in)") }
             func wait(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1_000_000_000)) }
@@ -30,6 +66,29 @@ extension AppModel {
                 print(String(format: "PROBE %@: cpu %.2f%%  footprint %d MB  detailViewers %d", label, pct,
                              Self.footprintMB(), monitor.detailViewers))
                 fflush(stdout)
+            }
+            // 只走“换页”这一段（-PomeloIdleProbePageSwitch）：查换页那一下内存冲高是谁干的。
+            // 每次换页前半秒打印一行 PROBE-BEGIN，脚本的 --sample 从那一刻开始抓调用栈
+            if CommandLine.arguments.contains("-PomeloIdleProbePageSwitch"), let w = mainWindow {
+                await wait(4)
+                mainContentAlive = true
+                mainWindowVisible = true
+                section = .junk
+                w.orderFrontRegardless()
+                await wait(3)
+                for (i, s) in [AppSection.monitor, .junk, .settings, .monitor, .largeFiles].enumerated() {
+                    print("PROBE-BEGIN switch \(i) to \(s.rawValue)  footprint \(Self.footprintMB()) MB")
+                    fflush(stdout)
+                    await wait(0.6)
+                    section = s
+                    await wait(0.3)
+                    Self.dumpGPULayers(w, tag: "during \(i)")
+                    await wait(2.7)
+                    Self.dumpGPULayers(w, tag: "after \(i)")
+                }
+                print("PROBE done  footprint \(Self.footprintMB()) MB")
+                LauncherStorage.removeDebugDirectory()
+                exit(0)
             }
             // 启动时的活先干完；主窗口（登录项方式启动时本来就藏着）不等 1 分钟，直接拆掉界面
             await wait(6)
@@ -102,6 +161,124 @@ extension AppModel {
         MonitorPopoverHost()
             .environment(model)
             .momentsAppearance(model.prefs.appearanceMode.colorScheme)
+    }
+
+    /// 窗口图层树里各类图层的个数，以及由 RenderBox（走 GPU）画的图层在哪、多大
+    private static func dumpGPULayers(_ w: NSWindow, tag: String) {
+        guard let root = w.contentView?.superview?.layer ?? w.contentView?.layer else { return }
+        var counts: [String: Int] = [:]
+        var gpu: [String] = []
+        func walk(_ l: CALayer, _ depth: Int) {
+            let name = String(describing: type(of: l))
+            counts[name, default: 0] += 1
+            if name.contains("RB") || name.contains("Metal") {
+                let f = l.convert(l.bounds, to: root)
+                gpu.append("\(name) \(Int(f.minX)),\(Int(f.minY)) \(Int(f.width))x\(Int(f.height)) scale \(l.contentsScale)")
+            }
+            for sub in l.sublayers ?? [] { walk(sub, depth + 1) }
+        }
+        walk(root, 0)
+        let summary = counts.sorted { $0.value > $1.value }.prefix(10).map { "\($0.key)×\($0.value)" }.joined(separator: " ")
+        print("PROBE-RB \(tag): footprint \(footprintMB()) MB  layers: \(summary)")
+        for g in gpu.prefix(40) { print("PROBE-RB   \(g)") }
+        fflush(stdout)
+    }
+
+    /// 把“图层版”的条形和圆环（TickLayers.swift）按几个进度摆一张图，让图层树自己渲染成 PNG：
+    /// 平时的页面截图走的是 SwiftUI 画的静态版本，图层版长什么样要单独看一眼（方向、渐变、圆头、光点的位置）
+    private static func renderTickLayerSheet(to dir: String) {
+        let size = NSSize(width: 560, height: 330)
+        let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -8000, y: -8000), size: size), styleMask: .borderless,
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        final class Sheet: NSView { override var isFlipped: Bool { true } }
+        let sheet = Sheet(frame: NSRect(origin: .zero, size: size))
+        sheet.wantsLayer = true
+        sheet.appearance = NSAppearance(named: .darkAqua)
+        window.contentView = sheet
+        let rail = NSColor.white.withAlphaComponent(0.12)
+        func railView(_ frame: NSRect, radius: CGFloat) {
+            let v = NSView(frame: frame)
+            v.wantsLayer = true
+            v.layer?.backgroundColor = rail.cgColor
+            v.layer?.cornerRadius = radius
+            sheet.addSubview(v)
+        }
+        let fractions: [CGFloat] = [0, 0.02, 0.3, 0.75, 1]
+        // 横条：160×6，胶囊，最短露出一个圆点
+        for (i, f) in fractions.enumerated() {
+            let frame = NSRect(x: 20, y: 20 + CGFloat(i) * 16, width: 160, height: 6)
+            railView(frame, radius: 3)
+            let bar = BarLayerView(frame: frame)
+            bar.configure(color: .systemTeal, axis: .horizontal, cornerRadius: nil, minLength: 6)
+            bar.setFraction(f, animated: false)
+            sheet.addSubview(bar)
+        }
+        // 竖条：每核心的小条，6×24，圆角 1
+        for i in 0..<10 {
+            let frame = NSRect(x: 220 + CGFloat(i) * 9, y: 20, width: 6, height: 24)
+            railView(frame, radius: 1)
+            let bar = BarLayerView(frame: frame)
+            bar.configure(color: i < 4 ? .systemMint : .systemBlue, axis: .vertical, cornerRadius: 1, minLength: 1)
+            bar.setFraction(CGFloat(i) / 9, animated: false)
+            sheet.addSubview(bar)
+        }
+        // 圆环：52（线宽 5）和 116（线宽 10）
+        for (i, f) in ([0.01, 0.25, 0.5, 0.9, 1] as [CGFloat]).enumerated() {
+            let small = RingLayerView(frame: NSRect(x: 24 + CGFloat(i) * 70, y: 120, width: 52, height: 52))
+            small.configure(color: .systemOrange, lineWidth: 5)
+            small.setFraction(f, animated: false)
+            sheet.addSubview(small)
+        }
+        for (i, f) in ([0.12, 0.66, 0.97] as [CGFloat]).enumerated() {
+            let big = RingLayerView(frame: NSRect(x: 30 + CGFloat(i) * 150, y: 196, width: 116, height: 116))
+            big.configure(color: .systemPink, lineWidth: 10)
+            big.setFraction(f, animated: false)
+            sheet.addSubview(big)
+        }
+        window.orderFrontRegardless()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            sheet.layoutSubtreeIfNeeded()
+            let scale: CGFloat = 2
+            if let ctx = CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale), bitsPerComponent: 8,
+                                   bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                ctx.setFillColor(CGColor(gray: 0.08, alpha: 1))
+                ctx.fill(CGRect(x: 0, y: 0, width: size.width * scale, height: size.height * scale))
+                ctx.scaleBy(x: scale, y: scale)
+                ctx.translateBy(x: 0, y: size.height)
+                ctx.scaleBy(x: 1, y: -1)
+                sheet.layer?.render(in: ctx)
+                if let img = ctx.makeImage(),
+                   let png = NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:]) {
+                    try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+                    try? png.write(to: URL(fileURLWithPath: Paths.join(dir, "tick-layers.png")))
+                    print("PROBE saved tick-layers.png")
+                }
+            }
+            LauncherStorage.removeDebugDirectory()
+            exit(0)
+        }
+    }
+
+    private nonisolated(unsafe) static var footprintTimer: DispatchSourceTimer?
+
+    /// 内存占用的时间线：每 20 ms 看一眼，和上次打印的值差了 20 MB 以上就打印一行（PROBE-MEM）。
+    /// 用来找“内存峰值比稳定值高好几倍”是在哪一步冲上去的、持续多久；脚本的 --mem-snap 会在越线的那一刻抓内存分布
+    private static func startFootprintWatch() {
+        let t0 = Date()
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "probe.footprint", qos: .userInitiated))
+        var last = footprintMB()
+        timer.schedule(deadline: .now(), repeating: .milliseconds(20))
+        timer.setEventHandler {
+            let now = footprintMB()
+            guard abs(now - last) >= 20 else { return }
+            last = now
+            print(String(format: "PROBE-MEM t=%.2fs footprint %d MB", Date().timeIntervalSince(t0), now))
+            fflush(stdout)
+        }
+        timer.resume()
+        footprintTimer = timer
     }
 }
 #endif

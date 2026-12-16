@@ -30,9 +30,6 @@ struct EnvironmentView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 14) {
-                        if let notice = m.notice {
-                            NoticeBanner(text: notice) { m.notice = nil }
-                        }
                         if !m.hasDevRoot { OnboardingCard() }
                         SummaryCard()
                         DoctorCard()
@@ -46,6 +43,8 @@ struct EnvironmentView: View {
                     .padding(.horizontal, 24)
                     .padding(.bottom, 24)
                 }
+                // 提示钉在滚动区域上方（NoticeBanner 在 Components/Notices.swift）：滚到下面删版本失败时也看得到
+                .pinnedNotice(m.notice, kind: m.noticeKind, spacing: 14) { m.notice = nil }
             }
         }
         .onAppear {
@@ -82,25 +81,6 @@ private extension ToolKind {
         case .swift: return Theme.orange
         case .android: return Theme.lime
         }
-    }
-}
-
-// MARK: - 提示
-
-struct NoticeBanner: View {
-    let text: String
-    let dismiss: () -> Void
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "info.circle.fill").foregroundStyle(Theme.accent)
-            Text(text).font(.uiCallout).foregroundStyle(Theme.ink2).textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: dismiss) { Image(systemName: "xmark") }.buttonStyle(.plain).foregroundStyle(Theme.ink3)
-                .help("关闭")
-        }
-        .padding(14)
-        .studioCard(cornerRadius: 14)
     }
 }
 
@@ -341,7 +321,9 @@ private struct InstallRow: View {
         let m = model.devEnv
         HStack(spacing: 10) {
             Circle().fill(install.isActive ? kind.color : Theme.rail).frame(width: 7, height: 7)
-            Text(install.version).font(.geistMono(12, install.isActive ? .semibold : .regular)).frame(minWidth: 90, alignment: .leading)
+            Text(install.version).font(.geistMono(12, install.isActive ? .semibold : .regular))
+                .snapsFontWeight(on: install.isActive)
+                .frame(minWidth: 90, alignment: .leading)
             Pill(text: install.source.title)
             if let note = install.note { Text(note).font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1) }
             if install.isActive { Pill(text: L("当前"), color: Theme.ok) }
@@ -499,23 +481,18 @@ private struct RecentTasksCard: View {
                 Text("最近的操作").font(.geist(14, .semibold))
                 ForEach(center.history.prefix(8)) { t in
                     Button {
-                        center.current = t
-                        center.showConsole = true
+                        center.show(t)
                     } label: {
                         HStack(spacing: 8) {
-                            switch t.state {
-                            case .running: ProgressView().controlSize(.mini)
-                            case .succeeded: Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.ok)
-                            case .failed: Image(systemName: "xmark.octagon.fill").foregroundStyle(Theme.danger)
-                            case .cancelled: Image(systemName: "stop.circle").foregroundStyle(Theme.ink3)
-                            }
+                            TaskStateIcon(state: t.state, spinner: .mini).frame(width: 16)
                             Text(t.title).font(.uiCallout)
                             Spacer()
-                            Text(DateText.relative(t.started)).font(.uiCaption).foregroundStyle(Theme.ink3)
+                            Text(t.isQueued ? L("排队中") : DateText.relative(t.started)).font(.uiCaption).foregroundStyle(Theme.ink3)
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .help("点开看这个任务的输出")
                 }
             }
             .padding(16)

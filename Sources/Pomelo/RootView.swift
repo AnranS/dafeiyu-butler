@@ -132,6 +132,8 @@ struct SidebarView: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
+                // 转到后台的开发任务：在哪一页都看得到，点一下回到控制台
+                RunningTasksChip()
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text(model.disk.volumeName).font(.geist(11, .semibold)).foregroundStyle(Theme.textPrimary)
@@ -214,6 +216,8 @@ struct SidebarRow: View {
                 }
             }
             .foregroundStyle(selected || hover ? Theme.ink : Theme.ink2)
+            // 选中时字变粗：字重直接换，不跟着下面的过渡走（过渡字重每切一次页面要多占三四百 MB，见 snapsFontWeight）
+            .snapsFontWeight(on: selected)
             .padding(.horizontal, 12)
             .frame(height: 32)
             .background {

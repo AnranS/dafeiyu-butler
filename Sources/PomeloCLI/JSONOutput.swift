@@ -122,10 +122,15 @@ struct TreeJSON: Encodable {
         }
         let node = TreeScanner.scan(root: root, cancel: CancelToken(), progress: { _ in })
         let kinds = ["directory", "package", "file", "aggregate"]
+        // 修改时间不再存在每个节点上（两百万个节点各省 8 字节）：只有这里要用，现查要输出的这几项
+        func modified(_ c: FSNode) -> Date {
+            guard c.kind != .aggregate else { return Date(timeIntervalSince1970: 0) }
+            var st = stat()
+            return lstat(c.path, &st) == 0 ? Date(timeIntervalSince1970: Double(st.st_mtimespec.tv_sec)) : Date(timeIntervalSince1970: 0)
+        }
         let children = node.children.prefix(limit).map { c in
             Child(name: c.displayName, path: c.kind == .aggregate ? nil : c.path, kind: kinds[Int(c.kind.rawValue)],
-                  size: c.size, fileCount: c.fileCount, unreadable: c.isUnreadable,
-                  modified: Date(timeIntervalSince1970: c.modificationTime))
+                  size: c.size, fileCount: c.fileCount, unreadable: c.isUnreadable, modified: modified(c))
         }
         JSONOut.emit(TreeJSON(path: root, size: node.size, fileCount: node.fileCount,
                               duration: Date().timeIntervalSince(t0), children: Array(children)))

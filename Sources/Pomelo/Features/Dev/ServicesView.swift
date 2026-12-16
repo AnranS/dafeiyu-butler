@@ -14,7 +14,21 @@ final class ServicesModel {
     private(set) var loaded = false
     private(set) var refreshing = false
     var showSystemPorts = false
+    /// 操作后的一句说明（“已复制…”“没能结束：…”），钉在列表上方
     var notice: String?
+    /// 这句说的是“没成”时记下原话，页面用警示的样子显示
+    @ObservationIgnored private var failedNotice: String?
+    var noticeKind: NoticeKind { notice != nil && notice == failedNotice ? .failure : .info }
+
+    private func inform(_ text: String) {
+        failedNotice = nil
+        notice = text
+    }
+
+    private func fail(_ text: String) {
+        failedNotice = text
+        notice = text
+    }
 
     @ObservationIgnored unowned let app: AppModel
     @ObservationIgnored private var timer: Timer?
@@ -75,7 +89,7 @@ final class ServicesModel {
     func copyAddress(_ p: ListeningPort) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString("http://localhost:\(p.port)", forType: .string)
-        notice = L("已复制 http://localhost:\(p.port)")
+        inform(L("已复制 http://localhost:\(p.port)"))
     }
 
     func terminate(_ p: ListeningPort, force: Bool) {
@@ -84,7 +98,7 @@ final class ServicesModel {
                   message: force ? L("立即结束 \(what)，进程来不及保存数据。") : L("向 \(what) 发送结束信号，让它自己退出。"),
                   detail: p.command, button: force ? L("强制结束") : L("结束"), destructive: true) { [weak self] in
             // 按列表里的这一项结束：确认框可能开了很久，进程号被别的进程接手的话不发信号
-            if let error = Ports.terminate(p, force: force) { self?.notice = L("没能结束：\(error)") }
+            if let error = Ports.terminate(p, force: force) { self?.fail(L("没能结束：\(error)")) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { self?.refresh(all: false) } }
         }
     }
@@ -177,7 +191,6 @@ struct ServicesView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 14) {
-                        if let n = m.notice { NoticeBanner(text: n) { m.notice = nil } }
                         PortsCard()
                         ContainersCard()
                         BrewServicesCard()
@@ -185,6 +198,8 @@ struct ServicesView: View {
                     }
                     .padding(24)
                 }
+                // 提示钉在列表上方：滚到下面点“结束”没成时，提示也在眼前
+                .pinnedNotice(m.notice, kind: m.noticeKind) { m.notice = nil }
             }
         }
         .whileOnScreen { visible in

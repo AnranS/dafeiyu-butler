@@ -149,11 +149,26 @@ final class AppModel {
     /// 作为登录项启动：只出现在菜单栏，不弹主窗口
     @ObservationIgnored var startHidden = false
 
+    /// 侧边栏的调色盘弹出框开没开。状态放在这里、弹出框挂在 RootView 外面（PomeloApp 里的 ThemePaletteHost）：
+    /// 选一次形象主题 / 主题色整棵界面都会重建，弹出框要是跟着界面一起重建就会关掉，一次只能选一个
+    var themePaletteOpen = false {
+        didSet { if oldValue && !themePaletteOpen { themePaletteClosedAt = Date() } }
+    }
+    /// 弹出框上一次关掉的时间（点调色盘按钮关掉它时，这一下点击不能又把它打开）
+    @ObservationIgnored private(set) var themePaletteClosedAt = Date.distantPast
+
+    /// ⌘F：每按一次加一，当前页的搜索框看到它变了就把键盘焦点拿过去（见 PageShortcuts.swift）
+    private(set) var searchFocusTick = 0
+
     init() {
         let prefs = Preferences()
         self.prefs = prefs
         self.monitor = MonitorModel(prefs: prefs)
         if prefs.showMenuBarMonitor { monitor.start() }
+        // 真的要退出（不是收到菜单栏）时，AppDelegate 来问一声有没有做到一半的事
+        AppDelegate.workInFlight = { [weak self] in
+            MainActor.assumeIsolated { self?.workInFlight() ?? [] }
+        }
     }
 
     @ObservationIgnored lazy var junk = JunkViewModel(app: self)
@@ -205,6 +220,12 @@ final class AppModel {
         //   .build/debug/Pomelo -PomeloBackgroundTest -PomeloRenderPages <输出目录>
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "-PomeloRenderPages"), i + 1 < args.count {
+            // 调试自检：⌘F / ⌘R、回车勾选、调色盘弹出框这些截图看不出来的交互（PageShortcuts.swift 末尾）
+            //   scripts/render_preview.sh <目录> zh -PomeloShellSelfTest
+            if args.contains("-PomeloShellSelfTest") {
+                runShellSelfTest(outDir: args[i + 1])
+                return
+            }
             let pages = args[(i + 2)...].prefix { !$0.hasPrefix("-") }
             volumes = Volumes.mounted().filter { $0.kind != .startup }
             renderPagesForDebug(outDir: args[i + 1], pages: Array(pages))
@@ -416,12 +437,13 @@ final class AppModel {
         AppDelegate.reopenHandler = { [weak self] in
             MainActor.assumeIsolated { self?.revealMainWindow() ?? false }
         }
-        // dafeiyu:// 链接（改名前的 pomelo:// 也认）：窗口就绪前收到的先排队
-        AppDelegate.urlHandler = { [weak self] url in
-            MainActor.assumeIsolated { self?.handleURL(url) }
+        // dafeiyu:// 链接（改名前的 pomelo:// 也认）：窗口就绪前收到的先排队。带着“是谁发来的”
+        AppDelegate.urlHandler = { [weak self] url, sender in
+            MainActor.assumeIsolated { self?.handleURL(url, sender: sender) }
         }
-        for url in AppDelegate.pendingURLs { handleURL(url) }
+        let pending = AppDelegate.pendingURLs
         AppDelegate.pendingURLs.removeAll()
+        for (url, sender) in pending { handleURL(url, sender: sender) }
         // 程序坞“退出” / ⌘Q：开着菜单栏监控时只关掉主界面
         AppDelegate.quitToMenuBarHandler = { [weak self] in
             MainActor.assumeIsolated { self?.quitToMenuBar() ?? false }
@@ -464,6 +486,7 @@ final class AppModel {
     func hideMainWindow() {
         guard let w = mainWindow else { return }
         guard prefs.keepRunningInBackground else { w.close(); return }
+        themePaletteOpen = false
         w.orderOut(nil)
         mainWindowVisible = false
         scheduleContentTeardown()
@@ -478,7 +501,9 @@ final class AppModel {
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, !self.mainWindowVisible, self.mainContentAlive else { return }
+                self.themePaletteOpen = false
                 self.mainContentAlive = false
+                self.releaseMemoryAfterTeardown()
             }
         }
         teardownWork = work
@@ -486,9 +511,11 @@ final class AppModel {
     }
 
     /// 处理 dafeiyu:// 链接（改名前的 pomelo:// 同样处理）（快捷指令、Alfred、脚本等外部工具使用）。
-    /// 不会通过链接触发任何清理或删除。大部分只是打开页面、开始只读扫描、选中应用；
-    /// 有三个会改东西，都是随手能改回来的：调亮度（brightness）、跑一次测速（speedtest?run=）、换一张壁纸（wallpaper?next=）。
-    /// 网页想打开这类链接时浏览器会先问用户；要加新的链接动作，先想清楚被别的程序随便调用有没有害处：
+    /// 不会通过链接触发任何清理或删除。大部分只是打开页面、开始只读扫描、选中应用，谁发来都照做；
+    /// 有三个会改东西：调亮度（brightness）、跑一次测速（speedtest?run=）、换一张壁纸（wallpaper?next=）。
+    /// 这三个从别的程序发来时要用户点头（见下面的 handleURL(_:sender:)）——网页、聊天消息里的一条链接
+    /// 不该能悄悄把屏幕调黑、跑流量、换壁纸。这个不带 sender 的入口是给 App 自己用的，直接照做。
+    /// 要加新的链接动作：只读、无害的写在 route(_:runActions:) 里；会改东西的加进 LinkAction，别绕过确认：
     ///   dafeiyu://junk?scan=1          打开智能清理并开始扫描
     ///   dafeiyu://largeFiles?scan=1    pomelo://projects?scan=1    pomelo://spaceLens?scan=1
     ///   dafeiyu://uninstaller?app=<bundle id>
@@ -496,17 +523,56 @@ final class AppModel {
     ///   dafeiyu://settings?tab=dev     设置的某个分页（general / cleaning / launcher / dev / about）
     ///   dafeiyu://launcher             pomelo://clipboard       打开启动器 / 剪贴板历史
     func handleURL(_ url: URL) {
-        guard let scheme = url.scheme?.lowercased(), scheme == Brand.urlScheme || scheme == Brand.legacyURLScheme else { return }
-        let key = (url.host ?? url.pathComponents.dropFirst().first ?? "").lowercased()
-        if key == "launcher" || key == "clipboard" {
-            launcher.show(key == "clipboard" ? .clipboard : .root)
+        route(url, runActions: true)
+    }
+
+    /// 别的程序发来的链接（Apple Event），sender 是发来的程序。
+    /// 只是打开页面的照常处理；会改东西的三个动作，除非是我们自己发的、或者用户对这个来源选过“始终允许”，否则先问
+    func handleURL(_ url: URL, sender: LinkSender) {
+        guard let action = LinkGuard.action(for: url),
+              LinkGuard.decision(for: sender, allowed: Set(prefs.linkAllowedSenders.keys)) == .ask else {
+            route(url, runActions: true)
             return
         }
-        if key == "brightness" {
-            handleBrightnessURL(url)
-            return
+        // 页面先照常打开（这一步无害），会改东西的那一步等用户点头
+        route(url, runActions: false)
+        // 已经有一个确认框开着，或者半分钟内刚拒绝过这个来源：不再弹，免得被连着发来的链接刷屏
+        if linkPromptShowing { return }
+        if let denied = linkDeniedAt[sender.key], Date().timeIntervalSince(denied) < 30 { return }
+        linkPromptShowing = true
+        // 等这次 Apple Event 处理完再弹：弹框期间主线程在等用户，不能让发链接的程序跟着等回执。
+        // 用定时器而不是 DispatchQueue.main.async：在主队列的任务里跑模态框的话，
+        // 框开着的这段时间主队列上别的任务（界面刷新、后台任务的回调）都得等它关掉
+        let timer = Timer(timeInterval: 0, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.askLinkConsent(action, from: sender) }
         }
-        let aliases: [String: AppSection] = [
+        RunLoop.main.add(timer, forMode: .default)
+    }
+
+    /// 问用户同不同意这次链接动作：不允许（默认，回车 / Esc）/ 允许这一次 / 始终允许这个来源
+    private func askLinkConsent(_ action: LinkAction, from sender: LinkSender) {
+        defer { linkPromptShowing = false }
+        let prompt = LinkGuard.prompt(for: action, from: sender)
+        let choice = AppDelegate.runAlert(title: prompt.title, message: prompt.message,
+                                          buttons: [L("不允许"), L("允许"), prompt.always],
+                                          scheme: prefs.appearanceMode.colorScheme)
+        switch choice {
+        case 1:
+            perform(action)
+        case 2:
+            prefs.linkAllowedSenders[sender.key] = prompt.rememberedName
+            perform(action)
+        default:
+            linkDeniedAt[sender.key] = Date()
+        }
+    }
+
+    @ObservationIgnored private var linkPromptShowing = false
+    @ObservationIgnored private var linkDeniedAt: [String: Date] = [:]
+
+    /// 链接的页面别名（dafeiyu://<别名>）
+    private static let linkAliases: [String: AppSection] = {
+        var map: [String: AppSection] = [
             "clean": .junk, "junk": .junk, "spacelens": .spaceLens, "space-lens": .spaceLens, "lens": .spaceLens,
             "largefiles": .largeFiles, "large-files": .largeFiles, "large": .largeFiles,
             "duplicates": .duplicates, "similarphotos": .similarPhotos, "similar": .similarPhotos,
@@ -518,12 +584,30 @@ final class AppModel {
             "extensions": .extensions, "packages": .extensions, "mcp": .extensions,
             "services": .services, "ports": .services,
             "ai": .aiUsage, "ai-usage": .aiUsage, "usage": .aiUsage, "tokens": .aiUsage, "quota": .aiUsage,
-            "speedtest": .speedTest, "speed-test": .speedTest, "speed": .speedTest,
-            "wallpaper": .wallpaper, "wallpapers": .wallpaper,
         ]
+        // 测速、壁纸这两页的写法和 LinkGuard 认动作用的是同一份，免得两边对不上
+        for name in LinkGuard.speedTestHosts { map[name] = .speedTest }
+        for name in LinkGuard.wallpaperHosts { map[name] = .wallpaper }
+        return map
+    }()
+
+    /// 打开链接指的页面；runActions 为 false 时不做会改东西的那一步（等用户确认后再由 perform 做）
+    private func route(_ url: URL, runActions: Bool) {
+        guard let scheme = url.scheme?.lowercased(), scheme == Brand.urlScheme || scheme == Brand.legacyURLScheme else { return }
+        let key = LinkGuard.host(of: url)
+        let action = runActions ? LinkGuard.action(for: url) : nil
+        if key == "launcher" || key == "clipboard" {
+            launcher.show(key == "clipboard" ? .clipboard : .root)
+            return
+        }
+        if key == LinkGuard.brightnessHost {
+            // 调亮度不用打开窗口
+            if let action { perform(action) }
+            return
+        }
         let query = Dictionary(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
             .map { ($0.name, $0.value ?? "") } ?? [], uniquingKeysWith: { a, _ in a })
-        if let target = aliases[key] { section = target }
+        if let target = Self.linkAliases[key] { section = target }
         revealMainWindow()
         NSApp.activate(ignoringOtherApps: true)
 
@@ -531,15 +615,8 @@ final class AppModel {
         if section == .uninstaller, let bid = query["app"], !bid.isEmpty {
             uninstaller.select(bundleID: bid)
         }
-        // dafeiyu://speedtest?run=disk|net|all
-        if section == .speedTest, let what = query["run"] {
-            speedTest.appear()
-            speedTest.run(what)
-        }
-        // dafeiyu://wallpaper?next=1 换一张（来源同“自动换”的设置）
-        if section == .wallpaper, query["next"] != nil {
-            wallpaper.next()
-        }
+        // dafeiyu://speedtest?run=disk|net|all、dafeiyu://wallpaper?next=1
+        if let action { perform(action) }
         defer {
             if ProcessInfo.processInfo.arguments.contains("-PomeloDebugURL") {
                 print("URL \(url.absoluteString) → section=\(section.rawValue) junk=\(junk.phase) uninstallerPending=\(uninstaller.tab.rawValue) windowVisible=\(mainWindow?.isVisible ?? false) windows=\(NSApp.windows.filter { $0.isVisible && $0.frame.height > 500 }.count)")
@@ -550,26 +627,36 @@ final class AppModel {
         startScan(section)
     }
 
-    /// dafeiyu://brightness?set=60 / ?step=10 / ?step=-10，可加 &display=all|cursor|<名字的一部分>（默认按设置：鼠标所在的显示器）
-    private func handleBrightnessURL(_ url: URL) {
-        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
-        let target = value("display")?.lowercased()
-        let ids: [CGDirectDisplayID]
-        switch target {
-        case nil, "", "cursor": ids = []
-        case "all": ids = display.items.map(\.id)
-        case let name?: ids = display.items.filter { $0.device.name.lowercased().contains(name) }.map(\.id)
-        }
-        if let s = value("set"), let v = Double(s) {
+    /// 做链接里会改东西的那个动作（参数在 LinkGuard.action 里已经校验过）
+    private func perform(_ action: LinkAction) {
+        switch action {
+        case .brightnessSet(let percent, let target):
+            let ids = displayIDs(matching: target)
+            // 没指定、或者名字对不上：鼠标所在的显示器
             let list = ids.isEmpty ? (DisplayBrightnessService.displayUnderCursor().map { [$0] } ?? display.items.map(\.id)) : ids
-            for id in list { display.setBrightness(v, for: id) }
-        } else if let s = value("step"), let v = Double(s) {
+            for id in list { display.setBrightness(percent, for: id) }
+        case .brightnessStep(let delta, let target):
+            let ids = displayIDs(matching: target)
             if ids.isEmpty {
-                display.step(v, target: target == "all" ? .all : nil)
+                display.step(delta, target: target == "all" ? .all : nil)
             } else {
-                for id in ids { display.setBrightness((display.items.first { $0.id == id }?.brightness ?? 50) + v, for: id) }
+                for id in ids { display.setBrightness((display.items.first { $0.id == id }?.brightness ?? 50) + delta, for: id) }
             }
+        case .speedTest(let kind):
+            speedTest.appear()
+            speedTest.run(kind.rawValue)
+        case .wallpaperNext:
+            // 换一张（来源同“自动换”的设置）
+            wallpaper.next()
+        }
+    }
+
+    /// 链接里 display= 指的显示器：nil = 没指定（按设置：鼠标所在的），"all" = 全部，其他 = 名字里含这几个字的
+    private func displayIDs(matching target: String?) -> [CGDirectDisplayID] {
+        switch target {
+        case nil: return []
+        case "all": return display.items.map(\.id)
+        case let name?: return display.items.filter { $0.device.name.lowercased().contains(name) }.map(\.id)
         }
     }
 
@@ -588,6 +675,81 @@ final class AppModel {
         }
     }
 
+    // MARK: 页面快捷键（⌘F、⌘R；菜单项见 PageShortcuts.swift）
+
+    /// ⌘R 现在能不能用：这一页有“重新扫描 / 刷新”，而且没在忙（正在扫描、删除、清理时不打断）
+    func canRefresh(_ s: AppSection) -> Bool {
+        switch s {
+        case .junk: return junk.phase == .idle || junk.phase == .results || junk.phase == .done
+        case .spaceLens: return spaceLens.phase != .scanning && spaceLens.deleting == nil
+        case .largeFiles: return (largeFiles.phase == .idle || largeFiles.phase == .ready) && !largeFiles.roots.isEmpty
+        case .duplicates: return (duplicates.phase == .idle || duplicates.phase == .ready) && !duplicates.roots.isEmpty
+        case .similarPhotos: return (similar.phase == .idle || similar.phase == .ready) && !similar.roots.isEmpty
+        case .projects: return (projects.phase == .idle || projects.phase == .ready) && !projects.roots.isEmpty
+        case .uninstaller:
+            if uninstaller.working { return false }
+            return uninstaller.tab == .orphans ? !uninstaller.loadingOrphans : !uninstaller.reloading
+        case .environment: return devEnv.phase != .scanning
+        case .repos: return !repos.scanning
+        case .display, .wallpaper, .extensions, .services, .aiUsage: return true
+        case .monitor, .mouse, .speedTest, .settings: return false   // 实时的 / 没有可刷新的
+        }
+    }
+
+    /// ⌘R：当前页重新扫描 / 刷新，和页面上自己的“重新扫描”“重新读取”按钮是同一个动作
+    func refreshPage() {
+        // 主窗口上开着结果页、确认框时不动（那一页还在等用户回答）
+        guard mainWindowVisible, mainWindow?.attachedSheet == nil, canRefresh(section) else { return }
+        switch section {
+        case .junk: junk.startScan()
+        case .spaceLens: spaceLens.scan()   // 重新分析上次的位置（没分析过就是主目录）
+        case .largeFiles: largeFiles.scan()
+        case .duplicates: duplicates.scan()
+        case .similarPhotos: similar.scan()
+        case .projects: projects.scan()
+        case .uninstaller:
+            if uninstaller.tab == .orphans { uninstaller.loadOrphans() } else { uninstaller.loadApps(force: true) }
+        case .display: display.refresh()
+        case .wallpaper:
+            wallpaper.refreshCurrent()
+            wallpaper.retry()   // 列表上次没拉下来的话再拉一次
+        case .environment: devEnv.scan()
+        case .repos: repos.scan()
+        case .extensions: extensions.reloadAll()
+        case .services: services.refresh()
+        case .aiUsage: aiUsage.refresh(force: true)
+        case .monitor, .mouse, .speedTest, .settings: break
+        }
+    }
+
+    /// ⌘F：把键盘焦点放进当前页的搜索框（这一页没有搜索框、主窗口没开着时什么都不做）
+    func focusPageSearch() {
+        guard section.hasSearchField, mainWindowVisible, let w = mainWindow, w.attachedSheet == nil else { return }
+        if !w.isKeyWindow { w.makeKeyAndOrderFront(nil) }
+        searchFocusTick += 1
+    }
+
+    // MARK: 退出前
+
+    /// 现在正在做、退出就会被打断的事（退出 / 重新打开前的确认框列出来）。只读各模块已有的状态
+    func workInFlight() -> [String] {
+        var out: [String] = []
+        if junk.phase == .cleaning { out.append(L("\(AppSection.junk.title)：正在清理")) }
+        if autoCleaner.running { out.append(L("定时自动清理：正在清理")) }
+        for (busy, s) in [(largeFiles.phase == .deleting, AppSection.largeFiles), (duplicates.phase == .deleting, .duplicates),
+                          (similar.phase == .deleting, .similarPhotos), (projects.phase == .deleting, .projects),
+                          (spaceLens.deleting != nil, .spaceLens)] where busy {
+            out.append(L("\(s.title)：正在删除"))
+        }
+        if uninstaller.working { out.append(L("\(AppSection.uninstaller.title)：正在卸载或清除残留")) }
+        // 开发任务（安装、升级、卸载命令）：正在执行的那个，和后面排着队的
+        if let task = tasks.running { out.append(L("开发任务：\(task.title)")) }
+        for task in tasks.queued { out.append(L("开发任务（排队中）：\(task.title)")) }
+        // 磁盘测速中途退出会在被测的盘上留下一个临时文件（下次在那块盘上测速时才清掉）
+        if speedTest.diskRunning { out.append(L("\(AppSection.speedTest.title)：正在测磁盘速度")) }
+        return out
+    }
+
     /// 从后台（菜单栏、启动器）打开主窗口；窗口已被真正关闭时让系统重新打开一个
     func openMainWindow() {
         if revealMainWindow() { return }
@@ -600,6 +762,7 @@ final class AppModel {
     /// 菜单栏继续运行，并返回 true（取消这次退出）；否则返回 false，正常退出
     func quitToMenuBar() -> Bool {
         guard prefs.showMenuBarMonitor, prefs.keepRunningInBackground else { return false }
+        themePaletteOpen = false
         if let w = mainWindow {
             for sheet in w.sheets { w.endSheet(sheet) }
             w.orderOut(nil)
@@ -635,6 +798,7 @@ final class AppModel {
     /// 主窗口真的被关闭（例如“文件 › 关闭”）后：常驻后台或菜单栏开着就继续运行
     func mainWindowWillClose(_ window: NSWindow) {
         guard window === mainWindow else { return }
+        themePaletteOpen = false
         mainWindowVisible = false
         mainWindow = nil
         guard prefs.showMenuBarMonitor else { return }
@@ -708,6 +872,9 @@ final class Preferences {
     var clipboardEnabled: Bool { didSet { d.set(clipboardEnabled, forKey: "clipboardEnabled") } }
     var clipboardRetentionDays: Int { didSet { d.set(clipboardRetentionDays, forKey: "clipboardRetentionDays") } }
     var clipboardHotKey: KeyCombo? { didSet { KeyCombo.save(clipboardHotKey, "clipboardHotKey") } }
+    /// dafeiyu:// 链接里会改东西的动作（调亮度、测速、换壁纸）：用户选过“始终允许”的来源。
+    /// 钥匙是应用的 bundle id / 命令行工具的路径 / LinkGuard.goneKey，值是给用户看的名字
+    var linkAllowedSenders: [String: String] { didSet { d.set(linkAllowedSenders, forKey: "linkAllowedSenders") } }
     /// 主题色
     var accent: String {
         didSet {
@@ -797,6 +964,7 @@ final class Preferences {
         clipboardEnabled = d.bool(forKey: "clipboardEnabled")
         clipboardRetentionDays = d.integer(forKey: "clipboardRetentionDays")
         clipboardHotKey = KeyCombo.load("clipboardHotKey", default: nil)
+        linkAllowedSenders = (d.dictionary(forKey: "linkAllowedSenders") as? [String: String]) ?? [:]
         // 形象主题先定下来；存的主题色不属于这个主题时（比如手动改过偏好）换成它的默认色
         let savedSkin = ThemeSkin(rawValue: d.string(forKey: "skin") ?? "") ?? .dafeiyu
         skin = savedSkin.rawValue

@@ -739,8 +739,10 @@ final class HardeningTests: XCTestCase {
         // 移到废纸篓：只看命令的形状，不执行
         mkdir("one")
         let trash = try XCTUnwrap(AdminRunner.commands(for: CleanTarget(path: path("one/Same Name")), method: .trash).first)
-        XCTAssertEqual(Array(trash.suffix(4).prefix(3)), ["/bin/mv", "-n", "./Same Name"])
-        XCTAssertEqual(trash.last.map(Paths.parent), Paths.join(Paths.home, ".Trash"))
+        XCTAssertEqual(Array(trash.prefix(4)), AdminRunner.trashPrefix)
+        XCTAssertEqual(trash[6], "./Same Name")
+        XCTAssertEqual(trash[7], Paths.join(Paths.realpath(Paths.home) ?? Paths.home, ".Trash"), "废纸篓那一头也钉住：路径 + 身份")
+        XCTAssertEqual(trash[8], AdminRunner.directoryIdentity(trash[7]))
     }
 
     // MARK: - 结束进程

@@ -356,7 +356,9 @@ claude mcp add-json --scope user dafeiyu '{"command":"/Applications/Dafeiyu.app/
 
 ## `dafeiyu://` 链接
 
-其他工具（快捷指令、Alfred、Raycast、脚本）可以用链接打开大肥鱼管家的某个页面或启动器。链接只会打开页面或开始扫描，**从不删除任何东西**：
+其他工具（快捷指令、Alfred、Raycast、脚本）可以用链接打开大肥鱼管家的某个页面或启动器。链接只会打开页面或开始扫描，**从不删除任何东西**。
+
+有三个链接会改东西：调亮度（`brightness?set=` / `?step=`）、开始测速（`speedtest?run=`）、换壁纸（`wallpaper?next=1`）。它们从别的程序发来时会先问你：不允许 / 允许 / 始终允许这个来源；选过“始终允许”的来源在设置 › 通用 › 链接里可以收回。终端和脚本里的 `open` 发完就退出、认不出是谁，统一算“命令行和脚本”；写脚本更适合直接用命令行 `dafeiyu brightness 60`、`dafeiyu speedtest`，不经过链接。
 
 ```bash
 open "dafeiyu://junk?scan=1"                                # 打开智能清理并开始扫描

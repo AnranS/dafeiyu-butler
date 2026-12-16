@@ -356,7 +356,9 @@ The **Wallpaper** (壁纸) page (⌥⌘7, `dafeiyu://wallpaper`, add `?next=1` t
 
 ## `dafeiyu://` links
 
-Other tools (Shortcuts, Alfred, Raycast, scripts) can open a Dafeiyu page or the launcher with a link. Links only open a page or start a scan — **they never delete anything**:
+Other tools (Shortcuts, Alfred, Raycast, scripts) can open a Dafeiyu page or the launcher with a link. Links only open a page or start a scan — **they never delete anything**.
+
+Three links change something: brightness (`brightness?set=` / `?step=`), starting a speed test (`speedtest?run=`) and changing the wallpaper (`wallpaper?next=1`). When another program sends one of these, Dafeiyu asks first: Don't Allow / Allow / Always Allow this source. Sources you always allow can be removed in Settings › General › Links. An `open` command in Terminal or a script exits right after sending, so it can't be identified and counts as "command line and scripts"; for scripts, `dafeiyu brightness 60` and `dafeiyu speedtest` are a better fit and don't go through links.
 
 ```bash
 open "dafeiyu://junk?scan=1"                                # open Smart Clean and start scanning

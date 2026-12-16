@@ -115,6 +115,16 @@ final class LargeFilesViewModel {
         for f in rows where !f.isMediaLibrary { checked.insert(f.id) }
     }
 
+    /// 键盘上按回车：把选中的几行一起勾上；已经全勾着就一起去掉（图库不能在这里删，不算在内）。
+    /// 返回 false 表示没有可勾的行（回车照原来的意思处理）
+    @discardableResult
+    func toggleChecks(of ids: Set<String>) -> Bool {
+        let rows = files.filter { ids.contains($0.id) && !$0.isMediaLibrary }.map(\.id)
+        guard phase == .ready, !rows.isEmpty else { return false }
+        if rows.allSatisfy(checked.contains) { checked.subtract(rows) } else { checked.formUnion(rows) }
+        return true
+    }
+
     /// 点“移到废纸篓”或“直接删除…”：先弹确认框
     func requestDelete(permanent: Bool) {
         let targets = checkedFiles
@@ -240,19 +250,20 @@ struct LargeFilesView: View {
         let busy = vm.phase == .deleting
         return VStack(spacing: 0) {
             HStack(spacing: 10) {
+                // 三个筛选按各自最长的那一项定宽：写死宽度的话，英文的“Unused for 6 Months”在 150pt 里会被截断
                 Picker("类型", selection: $vm.kindFilter) {
                     Text("全部类型").tag(FileKind?.none)
                     ForEach(FileKind.allCases) { k in Label(k.title, systemImage: k.symbol).tag(FileKind?.some(k)) }
                 }
-                .frame(width: 150)
+                .fixedSize()
                 Picker("位置", selection: $vm.locationFilter) {
                     ForEach(LargeFilesViewModel.LocationFilter.allCases) { Text(L10n.lookup($0.rawValue)).tag($0) }
                 }
-                .frame(width: 140)
+                .fixedSize()
                 Picker("时间", selection: $vm.ageFilter) {
                     ForEach(LargeFilesViewModel.AgeFilter.allCases) { Text($0.title).tag($0) }
                 }
-                .frame(width: 150)
+                .fixedSize()
                 // 勾选只在右键菜单里的话很难发现：筛出一批（比如一年没用过的安装包）后一下全勾上
                 Button("全选") { vm.checkAll(rows) }
                     .disabled(rows.isEmpty)
@@ -274,7 +285,7 @@ struct LargeFilesView: View {
 
             Table(rows, selection: $vm.tableSelection, sortOrder: $vm.sortOrder) {
                 TableColumn("") { (f: LargeFile) in
-                    Checkbox(state: vm.checked.contains(f.id) ? .on : .off, disabled: f.isMediaLibrary) { vm.toggle(f) }
+                    Checkbox(state: vm.checked.contains(f.id) ? .on : .off, disabled: f.isMediaLibrary, label: f.name) { vm.toggle(f) }
                         .help(f.isMediaLibrary ? "图库请在“照片”“音乐”等 App 中管理，不能在这里删除" : "")
                 }
                 .width(24)
@@ -326,10 +337,16 @@ struct LargeFilesView: View {
                 if let id = vm.tableSelection.first { previewURL = URL(fileURLWithPath: id); return .handled }
                 return .ignored
             }
+            // 回车：勾选 / 取消勾选选中的行（勾选框不用非得拿鼠标去点；空格已经是快速查看了）
+            .onKeyPress(.return) {
+                vm.toggleChecks(of: vm.tableSelection) ? .handled : .ignored
+            }
             .lockedWhileDeleting(busy)
 
             ActionBar {
-                Text("空格键快速查看 · 双击在访达中显示").font(.uiCaption).foregroundStyle(Theme.ink3)
+                // 英文更长：最多折成两行，还放不下再缩一点字号（不限行数的话，窄窗口里会折成三四行把操作栏撑高）
+                Text("空格键快速查看 · 回车勾选 · 双击在访达中显示").font(.uiCaption).foregroundStyle(Theme.ink3)
+                    .lineLimit(2).minimumScaleFactor(0.8)
             } trailing: {
                 if let progress = vm.deleting {
                     DeletingBar(progress: progress)

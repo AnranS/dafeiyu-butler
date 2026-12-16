@@ -90,6 +90,9 @@ struct LauncherAction: Identifiable {
     var shortcut: LauncherShortcut? = nil
     var destructive = false
     var confirm: LauncherConfirm? = nil
+    /// 确认框里写着会变的数字（废纸篓里有几项、要退出哪几个应用）时用：按下去那一刻重新生成，
+    /// 不用建条目时的旧数字。有它就以它为准，返回 nil 表示这一刻不用确认；没有就用上面固定的 confirm
+    var confirmNow: (@MainActor () -> LauncherConfirm?)? = nil
     var run: @MainActor () -> LauncherOutcome
 }
 
@@ -104,8 +107,8 @@ struct LauncherItem: Identifiable {
     var badge: Color? = nil
     /// 第一个是 ↩，第二个是 ⌘↩
     var actions: [LauncherAction]
-    /// SearchMatcher.keys 生成的搜索键
-    var keys: [String] = []
+    /// SearchMatcher.keys 生成的搜索键，建条目时就处理成能直接按字节比的形式（打字时每个条目都要比一遍）
+    var keys: SearchMatcher.Keys = .empty
     /// 剪贴板条目（右侧预览用）
     var clip: ClipboardHistory.Entry? = nil
     /// 别名（已归一化，快捷链接的关键词）：输入和别名完全一样时排在最前

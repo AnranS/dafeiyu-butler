@@ -190,7 +190,7 @@ struct ProjectsView: View {
                     let expanded = vm.expanded.contains(p.id)
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 10) {
-                            Checkbox(state: vm.state(p)) { vm.toggle(p) }
+                            Checkbox(state: vm.state(p), label: p.path == Paths.home ? L("主目录") : p.name) { vm.toggle(p) }
                             FileIcon(path: p.path, size: 26)
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 6) {
@@ -217,7 +217,7 @@ struct ProjectsView: View {
                         if expanded {
                             ForEach(p.artifacts) { a in
                                 HStack(spacing: 8) {
-                                    Checkbox(state: vm.checked.contains(a.path) ? .on : .off) { vm.toggle(a) }
+                                    Checkbox(state: vm.checked.contains(a.path) ? .on : .off, label: Paths.display(a.path)) { vm.toggle(a) }
                                     Image(systemName: "folder").foregroundStyle(Theme.ink3)
                                     Text(a.path.hasPrefix(p.path) ? String(a.path.dropFirst(p.path.count + 1)) : Paths.display(a.path))
                                         .font(.uiCaption).lineLimit(1).truncationMode(.middle)

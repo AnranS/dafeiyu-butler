@@ -116,6 +116,8 @@ struct LeafTabs<Value: Hashable>: View {
                     Text(option.1)
                         .font(.geist(12, selected ? .semibold : .medium))
                         .foregroundStyle(selected ? Theme.ink : Theme.ink3)
+                        // 字重直接换，只有底下的滑块做过渡（见 snapsFontWeight）
+                        .snapsFontWeight(on: selected)
                         .padding(.horizontal, itemWidth == nil ? 11 : 0)
                         .frame(width: itemWidth, height: 24)
                         .background {
@@ -172,6 +174,8 @@ struct CategoryTabs<Value: Hashable>: View {
                         }
                     }
                     .foregroundStyle(selected ? Theme.ink : Theme.ink3)
+                    // 字重直接换，只有下划线做过渡（见 snapsFontWeight）
+                    .snapsFontWeight(on: selected)
                     .frame(maxHeight: .infinity)
                     .overlay(alignment: .bottom) {
                         if selected {
@@ -203,22 +207,47 @@ struct InkToggleStyle: ToggleStyle {
             if fill { Spacer(minLength: 0) }
             InkSwitch(isOn: configuration.$isOn, height: height)
         }
+        // 读屏和“全键盘控制”把这一整行当成一个系统开关：念这一行的标签和开 / 关，按一下就切换。
+        // 里面的 Toggle 写明用系统样式，免得又套回这个样式
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch)
+        }
     }
+}
+
+/// 不加任何装饰的按钮样式：样子完全由内容自己画（墨滴开关）。用按钮而不是点按手势，
+/// 是为了在系统设置里打开“键盘导航”后能用 Tab 选中、按空格触发
+struct BareButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label }
 }
 
 struct InkSwitch: View {
     @Binding var isOn: Bool
     var height: CGFloat = 22
+    /// 单独摆着（旁边没有 Toggle 的标签）时，读屏念的名字
+    var label: String? = nil
     @Environment(\.isEnabled) private var enabled
     @State private var hover = false
 
     var body: some View {
+        // 是个按钮：键盘导航能选中（Tab）、空格切换；停用时系统不会触发它
+        Button { isOn.toggle() } label: { face }
+            .buttonStyle(BareButtonStyle())
+            .onHover { hover = $0 && enabled }
+            .animation(Motion.ease, value: hover)
+            // 单独使用时，读屏把它当成一个系统开关（放在 InkToggleStyle 里时由那一整行代表）
+            .accessibilityRepresentation {
+                Toggle(isOn: $isOn) { Text(verbatim: label ?? "") }.toggleStyle(.switch)
+            }
+    }
+
+    private var face: some View {
         let k = height / 46
         let width = 84 * k
         let knob = 36 * k
         let inset = 5 * k
         let travel = 38 * k
-        ZStack(alignment: .leading) {
+        return ZStack(alignment: .leading) {
             Capsule().fill(Theme.rail)
             // 墨水：以圆钮中心为圆心扩散（clip-path: circle(0 at 23px) → circle(80px at 61px)）
             Circle()
@@ -247,12 +276,8 @@ struct InkSwitch: View {
         .clipShape(Capsule())
         .opacity(enabled ? 1 : 0.4)
         .contentShape(Capsule())
-        .onTapGesture { if enabled { isOn.toggle() } }
-        .onHover { hover = $0 && enabled }
-        .animation(Motion.ease, value: hover)
-        .accessibilityElement()
-        .accessibilityAddTraits(.isButton)
-        .accessibilityValue(isOn ? "开" : "关")
+        // 键盘选中时的焦点环跟着胶囊的形状
+        .contentShape(.focusEffect, Capsule())
     }
 }
 
@@ -260,6 +285,7 @@ struct InkSwitch: View {
 
 /// 按住 1.1 秒才执行：按住时左侧开始填充，过半后标签轻微颤动；
 /// 完成后按钮收成圆形并画出对勾。提前松手会回弹，并提示“继续按住”。
+/// 键盘也一样：系统设置里开着“键盘导航”时能用 Tab 选中，按住空格或回车约 1 秒确认，提前松开就回弹。
 struct HoldToConfirm: View {
     let title: String
     var symbol: String = "trash"
@@ -313,12 +339,23 @@ struct HoldToConfirm: View {
             }
         }
         .contentShape(Capsule())
+        .contentShape(.focusEffect, Capsule())
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in if !holding { start() } }
                 .onEnded { _ in release() }
         )
         .allowsHitTesting(!disabled && !done)
+        // 键盘：按下开始计时，松开就回弹（和鼠标按住、松手一样）；按住期间系统发来的重复按键不算
+        .focusable(!disabled, interactions: .activate)
+        .onKeyPress(keys: [.space, .return], phases: [.down, .repeat, .up]) { press in
+            if press.phase == .down {
+                if !holding { start() }
+            } else if press.phase == .up {
+                release()
+            }
+            return .handled
+        }
         .accessibilityElement()
         .accessibilityLabel(title)
         .accessibilityHint("按住约 1 秒确认")
@@ -553,15 +590,12 @@ struct MeterBar: View {
     var height: CGFloat = 4
 
     var body: some View {
-        GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Theme.rail)
-                Capsule().fill(Theme.fill(color))
-                    .frame(width: max(height, g.size.width * CGFloat(min(1, max(0, fraction)))))
-                    .opacity(fraction <= 0 ? 0 : 1)
-            }
+        // 填充的那一段是 Core Animation 图层（TickLayers.swift）：这种条常常每次采样都在变，
+        // 用 SwiftUI 的动画过渡的话每一帧都要在本进程里重画
+        ZStack {
+            Capsule().fill(Theme.rail)
+            TickBarFill(fraction: fraction, color: color, minLength: height)
         }
         .frame(height: height)
-        .animation(Motion.easeSlow, value: fraction)
     }
 }

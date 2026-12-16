@@ -41,8 +41,11 @@ struct MonitorPopoverHost: View {
         .environment(\.windowOnScreen, monitor.popoverOnScreen)
         .background(WindowVisibilityReader { onScreen in
             monitor.popoverWindowChanged(onScreen: onScreen)
-            // 面板在后台时不刷新外置盘的剩余空间，打开时补一次
-            if onScreen { model.refreshVolumes() }
+            // 面板在后台时不刷新外置盘的剩余空间、不读 token 账本，打开时补一次
+            if onScreen {
+                model.refreshVolumes()
+                model.aiUsage.glance()
+            }
         })
     }
 }
@@ -182,7 +185,7 @@ struct MonitorPopover: View {
                     Spacer()
                     Text("可用 \(ByteFormat.string(s.disk.free))")
                         .font(.uiCallout.weight(.semibold))
-                        .rollingNumber(Double(s.disk.free))
+                        .rollingNumber(Double(s.disk.free), shown: ByteFormat.string(s.disk.free))
                         .foregroundStyle(lowSpace ? Theme.danger : DiskUsageBar(disk: s.disk).usageColor)
                 }
                 DiskUsageBar(disk: s.disk, height: 8)
@@ -327,10 +330,9 @@ struct MonitorPopover: View {
                 HStack {
                     Label("网络", systemImage: "network").font(.uiCallout.weight(.semibold))
                     Spacer()
+                    // 每次采样都变的读数不做逐位滚动（见 rollingNumber 的说明）
                     Label(SpeedFormat.full(s.network.upload), systemImage: "arrow.up").foregroundStyle(Theme.upload)
-                        .rollingNumber(s.network.upload)
                     Label(SpeedFormat.full(s.network.download), systemImage: "arrow.down").foregroundStyle(Theme.download)
-                        .rollingNumber(s.network.download)
                 }
                 .font(.uiCaption.monospacedDigit())
                 ZStack {
@@ -413,7 +415,8 @@ struct MonitorPopover: View {
     private var aiCard: some View {
         let ai = model.aiUsage
         let rows = ai.accounts.flatMap { a in a.planWindows.map { (a, $0) } }.sorted { $0.1.usedPercent > $1.1.usedPercent }.prefix(3)
-        return card {
+        // 整张卡片是个按钮（以前是 onTapGesture：键盘走不到、旁白也不知道它能点）
+        return Button { openMain(.aiUsage) } label: { card {
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
                     Label("AI 余量", systemImage: "chart.bar.xaxis").font(.uiCallout.weight(.semibold))
@@ -441,8 +444,10 @@ struct MonitorPopover: View {
             }
         }
         .contentShape(Rectangle())
-        .onTapGesture { openMain(.aiUsage) }
+        }
+        .buttonStyle(.plain)
         .help("打开“AI 用量”")
+        .accessibilityHint(Text("打开“AI 用量”"))
     }
 
     private func footer(_ s: MonitorSnapshot) -> some View {
@@ -473,7 +478,6 @@ struct MonitorPopover: View {
             ProgressRing(fraction: v, lineWidth: 5, color: color)
             VStack(spacing: 0) {
                 Text(pct(v)).font(.geist(12, .bold)).monospacedDigit()
-                    .rollingNumber(v)
                 Text(label).font(.geist(8)).foregroundStyle(Theme.ink3)
             }
         }
@@ -484,11 +488,11 @@ struct MonitorPopover: View {
     private func coreBars(_ cores: [Double], efficiency: Int) -> some View {
         HStack(alignment: .bottom, spacing: 2) {
             ForEach(Array(cores.enumerated()), id: \.offset) { i, v in
-                ZStack(alignment: .bottom) {
+                ZStack {
                     RoundedRectangle(cornerRadius: 1).fill(Theme.rail)
-                    RoundedRectangle(cornerRadius: 1).fill(Theme.fill(i < efficiency ? Theme.cpuEfficiency : Theme.cpu, axis: .vertical))
-                        .frame(height: max(1, 18 * v))
-                        .animation(Motion.easeSlow, value: v)
+                    // 每个核心的小条每次采样都在变：长短的过渡交给 Core Animation（见 TickLayers.swift）
+                    TickBarFill(fraction: max(v, 1.0 / 18), color: i < efficiency ? Theme.cpuEfficiency : Theme.cpu,
+                                axis: .vertical, cornerRadius: 1, minLength: 1)
                 }
                 .frame(height: 18)
             }

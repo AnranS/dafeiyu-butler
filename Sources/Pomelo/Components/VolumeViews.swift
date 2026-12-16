@@ -29,7 +29,7 @@ struct VolumeUsageBar: View {
                 Capsule().fill(Theme.rail)
                 Capsule().fill(Theme.fill(volume.usageColor))
                     .frame(width: volume.used > 0 ? max(height, geo.size.width * CGFloat(volume.usedFraction)) : 0)
-                    .animation(Motion.easeSlow, value: volume.used)
+                    .animation(Motion.easeSlow, value: Int((volume.usedFraction * 1000).rounded()))
             }
         }
         .frame(height: height)

@@ -52,6 +52,7 @@
 "%@ · %@ · ↩ 调亮 · ⌘↩ 调暗" = "%@ · %@ · ↩ brighter · ⌘↩ dimmer";
 "%@ · %@修改" = "%@ · Modified %@";
 "%@ · %@有改动" = "%@ · Last changed: %@";
+"%@ · %lld 个文件 · %@" = "%@ · %lld files · %@";
 "%@ · %lld 项" = "%@ · %lld items";
 "%@ · 上次使用：%@" = "%@ · Last used: %@";
 "%@ · 可用 %@ / 共 %@（剩余 %lld%%）" = "%@ · %@ available / %@ total (%lld%% free)";
@@ -129,6 +130,7 @@
 "%@ 正在使用，没能推出" = "Couldn't eject %@ (in use)";
 "%@ 毫秒" = "%@ ms";
 "%@ 没有退出（可能有未保存的内容），没有重新打开" = "%@ didn’t quit (it may have unsaved changes), so it wasn’t relaunched";
+"%@ 没有退出，相关的 %@ 项（%@）这次没有清理，还留在列表里。退出它之后可以再清一次" = "%@ didn’t quit, so %@ related items (%@) weren’t cleaned this time and are still in the list. Quit it, then clean again.";
 "%@ 滚动：%@（暂不支持）" = "%@ scroll: %@ (not supported yet)";
 "%@ 用得偏快" = "%@ is being used fast";
 "%@ 登录环境加载正常。" = "The %@ login environment loads normally.";
@@ -167,6 +169,10 @@
 "%@：%@，剩余 %@%%" = "%@: %@, %@%% free";
 "%@：git fetch" = "%@: git fetch";
 "%@：git pull" = "%@: git pull";
+"%@：正在删除" = "%@: deleting";
+"%@：正在卸载或清除残留" = "%@: uninstalling or removing leftovers";
+"%@：正在测磁盘速度" = "%@: testing disk speed";
+"%@：正在清理" = "%@: cleaning";
 "%@：现在用 %@" = "%@: currently %@";
 "%@：用 %@，被挡住的 %@" = "%@: uses %@, shadowed: %@";
 "%@？" = "%@?";
@@ -400,11 +406,14 @@
 "“%@”不是能搜的标签" = "“%@” isn't a searchable tag";
 "“%@”可能还有文件正在使用：%@" = "Files on “%@” may still be in use: %@";
 "“%@”已经不在了，可能在扫描之后被移走或删除。" = "“%@” is no longer there. It may have been moved or deleted after the scan.";
+"“%@”想%@" = "“%@” wants to %@";
 "“%@”没有退出（可能有未保存的内容），这次没有卸载。请先手动退出它再试" = "“%@” didn't quit (it may have unsaved changes), so nothing was uninstalled. Quit it manually and try again";
+"“%@”没有退出，这一项没有清理" = "“%@” didn’t quit, so this item wasn’t cleaned";
 "“%@”这一组所有副本都被勾选了，请至少保留一个" = "All copies in the “%@” group are selected — keep at least one";
 "“确定”= 按 bundle id 精确匹配；“很可能”= 按名称匹配；“可能”= 与同开发者其他应用共享" = "“Certain” = exact bundle ID match; “Likely” = name match; “Possible” = shared with other apps from the same developer";
 "“项目”页和“项目清理”都在这些文件夹里找 git 仓库和构建产物，改完后到“项目”页点“重新扫描”。" = "“Projects” and “Project Cleanup” look for git repos and build artifacts in these folders. After changing them, click “Rescan” on the “Projects” page.";
 "… 还有 %lld 个位置" = "… %lld more locations";
+"…（还有 %@ 行）" = "… (%@ more lines)";
 "↑%@ 未推送" = "↑%@ unpushed";
 "↑↓ 选择 · ↩ 打开 · ⌘↩ 第二个操作 · ⌘K 全部操作（可直接打字筛选） · Esc 返回 / 关闭" = "↑↓ select · ↩ open · ⌘↩ second action · ⌘K all actions (type to filter) · Esc back / close";
 "→ 十进制" = "→ decimal";
@@ -422,6 +431,7 @@
 "上次使用：%@" = "Last used: %@";
 "上次使用：未知" = "Last used: unknown";
 "上次修改：%@" = "Last modified: %@";
+"上次分析的是“%@”" = "Last analyzed: “%@”";
 "上次扫描可清理 %@" = "Last scan found %@ to clean up";
 "下一首" = "Next Track";
 "下次 flutter pub get 会重新下载" = "The next flutter pub get will download them again";
@@ -440,6 +450,7 @@
 "不会清废纸篓、个人数据、安装包、邮件附件和设备备份，不需要管理员密码；相关应用开着时跳过它的缓存。省电模式下不清。清完记在下面的清理记录里。" = "Never touches the Trash, personal data, installers, mail attachments or device backups, and never asks for an administrator password. Caches of apps that are open are skipped, and nothing runs in Low Power Mode. Each run is added to the cleanup history below.";
 "不保留" = "Off";
 "不做任何事" = "Do Nothing";
+"不允许" = "Don’t Allow";
 "不再托管 JAVA_HOME" = "Stop Managing JAVA_HOME";
 "不再指定默认 Go" = "Clear Default Go";
 "不再指定默认 Node.js" = "Clear Default Node.js";
@@ -500,6 +511,8 @@
 "从 launchd 卸载这个后台任务（到下次登录前有效；文件保留）。" = "Unloads this background task from launchd (until your next login; the file is kept).";
 "从下面正在看的这一页里挑一张换上" = "Pick one from the page shown below";
 "从列表中移除" = "Remove from List";
+"从列表里移除" = "Remove from the list";
+"从列表里移除 %@" = "Remove %@ from the list";
 "从未使用" = "Never";
 "以下应用正在运行，清理它们的缓存前最好先退出：" = "These apps are running, so it's best to quit them before cleaning their caches:";
 "以后忽略此位置" = "Ignore This Location";
@@ -559,6 +572,7 @@
 "停用 %@" = "Unload %@";
 "停用 Mac Mouse Fix" = "Disable Mac Mouse Fix";
 "像在触控板上用两指一样拖动页面" = "Drag the page as if using two fingers on a trackpad";
+"允许" = "Allow";
 "充电中" = "Charging";
 "先显示了最近 36 小时的记录，正在读更早的… %@%%" = "Showing the last 36 hours first; reading older records… %@%%";
 "先比较大小，再比较文件头尾，最后逐字节校验（SHA-256），不会误判。\n识别 APFS 克隆副本——它们本来就共享空间，删除并不能腾出空间。" = "Compares sizes first, then the start and end of each file, and finally every byte (SHA-256), so there are no false matches.\nRecognizes APFS clones — they already share space, so deleting them doesn't free any.";
@@ -595,8 +609,10 @@
 "关闭鼠标增强" = "Turn Off Mouse Enhancements";
 "其中 %@ 个不在当前筛选出的列表里，也会一起处理。" = "%@ of them aren't in the currently filtered list and will be processed as well.";
 "其他" = "Other";
+"其他任务" = "Other Tasks";
 "其他应用目录中的日志" = "Logs in other app folders";
 "其他磁盘" = "Other Disks";
+"其他编辑器：%@" = "Other editors: %@";
 "其余 %@ 个较小的文件" = "%@ smaller files";
 "内存" = "Memory";
 "内存占用最高：" = "Top memory:";
@@ -604,6 +620,7 @@
 "内容完全相同的文件" = "Files with identical content";
 "内建显示器" = "Built-in Display";
 "内置" = "Internal";
+"再列出 200 个文件" = "List 200 More Files";
 "再次连接对应系统版本的设备时，Xcode 会重新准备（需要几分钟）" = "When you connect a device running that OS version again, Xcode prepares it again (takes a few minutes)";
 "再点一下取消" = "Click again to cancel";
 "写 %@ · 读 %@" = "Write %@ · Read %@";
@@ -616,6 +633,7 @@
 "分析" = "Analyze";
 "分析主目录" = "Analyze Home Folder";
 "分析整个磁盘" = "Analyze Entire Disk";
+"分析结果不会一直占着内存：窗口收起一会儿、或者重新扫描时就释放了。" = "Results aren’t kept in memory forever: they’re released after the window has been closed for a while, or when you rescan.";
 "切换到浅色" = "Switch to light mode";
 "切换到浅色模式" = "Switch to Light Mode";
 "切换到深色" = "Switch to dark mode";
@@ -646,6 +664,7 @@
 "删除旧版本和下载缓存，不影响已安装的包。" = "Deletes old versions and the download cache. Installed packages aren't affected.";
 "删除这条规则" = "Delete this rule";
 "删除这条记录" = "Delete This Entry";
+"别的应用通过 dafeiyu:// 链接调亮度、开始测速、换壁纸时，会先问你同不同意；只是打开某一页的链接不用问。问的时候选过“始终允许”的来源列在这里，移除后下次再问。写脚本的话用命令行 dafeiyu brightness、dafeiyu speedtest 更合适，不经过链接。" = "When another app uses a dafeiyu:// link to change the brightness, start a speed test or change the wallpaper, you’re asked first; links that only open a page don’t ask. Sources you chose “Always Allow” for are listed here; remove one and it will ask again next time. For scripts, the command line (dafeiyu brightness, dafeiyu speedtest) is a better fit and doesn’t go through links.";
 "刷新" = "Refresh";
 "刷新中…" = "Refreshing…";
 "刷新间隔" = "Refresh interval";
@@ -666,6 +685,7 @@
 "勾选不活跃项目" = "Select Inactive Projects";
 "勾选列表里的全部文件" = "Select every file in the list";
 "勾选所选文件" = "Check Selected Files";
+"勾选框" = "Checkbox";
 "勾选的 %@ 个相关项目（%@）都会移到废纸篓，可以恢复；系统目录中的项目需要输入管理员密码。" = "The %@ selected related items (%@) will be moved to the Trash and can be restored; items in system folders require your administrator password.";
 "包含应用数据，删除可能影响应用" = "Includes app data; deleting it may affect apps";
 "包含隐藏文件" = "Include hidden files";
@@ -699,11 +719,14 @@
 "参数" = "an argument";
 "参数：%@" = "Argument: %@";
 "双击" = "Double Click";
+"双击再列出 200 个" = "Double-click to list 200 more";
 "反转方向" = "Reverse direction";
 "反转滚动方向" = "Reverse scroll direction";
+"发来这条 dafeiyu:// 链接的程序已经退出了，一般是终端或脚本里的 open 命令。不是你自己运行的话，选“不允许”。" = "The program that sent this dafeiyu:// link has already exited — usually an open command in Terminal or a script. If you didn’t run it yourself, choose “Don’t Allow”.";
 "取不到版本列表：%@" = "Couldn't fetch versions: %@";
 "取消" = "Cancel";
 "取消勾选所选文件" = "Uncheck Selected Files";
+"取消排队" = "Remove from Queue";
 "取消收藏" = "Remove from favorites";
 "取消静音" = "Unmute";
 "受保护" = "Protected";
@@ -781,6 +804,7 @@
 "命令执行失败" = "Command failed";
 "命令行" = "Command-line tool";
 "命令行 `java` 用 %@，构建工具按 JAVA_HOME 用 %@，两边版本可能不一样。" = "`java` on the command line uses %@, while build tools use %@ from JAVA_HOME; the versions may differ.";
+"命令行和脚本（open 命令）" = "Command line and scripts (open command)";
 "命令行工具" = "Command Line Tools";
 "命令行工具缓存" = "Command-line tool caches";
 "命令行工具自带" = "Bundled with Command Line Tools";
@@ -862,7 +886,9 @@
 "大肥鱼管家需要管理员权限来清理系统级文件。" = "Dafeiyu needs administrator privileges to clean system-level files.";
 "大肥鱼管家需要管理员权限，把系统目录中的残留文件移到废纸篓。" = "Dafeiyu needs administrator privileges to move leftover files in system folders to the Trash.";
 "大部分可重新生成，但部分较早的缩略图可能无法再加载" = "Most of it regenerates, but some older thumbnails may no longer load";
+"失败" = "Failed";
 "失败  %@：%@" = "Failed  %@: %@";
+"失败 · 点开看输出" = "Failed · click to see the output";
 "失败（退出码 %@）· 用时 %@" = "Failed (exit code %@) · took %@";
 "失败：%@" = "Failed: %@";
 "奶条黄" = "Naitiao Yellow";
@@ -873,8 +899,11 @@
 "奶蛙切换愤怒模式：CPU 温度或占用很高" = "Milk Frog switched to angry mode: CPU temperature or usage is high";
 "奶蛙笑着干饭（扫描 / 清理中）" = "Milk Frog is laughing through a meal (scanning / cleaning)";
 "好" = "OK";
+"始终允许“%@”" = "Always Allow “%@”";
+"始终允许命令行和脚本" = "Always Allow Command Line and Scripts";
 "媒体" = "Media";
 "存在多个相同版本 (%@ %@) 的运行时" = "Multiple runtimes of the same version (%@ %@) are installed";
+"它发来了一条 dafeiyu:// 链接。不是你自己触发的话，选“不允许”。" = "It sent a dafeiyu:// link. If you didn’t trigger this yourself, choose “Don’t Allow”.";
 "安全原则" = "Safety Principles";
 "安全软件、VPN 等不会出现在这里" = "Security software, VPNs and the like don't appear here";
 "安装" = "Install";
@@ -893,6 +922,7 @@
 "安装并设为默认" = "Install and Set as Default";
 "安装新版本" = "Install New Version";
 "完成" = "Done";
+"完成 · 点开看输出" = "Done · click to see the output";
 "完成 · 用时 %@" = "Done · took %@";
 "完成：%@" = "Done: %@";
 "官方" = "Official";
@@ -900,6 +930,7 @@
 "官方 .pkg 安装包（/usr/local）" = "Official .pkg installer (/usr/local)";
 "官网" = "Website";
 "定时自动清理" = "Scheduled Cleanup";
+"定时自动清理：正在清理" = "Scheduled cleanup: cleaning";
 "实时显示网速、CPU、内存、磁盘；点开可查看详情、占用最高的进程，并一键清理。关闭主窗口后大肥鱼管家会留在菜单栏。" = "Shows network speed, CPU, memory and disk in real time; click it to see details and the top processes, and to clean up in one click. Dafeiyu stays in the menu bar after you close the main window.";
 "室内" = "Interiors";
 "容器" = "Containers";
@@ -928,6 +959,7 @@
 "已停止" = "Stopped";
 "已停止容器中的数据会丢失" = "Data in stopped containers will be lost";
 "已停止，剩下的没有处理。" = "Stopped. The remaining items were left untouched.";
+"已停止：这一项只删了一部分，剩下的还在原处" = "Stopped: this item was only partly deleted; the rest is still where it was";
 "已停用 Mac Mouse Fix（到下次登录前有效）。要彻底不用它，在 Mac Mouse Fix 里关闭“启用 Mac Mouse Fix”，或在“应用卸载”里卸载它。" = "Mac Mouse Fix is disabled (until your next login). To stop using it for good, turn off “Enable Mac Mouse Fix” in Mac Mouse Fix, or uninstall it in “Uninstaller”.";
 "已停用的输入源" = "Disabled input source";
 "已关闭" = "Off";
@@ -939,6 +971,7 @@
 "已分配 %@" = "Allocated %@";
 "已删除应用的残留" = "Leftovers of Deleted Apps";
 "已加载" = "Loaded";
+"已勾选" = "Checked";
 "已勾选 %@" = "%@ selected";
 "已勾选 %lld 个 · %@" = "%lld selected · %@";
 "已勾选 %lld 个 · 可释放 %@" = "%lld selected · %@ can be freed";
@@ -948,6 +981,7 @@
 "已取消授权，需要管理员权限的项目未清理" = "Authorization canceled, so items that need administrator privileges weren't cleaned";
 "已取消静音" = "Unmuted";
 "已取消（没有输入密码）" = "Canceled (no password entered)";
+"已取消（还没开始执行）" = "Cancelled (never started)";
 "已固定" = "Pinned";
 "已复制" = "Copied";
 "已复制 %@" = "Copied %@";
@@ -1038,8 +1072,9 @@
 "建议先退出 %@ 再清理" = "It's best to quit %@ before cleaning";
 "建议先退出 Xcode" = "It's best to quit Xcode first";
 "建议开启“完全磁盘访问权限”" = "Turning on “Full Disk Access” is recommended";
-"开" = "On";
 "开发" = "Develop";
+"开发任务（排队中）：%@" = "Dev task (queued): %@";
+"开发任务：%@" = "Dev task: %@";
 "开发小工具" = "Quick Tools";
 "开发工具" = "Developer Tools";
 "开发工具方面，大肥鱼管家只改开发环境目录里 env.sh 中标记好的一段（写入前备份），其他配置文件只在你点按钮时改动并先备份；安装、卸载、结束进程等操作都会先显示要执行的命令。" = "For developer tools, Dafeiyu only edits the marked block of env.sh in your dev environment folder (backing it up before writing), and changes other config files only when you click a button, backing them up first; installing, uninstalling, ending processes and similar actions always show the command to be run first.";
@@ -1150,6 +1185,7 @@
 "打开鼠标增强" = "Turn On Mouse Enhancements";
 "打开鼠标增强设置" = "Open Mouse Settings";
 "执行" = "Run";
+"扩展" = "Extension";
 "扩展与包" = "Extensions & Packages";
 "扫描" = "Scan";
 "扫描中…" = "Scanning…";
@@ -1171,6 +1207,12 @@
 "把 Homebrew 挪到系统目录前面" = "Move Homebrew Ahead of System Folders";
 "把“%@”移到废纸篓？" = "Move “%@” to the Trash?";
 "把大肥鱼管家接入 Claude Code" = "Connect Dafeiyu to Claude Code";
+"把屏幕亮度设为 %@%%" = "set the screen brightness to %@%%";
+"把屏幕亮度调低 %@%%" = "lower the screen brightness by %@%%";
+"把屏幕亮度调高 %@%%" = "raise the screen brightness by %@%%";
+"把所有显示器的亮度设为 %@%%" = "set the brightness of all displays to %@%%";
+"把所有显示器的亮度调低 %@%%" = "lower the brightness of all displays by %@%%";
+"把所有显示器的亮度调高 %@%%" = "raise the brightness of all displays by %@%%";
 "拖动" = "Dragging";
 "拖动后所有显示器设成同一个亮度。" = "Dragging sets all displays to the same brightness.";
 "拖动时固定指针" = "Lock pointer while dragging";
@@ -1205,9 +1247,13 @@
 "按项目" = "By Project";
 "换一张" = "Next";
 "换一张壁纸" = "Next wallpaper";
+"换一张桌面壁纸" = "change the desktop wallpaper";
 "换一组气泡的位置" = "Shuffle the bubbles";
 "换回上一次设的那张" = "Switch back to the previous wallpaper";
 "换形象主题或深浅外观时，跟着换上对应的主题壁纸" = "Switch to the matching theme wallpaper when the theme or light/dark appearance changes";
+"排队中" = "Queued";
+"排队中 · 前面还有 %@ 个任务" = "Queued · %@ ahead of it";
+"排队中 · 等“%@”结束后开始" = "Queued · starts after “%@” finishes";
 "排除%@处" = "%@ excluded";
 "接入" = "Connect";
 "接入 %@" = "Connect to %@";
@@ -1314,6 +1360,7 @@
 "有新版本 %@" = "Version %@ is available";
 "有新版本 %@，点这里下载" = "Version %@ is available. Click to download.";
 "有未保存内容的应用会先询问；%@、访达和安全软件不会退出。" = "Apps with unsaved changes will ask first; %@, Finder and security software are never quit.";
+"有程序想%@" = "A program wants to %@";
 "有线" = "Wired";
 "服务与容器" = "Services & Containers";
 "服务与端口" = "Services & Ports";
@@ -1322,6 +1369,7 @@
 "未保存的内容会丢失。" = "Unsaved changes will be lost.";
 "未保存的内容可能会丢失。" = "Unsaved changes may be lost.";
 "未加载" = "Not loaded";
+"未勾选" = "Unchecked";
 "未启动" = "Not running";
 "未完成的下载" = "Incomplete downloads";
 "未找到" = "not found";
@@ -1342,6 +1390,7 @@
 "权限" = "Permissions";
 "来源" = "Source";
 "构建工具" = "Build tools";
+"查找" = "Find";
 "查看" = "Details";
 "查看包含的位置" = "Show included locations";
 "查看它占用的空间和相关文件" = "See the space it uses and its related files";
@@ -1374,6 +1423,7 @@
 "正在加载…" = "Loading…";
 "正在卸载…" = "Uninstalling…";
 "正在工作" = "Running";
+"正在执行 · 还有 %@ 个排队" = "Running · %@ more queued";
 "正在执行…" = "Running…";
 "正在扫描可清理的文件…" = "Scanning for files to clean…";
 "正在找 git 仓库…" = "Looking for git repos…";
@@ -1431,6 +1481,7 @@
 "沙滩" = "Sand";
 "沙盒容器" = "Sandbox containers";
 "沙盒应用缓存" = "Sandboxed app caches";
+"没存下来" = "Not saved";
 "没提交 %@" = "Uncommitted %@";
 "没有亮度键的键盘可以设置快捷键；鼠标按键也可以在“鼠标增强”里设成调高 / 调低亮度。" = "Keyboards without brightness keys can use hotkeys; mouse buttons can also be set to Brightness Up / Down in “Mouse”.";
 "没有价格、没算进去的模型：%@" = "Models without a price (not included): %@";
@@ -1451,6 +1502,7 @@
 "没有安装命令行工具" = "Command Line Tools not installed";
 "没有安装命令行开发者工具" = "Command line developer tools aren't installed";
 "没有忽略的位置。在扫描结果中右键某一项，选择“以后忽略此位置”即可添加。" = "No ignored locations. To add one, right-click an item in the scan results and choose “Ignore This Location”.";
+"没有找到 %@ 的命令行工具，不能在这里安装" = "Couldn’t find the %@ command-line tool, so it can’t be installed from here";
 "没有找到 Claude Code、Cursor、Codex 等工具的配置；其他支持 MCP 的工具可以复制下面的 JSON 配置。" = "No configs found for Claude Code, Cursor, Codex or similar tools; for other tools that support MCP, copy the JSON config below.";
 "没有找到 Claude Code（~/.claude/projects）或 Codex（~/.codex/sessions）的会话记录。" = "No Claude Code (~/.claude/projects) or Codex (~/.codex/sessions) session logs found.";
 "没有找到 Mac Mouse Fix 的设置文件" = "Couldn't find the Mac Mouse Fix settings file";
@@ -1490,6 +1542,7 @@
 "没能移到废纸篓：%@" = "Couldn't move to the Trash: %@";
 "没能结束：%@" = "Couldn't stop: %@";
 "没能设为壁纸：%@" = "Couldn't set wallpaper: %@";
+"没设上" = "Not set";
 "没读到项目目录" = "Unknown project";
 "注意" = "Warning";
 "注销" = "Log Out";
@@ -1560,6 +1613,7 @@
 "点击取消" = "Click to cancel";
 "点击后按下新的快捷键" = "Click, then press a new hotkey";
 "点击后按下要发送的快捷键" = "Click, then press the shortcut to send";
+"点开看这个任务的输出" = "Click to see this task’s output";
 "点此录制" = "Click to Record";
 "点红色关闭按钮或 ⌘W 只隐藏窗口。开着菜单栏监控时，从程序坞退出或按 ⌘Q 也只关掉主界面，菜单栏继续运行；要彻底退出，用菜单栏面板里的“退出”或 ⌥⌘Q" = "The red close button and ⌘W only hide the window. With the menu bar monitor on, quitting from the Dock or pressing ⌘Q also just closes the main window while the menu bar keeps running; to quit completely, use “Quit” in the menu bar panel or ⌥⌘Q";
 "热门" = "Popular";
@@ -1574,6 +1628,7 @@
 "现在用的是别的状态栏命令" = "Another status line command is in use";
 "现在的壁纸" = "Current wallpaper";
 "现在的滚动设置和 %lld 条按键规则会换成 Mac Mouse Fix 里的。" = "Your current scrolling settings and %lld button rules will be replaced with those from Mac Mouse Fix.";
+"现在退出会把它们打断，可能只做了一部分。" = "Quitting now will interrupt it and may leave it half done.";
 "珊瑚" = "Coral";
 "用 %@ 打开" = "Open in %@";
 "用 API Key 或第三方网关登录时，Claude Code 没有订阅额度，状态栏输入里也没有这一项。" = "When Claude Code signs in with an API key or a third-party gateway, it has no subscription limits, and the status line input doesn’t include them.";
@@ -1626,6 +1681,7 @@
 "磁盘可用空间、内存，以及可以清理多少" = "Free disk space, memory, and how much can be cleaned up";
 "磁盘映像" = "Disk Image";
 "磁盘测速" = "Disk Speed";
+"磁盘测速会临时写一个大文件，网络测速会用掉一些流量。" = "The disk test writes a large temporary file; the network test uses some data.";
 "磁盘测速在所选磁盘上写一个临时文件（启动盘写在系统的临时文件夹里），读写都绕过系统缓存，写入的计时包含真正落盘，测完立刻删除；测试期间这块磁盘会很忙。网络测速用 macOS 自带的 networkQuality，连接苹果的测速服务器，同时测下载和上传，最长 20 秒，会用掉几百 MB 到几 GB 流量（按流量计费的网络慎用）。响应能力是网络忙的时候每分钟能完成多少次往返（RPM），越高越不卡：1000 以上为高，300 到 1000 为中，300 以下为低。" = "The disk test writes a temporary file on the selected disk (in the system's temporary folder on the startup disk), bypasses the system cache for reads and writes, counts the time to actually flush writes to the disk, and deletes the file right away. The disk is busy while the test runs. The internet test uses macOS's built-in networkQuality to test download and upload at the same time against Apple's servers, for up to 20 seconds, and uses hundreds of MB to a few GB of data (be careful on metered connections). Responsiveness is how many round trips the network completes per minute while busy (RPM); higher means less lag: 1000 and above is high, 300 to 1000 is medium, below 300 is low.";
 "磁盘测速：%@，测试文件 %@（测完删除）" = "Disk speed: %@, %@ test file (deleted afterwards)";
 "磁盘满了，测试已停止" = "The disk is full. The test stopped.";
@@ -1637,10 +1693,11 @@
 "示例-开发环境.sh" = "example-dev-environment.sh";
 "移到废纸篓" = "Move to Trash";
 "移到废纸篓 %@" = "%@ moved to the Trash";
+"移除" = "Remove";
 "移除不再需要的依赖（brew autoremove）" = "Remove Unneeded Dependencies (brew autoremove)";
 "空" = "empty";
 "空格" = "Space";
-"空格键快速查看 · 双击在访达中显示" = "Press Space to Quick Look · double-click to show in Finder";
+"空格键快速查看 · 回车勾选 · 双击在访达中显示" = "Space: Quick Look · Return: check · Double-click: show in Finder";
 "空闲" = "Free";
 "空闲延迟" = "Idle latency";
 "空间不够：测 %@ 需要留出 %@，这块磁盘只剩 %@。换小一点的大小。" = "Not enough space: a %@ test needs %@ free, but this disk has only %@. Choose a smaller size.";
@@ -1701,6 +1758,7 @@
 "结束进程" = "Stop Process";
 "结果" = "Results";
 "继续按住以确认" = "Keep holding to confirm";
+"继续退出" = "Quit Anyway";
 "维基精选" = "Wiki Featured";
 "缓存" = "Caches";
 "缓存、日志、浏览器、聊天软件、开发工具" = "Caches, logs, browsers, chat apps, developer tools";
@@ -1835,10 +1893,14 @@
 "超过 0.5 秒能感觉到。常见原因：nvm、conda 的初始化脚本，或 oh-my-zsh 插件太多。" = "Anything over 0.5 seconds is noticeable. Common causes: nvm or conda init scripts, or too many oh-my-zsh plugins.";
 "超过 3 天未修改 · %@" = "Not modified for over 3 days · %@";
 "超过 3 天的临时文件、未完成的下载" = "Temporary files older than 3 days, incomplete downloads";
+"跑一次磁盘和网络测速" = "run a disk and network speed test";
+"跑一次磁盘测速" = "run a disk speed test";
+"跑一次网络测速" = "run a network speed test";
 "跟随系统" = "Match System";
 "路径包含 . 或 .." = "Path contains . or ..";
 "路径经过符号链接" = "Path goes through a symbolic link";
 "跳过：%@" = "Skipped: %@";
+"轮到它时才开始执行" = "Starts when its turn comes";
 "软件调暗" = "Software dimming";
 "输入" = "Input";
 "输入“%@ %@”后回车" = "Type “%@ %@”, then press ↩";
@@ -1863,8 +1925,10 @@
 "近期使用的设备调试符号" = "Recently used device debug symbols";
 "近期活跃" = "Recently active";
 "返回（Esc）" = "Back (Esc)";
+"还有 %lld 个任务在排队" = "%lld more queued";
 "还有 %lld 个磁盘" = "%lld more disks";
 "还有 %lld 项" = "%lld More";
+"还有操作正在进行，确定要退出吗？" = "Some work is still in progress. Quit anyway?";
 "还没有剪贴板记录" = "No clipboard history yet";
 "还没有开发环境目录：先在上面点“建立开发环境目录”" = "No dev environment folder yet: use “Set Up Dev Environment Folder” above first";
 "还没有清理过" = "Not run yet";
@@ -1872,8 +1936,10 @@
 "还没有脚本" = "No scripts yet";
 "还没有设置状态栏命令" = "No status line command set yet";
 "还没有读到订阅额度" = "No subscription limits found yet";
+"还没有选过“始终允许”的来源。" = "No sources have been set to “Always Allow” yet.";
 "还没有配置任何 MCP 服务器。" = "No MCP servers configured yet.";
 "还没有额度数据" = "No limit data yet";
+"还装在 %@ 里" = "Also installed in %@";
 "这个分类暂时没有合适的图" = "No suitable images in this category right now";
 "这个分类里没有找到" = "Nothing found in this category";
 "这个命令不支持 --json：%@" = "This command doesn't support --json: %@";
@@ -1934,6 +2000,7 @@
 "邮件 App 下载的附件" = "Attachments downloaded by the Mail app";
 "邮件下载的附件" = "Attachments downloaded by Mail";
 "邮件附件" = "Mail Attachments";
+"部分勾选" = "Partially checked";
 "部分系统级项目需要输入管理员密码" = "Some system-level items require your administrator password";
 "部分项目没能删除（可能需要完全磁盘访问权限）" = "Some items couldn't be deleted (Full Disk Access may be needed)";
 "配套的命令来自不同的安装" = "Paired commands come from different installations";
@@ -1945,6 +2012,7 @@
 "重启" = "Restart";
 "重启 %@" = "Restart %@";
 "重复文件" = "Duplicates";
+"重新分析" = "Analyze Again";
 "重新启动" = "Restart";
 "重新打开 %@" = "Relaunch %@";
 "重新打开后生效" = "Takes effect after reopening";
@@ -1956,6 +2024,7 @@
 "钉钉" = "DingTalk";
 "钉钉 应用缓存" = "DingTalk app cache";
 "钉钉 缓存与日志" = "DingTalk cache & logs";
+"链接" = "Links";
 "链接到系统" = "Link to System";
 "链接指向的程序已经被删除了（通常是卸载时没清理干净）。在终端里运行它们会报 “no such file”。" = "The programs these links point to have been deleted (usually left behind by an incomplete uninstall). Running them in a terminal fails with “no such file”.";
 "锁定屏幕" = "Lock Screen";

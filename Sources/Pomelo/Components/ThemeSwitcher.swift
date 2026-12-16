@@ -24,26 +24,74 @@ struct ThemeToggleButton: View {
     }
 }
 
-/// 调色盘：弹出形象主题、外观和主题色选择
+/// 调色盘：弹出形象主题、外观和主题色选择。
+/// 按钮在侧边栏里，弹出框却不挂在它身上：选一次形象主题 / 主题色，RootView 会整棵重建（.id(themeID)，各处的颜色都是
+/// 直接读的静态值，重建才会重新取色），挂在按钮上的弹出框跟着被拆掉，选一个就关一次。
+/// 所以按钮只把自己的位置报上去（ThemePaletteAnchorKey），弹出框由 .id 外面的 ThemePaletteHost 在同一个位置弹
 struct ThemePaletteButton: View {
     @Environment(AppModel.self) private var model
-    @State private var show = false
 
     var body: some View {
-        Button { show.toggle() } label: {
+        Button {
+            // 弹出框开着时点这个按钮：点在弹出框外面，它自己已经关了，这一下不能又把它打开
+            if Date().timeIntervalSince(model.themePaletteClosedAt) > 0.3 { model.themePaletteOpen.toggle() }
+        } label: {
             Image(systemName: "paintpalette.fill")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Theme.accent)
         }
         .buttonStyle(IconCircleButtonStyle())
         .help("主题")
-        .popover(isPresented: $show, arrowEdge: .bottom) {
-            ThemePicker()
-                .environment(model)
-                .padding(16)
-                .frame(width: 280)
-                .momentsAppearance(model.prefs.appearanceMode.colorScheme)
+        .anchorPreference(key: ThemePaletteAnchorKey.self, value: .bounds) { $0 }
+    }
+}
+
+/// 调色盘按钮在窗口里的位置
+struct ThemePaletteAnchorKey: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
+    }
+}
+
+/// 调色盘弹出框的落脚点：盖在调色盘按钮上的一块看不见、点不到的区域，放在 RootView 的 .id(themeID) 外面
+/// （PomeloApp 里用 overlayPreferenceValue 挂上）。换主题时 RootView 重建，这里不动，弹出框一直开着，可以连着选
+struct ThemePaletteHost: View {
+    @Environment(AppModel.self) private var model
+    let anchor: Anchor<CGRect>?
+    /// 按钮上一次报上来的位置：界面重建的那一下万一没报，弹出框也不会跳到窗口角上去
+    @State private var lastRect = CGRect.zero
+
+    var body: some View {
+        // 主窗口没开着 / 界面已经拆掉时不弹（状态万一还留着 true，也不会对着一个看不见的窗口弹出来）。
+        // 在 body 里读出来再交给弹出框：这几个值一变 body 就重算，弹出框跟着开关
+        let open = model.themePaletteOpen && model.mainWindowVisible && model.mainContentAlive
+        GeometryReader { proxy in
+            let reported = anchor.map { proxy[$0] }
+            let rect = reported ?? lastRect
+            Color.clear
+                .allowsHitTesting(false)   // 点击要落到下面的按钮上
+                .frame(width: max(rect.width, 1), height: max(rect.height, 1))
+                // 弹出框要挂在这一小块上（挂在 .position 后面的话，锚点就成了整个窗口）
+                .popover(isPresented: Binding(get: { open }, set: { model.themePaletteOpen = $0 }), arrowEdge: .bottom) {
+                    ThemePalettePopover().environment(model)
+                }
+                .position(x: rect.midX, y: rect.midY)
+                .onChange(of: reported, initial: true) { _, new in if let new { lastRect = new } }
         }
+    }
+}
+
+/// 弹出框里的内容。它不在 RootView 的 .id 底下，所以自己按 themeID 重建一次：里面的色块、描边才会换成新主题的颜色
+private struct ThemePalettePopover: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        ThemePicker()
+            .padding(16)
+            .frame(width: 280)
+            .id(model.prefs.themeID)
+            .momentsAppearance(model.prefs.appearanceMode.colorScheme)
     }
 }
 
@@ -82,6 +130,7 @@ struct SkinPicker: View {
                             .font(.uiBody.weight(selected ? .semibold : .regular))
                             .foregroundStyle(selected ? Theme.ink : Theme.ink2)
                             .lineLimit(1)
+                            .snapsFontWeight(on: selected)
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 6)

@@ -9,7 +9,8 @@ struct LaunchableApp: Sendable {
     let path: String
     let bundleID: String
     let name: String
-    let keys: [String]
+    /// 搜索键（各语言的名字、拼音、首字母），建索引时在后台处理成能直接按字节比的形式
+    let keys: SearchMatcher.Keys
     let isSystem: Bool
     /// App Store 装的 iPhone / iPad 应用（大肥鱼管家的卸载列表里没有它们）
     var isWrappediOS = false
@@ -135,13 +136,13 @@ final class AppIndex {
             let names = [app.name, fileName, app.bundleName] + localizedNames(Paths.join(path, "Contents/Resources"), info: info, languages: languages)
             let unique = AppNames.unique(names)
             return LaunchableApp(path: path, bundleID: app.bundleID, name: app.name,
-                                 keys: SearchMatcher.keys(for: unique),
+                                 keys: SearchMatcher.indexedKeys(for: unique),
                                  isSystem: system || path.hasPrefix("/System/"),
                                  isProtected: ProtectedSoftware.matches(app.bundleID) || unique.contains(where: ProtectedSoftware.matches))
         }
         if let w = readWrappediOSApp(path, languages: languages) {
             let unique = AppNames.unique([w.name, fileName] + w.names)
-            return LaunchableApp(path: path, bundleID: w.bundleID, name: w.name, keys: SearchMatcher.keys(for: unique),
+            return LaunchableApp(path: path, bundleID: w.bundleID, name: w.name, keys: SearchMatcher.indexedKeys(for: unique),
                                  isSystem: false, isWrappediOS: true,
                                  isProtected: ProtectedSoftware.matches(w.bundleID) || unique.contains(where: ProtectedSoftware.matches))
         }
@@ -167,7 +168,7 @@ final class AppIndex {
         let english = lang == "en" ? pane.names.first(where: { $0.allSatisfy(\.isASCII) }) : nil
         let title = preferred.first(where: { !AppNames.looksLikeIdentifier($0) }) ?? english ?? pane.names[0]
         return LaunchableApp(path: path, bundleID: pane.bundleID, name: title,
-                             keys: SearchMatcher.keys(for: AppNames.unique([title] + pane.names)),
+                             keys: SearchMatcher.indexedKeys(for: AppNames.unique([title] + pane.names)),
                              isSystem: true, settingsURL: url)
     }
 
@@ -341,14 +342,16 @@ enum SystemCommands {
         }
     }
 
-    /// 废纸篓里的顶层项目数（没有完全磁盘访问权限时读不到，返回 nil）
-    static var trashCount: Int? {
+    /// 废纸篓里的顶层项目数（没有完全磁盘访问权限时读不到，返回 nil）。
+    /// 这是文件系统查询，哪个线程都能调；启动器只在后台线程调（见 LauncherSystemState）
+    nonisolated static var trashCount: Int? {
         (try? FileManager.default.contentsOfDirectory(atPath: Paths.join(Paths.home, ".Trash")))?
             .filter { $0 != ".DS_Store" }.count
     }
 
-    /// 可推出的磁盘：/Volumes 下的外接盘、磁盘映像、网络卷
-    static func ejectableVolumes() -> [URL] {
+    /// 可推出的磁盘：/Volumes 下的外接盘、磁盘映像、网络卷。
+    /// 要问每个卷的属性，网络卷没响应时会一直卡着，所以只能在后台线程调
+    nonisolated static func ejectableVolumes() -> [URL] {
         let keys: [URLResourceKey] = [.volumeIsEjectableKey, .volumeIsRemovableKey, .volumeIsInternalKey,
                                       .volumeIsLocalKey, .volumeIsRootFileSystemKey]
         let vols = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
@@ -367,6 +370,19 @@ enum SystemCommands {
                 do { try NSWorkspace.shared.unmountAndEjectDevice(at: v); ok += 1 } catch { failed.append(v.lastPathComponent) }
             }
             DispatchQueue.main.async { MainActor.assumeIsolated { done(ok, failed) } }
+        }
+    }
+
+    /// 重新列一遍可推出的磁盘，全部推出；列和推出都在后台线程。found 是这一刻列到的个数（0：没有可推出的磁盘）
+    static func ejectAllVolumes(done: @escaping @MainActor (_ found: Int, _ ejected: Int, _ failed: [String]) -> Void) {
+        background {
+            let volumes = ejectableVolumes()
+            var ok = 0
+            var failed: [String] = []
+            for v in volumes {
+                do { try NSWorkspace.shared.unmountAndEjectDevice(at: v); ok += 1 } catch { failed.append(v.lastPathComponent) }
+            }
+            DispatchQueue.main.async { MainActor.assumeIsolated { done(volumes.count, ok, failed) } }
         }
     }
 

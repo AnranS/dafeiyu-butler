@@ -90,6 +90,9 @@ struct SpaceLensView: View {
             Text("看清楚是什么占满了磁盘").font(.uiTitle2.weight(.semibold))
             Text("以方块图展示每个文件夹的大小，逐层点进去，找到真正占空间的东西。")
                 .foregroundStyle(Theme.ink3)
+            if let last = vm.lastScan, vm.resultsReleased {
+                lastScanCard(last).frame(maxWidth: 560)
+            }
             HStack(spacing: 14) {
                 PrimaryButton(title: L("分析主目录"), symbol: "house") { vm.scan(path: Paths.home) }
                 Button("分析整个磁盘") { vm.scan(path: SpaceLensViewModel.dataVolume) }.controlSize(.large)
@@ -106,6 +109,30 @@ struct SpaceLensView: View {
             Spacer()
         }
         .padding(30)
+    }
+
+    /// 之前分析过、结果已经释放（窗口收起了一阵子，或者重新扫描中途停了）：说清楚上次看的是什么，一键再来一遍
+    private func lastScanCard(_ last: SpaceLensViewModel.LastScan) -> some View {
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("上次分析的是“\(last.title)”").font(.uiCallout.weight(.semibold))
+                Text("\(ByteFormat.string(last.size)) · \(last.fileCount) 个文件 · \(DateText.relative(last.finished))")
+                    .font(.uiCaption).foregroundStyle(Theme.ink2).monospacedDigit()
+                Text("分析结果不会一直占着内存：窗口收起一会儿、或者重新扫描时就释放了。")
+                    .font(.uiCaption).foregroundStyle(Theme.ink3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Button {
+                vm.scan(path: last.path)
+            } label: {
+                Label("重新分析", systemImage: "arrow.clockwise")
+            }
+            .controlSize(.large)
+        }
+        .padding(14)
+        .background(Theme.overlay(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
     }
 
     @ViewBuilder
@@ -169,6 +196,7 @@ struct SpaceLensView: View {
                         } label: {
                             Text(idx == 0 ? vm.rootTitle : n.name)
                                 .font(.uiCallout.weight(n === node ? .semibold : .regular))
+                                .snapsFontWeight(on: n === node)
                                 .padding(.horizontal, 6).padding(.vertical, 3)
                                 .background(n === node ? Color.pomelo.opacity(0.12) : .clear, in: Capsule())
                         }
@@ -227,9 +255,13 @@ struct SpaceLensList: View {
                 .padding(.vertical, 2)
                 .tag(child.id)
                 .contentShape(Rectangle())
-                .onTapGesture(count: 2) { vm.open(child) }
+                // 双击：文件夹进去；“其余 N 个较小的文件”再多列一些出来
+                .onTapGesture(count: 2) { if child.kind == .aggregate { vm.listMore() } else { vm.open(child) } }
+                .help(child.kind == .aggregate ? L("双击再列出 200 个") : "")
                 .contextMenu {
-                    if child.kind != .aggregate {
+                    if child.kind == .aggregate {
+                        Button("再列出 200 个文件") { vm.listMore() }
+                    } else {
                         let p = Paths.canonical(child.path)
                         if child.isContainer { Button("打开") { vm.open(child) } }
                         Button("在访达中显示") { FinderActions.reveal(p) }
@@ -250,6 +282,13 @@ struct SpaceLensList: View {
                 return .handled
             }
             return .ignored
+        }
+        // ↩ / ⌘↓ 进入选中的文件夹，⌘↑ 回上一级（和访达一样）；空格仍然是快速查看
+        .onKeyPress(.return) { vm.enterSelected() ? .handled : .ignored }
+        .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+            guard press.modifiers.contains(.command) else { return .ignored }
+            let done = press.key == .upArrow ? vm.leaveCurrent() : vm.enterSelected()
+            return done ? .handled : .ignored
         }
     }
 }

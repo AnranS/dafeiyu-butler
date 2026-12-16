@@ -2,16 +2,23 @@ import Darwin
 import Foundation
 
 enum DevRules {
+    /// 开发工具的几条子规则，按认领的先后排列。扫描器把它们各自登记成一条规则（JunkScanner.rules），
+    /// 这样 simctl 的两次查询和 docker 可以同时等，不用一个回话了再问下一个。
+    /// commandOnly：只产出“执行命令”的条目（没有路径目标），而且要等外部命令
+    static let parts: [(commandOnly: Bool, run: @Sendable (JunkContext) -> [JunkItem])] = [
+        (false, xcode),
+        (true, unavailableSimulators),
+        (true, simulatorRuntimes),
+        (false, packageManagers),
+        (false, homebrew),
+        (true, docker),
+        (false, android),
+        (false, misc),
+    ]
+
+    /// 全部子规则依次跑一遍（和拆开登记的结果、顺序相同）
     static func all(_ ctx: JunkContext) -> [JunkItem] {
-        var items: [JunkItem] = []
-        items += xcode(ctx)
-        items += simulators(ctx)
-        items += packageManagers(ctx)
-        items += homebrew(ctx)
-        items += docker(ctx)
-        items += android(ctx)
-        items += misc(ctx)
-        return items
+        parts.flatMap { $0.run(ctx) }
     }
 
     static let xcodeIcon: IconHint = .app("com.apple.dt.Xcode")
@@ -89,42 +96,55 @@ enum DevRules {
 
     // MARK: - 模拟器
 
+    private static let simctlCache = Locked<(at: Date, path: String?)?>(nil)
+
+    /// simctl 在哪儿（跟着 xcode-select 走）。一次扫描里两条规则都要用，一分钟内只问一次
     static var simctlPath: String? {
+        if let c = simctlCache.withLock({ $0 }), Date().timeIntervalSince(c.at) < 60 { return c.path }
+        var found: String?
         let r = Shell.run("/usr/bin/xcode-select", ["-p"], timeout: 10)
-        guard r.ok else { return nil }
-        let dev = r.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
-        let p = Paths.join(dev, "usr/bin/simctl")
-        return FileManager.default.isExecutableFile(atPath: p) ? p : nil
+        if r.ok {
+            let dev = r.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+            let p = Paths.join(dev, "usr/bin/simctl")
+            if FileManager.default.isExecutableFile(atPath: p) { found = p }
+        }
+        simctlCache.withLock { $0 = (Date(), found) }
+        return found
     }
 
     static func simulators(_ ctx: JunkContext) -> [JunkItem] {
-        guard let simctl = simctlPath else { return [] }
-        var items: [JunkItem] = []
+        unavailableSimulators(ctx) + simulatorRuntimes(ctx)
+    }
 
-        // 不可用的模拟器（对应的运行时已被删除）
+    /// 不可用的模拟器（对应的运行时已被删除）
+    static func unavailableSimulators(_ ctx: JunkContext) -> [JunkItem] {
+        guard let simctl = simctlPath else { return [] }
         let r = Shell.run(simctl, ["list", "devices", "-j"], timeout: 30)
-        if r.ok, let data = r.stdout.data(using: .utf8),
-           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let devices = json["devices"] as? [String: [[String: Any]]] {
-            var unavailable: [String] = []
-            for (_, list) in devices {
-                for d in list where (d["isAvailable"] as? Bool) == false {
-                    if let udid = d["udid"] as? String { unavailable.append(udid) }
-                }
-            }
-            if !unavailable.isEmpty {
-                let dirs = unavailable.map { ctx.lib("Developer/CoreSimulator/Devices/\($0)") }.filter(Paths.exists)
-                let size = dirs.reduce(Int64(0)) { $0 + SizeCalculator().size(of: $1).bytes }
-                items.append(JunkItem(
-                    id: "dev.sim.unavailable", category: .developer, title: L("不可用的模拟器"),
-                    detail: L("\(unavailable.count) 个模拟器对应的系统版本已不存在"),
-                    icon: .app("com.apple.iphonesimulator"),
-                    commands: [CommandSpec(executable: simctl, arguments: ["delete", "unavailable"])],
-                    commandSize: size, safety: .safe))
+        guard r.ok, let data = r.stdout.data(using: .utf8),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let devices = json["devices"] as? [String: [[String: Any]]] else { return [] }
+        var unavailable: [String] = []
+        for (_, list) in devices {
+            for d in list where (d["isAvailable"] as? Bool) == false {
+                if let udid = d["udid"] as? String { unavailable.append(udid) }
             }
         }
+        guard !unavailable.isEmpty else { return [] }
+        let dirs = unavailable.map { ctx.lib("Developer/CoreSimulator/Devices/\($0)") }.filter(Paths.exists)
+        // 一个模拟器动辄几个 GB、几万个文件：几个线程一起量，不再一个目录一个目录地走
+        let size = ParallelSizer.sizes(dirs.map { SizeRequest(path: $0) }).reduce(Int64(0)) { $0 + $1.bytes }
+        return [JunkItem(
+            id: "dev.sim.unavailable", category: .developer, title: L("不可用的模拟器"),
+            detail: L("\(unavailable.count) 个模拟器对应的系统版本已不存在"),
+            icon: .app("com.apple.iphonesimulator"),
+            commands: [CommandSpec(executable: simctl, arguments: ["delete", "unavailable"])],
+            commandSize: size, safety: .safe)]
+    }
 
-        // 模拟器运行时（每个 5~10 GB）
+    /// 模拟器运行时（每个 5~10 GB）
+    static func simulatorRuntimes(_ ctx: JunkContext) -> [JunkItem] {
+        guard let simctl = simctlPath else { return [] }
+        var items: [JunkItem] = []
         let rt = Shell.run(simctl, ["runtime", "list", "-j"], timeout: 30)
         if rt.ok, let data = rt.stdout.data(using: .utf8),
            let json = try? JSONSerialization.jsonObject(with: data) as? [String: [String: Any]] {

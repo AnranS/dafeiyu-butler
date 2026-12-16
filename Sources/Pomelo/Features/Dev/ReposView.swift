@@ -230,6 +230,7 @@ struct ReposView: View {
             ModuleHeader(section: .repos, subtitle: L("在 \(m.roots.map(Paths.display).joined(separator: L("、"))) 里找到 \(m.repos.count) 个 git 仓库")) {
                 HStack(spacing: 10) {
                     TextField("搜索项目、路径、分支、技术栈", text: $m.search).textFieldStyle(.roundedBorder).frame(width: 220)
+                        .pageSearchField()   // ⌘F
                     LeafTabs(options: [(ReposModel.Sort.activity, L("最近活动")), (.opened, L("最近打开")), (.name, L("名称"))], selection: $m.sort)
                     Menu {
                         Section("用这个编辑器打开") {

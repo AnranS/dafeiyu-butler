@@ -4,9 +4,6 @@ import SwiftUI
 /// 主窗口中的“系统监控”页：与菜单栏共享同一个采样器，打开时额外采样进程列表。
 struct MonitorPage: View {
     @Environment(AppModel.self) private var model
-    @State private var sortOrder = [KeyPathComparator(\ProcessStat.cpu, order: .reverse)]
-    @State private var search = ""
-    @State private var selection: Int32?
     /// 调试：离屏渲染时不使用滚动视图和表格
     var previewMode = false
 
@@ -99,7 +96,7 @@ struct MonitorPage: View {
                  fraction: s.memory.usedFraction)
             tile(symbol: "internaldrive", title: L("磁盘可用"), value: ByteFormat.string(disk.free),
                  detail: lowSpace ? L("空间不足，建议清理") : L("共 \(ByteFormat.string(disk.total))，可清除 \(ByteFormat.string(disk.purgeable))"),
-                 color: lowSpace ? Theme.danger : Theme.disk, fraction: disk.usedFraction)
+                 color: lowSpace ? Theme.danger : Theme.disk, fraction: disk.usedFraction, rolls: true)
             tile(symbol: "network", title: L("网络"), value: "↓ " + SpeedFormat.full(s.network.download),
                  detail: "↑ " + SpeedFormat.full(s.network.upload), color: Theme.download, fraction: nil)
             if let t = s.sensors.cpu {
@@ -110,12 +107,15 @@ struct MonitorPage: View {
             if let b = s.battery {
                 tile(symbol: b.isCharging ? "battery.100percent.bolt" : "battery.75percent", title: L("电池"), value: "\(b.level)%",
                      detail: b.isCharging ? L("充电中") : b.onAC ? L("已接电源") : b.minutesRemaining.map { L("约 \($0 / 60) 小时 \($0 % 60) 分") } ?? L("使用电池"),
-                     color: b.level <= 20 ? Theme.danger : Theme.battery, fraction: Double(b.level) / 100)
+                     color: b.level <= 20 ? Theme.danger : Theme.battery, fraction: Double(b.level) / 100, rolls: true)
             }
         }
     }
 
-    private func tile(symbol: String, title: String, value: String, detail: String, color: Color, fraction: Double?) -> some View {
+    /// - Parameter rolls: 数字变化时逐位滚动。只给不常变的读数（磁盘可用、电量）开；每次采样都变的（CPU、内存、网速、温度）
+    ///   直接换字——滚动动画每一帧都要重新栅格化文字，开着这一页就是十几个百分点的 CPU
+    private func tile(symbol: String, title: String, value: String, detail: String, color: Color, fraction: Double?,
+                      rolls: Bool = false) -> some View {
         // ui-moments 小卡片：等宽眉标 + 大数字（负字距）+ 细进度条 + 灰色说明
         VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 6) {
@@ -124,8 +124,8 @@ struct MonitorPage: View {
             }
             Text(value).font(.geist(24, .semibold)).tracking(-0.6).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.7)
-                .contentTransition(.numericText())
-                .animation(Motion.easeSlow, value: value)
+                .contentTransition(rolls ? .numericText() : .identity)
+                .animation(rolls ? Motion.easeSlow : nil, value: value)
             MeterBar(fraction: fraction ?? 0, color: color, height: 5)
                 .opacity(fraction == nil ? 0 : 1)
             Text(detail).font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1).minimumScaleFactor(0.8)
@@ -327,17 +327,20 @@ struct MonitorPage: View {
     // MARK: 进程
 
     private func processTable(_ s: MonitorSnapshot) -> some View {
-        let q = search.trimmingCharacters(in: .whitespaces).lowercased()
+        // 排序、搜索、选中的行记在 MonitorModel 里：切到别的页再回来、主窗口关久了界面被拆掉重建，都还是原来的样子
+        @Bindable var table = monitor
+        let q = table.tableSearch.trimmingCharacters(in: .whitespaces).lowercased()
         let rows = s.processes.filter { q.isEmpty || $0.name.lowercased().contains(q) || "\($0.pid)" == q }
-            .sorted(using: sortOrder)
+            .sorted(using: table.tableSort)
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("进程").font(.uiHeadline)
                 Text("\(rows.count) 个（当前用户）").font(.uiCaption).foregroundStyle(Theme.ink3)
                 Spacer()
-                TextField("搜索进程名或 PID", text: $search).textFieldStyle(.roundedBorder).frame(width: 220)
+                TextField("搜索进程名或 PID", text: $table.tableSearch).textFieldStyle(.roundedBorder).frame(width: 220)
+                    .pageSearchField()   // ⌘F
             }
-            Table(rows, selection: $selection, sortOrder: $sortOrder) {
+            Table(rows, selection: $table.tableSelection, sortOrder: $table.tableSort) {
                 TableColumn("进程", value: \.name) { p in
                     HStack(spacing: 8) {
                         if let app = p.appPath {

@@ -14,19 +14,41 @@ import SwiftUI
 // MARK: - 数字滚动
 
 extension View {
-    /// 数字变化时逐位滚动（“减弱动态效果”时直接跳变）
-    func rollingNumber(_ value: Double) -> some View { modifier(RollingNumber(value: value)) }
+    /// 数字变化时逐位滚动（“减弱动态效果”时直接跳变）。
+    /// 只给**不常变**的数字用（磁盘可用空间、清理结果、累计用量）：滚动的那 0.7 秒里，文字每一帧都要在本进程里重新栅格化
+    /// （带模糊的逐位过渡），每 2 秒跳一次的实时读数（网速、CPU 占用）套上它，面板开着就是十几个百分点的 CPU。
+    /// - Parameter shown: 屏幕上实际显示的那串字。给了它就只在这串字变了的时候才滚——底下的数值每次采样都在变
+    ///   （可用空间差几 KB）、显示出来却还是同一个 “182.3 GB” 时，不白起一轮动画
+    func rollingNumber(_ value: Double, shown: String? = nil) -> some View { modifier(RollingNumber(value: value, shown: shown)) }
 }
 
 private struct RollingNumber: ViewModifier {
     let value: Double
+    let shown: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        content
-            .contentTransition(reduceMotion ? .identity : .numericText(value: value))
-            .animation(reduceMotion ? nil : Motion.easeSlow, value: value)
+        if let shown {
+            content
+                .contentTransition(reduceMotion ? .identity : .numericText(value: value))
+                .animation(reduceMotion ? nil : Motion.easeSlow, value: shown)
+        } else {
+            content
+                .contentTransition(reduceMotion ? .identity : .numericText(value: value))
+                .animation(reduceMotion ? nil : Motion.easeSlow, value: value)
+        }
     }
+}
+
+// MARK: - 字重
+
+extension View {
+    /// 字重跟着 value 变的文字 / 图标（选中的那一项加粗）：变的那一下不做过渡，直接换。
+    ///
+    /// 字重放在动画里变，SwiftUI 会去插值字形的轮廓，这种过渡它交给 GPU（RenderBox）来画：每次都要临时申请
+    /// 300 MB 左右的显存池、一秒多以后才还回去——侧边栏每换一页、分段控件每点一下，内存占用就冲高一次。
+    /// 颜色、底色的渐变不受影响（它们不走这条路），所以只把“变粗”这一下从动画里拿出来
+    func snapsFontWeight<V: Equatable>(on value: V) -> some View { animation(nil, value: value) }
 }
 
 // MARK: - 渐变

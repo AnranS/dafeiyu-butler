@@ -1,7 +1,8 @@
 import PomeloCore
 import SwiftUI
 
-/// “壁纸”页：上面是现在的壁纸和自动换的设置，下面按图源分页、按分类和横竖屏筛的缩略图网格，悬停出现“设为壁纸”
+/// “壁纸”页：上面是现在的壁纸和自动换的设置，下面按图源分页、按分类和横竖屏筛的缩略图网格。
+/// 缩略图上的“设为壁纸”等操作：鼠标悬停、键盘走到（Tab）、右键菜单、读屏的“操作”都能用到
 struct WallpaperView: View {
     @Environment(AppModel.self) private var model
 
@@ -27,6 +28,9 @@ struct WallpaperView: View {
                 }
                 .padding(24)
             }
+            // 没设上、没存下来这类提示钉在滚动区域上方：以前写在最上面“现在的壁纸”卡片里，
+            // 网格翻到下面点“设为壁纸”失败时看不到，像是点了没反应。失败的那张卡片上也会标出来
+            .pinnedNotice(m.message, kind: m.messageKind) { m.message = nil }
         }
         .onAppear { m.appear() }
     }
@@ -99,10 +103,6 @@ private struct CurrentWallpaperCard: View {
                     }
                 }
                 .font(.uiCallout)
-                if let msg = m.message {
-                    Label(msg, systemImage: "exclamationmark.triangle.fill")
-                        .font(.uiCaption).foregroundStyle(Theme.warn).fixedSize(horizontal: false, vertical: true)
-                }
             }
             Spacer(minLength: 0)
         }
@@ -183,6 +183,7 @@ private struct GalleryBar: View {
                             Text(L("\(m.bingFiltered.count) 张")).font(.uiCaption).foregroundStyle(Theme.ink3).fixedSize()
                         }
                         TextField("搜索标题", text: $m.bingQuery).textFieldStyle(.roundedBorder).frame(width: 160)
+                            .pageSearchField()   // ⌘F
                     }
                     if m.tab == .anime {
                         if !m.animeTag.isEmpty {
@@ -190,6 +191,7 @@ private struct GalleryBar: View {
                         }
                         TextField("搜索角色或作品，比如 初音未来", text: $m.animeQuery)
                             .textFieldStyle(.roundedBorder).frame(width: 240)
+                            .pageSearchField()   // ⌘F
                             .onSubmit { m.searchAnime() }
                             .help(L("按 Danbooru 的标签搜，中文、日文名会先查成标签；回车搜，清空后回车回到分类"))
                     }
@@ -214,6 +216,7 @@ private struct TopicChip: View {
             Text(title)
                 .font(.geist(12, selected ? .semibold : .medium))
                 .foregroundStyle(selected ? Theme.ink : Theme.ink2)
+                .snapsFontWeight(on: selected)
                 .padding(.horizontal, 12)
                 .frame(height: 26)
                 .background(Capsule().fill(selected ? Theme.accentSoft : Theme.overlay(0.06)))
@@ -221,6 +224,7 @@ private struct TopicChip: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -289,30 +293,44 @@ private struct WallpaperGallery: View {
     }
 }
 
-/// 一张缩略图：横图 16:10、竖图 10:16，悬停出现“设为壁纸”和“保存到图片”；右上角爱心收藏；正在用的标“使用中”
+/// 一张缩略图：横图 16:10、竖图 10:16；右上角爱心收藏；正在用的标“使用中”，刚才没设上 / 没存下来的标在左下角。
+///
+/// “设为壁纸”“保存到图片”这些操作以前只在鼠标悬停时出现，不用鼠标就够不着。现在四条路都通：
+/// - 鼠标悬停：和以前一样；
+/// - 键盘（系统开了“键盘导航”时）：Tab 走到卡片上，操作就显示出来，空格 / 回车设为壁纸，再按 Tab 走到里面的按钮；
+/// - 右键菜单：全部操作；
+/// - 读屏：一张卡片是一个元素（名字 + 使用中 / 已收藏 / 没设上…），默认动作是设为壁纸，其余在“操作”里。
 private struct WallpaperCard: View {
     @Environment(AppModel.self) private var model
     let item: WallpaperItem
     @State private var hover = false
     @State private var image: NSImage?
+    @FocusState private var focus: Part?
+
+    /// 键盘焦点在卡片的哪一部分
+    private enum Part { case card, apply, save, shuffle, favorite }
 
     var body: some View {
         let m = model.wallpaper
         let busy = m.applyingID == item.id || m.savingID == item.id
         let inUse = m.currentItem?.id == item.id
+        let favorite = m.isFavorite(item)
+        let failure = m.failure(for: item)
+        // 鼠标在上面，或者键盘焦点在这张卡片（或它里面的按钮）上：显示操作
+        let active = hover || focus != nil
         VStack(alignment: .leading, spacing: 8) {
             // 先按比例定好框，图放在上面一层再裁掉：直接把铺满的图放进 ZStack，比例和框不一样时（必应缩略图是 16:9）会撑出框外
             Rectangle().fill(Theme.surface)
                 .aspectRatio(item.orientation == .portrait ? 10.0 / 16.0 : 16.0 / 10.0, contentMode: .fit)
                 .overlay {
                     if let image {
-                        Image(nsImage: image).resizable().scaledToFill()
+                        Image(nsImage: image).resizable().scaledToFill().accessibilityHidden(true)
                     } else {
                         ProgressView().controlSize(.small)
                     }
                 }
                 .overlay {
-                    if hover || busy {
+                    if active || busy {
                         Color.black.opacity(0.28)
                         if busy {
                             ProgressView().controlSize(.regular)
@@ -321,14 +339,19 @@ private struct WallpaperCard: View {
                                 Button { m.apply(item) } label: { Label(L("设为壁纸"), systemImage: "checkmark.rectangle") }
                                     .buttonStyle(StudioButtonStyle(kind: .primary))
                                     .disabled(m.applyingID != nil)
+                                    .focused($focus, equals: .apply)
                                 Button { m.saveToPictures(item) } label: { Image(systemName: "square.and.arrow.down") }
                                     .buttonStyle(IconCircleButtonStyle())
                                     .disabled(m.savingID != nil)
                                     .help(L("保存到“图片”"))
+                                    .accessibilityLabel(L("保存到“图片”"))
+                                    .focused($focus, equals: .save)
                                 if item.source == .theme {
-                                    Button { m.reshuffleTheme(item); image = nil } label: { Image(systemName: "shuffle") }
+                                    Button { reshuffle() } label: { Image(systemName: "shuffle") }
                                         .buttonStyle(IconCircleButtonStyle())
                                         .help(L("换一组气泡的位置"))
+                                        .accessibilityLabel(L("换一组气泡的位置"))
+                                        .focused($focus, equals: .shuffle)
                                 }
                             }
                         }
@@ -338,13 +361,15 @@ private struct WallpaperCard: View {
                 .overlay(alignment: .topTrailing) {
                     if item.source != .theme {
                         Button { m.toggleFavorite(item) } label: {
-                            Image(systemName: m.isFavorite(item) ? "heart.fill" : "heart")
-                                .foregroundStyle(m.isFavorite(item) ? Theme.danger : Theme.ink)
+                            Image(systemName: favorite ? "heart.fill" : "heart")
+                                .foregroundStyle(favorite ? Theme.danger : Theme.ink)
                         }
                         .buttonStyle(IconCircleButtonStyle())
                         .padding(8)
-                        .opacity(hover || m.isFavorite(item) ? 1 : 0)
-                        .help(m.isFavorite(item) ? L("取消收藏") : L("收藏"))
+                        .opacity(active || favorite ? 1 : 0)
+                        .help(favorite ? L("取消收藏") : L("收藏"))
+                        .accessibilityLabel(favorite ? L("取消收藏") : L("收藏"))
+                        .focused($focus, equals: .favorite)
                     }
                 }
                 .overlay(alignment: .topLeading) {
@@ -355,6 +380,20 @@ private struct WallpaperCard: View {
                             .background(Capsule().fill(Theme.accent))
                             .foregroundStyle(ThemeAccent.current.prefersDarkText ? Theme.onAccent : .white)
                             .padding(8)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .overlay(alignment: .bottomLeading) {
+                    // 刚才没设上 / 没存下来的就是这一张（整句原因在页面上方的提示和悬停说明里）
+                    if let failure {
+                        Label(failure.badge, systemImage: "exclamationmark.triangle.fill")
+                            .font(.uiCaption.weight(.semibold))
+                            .padding(.horizontal, 8).padding(.vertical, 4)
+                            .background(Capsule().fill(Theme.warn))
+                            .foregroundStyle(Color.black.opacity(0.85))
+                            .padding(8)
+                            .help(failure.message)
+                            .accessibilityHidden(true)
                     }
                 }
             VStack(alignment: .leading, spacing: 2) {
@@ -363,19 +402,65 @@ private struct WallpaperCard: View {
             }
             .padding(.horizontal, 4)
             .help(subtitle.isEmpty ? item.title : item.title + "\n" + subtitle)
+            .accessibilityHidden(true)
         }
         .padding(8)
         .studioCard(cornerRadius: 14)
+        .background { focusTarget(inUse: inUse, favorite: favorite, failure: failure) }
         .onHover { hover = $0 }
         .contextMenu {
             Button(L("设为壁纸")) { m.apply(item) }
             Button(L("保存到“图片”")) { m.saveToPictures(item) }
             if item.source != .theme {
-                Button(m.isFavorite(item) ? L("取消收藏") : L("收藏")) { m.toggleFavorite(item) }
+                Button(favorite ? L("取消收藏") : L("收藏")) { m.toggleFavorite(item) }
+            } else {
+                Button(L("换一组气泡的位置")) { reshuffle() }
             }
             if let page = item.pageURL { Button(L("打开出处")) { NSWorkspace.shared.open(page) } }
         }
         .task(id: item.id) { image = await WallpaperModel.thumbnail(for: item) }
+    }
+
+    /// 键盘焦点和读屏落脚的一层：和卡片一样大，垫在卡片后面。
+    /// 它是卡片里那些按钮的“兄弟”而不是“上一级”，所以按钮照样能用 Tab 走到；焦点环按卡片的圆角画
+    private func focusTarget(inUse: Bool, favorite: Bool, failure: WallpaperModel.ItemFailure?) -> some View {
+        let m = model.wallpaper
+        var state: [String] = []
+        if inUse { state.append(L("使用中")) }
+        if favorite { state.append(L("已收藏")) }
+        if let failure { state.append(failure.message) }
+        if !subtitle.isEmpty { state.append(subtitle) }
+        return Color.clear
+            .contentShape(.focusEffect, RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .focusable(interactions: .activate)
+            .focused($focus, equals: .card)
+            // 只管焦点在卡片本身时的空格 / 回车；焦点在里面的按钮上时不插手（不然按“保存”会变成设为壁纸）
+            .onKeyPress(keys: [.space, .return], phases: .down) { _ in
+                guard focus == .card, m.applyingID == nil else { return .ignored }
+                m.apply(item)
+                return .handled
+            }
+            .accessibilityElement()
+            .accessibilityLabel(item.title)
+            .accessibilityValue(state.joined(separator: L("，")))
+            .accessibilityHint(L("设为壁纸"))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { m.apply(item) }
+            .accessibilityActions {
+                Button(L("保存到“图片”")) { m.saveToPictures(item) }
+                if item.source != .theme {
+                    Button(favorite ? L("取消收藏") : L("收藏")) { m.toggleFavorite(item) }
+                } else {
+                    Button(L("换一组气泡的位置")) { reshuffle() }
+                }
+                if let page = item.pageURL { Button(L("打开出处")) { NSWorkspace.shared.open(page) } }
+            }
+    }
+
+    /// 主题壁纸换一组气泡的位置（缩略图跟着重画）
+    private func reshuffle() {
+        model.wallpaper.reshuffleTheme(item)
+        image = nil
     }
 
     private var subtitle: String {

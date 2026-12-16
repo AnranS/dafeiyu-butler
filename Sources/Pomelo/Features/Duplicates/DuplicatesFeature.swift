@@ -265,7 +265,7 @@ struct DuplicateGroupRow: View {
         let isExpanded = vm.expanded.contains(group.id)
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
-                Checkbox(state: vm.groupState(group)) { vm.toggleGroup(group) }
+                Checkbox(state: vm.groupState(group), label: group.files[0].name) { vm.toggleGroup(group) }
                 ThumbnailView(path: group.files[0].path, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
@@ -289,7 +289,7 @@ struct DuplicateGroupRow: View {
             if isExpanded {
                 ForEach(group.files) { f in
                     HStack(spacing: 8) {
-                        Checkbox(state: vm.marked.contains(f.path) ? .on : .off) { vm.toggle(f, in: group) }
+                        Checkbox(state: vm.marked.contains(f.path) ? .on : .off, label: Paths.display(f.path)) { vm.toggle(f, in: group) }
                         FileIcon(path: f.path, size: 18)
                         VStack(alignment: .leading, spacing: 1) {
                             HStack(spacing: 4) {
@@ -538,7 +538,7 @@ struct SimilarGroupCard: View {
                                     .opacity(isMarked ? 0.65 : 1)
                                     .onTapGesture(count: 2) { previewURL = URL(fileURLWithPath: img.path) }
                                     .onTapGesture { vm.toggle(img, in: group) }
-                                Checkbox(state: isMarked ? .on : .off) { vm.toggle(img, in: group) }
+                                Checkbox(state: isMarked ? .on : .off, label: URL(fileURLWithPath: img.path).lastPathComponent) { vm.toggle(img, in: group) }
                                     .padding(6)
                                     .background(Theme.page.opacity(0.78), in: RoundedRectangle(cornerRadius: 5))
                                     .padding(6)

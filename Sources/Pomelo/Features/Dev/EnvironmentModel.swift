@@ -14,8 +14,23 @@ final class EnvironmentModel {
     private(set) var findings: [DoctorFinding] = []
     private(set) var managed = ManagedEnvConfig()
     private(set) var lastScan: Date?
-    /// 操作后的一句说明（例如“已写入 env.sh，新开的终端生效”）
+    /// 操作后的一句说明（例如“已写入 env.sh，新开的终端生效”）。“开发环境”和“扩展与包”两页都显示它
     var notice: String?
+    /// 上面这句说的是“没成”时记下原话：页面据此用警示的样子显示。别处直接给 notice 赋值的按普通说明算
+    @ObservationIgnored private var failedNotice: String?
+    var noticeKind: NoticeKind { notice != nil && notice == failedNotice ? .failure : .info }
+
+    /// 普通说明（已写入、已移到废纸篓…）
+    func inform(_ text: String) {
+        failedNotice = nil
+        notice = text
+    }
+
+    /// 没成、或者写进去了却没生效：用警示的样子显示
+    func fail(_ text: String) {
+        failedNotice = text
+        notice = text
+    }
 
     var mirror: DevMirror {
         didSet { UserDefaults.standard.set(mirror.rawValue, forKey: "devMirror") }
@@ -82,7 +97,7 @@ final class EnvironmentModel {
         body(&next)
         guard next != managed else { return }
         guard envFileExists else {
-            notice = L("还没有开发环境目录：先在上面点“建立开发环境目录”")
+            fail(L("还没有开发环境目录：先在上面点“建立开发环境目录”"))
             return
         }
         let file = envFile
@@ -96,10 +111,10 @@ final class EnvironmentModel {
             do {
                 let backup = try ManagedEnv.apply(next, file: file, root: root)
                 self.managed = next
-                self.notice = L("已写入 \(Paths.display(file))，备份在 \(Paths.display(backup))。新打开的终端窗口生效。")
+                self.inform(L("已写入 \(Paths.display(file))，备份在 \(Paths.display(backup))。新打开的终端窗口生效。"))
                 self.rescanAndVerify(verify)
             } catch {
-                self.notice = L("写入失败：\(error.localizedDescription)")
+                self.fail(L("写入失败：\(error.localizedDescription)"))
             }
         }
     }
@@ -109,7 +124,7 @@ final class EnvironmentModel {
         guard let verify else { return }
         Task { @MainActor in
             while phase == .scanning { try? await Task.sleep(nanoseconds: 200_000_000) }
-            if let env, let problem = verify(env) { notice = problem }
+            if let env, let problem = verify(env) { fail(problem) }
         }
     }
 
@@ -157,10 +172,10 @@ final class EnvironmentModel {
                   detail: rcFiles.map(Paths.display).joined(separator: "\n"), button: L("建立")) { [weak self] in
             do {
                 let changed = try ManagedEnv.initialize(root: root, shell: env.shell)
-                self?.notice = L("已建立。改动的文件：\(changed.map(Paths.display).joined(separator: L("、")))。新打开的终端生效。")
+                self?.inform(L("已建立。改动的文件：\(changed.map(Paths.display).joined(separator: L("、")))。新打开的终端生效。"))
                 self?.scan(refreshEnv: true)
             } catch {
-                self?.notice = L("建立失败：\(error.localizedDescription)")
+                self?.fail(L("建立失败：\(error.localizedDescription)"))
             }
         }
     }
@@ -318,9 +333,9 @@ final class EnvironmentModel {
                     try FileManager.default.trashItem(at: URL(fileURLWithPath: install.path), resultingItemURL: nil)
                     if kind == .node, self.managed.node == install.key { self.setDefaultNode(nil) }
                     if kind == .go, self.managed.go == install.key { self.setDefaultGo(nil) }
-                    self.notice = L("已移到废纸篓：\(Paths.display(install.path))")
+                    self.inform(L("已移到废纸篓：\(Paths.display(install.path))"))
                 } catch {
-                    self.notice = L("删除失败：\(error.localizedDescription)")
+                    self.fail(L("删除失败：\(error.localizedDescription)"))
                 }
                 self.scan(refreshEnv: false)
             }
