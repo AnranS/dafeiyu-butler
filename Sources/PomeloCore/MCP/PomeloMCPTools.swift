@@ -865,7 +865,8 @@ public enum PomeloMCP {
         let uptime = Int(s.uptime)
         return try .json(SystemOut(
             cpuPercent: Int((s.cpu.total * 100).rounded()),
-            cpu: "\(info.model), \(info.performanceCores) performance + \(info.efficiencyCores) efficiency cores",
+            cpu: info.tiers.isEmpty ? "\(info.model), \(info.logicalCores) cores"
+                : "\(info.model), " + info.tiers.map { "\($0.count) \($0.name.lowercased())" }.joined(separator: " + ") + " cores",
             loadAverage: s.loadAverage.map { ($0 * 100).rounded() / 100 },
             memoryUsed: ByteFormat.string(s.memory.used), memoryTotal: ByteFormat.string(s.memory.total),
             memoryPressure: s.memory.pressure.title, compressedMemory: ByteFormat.string(s.memory.compressed),

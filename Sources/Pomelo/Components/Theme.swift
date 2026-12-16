@@ -190,6 +190,8 @@ enum Theme {
     // 指标色：同一指标在概览、曲线、菜单栏面板里用同一种颜色
     static let cpu = blue
     static let cpuEfficiency = cyan
+    /// 每组核心的颜色：最快的一组（0）蓝色，其余青色
+    static func cpuTier(_ tier: Int) -> Color { tier == 0 ? cpu : cpuEfficiency }
     static let gpu = purple
     static let gpuTiler = pink
     static let memory = green

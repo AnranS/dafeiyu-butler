@@ -23,7 +23,7 @@ enum ExtraCommands {
                              测速：磁盘的顺序和 4K 随机读写（默认启动盘、1 GB，测完删除测试文件）；
                              网络的下载、上传和响应能力（macOS 自带的 networkQuality，约 20 秒）。不写 disk / net 就都测。
                              网络默认连就近节点（上传仍交给苹果分配的节点），--server apple 全部连苹果分配的节点
-    """) + "\n" + TasksCommand.usage
+    """) + "\n" + AudioCommand.usage + "\n" + StartupCommand.usage + "\n" + SysInfoCommand.usage + "\n" + TasksCommand.usage
 
     /// 处理了返回 true
     static func handle(_ cmd: String, _ args: [String], json: Bool) -> Bool {
@@ -52,6 +52,12 @@ enum ExtraCommands {
             speedTest(args: Array(args.dropFirst(2)), json: json)
         case "tasks", "task", "todo":
             TasksCommand.run(Array(args.dropFirst(2)), json: json)
+        case "sysinfo", "info":
+            SysInfoCommand.run(Array(args.dropFirst(2)), json: json)
+        case "startup", "login-items":
+            StartupCommand.run(Array(args.dropFirst(2)), json: json)
+        case "audio", "sound":
+            AudioCommand.run(Array(args.dropFirst(2)), json: json)
         default:
             return false
         }

@@ -406,6 +406,9 @@ public final class DisplayBrightnessService: @unchecked Sendable {
         }
     }
 
+    /// 显示器的名字（“Studio Display”）；读不到返回 nil。本机信息页也用
+    public static func productName(of id: CGDirectDisplayID) -> String? { productName(PrivateAPI.info(id)) }
+
     private static func productName(_ info: [String: Any]) -> String? {
         if let names = info["DisplayProductName"] as? [String: String] {
             return names["zh_CN"] ?? names["en_US"] ?? names.values.first

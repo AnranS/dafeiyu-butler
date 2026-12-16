@@ -60,6 +60,26 @@ struct VolumeCompactRow: View {
     }
 }
 
+/// 侧边栏里外置硬盘的一行：名字、可用空间、已用百分比和一条细的容量条（比启动盘那一块矮一半，给页面列表腾地方）
+struct VolumeMiniRow: View {
+    let volume: VolumeInfo
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
+                Image(systemName: volume.symbol).font(.system(size: 10, weight: .medium)).foregroundStyle(Theme.textSecondary)
+                Text(volume.name).font(.geist(11, .semibold)).foregroundStyle(Theme.textPrimary).lineLimit(1).truncationMode(.middle)
+                Spacer(minLength: 4)
+                Text(ByteFormat.string(volume.free)).font(.geist(10.5)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                Text("\(Int((volume.usedFraction * 100).rounded()))%")
+                    .font(.geistMono(11)).foregroundStyle(volume.isLow ? Theme.danger : Theme.textSecondary)
+            }
+            VolumeUsageBar(volume: volume, height: 3)
+        }
+        .help(L("\(volume.name)：\(volume.summary)，可用 \(ByteFormat.string(volume.free)) / \(ByteFormat.string(volume.total))，剩余 \(volume.freePercent)%"))
+    }
+}
+
 /// 菜单栏面板里的一行：名字、剩余百分比、可用空间、容量条
 struct VolumePanelRow: View {
     let volume: VolumeInfo

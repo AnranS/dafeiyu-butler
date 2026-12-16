@@ -98,14 +98,19 @@ struct MonitorPopover: View {
         .onAppear {
             monitor.beginDetail()
             model.display.refresh()   // 用户可能按过显示器上的按钮，打开时重新读一次
+            model.controls.watch("panel", true)
         }
-        .onDisappear { monitor.endDetail() }
+        .onDisappear {
+            monitor.endDetail()
+            model.controls.watch("panel", false)
+        }
     }
 
     private func cards(_ s: MonitorSnapshot) -> some View {
         VStack(spacing: 10) {
             diskCard(s)
             if !model.display.items.isEmpty { brightnessCard }
+            controlsCard
             HStack(alignment: .top, spacing: 10) {
                 cpuCard(s)
                 gpuCard(s)
@@ -230,7 +235,7 @@ struct MonitorPopover: View {
                     .font(.uiCaption2).foregroundStyle(Theme.ink3)
                 }
                 Sparkline(values: monitor.cpuHistory, maxValue: 1, color: Theme.cpu).frame(height: 26)
-                coreBars(s.cpu.perCore, efficiency: s.cpuInfo.efficiencyCores)
+                coreBars(s.cpu.perCore, info: s.cpuInfo)
             }
         }
     }
@@ -268,10 +273,9 @@ struct MonitorPopover: View {
                     Spacer()
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    tempRow(L("性能核"), t.cpu)
-                    tempRow(L("能效核"), t.efficiencyCores)
-                    tempRow("GPU", t.gpu)
-                    tempRow(L("电池"), t.battery)
+                    ForEach(t.rows(cpu: s.cpuInfo, hasBattery: s.battery != nil), id: \.title) { row in
+                        tempRow(row.title, row.value)
+                    }
                 }
                 .font(.uiCaption2)
                 if t.fans.isEmpty {
@@ -407,6 +411,93 @@ struct MonitorPopover: View {
         }
     }
 
+    // MARK: 控制（保持唤醒、音频输出）
+
+    private var controlsCard: some View {
+        let c = model.controls
+        return card {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 6) {
+                    Label("控制", systemImage: "switch.2").font(.uiCallout.weight(.semibold))
+                    if let end = c.awakeUntil {
+                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                            Text(KeepAwake.remainingText(until: end, now: context.date)).font(.geistMono(10.5)).foregroundStyle(Theme.ink3)
+                        }
+                    }
+                    Spacer()
+                    Button { openMain(.controls) } label: { Image(systemName: "slider.horizontal.3") }
+                        .buttonStyle(.plain).foregroundStyle(Theme.ink3).help("控制中心")
+                }
+                HStack(spacing: 6) {
+                    awakeChip(.display, symbol: "sun.max.fill")
+                    awakeChip(.system, symbol: "bolt.fill")
+                    Menu {
+                        ForEach(KeepAwake.durations, id: \.self) { minutes in
+                            Button {
+                                c.setAwakeMinutes(minutes ?? 0)
+                            } label: {
+                                if (minutes ?? 0) == c.awakeMinutes { Label(KeepAwake.durationTitle(minutes), systemImage: "checkmark") }
+                                else { Text(KeepAwake.durationTitle(minutes)) }
+                            }
+                        }
+                    } label: {
+                        Text(KeepAwake.durationTitle(c.awakeMinutes == 0 ? nil : c.awakeMinutes)).font(.uiCaption)
+                    }
+                    .menuStyle(.borderlessButton).fixedSize().help("保持唤醒多久")
+                    Spacer(minLength: 0)
+                }
+                if let output = c.audio.defaultOutput {
+                    HStack(spacing: 8) {
+                        Button { c.toggleMute(input: false) } label: {
+                            Image(systemName: c.audio.outputMuted == true ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                                .font(.system(size: 11)).foregroundStyle(c.audio.outputMuted == true ? Theme.danger : Theme.ink2).frame(width: 16)
+                        }
+                        .buttonStyle(.plain).disabled(c.audio.outputMuted == nil).help(c.audio.outputMuted == true ? "取消静音" : "静音")
+                        Menu {
+                            ForEach(c.audio.outputs) { device in
+                                Button {
+                                    c.select(device, input: false)
+                                } label: {
+                                    if device.isDefaultOutput { Label(device.name, systemImage: "checkmark") } else { Text(verbatim: device.name) }
+                                }
+                            }
+                        } label: {
+                            Text(verbatim: output.name).font(.uiCaption).lineLimit(1).truncationMode(.middle)
+                        }
+                        .menuStyle(.borderlessButton).frame(width: 110, alignment: .leading).help("换一个输出设备")
+                        if let volume = c.audio.outputVolume {
+                            Slider(value: Binding(get: { Double(volume) }, set: { c.setVolume(Float($0), input: false) }), in: 0...1)
+                                .controlSize(.mini).tint(Theme.pink)
+                            Text("\(Int((volume * 100).rounded()))%").font(.geistMono(10.5)).foregroundStyle(Theme.ink3)
+                                .frame(width: 32, alignment: .trailing)
+                        } else {
+                            Spacer(minLength: 0)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func awakeChip(_ mode: KeepAwakeMode, symbol: String) -> some View {
+        let c = model.controls
+        let on = c.awakeMode == mode
+        return Button { c.toggleAwake(mode) } label: {
+            HStack(spacing: 4) {
+                Image(systemName: symbol).font(.system(size: 10, weight: .semibold))
+                Text(mode.title).font(.uiCaption)
+            }
+            .foregroundStyle(on ? Theme.amber : Theme.ink2)
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(Capsule().fill(on ? Theme.amber.opacity(0.16) : Theme.rail.opacity(0.6)))
+            .overlay(Capsule().strokeBorder(on ? Theme.amber.opacity(0.45) : Theme.line, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(mode == .display ? "屏幕不变暗、不关，电脑也不睡" : "电脑不睡，屏幕照常可以关")
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     // MARK: 底部
 
     // MARK: AI 余量
@@ -484,20 +575,22 @@ struct MonitorPopover: View {
         .frame(width: 52, height: 52)
     }
 
-    /// 每个核心的使用率；Apple 芯片上编号靠前的是能效核（青色），其余为性能核
-    private func coreBars(_ cores: [Double], efficiency: Int) -> some View {
+    /// 每个核心的使用率，按分组排：慢的一组在前（青色），最快的一组在后（蓝色）
+    private func coreBars(_ cores: [Double], info: CPUInfo) -> some View {
         HStack(alignment: .bottom, spacing: 2) {
-            ForEach(Array(cores.enumerated()), id: \.offset) { i, v in
+            ForEach(info.coreSlots(count: cores.count), id: \.index) { slot in
                 ZStack {
                     RoundedRectangle(cornerRadius: 1).fill(Theme.rail)
                     // 每个核心的小条每次采样都在变：长短的过渡交给 Core Animation（见 TickLayers.swift）
-                    TickBarFill(fraction: max(v, 1.0 / 18), color: i < efficiency ? Theme.cpuEfficiency : Theme.cpu,
+                    TickBarFill(fraction: max(cores[slot.index], 1.0 / 18), color: Theme.cpuTier(slot.tier),
                                 axis: .vertical, cornerRadius: 1, minLength: 1)
                 }
                 .frame(height: 18)
             }
         }
-        .help("每个核心的使用率（青色：能效核，蓝色：性能核）")
+        .help(info.tiers.count == 2
+              ? L("每个核心的使用率（青色：\(info.tiers[1].title)，蓝色：\(info.tiers[0].title)）")
+              : L("每个核心的使用率"))
     }
 
     private func meterRow(_ title: String, _ v: Double, _ color: Color) -> some View {

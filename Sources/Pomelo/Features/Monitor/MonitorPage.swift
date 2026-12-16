@@ -83,7 +83,7 @@ struct MonitorPage: View {
         let lowSpace = disk.free < 20_000_000_000 || Double(disk.free) < Double(disk.total) * 0.1
         return HStack(spacing: 14) {
             tile(symbol: "cpu", title: "CPU", value: pct(s.cpu.total),
-                 detail: "\(s.cpuInfo.model.replacingOccurrences(of: "Apple ", with: "")) · \(s.cpuInfo.efficiencyCores > 0 ? "\(s.cpuInfo.performanceCores)P + \(s.cpuInfo.efficiencyCores)E" : L("\(s.cpuInfo.logicalCores) 核"))", color: Theme.cpu,
+                 detail: "\(s.cpuInfo.model.replacingOccurrences(of: "Apple ", with: "")) · \(s.cpuInfo.shortSummary)", color: Theme.cpu,
                  fraction: s.cpu.total)
             if let g = s.gpu {
                 tile(symbol: "rectangle.3.group", title: "GPU", value: pct(g.utilization),
@@ -146,23 +146,27 @@ struct MonitorPage: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 12) {
                     Text("每个核心").font(.uiCaption).foregroundStyle(Theme.ink3)
-                    if s.cpuInfo.efficiencyCores > 0 {
-                        legendDot(Theme.cpuEfficiency, L("能效核 \(s.cpuInfo.efficiencyCores)"))
-                        legendDot(Theme.cpu, L("性能核 \(s.cpuInfo.performanceCores)"))
+                    // 慢的一组在前，和下面小条的顺序一样
+                    ForEach(Array(s.cpuInfo.tiers.enumerated()).reversed(), id: \.offset) { tier, group in
+                        legendDot(Theme.cpuTier(tier), "\(group.title) \(group.count)")
                     }
                     Spacer()
                     Text("用户 \(pct(s.cpu.user)) · 系统 \(pct(s.cpu.system))").font(.uiCaption).foregroundStyle(Theme.ink3)
                 }
                 HStack(alignment: .bottom, spacing: 3) {
-                    ForEach(Array(s.cpu.perCore.enumerated()), id: \.offset) { i, v in
-                        let isE = i < s.cpuInfo.efficiencyCores
+                    // 按分组排（不是按编号）：M5 Pro / Max / Ultra 上两组核心的编号是交错的
+                    let slots = s.cpuInfo.coreSlots(count: s.cpu.perCore.count)
+                    ForEach(slots, id: \.index) { slot in
                         VStack(spacing: 2) {
                             ZStack(alignment: .bottom) {
                                 RoundedRectangle(cornerRadius: 2).fill(Theme.rail)
-                                RoundedRectangle(cornerRadius: 2).fill(isE ? Theme.cpuEfficiency : Theme.cpu).frame(height: max(1, 34 * v))
+                                RoundedRectangle(cornerRadius: 2).fill(Theme.cpuTier(slot.tier))
+                                    .frame(height: max(1, 34 * s.cpu.perCore[slot.index]))
                             }
                             .frame(height: 34)
-                            Text(isE ? "E\(i + 1)" : "P\(i + 1 - s.cpuInfo.efficiencyCores)").font(.geist(8)).foregroundStyle(Theme.ink3)
+                            // 核心多的时候（30 个核心每个只有十来个点宽）“P12”放不下、会折成两行：只写组内的编号，哪一组看颜色
+                            Text(slots.count > 16 ? "\(slot.number)" : slot.label).font(.geist(8)).foregroundStyle(Theme.ink3)
+                                .lineLimit(1).minimumScaleFactor(0.6)
                         }
                     }
                 }
@@ -216,10 +220,9 @@ struct MonitorPage: View {
             }
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 3) {
-                    tempLine(L("性能核"), t.cpu, max: t.cpuMax)
-                    tempLine(L("能效核"), t.efficiencyCores)
-                    tempLine("GPU", t.gpu)
-                    tempLine(L("电池"), t.battery)
+                    ForEach(t.rows(cpu: s.cpuInfo, hasBattery: s.battery != nil), id: \.title) { row in
+                        tempLine(row.title, row.value, max: row.max)
+                    }
                 }
                 Divider()
                 VStack(alignment: .leading, spacing: 6) {

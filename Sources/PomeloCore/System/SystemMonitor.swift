@@ -72,6 +72,44 @@ public struct ProcessStat: Identifiable, Sendable {
     public var cpu: Double
     /// 内存占用（物理内存足迹，与“活动监视器”的“内存”一列一致）
     public var memory: Int64
+    /// 这段时间里的耗电（瓦）：系统记在这个进程账上的能量 ÷ 时间。第一次采样、Intel 上是 0
+    public var power: Double = 0
+}
+
+/// 一个应用（把它的各个进程加起来）用了多少电
+public struct AppEnergy: Identifiable, Sendable, Equatable {
+    public var id: String { appPath ?? name }
+    public var name: String
+    public var appPath: String?
+    public var power: Double
+    public var cpu: Double
+
+    public init(name: String, appPath: String?, power: Double, cpu: Double) {
+        self.name = name
+        self.appPath = appPath
+        self.power = power
+        self.cpu = cpu
+    }
+
+    /// 按应用归并、从高到低排。同一个 .app 里的进程算一起（浏览器的一堆 Helper 算在浏览器头上），
+    /// 命令行进程按名字归并；低于 minimum 瓦的不列
+    public static func rank(_ processes: [ProcessStat], limit: Int = 5, minimum: Double = 0.05) -> [AppEnergy] {
+        var byKey: [String: AppEnergy] = [:]
+        for p in processes where p.power > 0 {
+            // 嵌在别的应用里的 Helper（…/Foo.app/Contents/Frameworks/…/Foo Helper.app）算到最外层的应用上
+            let outer = p.appPath.map { path -> String in
+                guard let r = path.range(of: ".app/") else { return path }
+                return String(path[..<r.lowerBound]) + ".app"
+            }
+            let key = outer ?? p.name
+            let name = outer.map { Paths.name($0).replacingOccurrences(of: ".app", with: "") } ?? p.name
+            var e = byKey[key] ?? AppEnergy(name: name, appPath: outer, power: 0, cpu: 0)
+            e.power += p.power
+            e.cpu += p.cpu
+            byKey[key] = e
+        }
+        return Array(byKey.values.filter { $0.power >= minimum }.sorted { ($0.power, $1.name) > ($1.power, $0.name) }.prefix(limit))
+    }
 }
 
 public struct MonitorSnapshot: Sendable {
@@ -84,6 +122,8 @@ public struct MonitorSnapshot: Sendable {
     public var battery: BatteryStat?
     public var topCPU: [ProcessStat] = []
     public var topMemory: [ProcessStat] = []
+    /// 最耗电的几个应用（只在采样进程时有）
+    public var topEnergy: [AppEnergy] = []
     /// 当前用户可读取的进程（按内存排序，最多 300 个；只在打开详情时采样）
     public var processes: [ProcessStat] = []
     public var loadAverage: [Double] = []
@@ -110,6 +150,7 @@ public final class SystemSampler: @unchecked Sendable {
     private var lastNet: (up: UInt64, down: UInt64, time: Double)?
     private var lastDisk: (read: UInt64, write: UInt64, time: Double)?
     private var lastProcCPU: [Int32: UInt64] = [:]
+    private var lastProcEnergy: [Int32: UInt64] = [:]
     private var lastProcTime: Double = 0
     private let nanosPerTick: Double
     /// pid → (启动时间, 名称, 所属 .app)。启动时间用来识别 pid 被复用的情况
@@ -150,6 +191,8 @@ public final class SystemSampler: @unchecked Sendable {
             sensorTime = now
         }
         s.sensors = lastSensors
+        // 台式机上也有 TB 开头的温度传感器，但那不是电池：没装电池就不报电池温度
+        if s.battery == nil { s.sensors.battery = nil }
         s.thermalState = ProcessInfo.processInfo.thermalState
         var load = [Double](repeating: 0, count: 3)
         if getloadavg(&load, 3) == 3 { s.loadAverage = load }
@@ -159,10 +202,12 @@ public final class SystemSampler: @unchecked Sendable {
             let byMemory = procs.sorted { $0.memory > $1.memory }
             s.topCPU = Array(procs.sorted { $0.cpu > $1.cpu }.prefix(6))
             s.topMemory = Array(byMemory.prefix(6))
+            s.topEnergy = AppEnergy.rank(procs)
             s.processes = Array(byMemory.prefix(300))
         } else {
             // 面板关闭期间不采样进程；清空基线，避免下次打开时算出一个很长区间的平均值
             lastProcCPU = [:]
+            lastProcEnergy = [:]
         }
         return s
     }
@@ -388,13 +433,15 @@ public final class SystemSampler: @unchecked Sendable {
         let dt = (now - lastProcTime) * 1_000_000_000
         let haveBaseline = !lastProcCPU.isEmpty && dt > 0
         var current: [Int32: UInt64] = [:]
+        var energy: [Int32: UInt64] = [:]
         var out: [ProcessStat] = []
         var nameBuf = [CChar](repeating: 0, count: 256)
         var pathBuf = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
         for pid in pids.prefix(Int(n)) where pid > 0 {
-            var info = rusage_info_v4()
+            // V6 比 V4 多了 ri_energy_nj（这个进程用掉的能量，纳焦）
+            var info = rusage_info_v6()
             let r = withUnsafeMutablePointer(to: &info) {
-                $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V4, $0) }
+                $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V6, $0) }
             }
             guard r == 0 else { continue }   // 其他用户 / 系统进程无权读取，跳过
             let cpuTicks = info.ri_user_time &+ info.ri_system_time
@@ -420,8 +467,15 @@ public final class SystemSampler: @unchecked Sendable {
                 }
                 processInfoCache[pid] = (start, name, appPath)
             }
-            out.append(ProcessStat(pid: pid, name: name, appPath: appPath, cpu: cpu, memory: Int64(info.ri_phys_footprint)))
+            // 这个进程用掉的能量（纳焦），两次采样的差 ÷ 时间就是瓦
+            energy[pid] = info.ri_energy_nj
+            var power = 0.0
+            if haveBaseline, let prev = lastProcEnergy[pid], info.ri_energy_nj >= prev {
+                power = Double(info.ri_energy_nj - prev) / dt
+            }
+            out.append(ProcessStat(pid: pid, name: name, appPath: appPath, cpu: cpu, memory: Int64(info.ri_phys_footprint), power: power))
         }
+        lastProcEnergy = energy
         lastProcCPU = current
         lastProcTime = now
         // 已退出的进程从缓存中移除

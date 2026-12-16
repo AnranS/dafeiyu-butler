@@ -176,20 +176,20 @@
       <figcaption><span lang="zh-CN">主窗口：左侧是模块和磁盘概况，右侧是当前模块。</span><span lang="en">The main window: modules and disk summary on the left, the current module on the right.</span></figcaption></figure>
     <div lang="zh-CN">
       <ul>
-        <li><strong>侧边栏</strong>按用途分组：CLEAN（智能清理）、ANALYZE（空间透镜、大文件、重复文件、相似照片）、APPS（应用卸载）、DEVELOP（开发环境、项目、扩展与包、服务与端口、AI 用量、项目清理）、TOOLS（任务、鼠标增强、显示器、测速、壁纸）、MONITOR（系统监控），设置固定在最底部。点分组标题可以收起。</li>
+        <li><strong>侧边栏</strong>按用途分组：清理（智能清理）、分析（空间透镜、大文件、重复文件、相似照片）、应用（应用卸载、开机自启项）、开发（开发环境、项目、扩展与包、服务与端口、AI 用量、项目清理）、工具（任务、控制中心、鼠标增强、显示器、测速、壁纸）、监控（系统监控、本机信息），设置固定在最底部。切到哪一页，侧边栏会自己把那一行滚出来。点分组标题可以收起。</li>
         <li>顶部的 <strong>月亮 / 太阳</strong> 按钮一键切换深浅色；<strong>调色盘</strong> 按钮里选形象主题、外观、主题色和背景（见 <a href="#appearance">外观与背景</a>）。界面语言在“设置 › 通用 › 语言”里切换（简体中文 / English）。</li>
         <li>底部的磁盘卡片显示可用空间和使用比例，插着的外置硬盘、U 盘和网络共享接着列出还剩多少，快满时变红。智能清理有结果时，侧边栏会显示已勾选的大小。</li>
-        <li>快捷键（菜单栏“前往”菜单）：<kbd>⌘1</kbd>–<kbd>⌘8</kbd> 依次切到智能清理 … 系统监控，<kbd>⌘9</kbd> 鼠标增强，<kbd>⌘0</kbd> 显示器，<kbd>⌥⌘1</kbd>–<kbd>⌥⌘8</kbd> 开发环境、项目、扩展与包、服务与端口、AI 用量、测速、壁纸、任务，<kbd>⌘,</kbd> 设置。</li>
+        <li>快捷键（菜单栏“前往”菜单）：<kbd>⌘1</kbd>–<kbd>⌘8</kbd> 依次切到智能清理 … 系统监控，<kbd>⌘9</kbd> 鼠标增强，<kbd>⌘0</kbd> 显示器，<kbd>⌥⌘1</kbd>–<kbd>⌥⌘9</kbd> 开发环境、项目、扩展与包、服务与端口、AI 用量、测速、壁纸、任务、本机信息，<kbd>⌥⌘0</kbd> 控制中心，<kbd>⌥⌘-</kbd> 开机自启项，<kbd>⌘,</kbd> 设置。</li>
         <li>在页面里：<kbd>⌘F</kbd> 把光标放进当前页的搜索框，<kbd>⌘R</kbd> 重新扫描 / 刷新当前页。</li>
         <li>每个扫描页都有 <strong>停止</strong> 按钮（这个窗口在最前面时按 <kbd>Esc</kbd> 也行）；扫描本身只读，可以随时停。</li>
       </ul>
     </div>
     <div lang="en">
       <ul>
-        <li>The <strong>sidebar</strong> is grouped by purpose: CLEAN (Smart Clean), ANALYZE (Space Lens, Large Files, Duplicates, Similar Photos), APPS (Uninstaller), DEVELOP (Dev environment, Projects, Extensions, Services, AI Usage, Project Cleanup), TOOLS (Tasks, Mouse, Displays, Speed Test, Wallpaper) and MONITOR (System Monitor). Settings (设置) sits at the bottom. Click a group title to collapse it.</li>
+        <li>The <strong>sidebar</strong> is grouped by purpose: CLEAN (Smart Clean), ANALYZE (Space Lens, Large Files, Duplicates, Similar Photos), APPS (Uninstaller, Startup Items), DEVELOP (Dev environment, Projects, Extensions, Services, AI Usage, Project Cleanup), TOOLS (Tasks, Controls, Mouse, Displays, Speed Test, Wallpaper) and MONITOR (System Monitor, System Info). Settings (设置) sits at the bottom. Click a group title to collapse it.</li>
         <li>The <strong>moon / sun</strong> button at the top switches dark and light; the <strong>palette</strong> button picks the character theme, appearance, accent color and background (see <a href="#appearance">Appearance &amp; background</a>). Switch the interface language (English / 简体中文) in Settings › General › Language.</li>
         <li>The disk card at the bottom shows free space and usage, followed by any connected external drives, USB sticks and network shares (red when nearly full). When Smart Clean has results, the sidebar shows the selected size.</li>
-        <li>Shortcuts (the Go menu): <kbd>⌘1</kbd>–<kbd>⌘8</kbd> jump to Smart Clean … System Monitor, <kbd>⌘9</kbd> Mouse, <kbd>⌘0</kbd> Displays, <kbd>⌥⌘1</kbd>–<kbd>⌥⌘8</kbd> Dev environment, Projects, Extensions, Services, AI Usage, Speed Test, Wallpaper, Tasks, and <kbd>⌘,</kbd> Settings.</li>
+        <li>Shortcuts (the Go menu): <kbd>⌘1</kbd>–<kbd>⌘8</kbd> jump to Smart Clean … System Monitor, <kbd>⌘9</kbd> Mouse, <kbd>⌘0</kbd> Displays, <kbd>⌥⌘1</kbd>–<kbd>⌥⌘9</kbd> Dev environment, Projects, Extensions, Services, AI Usage, Speed Test, Wallpaper, Tasks, System Info, <kbd>⌥⌘0</kbd> Controls, <kbd>⌥⌘-</kbd> Startup Items, and <kbd>⌘,</kbd> Settings.</li>
         <li>On a page, <kbd>⌘F</kbd> puts the cursor in its search field and <kbd>⌘R</kbd> rescans / refreshes it.</li>
         <li>Every scanning screen has a <strong>Stop</strong> (停止) button (or press <kbd>Esc</kbd> while the window is in front); scans are read-only and can be stopped at any time.</li>
       </ul>
@@ -407,6 +407,29 @@
       <p>This tab scans your Library for files whose app no longer exists. <strong>Nothing is selected by default</strong>; review each one, then click <strong>Delete selected</strong> (删除所选, moves to Trash).</p>
     </div>
 
+    <div lang="zh-CN">
+      <h3>开机自启项</h3>
+      <p>侧边栏 应用 › <strong>开机自启项</strong>（<kbd>⌥⌘-</kbd>，<code>dafeiyu://startup</code>）列出开机 / 登录时会自己跑起来的东西，分四组：</p>
+      <ul>
+        <li><strong>登录时打开的应用</strong>：就是系统设置里“登录时打开”那一栏。可以“添加应用”、“移除”（先确认；只是不再登录时打开，应用本身不动）。它要通过“系统事件”读，第一次点“读取登录项”时系统会问一次是否允许。</li>
+        <li><strong>后台项目（当前用户）</strong>：<code>~/Library/LaunchAgents</code>。每一项有一个开关：关掉是让系统记下“不许加载它”（<code>launchctl disable</code>）并把正在跑的卸掉，重启后仍然有效；再打开就恢复。<strong>文件不会被删</strong>。</li>
+        <li><strong>后台项目（所有用户）</strong>和<strong>系统服务</strong>：<code>/Library/LaunchAgents</code>、<code>/Library/LaunchDaemons</code>。改它们要管理员权限，这里只列出来；点右上角“系统设置”到“登录项与扩展”里关。</li>
+        <li>每一项标着什么时候跑（登录时运行 / 一直保持运行 / 需要时才运行）、现在在不在跑、是哪个应用的。“只看会自己运行的”把“需要时才运行”的收起来。安全软件、VPN、输入法、同步盘的项目标着“受保护”，不提供停用。</li>
+        <li>新版应用通过系统登记的后台项目（没有 plist 文件的那种）不在这些文件夹里，要到系统设置里看。大肥鱼管家自己的开机自启在 设置 › 通用 里。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <h3>Startup items</h3>
+      <p>The <strong>Startup Items</strong> (开机自启项) page under APPS (<kbd>⌥⌘-</kbd>, <code>dafeiyu://startup</code>) lists what starts on its own at startup or login, in four groups:</p>
+      <ul>
+        <li><strong>Open at Login</strong>: the same list as "Open at Login" in System Settings. You can add an app or remove one (after a confirmation; the app itself is untouched). It is read through System Events, so macOS asks once for permission when you first click "Read Login Items".</li>
+        <li><strong>Background items (this user)</strong>: <code>~/Library/LaunchAgents</code>. Each has a switch: turning it off tells macOS not to load it (<code>launchctl disable</code>) and unloads it now, and it stays off across restarts; turning it on restores it. <strong>No file is deleted.</strong></li>
+        <li><strong>Background items (all users)</strong> and <strong>system services</strong>: <code>/Library/LaunchAgents</code> and <code>/Library/LaunchDaemons</code>. Changing these needs an administrator, so they are only listed; "System Settings" at the top right opens Login Items &amp; Extensions.</li>
+        <li>Every item shows when it runs (at login / kept running / on demand), whether it's running now and which app it belongs to. "Only items that start on their own" hides the on-demand ones. Items of security software, VPNs, input methods and sync drives are marked protected and can't be disabled.</li>
+        <li>Background items that newer apps register through the system (without a plist file) aren't in these folders: look in System Settings. Dafeiyu's own launch-at-login switch is under Settings › General.</li>
+      </ul>
+    </div>
+
     <!-- 9 项目清理 -->
     <h2 id="projects"><span class="num">09</span><span lang="zh-CN">项目清理</span><span lang="en">Project Cleanup (项目清理)</span></h2>
     <div lang="zh-CN">
@@ -495,6 +518,7 @@
       <ul>
         <li>默认开启，显示网速和内存。在 设置 › 通用 › 菜单栏监控 里可勾选要显示的指标：网速、CPU、GPU、内存、温度、磁盘可用空间、磁盘剩余百分比、AI 余量、AI 输出速度（见 <a href="#ai">AI 用量</a>）；刷新间隔 1 / 2 / 5 秒（默认 2 秒）。</li>
         <li>数字左边是形象主题的彩色小头像（大肥鱼或奶蛙，可以在设置里关掉；一项数字都没选时仍保留头像），字的颜色跟着菜单栏的深浅自己换。</li>
+        <li><strong>样式</strong>（设置 › 通用 › 菜单栏监控）：“两行小字”或“圆环”——圆环样式把 CPU、GPU、内存、磁盘剩余百分比、AI 余量画成一个个小圆环，数字在环里、名字在环下面。打开“彩色”（默认开）后，圆环按指标上色，上行 / 下行箭头分开上色，CPU、温度、内存高了或者磁盘、AI 余量少了，数字变黄、变红。圆环和配色的思路借鉴自 <a href="https://github.com/lingyired/status-trio">Status Trio</a>。还可以勾“整机功耗”一列（报得出这个数的机型才显示）。</li>
         <li><strong>收起</strong>：右键点菜单栏上的图标（或按住 Control 点），数字收起来、只留头像，再右键一次展开；面板标题栏的 » 按钮、设置里的“收起数字，只显示头像”也能切换。</li>
         <li>点菜单栏图标打开监控面板：磁盘可用空间与读写速度（外置硬盘、网络共享接着列出还剩多少）、<strong>智能清理</strong> 按钮（直接打开主窗口开始扫描）、CPU（每个核心）、GPU、内存压力、温度与风扇、网络、占用最高的 5 个进程、电池，以及 AI 余量和亮度卡片；顶部可以快速开关鼠标增强。面板太长时中间的卡片区域可以滚动。</li>
         <li>面板顶部有 <strong>设置</strong>（齿轮）和 <strong>打开主窗口</strong>，有新版本时也在顶部提示；底部的 <strong>退出</strong> 会彻底退出大肥鱼管家。</li>
@@ -503,8 +527,27 @@
       <ul>
         <li>顶部可开关菜单栏显示、切换刷新间隔。</li>
         <li>六张图表：CPU（含每个核心和负载）、GPU（渲染器 / Tiler、显存）、内存（构成和交换）、温度与风扇、网络、磁盘读写。</li>
+        <li>每个核心的小条按分组排、分两种颜色：芯片怎么分就怎么叫——M5 Pro / Max / Ultra 是“超级核 + 性能核”，其余 Apple 芯片是“性能核 + 能效核”。分组看的是系统给每个核心标的类型，不按编号猜（M5 Pro / Max / Ultra 上两组核心的编号是交错的）。</li>
         <li>进程表可搜索进程名或 PID，按进程 / CPU / 内存 / PID 排序；右键可“在访达中显示所属应用”。只能看到当前用户的进程，不提供结束进程。</li>
         <li>进程列表只在面板或监控页打开时采样，窗口隐藏后暂停，平时开销很小。</li>
+      </ul>
+      <h3>本机信息页</h3>
+      <p>侧边栏 监控 › <strong>本机信息</strong>（<kbd>⌥⌘9</kbd>，<code>dafeiyu://systemInfo</code>）把这台电脑和系统的详细信息放在一页里，相当于“关于本机”加上“系统信息”里常看的那些：</p>
+      <ul>
+        <li>顶上一张概览：型号、芯片、内存、启动盘、系统版本、已经开机多久、序列号。</li>
+        <li>下面按类别分卡片：<strong>硬件</strong>（型号、标识符、芯片、核心数、固件）、<strong>系统</strong>（版本、内核、启动卷宗、开机时间、语言和时区）、<strong>处理器</strong>（每组核心和缓存）、<strong>内存</strong>、<strong>图形与显示器</strong>（每台显示器的分辨率、刷新率、尺寸、颜色描述文件、出厂时间）、<strong>存储</strong>（硬盘的 SMART 状态、每个卷的容量和文件系统）、<strong>网络</strong>（各个接口的地址、速率，Wi-Fi 的信道和信号）、<strong>电池与电源</strong>（笔记本：循环次数、最大容量、适配器）、<strong>安全</strong>（SIP、安全启动、文件保险箱、门禁、防火墙、自动更新）、<strong>蓝牙</strong>、<strong>USB</strong>、<strong>雷雳 / USB4</strong>、<strong>音频</strong>、<strong>摄像头</strong>。没有的类别不显示。</li>
+        <li><strong>标识默认打码</strong>：序列号、UUID、网卡和蓝牙地址、IP、路由器和 DNS、电脑名、用户名显示成圆点，截图、共享屏幕时不会带出去。点右上角“显示标识”全部显示，或者把鼠标移到某一行上点眼睛只看那一行；复制出去的标识不会进剪贴板历史。</li>
+        <li><kbd>⌘F</kbd> 筛选（打着码的值搜不到），<kbd>⌘R</kbd> 刷新；每一行可以单独复制，“复制报告”把整页复制成文字（打着码的照样是打着码的）。</li>
+        <li>全部从本机读（<code>sysctl</code>、IORegistry、系统自带的 <code>system_profiler</code>），不联网。马上读得到的先显示，固件、蓝牙、雷雳、音频、安全状态这些要一两秒，随后补上。Wi-Fi 的网络名称要有定位权限系统才给，大肥鱼管家不申请，所以不显示。</li>
+      </ul>
+      <h3>控制中心</h3>
+      <p>侧边栏 工具 › <strong>控制中心</strong>（<kbd>⌥⌘0</kbd>，<code>dafeiyu://controls</code>）放的是几样天天会动的系统开关。功能设计参考了开源的 <a href="https://github.com/lingyired/status-trio">Status Trio</a>，代码为独立实现。</p>
+      <ul>
+        <li><strong>保持唤醒</strong>：“屏幕常亮”（屏幕不变暗、不关，电脑也不睡）和“不睡眠”（电脑不睡，屏幕照常可以关）二选一，时长可以选一直开着、15 / 30 分钟、1 / 2 / 4 小时，到点自动关。开着的时候菜单栏最前面多一列“常亮 / 不睡”和剩余时间，免得忘了关。它是向系统登记的一个声明（和 <code>caffeinate</code> 一样），退出大肥鱼管家就自动失效；合上笔记本的盖子照样会睡。</li>
+        <li><strong>常用开关</strong>：深浅色、静音、麦克风静音、锁定屏幕、关闭显示器。</li>
+        <li><strong>音频输出 / 输入</strong>：列出所有设备（内建、USB、蓝牙、HDMI / DisplayPort、隔空播放……），点一下换成默认设备，下面是音量滑块和静音；设备自己不能调音量的（比如多数 HDMI 显示器）会直接说明。</li>
+        <li><strong>最耗电的应用</strong>：按系统记在每个进程账上的能量算出瓦数，同一个应用的各个进程（浏览器的一堆 Helper）加在一起；笔记本等报得出整机功耗的机型，右上角还有整机的瓦数。</li>
+        <li>菜单栏面板里多了一张“控制”卡片（保持唤醒的两个开关和时长、换输出设备、音量）；启动器里可以搜“屏幕常亮”“不睡眠”“声音输出到 …”；菜单栏监控可以勾“整机功耗”（读不到的机型不显示这一列）。</li>
       </ul>
       <h3>数据来源与开销</h3>
       <p>全部是系统公开接口，只读：CPU 来自 mach 的 <code>host_processor_info</code>，内存来自 <code>host_statistics64</code>（口径与“活动监视器”一致），网络来自 <code>sysctl NET_RT_IFLIST2</code>（只统计物理网卡，不重复计算 VPN 隧道），磁盘读写来自 IOKit 的 <code>IOBlockStorageDriver</code>，GPU 来自 IOKit <code>IOAccelerator</code> 的性能统计，温度与风扇来自 AppleSMC（只读），进程来自 libproc（只能看到当前用户的进程）。</p>
@@ -515,6 +558,7 @@
       <ul>
         <li>On by default, showing network speed and memory. Choose metrics under Settings › General › Menu bar monitor (菜单栏监控): network, CPU, GPU, memory, temperature, free disk space, remaining disk percentage, AI quota left and AI output speed (see <a href="#ai">AI usage</a>); refresh every 1 / 2 / 5 seconds (default 2).</li>
         <li>The character theme's colored avatar (Dafeiyu or Milk Frog) sits to the left of the numbers — you can turn it off in Settings, and it stays when no metric is selected. The text color follows the menu bar's light or dark look.</li>
+        <li><strong>Style</strong> (Settings › General › Menu bar monitor): "Two-line text" or "Rings" — rings draw CPU, GPU, memory, remaining disk percentage and AI quota as small rings with the number inside and the name underneath. With "Colors" on (the default), rings are colored per metric, the upload / download arrows get their own colors, and numbers turn yellow, then red, when CPU, temperature or memory run high or disk space or AI quota runs low. The rings and color scheme are inspired by <a href="https://github.com/lingyired/status-trio">Status Trio</a>. A "System power" column is available on Macs that report it.</li>
         <li><strong>Collapse</strong>: right-click the menu bar icon (or Control-click it) to fold the numbers away and keep just the avatar; right-click again to expand. The » button in the panel's title bar and "Collapse the numbers, show only the avatar" in Settings do the same.</li>
         <li>Click it for the monitor panel: free space and disk read/write (plus how much is left on external drives and network shares), a <strong>Smart Clean</strong> button (opens the main window and starts a scan), CPU per core, GPU, memory pressure, temperatures and fans, network, the top 5 processes, battery, and the AI quota and brightness cards; the mouse features can be toggled at the top. When the panel gets long, the cards in the middle scroll.</li>
         <li>The panel has <strong>Settings</strong> (gear) and <strong>Open main window</strong> (打开主窗口) at the top, where a new version is announced as well; <strong>Quit</strong> (退出) at the bottom quits Dafeiyu completely.</li>
@@ -523,8 +567,27 @@
       <ul>
         <li>The header toggles the menu bar item and sets the refresh interval.</li>
         <li>Six charts: CPU (per core and load average), GPU (renderer / tiler, VRAM), memory (breakdown and swap), temperatures and fans, network, and disk I/O.</li>
+        <li>The per-core bars are grouped by tier in two colors, named the way the chip names them: super + performance cores on M5 Pro / Max / Ultra, performance + efficiency cores on other Apple chips. Tiers come from the type the system reports for each core rather than from core numbers (on M5 Pro / Max / Ultra the two tiers are interleaved).</li>
         <li>The process table can be searched by name or PID and sorted by process / CPU / memory / PID; right-click to reveal the owning app in Finder. Only the current user's processes are shown, and there is no "kill process".</li>
         <li>Processes are only sampled while the panel or page is open, and sampling pauses while the window is hidden, so the overhead stays tiny.</li>
+      </ul>
+      <h3>System Info page</h3>
+      <p>The <strong>System Info</strong> (本机信息) page under MONITOR (<kbd>⌥⌘9</kbd>, <code>dafeiyu://systemInfo</code>) puts the details of this Mac and its system on one page — About This Mac plus the parts of System Information you actually look at:</p>
+      <ul>
+        <li>An overview card at the top: model, chip, memory, startup disk, macOS version, uptime and serial number.</li>
+        <li>Cards by category below: <strong>Hardware</strong> (model, identifier, chip, cores, firmware), <strong>System</strong> (version, kernel, boot volume, boot time, language and time zone), <strong>Processor</strong> (each core tier and its caches), <strong>Memory</strong>, <strong>Graphics &amp; Displays</strong> (resolution, refresh rate, size, color profile and manufacture date of every display), <strong>Storage</strong> (SMART status of drives; capacity and file system of each volume), <strong>Network</strong> (addresses and link speed per interface, Wi-Fi channel and signal), <strong>Battery &amp; Power</strong> (laptops: cycle count, maximum capacity, adapter), <strong>Security</strong> (SIP, Secure Boot, FileVault, Gatekeeper, firewall, automatic updates), <strong>Bluetooth</strong>, <strong>USB</strong>, <strong>Thunderbolt / USB4</strong>, <strong>Audio</strong> and <strong>Camera</strong>. Categories that don't apply are left out.</li>
+        <li><strong>Identifiers are masked by default</strong>: serial numbers, UUIDs, MAC and Bluetooth addresses, IPs, router and DNS, the computer name and the user name show as dots, so they stay out of screenshots and screen sharing. "Show IDs" at the top right reveals them all, or hover a row and click the eye to reveal just that one; identifiers you copy stay out of clipboard history.</li>
+        <li><kbd>⌘F</kbd> filters (masked values can't be searched), <kbd>⌘R</kbd> refreshes; every row can be copied on its own, and "Copy Report" copies the whole page as text (masked values stay masked).</li>
+        <li>Everything is read on this Mac (<code>sysctl</code>, IORegistry and the system's own <code>system_profiler</code>), nothing goes online. What can be read instantly shows first; firmware, Bluetooth, Thunderbolt, audio and security status take a second or two and are filled in afterwards. macOS only gives the Wi-Fi network name to apps with location permission, which Dafeiyu doesn't ask for, so it isn't shown.</li>
+      </ul>
+      <h3>Controls</h3>
+      <p>The <strong>Controls</strong> (控制中心) page under TOOLS (<kbd>⌥⌘0</kbd>, <code>dafeiyu://controls</code>) holds the system switches you reach for every day. The feature set is inspired by the open-source <a href="https://github.com/lingyired/status-trio">Status Trio</a>; the code is an independent implementation.</p>
+      <ul>
+        <li><strong>Keep Awake</strong>: "Keep Display On" (the display doesn't dim or turn off, and the Mac stays awake) or "Prevent Sleep" (the Mac stays awake; the display can still turn off), indefinitely or for 15 / 30 minutes or 1 / 2 / 4 hours, after which it turns itself off. While it's on, the menu bar gets a leading column with the mode and the time left, so you don't forget it. It is a power assertion registered with macOS (like <code>caffeinate</code>) that ends by itself when Dafeiyu quits; closing a laptop's lid still puts it to sleep.</li>
+        <li><strong>Quick switches</strong>: light / dark, mute, microphone mute, lock screen, turn the display off.</li>
+        <li><strong>Audio output / input</strong>: every device (built-in, USB, Bluetooth, HDMI / DisplayPort, AirPlay…); click one to make it the default, with a volume slider and mute below. Devices whose volume can't be set from the Mac (most HDMI displays) say so.</li>
+        <li><strong>Top energy users</strong>: watts computed from the energy macOS bills to each process, with an app's processes (a browser's many helpers) added together; on Macs that report total system power (laptops), the total is shown at the top right.</li>
+        <li>The menu bar panel gets a "Controls" card (the two keep-awake switches and duration, output device, volume); the launcher finds "Keep Display On", "Prevent Sleep" and "Sound Output: …"; the menu bar monitor can show "System power" (the column is hidden on Macs that don't report it).</li>
       </ul>
       <h3>Data sources and overhead</h3>
       <p>Public, read-only system interfaces only: CPU from mach <code>host_processor_info</code>, memory from <code>host_statistics64</code> (the same accounting as Activity Monitor), network from <code>sysctl NET_RT_IFLIST2</code> (physical interfaces only, so VPN tunnels aren't double-counted), disk I/O from IOKit <code>IOBlockStorageDriver</code>, GPU from IOKit <code>IOAccelerator</code> performance statistics, temperatures and fans from AppleSMC (read-only), and processes from libproc (the current user's processes only).</p>
@@ -805,7 +868,7 @@
     <!-- 17 任务看板 -->
     <h2 id="tasks"><span class="num">17</span><span lang="zh-CN">任务看板</span><span lang="en">Task board</span></h2>
     <div lang="zh-CN">
-      <p>侧边栏 TOOLS › <strong>任务</strong>（<kbd>⌥⌘8</kbd>，<code>dafeiyu://tasks</code>）是一块个人看板：给自己记事，也给 AI 工具用。</p>
+      <p>侧边栏 工具 › <strong>任务</strong>（<kbd>⌥⌘8</kbd>，<code>dafeiyu://tasks</code>）是一块个人看板：给自己记事，也给 AI 工具用。</p>
       <h3>看板</h3>
       <ul>
         <li>待办 / 进行中 / 卡住 / 已完成四列，拖动卡片换列、排先后；右键可以移到别的列、编辑、删除（先确认）。</li>
@@ -961,7 +1024,7 @@
     <!-- 19 显示器亮度 -->
     <h2 id="display"><span class="num">19</span><span lang="zh-CN">显示器亮度</span><span lang="en">Display brightness</span></h2>
     <div lang="zh-CN">
-      <p>侧边栏 TOOLS › <strong>显示器</strong>（<kbd>⌘0</kbd>）列出每台显示器的分辨率、刷新率和调节方式，可以直接拖动亮度和对比度。</p>
+      <p>侧边栏 工具 › <strong>显示器</strong>（<kbd>⌘0</kbd>）列出每台显示器的分辨率、刷新率和调节方式，可以直接拖动亮度和对比度。</p>
       <table>
         <tr><th>调节方式</th><th>用于</th><th>说明</th></tr>
         <tr><td>DDC/CI（硬件亮度）</td><td>大多数外接显示器</td><td>直接改显示器自己的背光，和按显示器上的按钮一样，不损失画质。Apple 芯片上经 IOAVService 收发 I2C，按 IORegistry 路径把每台显示器和它的通道一一对应，两台同型号的显示器也不会调错。</td></tr>
@@ -998,7 +1061,7 @@
     <!-- 20 测速 -->
     <h2 id="speedtest"><span class="num">20</span><span lang="zh-CN">测速</span><span lang="en">Speed test</span></h2>
     <div lang="zh-CN">
-      <p>侧边栏 TOOLS › <strong>测速</strong>（<kbd>⌥⌘6</kbd>，<code>dafeiyu://speedtest</code>；加 <code>?run=disk</code>、<code>net</code> 或 <code>all</code> 直接开始）。启动器里输入“测网速”“测磁盘速度”也行。</p>
+      <p>侧边栏 工具 › <strong>测速</strong>（<kbd>⌥⌘6</kbd>，<code>dafeiyu://speedtest</code>；加 <code>?run=disk</code>、<code>net</code> 或 <code>all</code> 直接开始）。启动器里输入“测网速”“测磁盘速度”也行。</p>
       <h3>磁盘</h3>
       <ul>
         <li>选一块磁盘和测试文件大小（256 MB / 1 GB / 4 GB），大肥鱼管家在上面写一个临时文件（启动盘写在系统的临时文件夹里），测顺序写入、顺序读取（8 MB 块，取几轮里最好的一轮）和 4K 随机写入、读取（队列深度 1，各 3 秒）。</li>
@@ -1055,7 +1118,7 @@
     <!-- 21 壁纸 -->
     <h2 id="wallpaper"><span class="num">21</span><span lang="zh-CN">壁纸</span><span lang="en">Wallpaper</span></h2>
     <div lang="zh-CN">
-      <p>侧边栏 TOOLS › <strong>壁纸</strong>（<kbd>⌥⌘7</kbd>，<code>dafeiyu://wallpaper</code>，加 <code>?next=1</code> 直接换一张；启动器里输入“换一张壁纸”）。功能设计参考了 macOS 壁纸应用 Pap.er，代码为独立实现。</p>
+      <p>侧边栏 工具 › <strong>壁纸</strong>（<kbd>⌥⌘7</kbd>，<code>dafeiyu://wallpaper</code>，加 <code>?next=1</code> 直接换一张；启动器里输入“换一张壁纸”）。功能设计参考了 macOS 壁纸应用 Pap.er，代码为独立实现。</p>
       <h3>图从哪来</h3>
       <ul>
         <li><strong>只要 4K</strong>：横屏至少 3840×2160，竖屏至少 2160×3840，比例也要像屏幕（全景长条、接近正方形的不要）。可以切 <strong>横屏 / 竖屏</strong>，默认跟着要设的显示器；竖屏图设到横屏显示器上会提示裁切，可以先存到“图片”给手机用。</li>
@@ -1114,7 +1177,7 @@
     <!-- 22 开发环境 -->
     <h2 id="devenv"><span class="num">22</span><span lang="zh-CN">开发环境</span><span lang="en">Dev environment</span></h2>
     <div lang="zh-CN">
-      <p>侧边栏 DEVELOP › <strong>开发环境</strong>（<kbd>⌥⌘1</kbd>）。大肥鱼管家先跑一次你的登录 shell，拿到和终端里一模一样的 PATH，再检测 Node、Python、Rust、Go、Java、.NET、Ruby、Deno、Bun、Swift / Xcode 和 Android SDK。</p>
+      <p>侧边栏 开发 › <strong>开发环境</strong>（<kbd>⌥⌘1</kbd>）。大肥鱼管家先跑一次你的登录 shell，拿到和终端里一模一样的 PATH，再检测 Node、Python、Rust、Go、Java、.NET、Ruby、Deno、Bun、Swift / Xcode 和 Android SDK。</p>
       <h3>总览</h3>
       <p>每种语言终端里实际用的版本和路径，以及装了哪些版本、各自从哪来（大肥鱼管家、uv、rustup、Homebrew、系统、nvm、fnm、pyenv、SDKMAN……）、占多大空间。</p>
       <h3>体检</h3>
@@ -1262,7 +1325,7 @@ docker compose restart "$1"</pre>
     <!-- 25 AI 用量 -->
     <h2 id="ai"><span class="num">25</span><span lang="zh-CN">AI 用量</span><span lang="en">AI usage</span></h2>
     <div lang="zh-CN">
-      <p>侧边栏 DEVELOP › <strong>AI 用量</strong>（<kbd>⌥⌘5</kbd>，<code>dafeiyu://ai</code>）分两块：订阅还剩多少，以及用了多少 token。只读本机文件；不读、也不发送任何登录凭据（不读 <code>~/.codex/auth.json</code>、钥匙串，不调用额度接口）。</p>
+      <p>侧边栏 开发 › <strong>AI 用量</strong>（<kbd>⌥⌘5</kbd>，<code>dafeiyu://ai</code>）分两块：订阅还剩多少，以及用了多少 token。只读本机文件；不读、也不发送任何登录凭据（不读 <code>~/.codex/auth.json</code>、钥匙串，不调用额度接口）。</p>
       <h3>订阅余量</h3>
       <p>每个账号的 5 小时 / 每周额度还剩多少、什么时候重置；按时间均匀消耗来比，标出“用得偏快 / 偏慢 / 节奏正常”，照现在的速度会在重置前用完时提醒。算法参考了 Persona 的做法：</p>
       <ul>
@@ -1451,8 +1514,8 @@ docker compose restart "$1"</pre>
 
     <!-- 28 命令行与链接 -->
     <h2 id="cli"><span class="num">28</span><span lang="zh-CN">命令行与链接</span><span lang="en">Command line &amp; links</span></h2>
-    <div lang="zh-CN"><p><code>dafeiyu</code> 使用同一套引擎，随 App 安装在 <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>，<code>dafeiyu --help</code> 列出全部命令。除了 <code>trash</code> 之外<strong>只输出结果，从不删除</strong>（<code>speedtest</code> 会写一个临时文件，测完删除；<code>tasks</code> 只改大肥鱼管家自己的任务看板），适合先看看能清出多少。界面语言设成什么，命令行就用什么语言输出。</p></div>
-    <div lang="en"><p><code>dafeiyu</code> uses the same engine and ships inside the app at <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>; <code>dafeiyu --help</code> lists every command. Apart from <code>trash</code>, it <strong>only prints results and never deletes anything</strong> (<code>speedtest</code> writes a temporary file and deletes it when done; <code>tasks</code> only changes Dafeiyu's own task board) — handy for a quick look at what could be freed. It speaks whichever interface language you chose in the app.</p></div>
+    <div lang="zh-CN"><p><code>dafeiyu</code> 使用同一套引擎，随 App 安装在 <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>，<code>dafeiyu --help</code> 列出全部命令。除了 <code>trash</code> 之外<strong>只输出结果，从不删除</strong>（<code>speedtest</code> 会写一个临时文件，测完删除；<code>tasks</code> 只改大肥鱼管家自己的任务看板；<code>audio</code>、<code>brightness</code> 带参数时改系统的声音 / 亮度设置，<code>startup disable|enable</code> 改后台项目的开关），适合先看看能清出多少。界面语言设成什么，命令行就用什么语言输出。</p></div>
+    <div lang="en"><p><code>dafeiyu</code> uses the same engine and ships inside the app at <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>; <code>dafeiyu --help</code> lists every command. Apart from <code>trash</code>, it <strong>only prints results and never deletes anything</strong> (<code>speedtest</code> writes a temporary file and deletes it when done; <code>tasks</code> only changes Dafeiyu's own task board; <code>audio</code> and <code>brightness</code> with arguments change the system's sound / brightness settings, and <code>startup disable|enable</code> flips a background item's switch) — handy for a quick look at what could be freed. It speaks whichever interface language you chose in the app.</p></div>
     <pre><span class="p">$ </span>alias dafeiyu=/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu
 <span class="p">$ </span>dafeiyu --help
 <span class="p">$ </span>dafeiyu junk -v</pre>
@@ -1474,14 +1537,17 @@ docker compose restart "$1"</pre>
       <tr><td><code>ai</code> · <code>statusline [-- …]</code></td><td><span lang="zh-CN">AI 用量；给 Claude Code 当状态栏命令（见 <a href="#ai">AI 用量</a>）</span><span lang="en">AI usage; the Claude Code status line command (see <a href="#ai">AI usage</a>)</span></td></tr>
       <tr><td><code>speedtest [disk|net]</code></td><td><span lang="zh-CN">测速：<code>--size 256m|1g|4g</code>、<code>--path</code>、<code>--server nearby|apple</code>（见 <a href="#speedtest">测速</a>）</span><span lang="en">Speed test: <code>--size 256m|1g|4g</code>, <code>--path</code>, <code>--server nearby|apple</code> (see <a href="#speedtest">Speed test</a>)</span></td></tr>
       <tr><td><code>tasks</code> · <code>tasks list|show|add|note|move|done</code></td><td><span lang="zh-CN">任务看板：现在该做什么，以及增改任务（见 <a href="#tasks">任务看板</a>）</span><span lang="en">Task board: what to do now, plus adding and updating tasks (see <a href="#tasks">Task board</a>)</span></td></tr>
+      <tr><td><code>audio</code> · <code>audio output|input &lt;device&gt;</code> · <code>audio volume [value]</code> · <code>audio mute|mic [on|off|toggle]</code></td><td><span lang="zh-CN">音频设备列表、默认设备、音量和静音；换默认输出 / 输入设备（名字的一部分或编号）；调音量（<code>60</code>、<code>+10</code>、<code>-10</code>）；输出 / 麦克风静音</span><span lang="en">Audio devices, defaults, volume and mute; switch the default output / input (part of a name, or its number); set the volume (<code>60</code>, <code>+10</code>, <code>-10</code>); mute the output / microphone</span></td></tr>
+      <tr><td><code>startup [--login]</code> · <code>startup disable|enable &lt;label&gt;</code></td><td><span lang="zh-CN">开机自启项：后台项目是不是停用了、在不在跑（<code>--login</code> 连登录时打开的应用一起列）；停用 / 启用一个用户的后台项目（不删文件）</span><span lang="en">Startup items: background items, whether they're disabled or running (<code>--login</code> adds the apps opened at login); disable / enable one of your background items (no file is deleted)</span></td></tr>
+      <tr><td><code>sysinfo [--reveal] [--quick] [category…]</code></td><td><span lang="zh-CN">本机信息：硬件、系统、处理器、内存、显示器、存储、网络、电池、安全状态和外设；序列号、地址、电脑名这些标识默认打码，<code>--reveal</code> 才显示；写分类的英文名只看那几类（<code>sysinfo storage network</code>）</span><span lang="en">System info: hardware, system, processor, memory, displays, storage, network, battery, security status and peripherals. Identifiers (serial numbers, addresses, the computer name) are masked unless you pass <code>--reveal</code>; name categories to see only those (<code>sysinfo storage network</code>)</span></td></tr>
       <tr><td><code>mcp</code></td><td><span lang="zh-CN">给 AI 工具用的 MCP 服务器（见 <a href="#mcp">AI 工具接入</a>）</span><span lang="en">MCP server for AI tools (see <a href="#mcp">AI tools</a>)</span></td></tr>
       <tr><td><code>version</code></td><td><span lang="zh-CN">版本号</span><span lang="en">Version</span></td></tr>
     </table>
-    <div lang="zh-CN"><p>加 <code>--json</code> 输出机器可读的 JSON（<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code> <code>ai</code> <code>speedtest</code> <code>tasks</code>），带 <code>schema</code> 版本号，字段只增不改，方便脚本和其他工具调用；<code>extensions</code> 的 JSON 里不包含 MCP 的原始配置。</p>
+    <div lang="zh-CN"><p>加 <code>--json</code> 输出机器可读的 JSON（<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code> <code>ai</code> <code>speedtest</code> <code>tasks</code> <code>sysinfo</code> <code>audio</code> <code>startup</code>），带 <code>schema</code> 版本号，字段只增不改，方便脚本和其他工具调用；<code>extensions</code> 的 JSON 里不包含 MCP 的原始配置。</p>
       <h3><code>dafeiyu://</code> 链接</h3>
       <p>快捷指令、Alfred、Raycast 或脚本可以用链接打开大肥鱼管家的某个页面或启动器。链接只会打开页面或开始扫描，<strong>从不删除任何东西</strong>。</p>
       <p>有三个链接会改东西：调亮度（<code>brightness?set=</code> / <code>?step=</code>）、开始测速（<code>speedtest?run=</code>）、换壁纸（<code>wallpaper?next=1</code>）。它们从别的程序发来时会先问你：不允许 / 允许 / 始终允许这个来源；选过“始终允许”的来源在设置 › 通用 › 链接里可以收回。做什么只看链接自己写了什么，不看 App 当时停在哪一页。终端和脚本里的 <code>open</code> 发完就退出、认不出是谁，统一算“命令行和脚本”；写脚本更适合直接用命令行 <code>dafeiyu brightness 60</code>、<code>dafeiyu speedtest</code>。</p></div>
-    <div lang="en"><p>Add <code>--json</code> for machine-readable output (<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code> <code>ai</code> <code>speedtest</code> <code>tasks</code>). Output carries a <code>schema</code> version and fields are only ever added, so scripts and other tools can rely on it; the <code>extensions</code> JSON leaves out raw MCP configs.</p>
+    <div lang="en"><p>Add <code>--json</code> for machine-readable output (<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code> <code>ai</code> <code>speedtest</code> <code>tasks</code> <code>sysinfo</code> <code>audio</code> <code>startup</code>). Output carries a <code>schema</code> version and fields are only ever added, so scripts and other tools can rely on it; the <code>extensions</code> JSON leaves out raw MCP configs.</p>
       <h3><code>dafeiyu://</code> links</h3>
       <p>Shortcuts, Alfred, Raycast or scripts can open a Dafeiyu page or the launcher with a link. Links only open a page or start a scan — <strong>they never delete anything</strong>.</p>
       <p>Three links change something: brightness (<code>brightness?set=</code> / <code>?step=</code>), starting a speed test (<code>speedtest?run=</code>) and changing the wallpaper (<code>wallpaper?next=1</code>). When another program sends one of these, Dafeiyu asks first: Don't Allow / Allow / Always Allow this source. Sources you always allow can be removed in Settings › General › Links. What happens depends only on the link itself, never on which page the app is showing. An <code>open</code> command in Terminal or a script exits right after sending, so it counts as "command line and scripts"; for scripts, <code>dafeiyu brightness 60</code> and <code>dafeiyu speedtest</code> are a better fit.</p></div>

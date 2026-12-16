@@ -1044,6 +1044,9 @@ final class LauncherController {
             .aiUsage: "AI usage tokens quota limits Claude Codex 用量 额度 余量 token 消耗",  // l10n:keep 搜索关键词
             .speedTest: "Speed test disk network internet bandwidth wifi 测速 网速 磁盘速度 硬盘 读写 带宽",  // l10n:keep 搜索关键词
             .tasks: "Tasks todo to-do board kanban reminders checklist 任务 看板 待办 提醒 清单 进展",  // l10n:keep 搜索关键词
+            .startup: "Startup login items launch agents daemons autostart background 开机自启 自启动 启动项 登录项 开机启动 后台项目",  // l10n:keep 搜索关键词
+            .controls: "Controls control center keep awake caffeinate audio output input volume sound device 控制中心 保持唤醒 屏幕常亮 不睡眠 音频 输出 输入 音量 声音 扬声器 麦克风",  // l10n:keep 搜索关键词
+            .systemInfo: "System Info about this mac hardware specs serial model chip memory 本机信息 关于本机 硬件 配置 型号 序列号 芯片 内存",  // l10n:keep 搜索关键词
             .wallpaper: "Wallpaper desktop background anime danbooru bing wikimedia 4k 壁纸 桌面 背景 换壁纸 二次元 动漫 必应 维基 竖屏",  // l10n:keep 搜索关键词
         ]
         let scannable: Set<AppSection> = [.junk, .spaceLens, .largeFiles, .projects]
@@ -1247,6 +1250,41 @@ final class LauncherController {
                 return .closeWithHUD(now ? L("麦克风已静音") : L("麦克风已打开"))
             },
         ]))
+
+        // 保持唤醒（控制中心的那两个开关）
+        let controls = app.controls
+        for (mode, symbol, keywords) in [
+            (KeepAwakeMode.display, "sun.max.fill", ["keep awake", "caffeinate", "keep screen on", "屏幕常亮", "保持唤醒", "常亮", "防止休眠", "changliang"]),  // l10n:keep 最后的数组是搜索关键词
+            (KeepAwakeMode.system, "bolt.fill", ["prevent sleep", "no sleep", "caffeinate", "不睡眠", "保持唤醒", "防止睡眠", "bushuimian"]),  // l10n:keep 最后的数组是搜索关键词
+        ] {
+            let on = controls.awakeMode == mode
+            let title = on ? L("关掉\(mode.title)") : L("打开\(mode.title)")
+            let duration = KeepAwake.durationTitle(controls.awakeMinutes == 0 ? nil : controls.awakeMinutes)
+            list.append(item("awake-" + mode.rawValue, title, on ? L("现在开着") : L("时长：\(duration)（在控制中心里改）"), symbol, Theme.amber, keywords, [
+                LauncherAction(title: title, symbol: symbol) {
+                    // 按标题说的做：已经是那个状态就不再反过来切
+                    if on {
+                        if controls.awakeMode == mode { controls.stopAwake() }
+                        return .closeWithHUD(L("已关掉\(mode.title)"))
+                    }
+                    if controls.awakeMode != mode { controls.startAwake(mode) }
+                    return controls.awakeMode == mode ? .closeWithHUD(L("\(mode.title)已打开")) : .toast(L("没能打开\(mode.title)"))
+                },
+            ]))
+        }
+        // 换音频输出设备
+        for device in AudioDevices.all() where device.hasOutput && !device.isDefaultOutput {
+            let title = L("声音输出到 \(device.name)")
+            list.append(item("audio-output-\(device.uid)", title, device.transport.title.isEmpty ? L("音频输出") : device.transport.title,
+                             device.symbol(input: false), Theme.pink,
+                             ["audio output", "sound output", "speaker", "切换输出", "音频输出", "扬声器", "shuchu"], [  // l10n:keep 搜索关键词
+                LauncherAction(title: title, symbol: device.symbol(input: false)) {
+                    guard AudioDevices.setDefault(device.id, input: false) else { return .toast(L("没能切换到“\(device.name)”")) }
+                    controls.refreshAudio()
+                    return .closeWithHUD(L("声音输出到 \(device.name)"))
+                },
+            ]))
+        }
 
         // 媒体播放（模拟媒体键）
         for (id, title, symbol, key, keywords) in [

@@ -5,7 +5,7 @@ import SwiftUI
 
 /// 菜单栏上可以显示的指标
 enum MenuBarItem: String, CaseIterable, Identifiable {
-    case network, cpu, gpu, memory, temperature, disk, diskPercent, aiQuota, aiSpeed
+    case network, cpu, gpu, memory, temperature, power, disk, diskPercent, aiQuota, aiSpeed
 
     var id: String { rawValue }
 
@@ -16,6 +16,7 @@ enum MenuBarItem: String, CaseIterable, Identifiable {
         case .gpu: return "GPU"
         case .memory: return L("内存")
         case .temperature: return L("温度")
+        case .power: return L("整机功耗")
         case .disk: return L("磁盘可用空间")
         case .diskPercent: return L("磁盘剩余百分比")
         case .aiQuota: return L("AI 余量")
@@ -27,6 +28,7 @@ enum MenuBarItem: String, CaseIterable, Identifiable {
     var detail: String? {
         switch self {
         case .aiSpeed: return L("本机 Claude Code、Codex、Antigravity 最近 2 分钟的输出速度（TPS，token/秒），按会话记录估算，只读本机文件")
+        case .power: return L("整机功耗（瓦），读的是 SMC 的传感器。有些机型（比如 Mac Studio）不报这个数，读不到时这一列不显示")
         default: return nil
         }
     }
@@ -192,6 +194,8 @@ final class MonitorModel {
     }
 
     @ObservationIgnored private let prefs: Preferences
+    /// 保持唤醒开着时菜单栏上多出来的那一列（控制中心给）
+    @ObservationIgnored var awakeColumn: (() -> (top: String, bottom: String)?)?
     /// 菜单栏“AI 余量”的数据（AppModel 启动时接上）
     @ObservationIgnored var aiRemaining: () -> Double? = { nil }
     @ObservationIgnored private let sampler = SystemSampler()
@@ -229,7 +233,8 @@ final class MonitorModel {
         let withProcesses = showsDetail
         // 温度、风扇读一遍要几十次 SMC 调用：有界面在看、或者菜单栏上显示温度时 4 秒一次，否则 15 秒一次
         // （后台只用它来判断“是不是很烫”和画历史曲线）
-        let showsTemperature = !prefs.menuBarCollapsed && prefs.menuBarItems.contains(MenuBarItem.temperature.rawValue)
+        let showsTemperature = !prefs.menuBarCollapsed
+            && (prefs.menuBarItems.contains(MenuBarItem.temperature.rawValue) || prefs.menuBarItems.contains(MenuBarItem.power.rawValue))
         let sensorInterval = withProcesses || showsTemperature ? 3.9 : 15
         let sampler = self.sampler
         queue.async {
@@ -282,6 +287,8 @@ final class MonitorModel {
         var columns: [MenuBarColumn]
         var avatar: ThemeSkin?
         var dark: Bool
+        var rings = false
+        var colored = false
     }
     @ObservationIgnored private var lastKey: RenderKey?
     /// 盯着菜单栏按钮所在窗口的深浅（菜单栏跟着系统外观、macOS 26 起还跟着壁纸变深变浅）
@@ -295,16 +302,20 @@ final class MonitorModel {
         // 收起时只留头像，不显示数字
         let collapsed = items.isEmpty || prefs.menuBarCollapsed
         updateTokenSpeed(running: !collapsed && items.contains(.aiSpeed))
-        let columns = collapsed ? [] : MenuBarColumn.make(snapshot: latest, items: items, aiRemaining: aiRemaining(),
+        var columns = collapsed ? [] : MenuBarColumn.make(snapshot: latest, items: items, aiRemaining: aiRemaining(),
                                                           aiSpeed: tokenSpeed?.speed())
+        // 保持唤醒开着的时候在最前面加一列（收起时也留着）：免得开了忘了关
+        if let awake = awakeColumn?() { columns.insert(MenuBarColumn(top: awake.top, bottom: awake.bottom), at: 0) }
         // 头像：设置里关掉了、但一项数字都没选（或收起了）时也留着，不然菜单栏上什么都没有、点不到
         let avatar: ThemeSkin? = prefs.menuBarMascot || columns.isEmpty ? prefs.themeSkin : nil
         // 彩色头像要自己判断菜单栏深浅（模板图由系统着色，不用判断）
-        let needsInk = avatar.map { !SkinMenuBarAvatar.image($0).isTemplate } ?? false
-        let key = RenderKey(columns: columns, avatar: avatar, dark: needsInk ? menuBarIsDark() : false)
+        let rings = prefs.menuBarStyle == "rings", colored = prefs.menuBarColored
+        let needsInk = colored || (avatar.map { !SkinMenuBarAvatar.image($0).isTemplate } ?? false)
+        let key = RenderKey(columns: columns, avatar: avatar, dark: needsInk ? menuBarIsDark() : false, rings: rings, colored: colored)
         guard key != lastKey || menuBarImage == nil else { return }
         lastKey = key
-        menuBarImage = MenuBarLabelImage.make(columns, avatar: avatar.map { SkinMenuBarAvatar.image($0) }, dark: key.dark)
+        menuBarImage = MenuBarLabelImage.make(columns, avatar: avatar.map { SkinMenuBarAvatar.image($0) }, dark: key.dark,
+                                              rings: rings, colored: colored)
     }
 
     /// 菜单栏现在是深色还是浅色：看本 App 状态栏按钮所在窗口的外观（变了就重画）；找不到就看系统外观
@@ -327,10 +338,29 @@ final class MonitorModel {
 
 /// 菜单栏上的一列：上下两行小字
 struct MenuBarColumn: Equatable {
+    /// 数值高了（或者剩得少了）的提醒程度：彩色时数字 / 圆环变黄、变红
+    enum Alert: Equatable { case normal, warn, danger }
+
     var top: String
     var bottom: String
     /// 网速那一列：两行都是数字、右对齐、固定宽度
     var isNetwork = false
+    /// 百分比类的指标（CPU、GPU、内存、磁盘剩余、AI 余量）：0…1，圆环样式下画成一个圆环
+    var fraction: Double? = nil
+    /// 是哪个指标（圆环按它上色）
+    var metric: MenuBarItem? = nil
+    var alert: Alert = .normal
+
+    static func alert(_ value: Double?, warn: Double, danger: Double) -> Alert {
+        guard let value else { return .normal }
+        return value >= danger ? .danger : value >= warn ? .warn : .normal
+    }
+
+    /// 剩得越少越要紧的那种（磁盘剩余、AI 余量）
+    static func lowAlert(_ value: Double?, warn: Double, danger: Double) -> Alert {
+        guard let value else { return .normal }
+        return value < danger ? .danger : value < warn ? .warn : .normal
+    }
 
     static func make(snapshot: MonitorSnapshot?, items: [MenuBarItem], aiRemaining: Double?, aiSpeed: Double? = nil) -> [MenuBarColumn] {
         func percent(_ v: Double?) -> String {
@@ -341,27 +371,40 @@ struct MenuBarColumn: Equatable {
             let gb = Double(b) / 1e9
             return gb >= 100 ? String(format: "%.0fG", gb) : String(format: "%.1fG", gb)
         }
-        return items.map { item in
+        let freeFraction: Double? = snapshot.flatMap { $0.disk.total > 0 ? Double($0.disk.free) / Double($0.disk.total) : nil }
+        return items.compactMap { item -> MenuBarColumn? in
             switch item {
+            case .power:
+                // 读不到整机功耗的机器上不占位置
+                guard let w = snapshot?.sensors.systemPower else { return nil }
+                return MenuBarColumn(top: L("功耗"), bottom: w < 100 ? String(format: "%.1fW", w) : String(format: "%.0fW", w))
             case .network:
                 return MenuBarColumn(top: "↑ " + SpeedFormat.compact(snapshot?.network.upload ?? 0),
                                      bottom: "↓ " + SpeedFormat.compact(snapshot?.network.download ?? 0), isNetwork: true)
             case .cpu:
-                return MenuBarColumn(top: "CPU", bottom: percent(snapshot?.cpu.total))
+                let v = snapshot?.cpu.total
+                return MenuBarColumn(top: "CPU", bottom: percent(v), fraction: v, metric: .cpu, alert: alert(v, warn: 0.75, danger: 0.9))
             case .gpu:
-                return MenuBarColumn(top: "GPU", bottom: percent(snapshot?.gpu?.utilization))
+                let v = snapshot?.gpu?.utilization
+                return MenuBarColumn(top: "GPU", bottom: percent(v), fraction: v, metric: .gpu, alert: alert(v, warn: 0.8, danger: 0.95))
             case .temperature:
-                return MenuBarColumn(top: L("温度"), bottom: snapshot?.sensors.cpu.map { "\(Int($0.rounded()))°" } ?? "--")
+                let t = snapshot?.sensors.cpu
+                return MenuBarColumn(top: L("温度"), bottom: t.map { "\(Int($0.rounded()))°" } ?? "--", metric: .temperature,
+                                     alert: alert(t, warn: 75, danger: 90))
             case .memory:
-                return MenuBarColumn(top: L("内存"), bottom: percent(snapshot?.memory.usedFraction))
+                let v = snapshot?.memory.usedFraction
+                return MenuBarColumn(top: L("内存"), bottom: percent(v), fraction: v, metric: .memory, alert: alert(v, warn: 0.85, danger: 0.93))
             case .disk:
-                return MenuBarColumn(top: L("磁盘"), bottom: snapshot.map { compactBytes($0.disk.free) } ?? "--")
+                return MenuBarColumn(top: L("磁盘"), bottom: snapshot.map { compactBytes($0.disk.free) } ?? "--", metric: .disk,
+                                     alert: lowAlert(freeFraction, warn: 0.1, danger: 0.05))
             case .diskPercent:
-                return MenuBarColumn(top: L("磁盘"), bottom: percent(snapshot.flatMap {
-                    $0.disk.total > 0 ? Double($0.disk.free) / Double($0.disk.total) : nil
-                }))
+                // 显示的是剩余百分比，圆环画的也是剩余
+                return MenuBarColumn(top: L("磁盘"), bottom: percent(freeFraction), fraction: freeFraction, metric: .diskPercent,
+                                     alert: lowAlert(freeFraction, warn: 0.1, danger: 0.05))
             case .aiQuota:
-                return MenuBarColumn(top: "AI", bottom: aiRemaining.map { "\(Int($0.rounded()))%" } ?? "--")
+                return MenuBarColumn(top: "AI", bottom: aiRemaining.map { "\(Int($0.rounded()))%" } ?? "--",
+                                     fraction: aiRemaining.map { max(0, min(1, $0 / 100)) }, metric: .aiQuota,
+                                     alert: lowAlert(aiRemaining, warn: 25, danger: 10))
             case .aiSpeed:
                 // 最近 2 分钟没有回复时是 0
                 let v = aiSpeed ?? 0
@@ -379,21 +422,73 @@ enum MenuBarLabelImage {
     static let spacing: CGFloat = 7
     static let avatarGap: CGFloat = 5
 
-    static func make(_ columns: [MenuBarColumn], avatar: NSImage? = nil, dark: Bool = false) -> NSImage {
-        let template = avatar?.isTemplate ?? true
+    /// 圆环的直径、线宽。环下面还要放一行小标签（CPU、内存……），所以环比菜单栏的高度小一圈
+    static let ringSize: CGFloat = 14.5
+    static let ringLine: CGFloat = 2
+
+    /// 菜单栏上用的颜色（深浅两种菜单栏上都看得清）。借鉴 Status Trio：指标各有各的颜色，上行 / 下行箭头分开上色
+    static func color(_ metric: MenuBarItem?) -> NSColor {
+        switch metric {
+        case .cpu: return NSColor(srgbRed: 0.23, green: 0.62, blue: 1.0, alpha: 1)
+        case .gpu: return NSColor(srgbRed: 0.69, green: 0.49, blue: 1.0, alpha: 1)
+        case .memory: return NSColor(srgbRed: 0.20, green: 0.78, blue: 0.45, alpha: 1)
+        case .disk, .diskPercent: return NSColor(srgbRed: 0.13, green: 0.76, blue: 0.86, alpha: 1)
+        case .aiQuota, .aiSpeed: return NSColor(srgbRed: 0.96, green: 0.65, blue: 0.14, alpha: 1)
+        default: return NSColor(srgbRed: 0.23, green: 0.62, blue: 1.0, alpha: 1)
+        }
+    }
+
+    static let warnColor = NSColor(srgbRed: 0.98, green: 0.62, blue: 0.04, alpha: 1)
+    static let dangerColor = NSColor(srgbRed: 1.0, green: 0.27, blue: 0.23, alpha: 1)
+    static let uploadColor = NSColor(srgbRed: 1.0, green: 0.42, blue: 0.33, alpha: 1)
+    static let downloadColor = NSColor(srgbRed: 0.20, green: 0.78, blue: 0.45, alpha: 1)
+
+    static func alertColor(_ alert: MenuBarColumn.Alert) -> NSColor? {
+        switch alert {
+        case .normal: return nil
+        case .warn: return warnColor
+        case .danger: return dangerColor
+        }
+    }
+
+    /// - rings: 百分比类的指标画成圆环（数字在环里），其余的还是两行小字
+    /// - colored: 圆环按指标上色、数值高了变黄变红、上下行箭头分开上色。彩色的图不能当模板图，字的颜色按 dark 自己选
+    static func make(_ columns: [MenuBarColumn], avatar: NSImage? = nil, dark: Bool = false, rings: Bool = false,
+                     colored: Bool = false) -> NSImage {
+        let template = (avatar?.isTemplate ?? true) && !colored
         let ink: NSColor = template ? .black : (dark ? .white : NSColor.black.withAlphaComponent(0.85))
         let value = NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .semibold)
         let label = labelFont()
+        // 网速那一列的宽度固定（数字变了不左右跳），按最宽的写法“↓ 999K/s”量出来，不多留空
+        let networkWidth = ceil(NSAttributedString(string: "↓ 999K/s", attributes: [.font: value]).size().width) + 1
         struct Laid {
-            let top: NSAttributedString
-            let bottom: NSAttributedString
-            let width: CGFloat
-            let alignRight: Bool
+            var top = NSAttributedString()
+            var bottom = NSAttributedString()
+            var width: CGFloat = 0
+            var alignRight = false
+            /// 圆环：比例、颜色、环里的字、环下面的小标签
+            var ring: (fraction: Double, color: NSColor, text: NSAttributedString, label: NSAttributedString)?
         }
         let laid = columns.map { c -> Laid in
-            let top = NSAttributedString(string: c.top, attributes: [.font: c.isNetwork ? value : label, .foregroundColor: ink])
-            let bottom = NSAttributedString(string: c.bottom, attributes: [.font: value, .foregroundColor: ink])
-            let width = c.isNetwork ? 54 : max(28, ceil(max(top.size().width, bottom.size().width)))
+            let alert = colored ? alertColor(c.alert) : nil
+            if rings, let fraction = c.fraction {
+                // 环里只放数字，不带百分号；三位数（100）用小一号的字
+                let digits = c.bottom.replacingOccurrences(of: "%", with: "")
+                let font = NSFont.monospacedDigitSystemFont(ofSize: digits.count >= 3 ? 5 : 6.5, weight: .bold)
+                let text = NSAttributedString(string: digits, attributes: [.font: font, .foregroundColor: ink])
+                let tint = colored ? (alert ?? color(c.metric)) : ink
+                // 环下面写是哪个指标：只靠颜色分不清谁是谁
+                let name = NSAttributedString(string: c.top, attributes: [.font: ringLabelFont(), .foregroundColor: ink.withAlphaComponent(0.8)])
+                return Laid(width: max(ringSize, ceil(name.size().width)), ring: (max(0, min(1, fraction)), tint, text, name))
+            }
+            let top = NSMutableAttributedString(string: c.top, attributes: [.font: c.isNetwork ? value : label, .foregroundColor: ink])
+            let bottom = NSMutableAttributedString(string: c.bottom, attributes: [.font: value, .foregroundColor: alert ?? ink])
+            if colored, c.isNetwork {
+                // 只给箭头上色，数字还是原来的颜色
+                if c.top.hasPrefix("↑") { top.addAttribute(.foregroundColor, value: uploadColor, range: NSRange(location: 0, length: 1)) }
+                if c.bottom.hasPrefix("↓") { bottom.addAttribute(.foregroundColor, value: downloadColor, range: NSRange(location: 0, length: 1)) }
+            }
+            let width = c.isNetwork ? networkWidth : max(28, ceil(max(top.size().width, bottom.size().width)))
             return Laid(top: top, bottom: bottom, width: width, alignRight: c.isNetwork)
         }
         let lead: CGFloat = avatar.map { $0.size.width + (laid.isEmpty ? 0 : avatarGap) } ?? 0
@@ -406,13 +501,38 @@ enum MenuBarLabelImage {
             }
             var x: CGFloat = lead
             for l in laid {
-                let s1 = l.top.size(), s2 = l.bottom.size()
-                // 两行叠在一起往里收 1pt，整体垂直居中
-                var y = ((height - (s1.height + s2.height - 1)) / 2).rounded()
-                for (text, size) in [(l.top, s1), (l.bottom, s2)] {
-                    let dx = l.alignRight ? l.width - size.width : ((l.width - size.width) / 2).rounded()
-                    text.draw(at: NSPoint(x: x + dx, y: y))
-                    y += size.height - 1
+                if let ring = l.ring {
+                    // 环在上、标签在下，各自在这一列里居中
+                    let labelSize = ring.label.size()
+                    let rect = NSRect(x: x + (l.width - ringSize) / 2, y: 0.5, width: ringSize, height: ringSize)
+                        .insetBy(dx: ringLine / 2, dy: ringLine / 2)
+                    ring.label.draw(at: NSPoint(x: x + ((l.width - labelSize.width) / 2).rounded(), y: height - labelSize.height + 1))
+                    let center = NSPoint(x: rect.midX, y: rect.midY)
+                    let track = NSBezierPath(ovalIn: rect)
+                    track.lineWidth = ringLine
+                    ink.withAlphaComponent(template ? 0.28 : 0.22).setStroke()
+                    track.stroke()
+                    if ring.fraction > 0.005 {
+                        // 从正上方开始顺时针（画布是翻转的：角度增大就是顺时针）
+                        let arc = NSBezierPath()
+                        arc.appendArc(withCenter: center, radius: rect.width / 2, startAngle: -90,
+                                      endAngle: -90 + CGFloat(ring.fraction) * 360, clockwise: false)
+                        arc.lineWidth = ringLine
+                        arc.lineCapStyle = .round
+                        ring.color.setStroke()
+                        arc.stroke()
+                    }
+                    let size = ring.text.size()
+                    ring.text.draw(at: NSPoint(x: (center.x - size.width / 2), y: (center.y - size.height / 2)))
+                } else {
+                    let s1 = l.top.size(), s2 = l.bottom.size()
+                    // 两行叠在一起往里收 1pt，整体垂直居中
+                    var y = ((height - (s1.height + s2.height - 1)) / 2).rounded()
+                    for (text, size) in [(l.top, s1), (l.bottom, s2)] {
+                        let dx = l.alignRight ? l.width - size.width : ((l.width - size.width) / 2).rounded()
+                        text.draw(at: NSPoint(x: x + dx, y: y))
+                        y += size.height - 1
+                    }
                 }
                 x += l.width + spacing
             }
@@ -421,6 +541,9 @@ enum MenuBarLabelImage {
         image.isTemplate = template
         return image
     }
+
+    /// 圆环下面的小标签：比两行小字的标签再小一号
+    private static func ringLabelFont() -> NSFont { NSFont.systemFont(ofSize: 6.5, weight: .semibold) }
 
     /// 上面一行的小标签：Geist 8pt（没注册上就用系统字体）
     private static func labelFont() -> NSFont {

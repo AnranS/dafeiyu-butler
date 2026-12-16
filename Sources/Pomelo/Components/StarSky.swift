@@ -379,6 +379,9 @@ final class ConstellationLayer: CALayer {
 
     /// 摆上一个星座。animated 时开始一明一暗、光沿连线走、整体轻轻浮动；
     /// entrance 时先入场：星星一颗颗亮起 → 连线一笔笔描出来 → 名字浮上来
+    /// 连线平时的亮度（相对入场时）
+    static let restingLineOpacity: Float = 0.5
+
     func show(_ c: Constellation, in box: CGRect, dark: Bool, tint: CGColor?, animated: Bool, entrance: Bool) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -413,8 +416,9 @@ final class ConstellationLayer: CALayer {
         lines.strokeEnd = 1
         flow.frame = bounds
         flow.path = path
-        flow.strokeColor = starColor.copy(alpha: dark ? 0.85 : 0.7)
-        flow.lineWidth = 1.3
+        // 沿着连线走的那一小段光也收着点：它会从正文上划过去
+        flow.strokeColor = starColor.copy(alpha: dark ? 0.55 : 0.5)
+        flow.lineWidth = 1.1
         flow.strokeStart = 0
         flow.strokeEnd = 0
         flow.shadowColor = glowColor
@@ -461,6 +465,10 @@ final class ConstellationLayer: CALayer {
         // 一直挂着的话，内容满的页面（系统监控这种）上它会压在图表的字上
         titleText.opacity = 0
         detailText.opacity = 0
+        // 连线平时退到一半的亮度：它画在正文后面，智能清理、设置这些页面上会从字中间穿过去。
+        // 换星座入场时是完整的亮度，描完停几秒再退下去（和名字一样）
+        lines.removeAnimation(forKey: "rest")
+        lines.opacity = Self.restingLineOpacity
         CATransaction.commit()
 
         guard animated else { return }
@@ -468,6 +476,14 @@ final class ConstellationLayer: CALayer {
         var settled = 0.0
         if entrance {
             settled = runEntrance(c, now: now)
+            let rest = CABasicAnimation(keyPath: "opacity")
+            rest.fromValue = 1
+            rest.toValue = Self.restingLineOpacity
+            rest.beginTime = now + settled + 4
+            rest.duration = 2.5
+            rest.fillMode = .backwards   // 开始之前一直是完整的亮度
+            rest.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            lines.add(rest, forKey: "rest")
         }
         // 4. 平时：星星各自一明一暗（种子按星座的 id 定，每次打开节奏都一样）
         var rng = SplitMix(c.id.unicodeScalars.reduce(UInt64(1469598103934665603)) { ($0 ^ UInt64($1.value)) &* 1099511628211 })

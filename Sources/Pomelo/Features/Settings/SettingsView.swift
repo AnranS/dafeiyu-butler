@@ -159,6 +159,24 @@ private struct GeneralSettingsForm: View {
                             .help(item.detail ?? "")
                         }
                     }
+                    LabeledContent("样式") {
+                        LeafTabs(options: [("text", L("两行小字")), ("rings", L("圆环"))],
+                                 selection: Binding(get: { prefs.menuBarStyle }, set: {
+                                     prefs.menuBarStyle = $0
+                                     model.monitor.renderMenuBar()
+                                 }))
+                        .help(L("圆环：CPU、GPU、内存、磁盘剩余百分比、AI 余量画成一个个小圆环，数字在环里；网速、温度这些还是小字"))
+                    }
+                    Toggle(isOn: Binding(get: { prefs.menuBarColored }, set: {
+                        prefs.menuBarColored = $0
+                        model.monitor.renderMenuBar()
+                    })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("彩色")
+                            Text("圆环按指标上色，上行 / 下行箭头分开上色；CPU、温度、内存高了，磁盘、AI 余量少了，数字变黄、变红")
+                                .font(.uiCaption).foregroundStyle(Theme.ink3)
+                        }
+                    }
                     Toggle(isOn: Binding(get: { prefs.menuBarCollapsed }, set: { _ in model.monitor.toggleCollapsed() })) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("收起数字，只显示头像")

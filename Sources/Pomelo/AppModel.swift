@@ -4,7 +4,7 @@ import PomeloCore
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, tasks, mouse, display, speedTest, wallpaper, environment, repos, extensions, services, aiUsage, settings
+    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, startup, projects, monitor, systemInfo, tasks, controls, mouse, display, speedTest, wallpaper, environment, repos, extensions, services, aiUsage, settings
 
     var id: String { rawValue }
 
@@ -17,9 +17,12 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .duplicates: return LKey("重复文件")
         case .similarPhotos: return LKey("相似照片")
         case .uninstaller: return LKey("应用卸载")
+        case .startup: return LKey("开机自启项")
         case .projects: return LKey("项目清理")
         case .monitor: return LKey("系统监控")
+        case .systemInfo: return LKey("本机信息")
         case .tasks: return LKey("任务")
+        case .controls: return LKey("控制中心")
         case .mouse: return LKey("鼠标增强")
         case .display: return LKey("显示器")
         case .speedTest: return LKey("测速")
@@ -43,9 +46,12 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .duplicates: return L("内容完全相同的文件")
         case .similarPhotos: return L("连拍、重复保存的相似图片")
         case .uninstaller: return L("彻底卸载应用及其残留")
+        case .startup: return L("登录时打开的应用、开机就运行的后台项目，可以停用和恢复")
         case .projects: return L("node_modules、target、build 等")
         case .monitor: return L("CPU、内存、网络、磁盘读写与进程")
+        case .systemInfo: return L("这台电脑的硬件、系统、显示器、存储、网络、安全状态和外设")
         case .tasks: return L("任务看板：截止、提醒、清单和进展，AI 工具也能通过 MCP 列任务、记进展")
+        case .controls: return L("保持唤醒、音频设备和音量、常用系统开关、最耗电的应用")
         case .mouse: return L("平滑滚动、侧键前进后退、按住拖动切换桌面")
         case .display: return L("外接显示器的硬件亮度、对比度，键盘亮度键")
         case .speedTest: return L("磁盘读写速度、网速和网络响应能力")
@@ -69,6 +75,9 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: return "xmark.app"
         case .projects: return "hammer"
         case .monitor: return "gauge.with.dots.needle.67percent"
+        case .systemInfo: return "info.circle"
+        case .controls: return "switch.2"
+        case .startup: return "power"
         case .tasks: return "checklist"
         case .mouse: return "computermouse"
         case .display: return "sun.max"
@@ -86,7 +95,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     /// ⌘1…⌘0 给原来的模块，开发工具用 ⌥⌘1…
     var shortcutModifiers: EventModifiers {
         switch self {
-        case .environment, .repos, .extensions, .services, .aiUsage, .speedTest, .wallpaper, .tasks: return [.command, .option]
+        case .environment, .repos, .extensions, .services, .aiUsage, .speedTest, .wallpaper, .tasks, .systemInfo, .controls, .startup: return [.command, .option]
         default: return .command
         }
     }
@@ -111,6 +120,9 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .speedTest: return "6"
         case .wallpaper: return "7"
         case .tasks: return "8"
+        case .systemInfo: return "9"
+        case .controls: return "0"
+        case .startup: return "-"
         case .settings: return ","
         }
     }
@@ -212,6 +224,10 @@ final class AppModel {
     @ObservationIgnored lazy var wallpaper = WallpaperModel(app: self)
     /// 任务看板（和命令行、MCP 共用一个文件；盯着文件夹，别处改了马上跟着变、重新排提醒）
     @ObservationIgnored lazy var taskBoard = TaskBoardModel(app: self)
+    /// 本机信息：这台电脑和系统的各种详细信息
+    @ObservationIgnored lazy var systemInfo = SystemInfoModel(app: self)
+    @ObservationIgnored lazy var controls = ControlsModel(app: self)
+    @ObservationIgnored lazy var startup = StartupModel(app: self)
     /// 定时自动清理（默认关闭）
     @ObservationIgnored lazy var autoCleaner = AutoCleaner(app: self)
 
@@ -369,7 +385,7 @@ final class AppModel {
         case .similarPhotos: similar.scan()
         case .uninstaller: uninstaller.loadApps()
         case .projects: projects.scan()
-        case .monitor, .mouse, .display, .settings, .speedTest, .wallpaper, .tasks: break
+        case .monitor, .mouse, .display, .settings, .speedTest, .wallpaper, .tasks, .systemInfo, .controls, .startup: break
         case .environment: devEnv.scan()
         case .repos: repos.scan()
         case .extensions: extensions.reloadAll()
@@ -592,6 +608,10 @@ final class AppModel {
             "services": .services, "ports": .services,
             "ai": .aiUsage, "ai-usage": .aiUsage, "usage": .aiUsage, "tokens": .aiUsage, "quota": .aiUsage,
             "tasks": .tasks, "task": .tasks, "todo": .tasks, "board": .tasks,
+            "systeminfo": .systemInfo, "system-info": .systemInfo, "sysinfo": .systemInfo, "info": .systemInfo,
+            "about": .systemInfo, "hardware": .systemInfo,
+            "startup": .startup, "login-items": .startup, "loginitems": .startup, "autostart": .startup,
+            "controls": .controls, "control": .controls, "audio": .controls, "sound": .controls, "awake": .controls,
         ]
         // 测速、壁纸这两页的写法和 LinkGuard 认动作用的是同一份，免得两边对不上
         for name in LinkGuard.speedTestHosts { map[name] = .speedTest }
@@ -705,7 +725,9 @@ final class AppModel {
         case .environment: return devEnv.phase != .scanning
         case .repos: return !repos.scanning
         case .display, .wallpaper, .extensions, .services, .aiUsage, .tasks: return true
-        case .monitor, .mouse, .speedTest, .settings: return false   // 实时的 / 没有可刷新的
+        case .systemInfo: return !systemInfo.loading
+        case .startup: return !startup.loading
+        case .monitor, .mouse, .speedTest, .settings, .controls: return false   // 实时的 / 没有可刷新的
         }
     }
 
@@ -732,7 +754,9 @@ final class AppModel {
         case .services: services.refresh()
         case .aiUsage: aiUsage.refresh(force: true)
         case .tasks: taskBoard.reload()
-        case .monitor, .mouse, .speedTest, .settings: break
+        case .systemInfo: systemInfo.refresh()
+        case .startup: startup.reload()
+        case .monitor, .mouse, .speedTest, .settings, .controls: break
         }
     }
 
@@ -880,6 +904,10 @@ final class Preferences {
     var menuBarCollapsed: Bool { didSet { d.set(menuBarCollapsed, forKey: "menuBarCollapsed") } }
     /// 菜单栏数字左边显示形象主题的小头像（大肥鱼线条画 / 奶蛙）
     var menuBarMascot: Bool { didSet { d.set(menuBarMascot, forKey: "menuBarMascot") } }
+    /// 菜单栏的样式：text 两行小字，rings 百分比类的指标画成圆环
+    var menuBarStyle: String { didSet { d.set(menuBarStyle, forKey: "menuBarStyle") } }
+    /// 菜单栏用彩色：圆环按指标上色、数值高了变黄变红、上下行箭头分开上色
+    var menuBarColored: Bool { didSet { d.set(menuBarColored, forKey: "menuBarColored") } }
     var monitorInterval: Double { didSet { d.set(monitorInterval, forKey: "monitorInterval") } }
     /// 点关闭按钮后常驻后台（不退出）
     var keepRunningInBackground: Bool { didSet { d.set(keepRunningInBackground, forKey: "keepRunningInBackground") } }
@@ -948,6 +976,8 @@ final class Preferences {
             "showMenuBarMonitor": true,
             "menuBarItems": ["network", "memory"],
             "menuBarMascot": true,
+            "menuBarStyle": "text",
+            "menuBarColored": true,
             "menuBarCollapsed": false,
             "speedTestServer": "nearby",
             "backgroundStyle": "stars",
@@ -1007,6 +1037,8 @@ final class Preferences {
         // 2.1 开发版里的“磁盘已用百分比”改成“剩余百分比”
         menuBarItems = (d.stringArray(forKey: "menuBarItems") ?? ["network", "memory"]).map { $0 == "diskUsed" ? "diskPercent" : $0 }
         menuBarMascot = d.bool(forKey: "menuBarMascot")
+        menuBarStyle = d.string(forKey: "menuBarStyle") == "rings" ? "rings" : "text"
+        menuBarColored = d.bool(forKey: "menuBarColored")
         menuBarCollapsed = d.bool(forKey: "menuBarCollapsed")
         speedTestServer = d.string(forKey: "speedTestServer") ?? "nearby"
         backgroundStyle = d.string(forKey: "backgroundStyle") ?? "stars"

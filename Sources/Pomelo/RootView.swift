@@ -39,6 +39,9 @@ struct RootView: View {
         case .uninstaller: UninstallerView(vm: model.uninstaller)
         case .projects: ProjectsView(vm: model.projects)
         case .monitor: MonitorPage()
+        case .systemInfo: SystemInfoView()
+        case .controls: ControlsView()
+        case .startup: StartupView()
         case .tasks: TasksView()
         case .mouse: MouseView()
         case .display: DisplayView()
@@ -62,11 +65,25 @@ struct SidebarView: View {
     static let groups: [(String, [AppSection])] = [
         ("Clean", [.junk]),
         ("Analyze", [.spaceLens, .largeFiles, .duplicates, .similarPhotos]),
-        ("Apps", [.uninstaller]),
+        ("Apps", [.uninstaller, .startup]),
         ("Develop", [.environment, .repos, .extensions, .services, .aiUsage, .projects]),
-        ("Tools", [.tasks, .mouse, .display, .speedTest, .wallpaper]),
-        ("Monitor", [.monitor]),
+        ("Tools", [.tasks, .controls, .mouse, .display, .speedTest, .wallpaper]),
+        ("Monitor", [.monitor, .systemInfo]),
     ]
+
+    /// 分组标题：英文界面是 CLEAN、ANALYZE……，中文界面用中文。分组的 id（记收起状态用）不变
+    static func groupTitle(_ id: String) -> String {
+        guard !L10n.isEnglish else { return id }
+        switch id {
+        case "Clean": return "清理"       // l10n:keep 只在中文界面用
+        case "Analyze": return "分析"     // l10n:keep
+        case "Apps": return "应用"        // l10n:keep
+        case "Develop": return "开发"     // l10n:keep
+        case "Tools": return "工具"       // l10n:keep
+        case "Monitor": return "监控"     // l10n:keep
+        default: return id
+        }
+    }
 
     /// 收起的分组（记在偏好设置里）
     @AppStorage("sidebarCollapsedGroups") private var collapsedRaw = ""
@@ -75,6 +92,8 @@ struct SidebarView: View {
 
     /// 选中的那块底色在各行之间滑过去（matchedGeometryEffect），不是这一行淡出、那一行淡入
     @Namespace private var selectionNS
+    /// 这次换页是在侧边栏里点出来的（那就不用滚动侧边栏）
+    @State private var pickedHere = false
 
     private func toggle(_ group: String) {
         var set = collapsed
@@ -106,17 +125,18 @@ struct SidebarView: View {
             .padding(.top, 32)   // 给窗口左上角的红绿灯留位置
             .padding(.bottom, 18)
 
-            // 模块越来越多：分组可以收起，放不下时滚动
+            // 模块越来越多：分组可以收起，放不下时滚动；切到哪一页就把那一行滚进来（快捷键、链接、启动器跳过来时侧边栏跟着走）
+            ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 10) {
                     ForEach(Self.groups, id: \.0) { group in
                         let isCollapsed = collapsed.contains(group.0)
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: 1) {
                             Button {
                                 withAnimation(Motion.ease) { toggle(group.0) }
                             } label: {
                                 HStack(spacing: 6) {
-                                    TrackedLabel(text: group.0)
+                                    TrackedLabel(text: Self.groupTitle(group.0))
                                     Spacer()
                                     Image(systemName: "chevron.down")
                                         .font(.system(size: 8.5, weight: .semibold))
@@ -131,13 +151,30 @@ struct SidebarView: View {
                             .help(isCollapsed ? "展开" : "收起")
                             // 收起时仍显示当前所在的页面
                             ForEach(group.1.filter { !isCollapsed || $0 == selection }) { s in
-                                SidebarRow(section: s, selected: selection == s, badge: badge(for: s), ns: selectionNS) { selection = s }
+                                SidebarRow(section: s, selected: selection == s, badge: badge(for: s), ns: selectionNS) {
+                                    pickedHere = true
+                                    selection = s
+                                }
+                                .id(s)
                             }
                         }
                     }
                 }
                 .padding(.horizontal, 10)
-                .padding(.bottom, 8)
+                .padding(.bottom, 16)
+            }
+            // 底下淡出一小段：一眼看得出下面还有，能往下滚
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.94), .init(color: .clear, location: 1)],
+                                 startPoint: .top, endPoint: .bottom))
+            .onAppear { proxy.scrollTo(selection, anchor: .center) }
+            .onChange(of: selection) { _, new in
+                // 在侧边栏里点的那一行本来就看得见，不动；从别处跳过来的（快捷键、链接、启动器）把那一行滚到中间
+                if pickedHere {
+                    pickedHere = false
+                } else {
+                    withAnimation(Motion.ease) { proxy.scrollTo(new, anchor: .center) }
+                }
+            }
             }
 
             VStack(alignment: .leading, spacing: 10) {
@@ -159,7 +196,7 @@ struct SidebarView: View {
                         Button {
                             selection = .spaceLens
                         } label: {
-                            VolumeCompactRow(volume: v).contentShape(Rectangle())
+                            VolumeMiniRow(volume: v).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
@@ -230,7 +267,7 @@ struct SidebarRow: View {
             // 选中时字变粗：字重直接换，不跟着下面的过渡走（过渡字重每切一次页面要多占三四百 MB，见 snapsFontWeight）
             .snapsFontWeight(on: selected)
             .padding(.horizontal, 12)
-            .frame(height: 32)
+            .frame(height: 29)
             .background {
                 let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
                 if selected {

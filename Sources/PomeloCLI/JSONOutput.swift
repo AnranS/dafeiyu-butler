@@ -305,8 +305,17 @@ struct MonitorJSON: Encodable {
         let total, user, system: Double
         let perCore: [Double]
         let model: String
-        let performanceCores, efficiencyCores: Int
+        /// 性能核、能效核、超级核各有多少（没有的是 0）；Intel 不分组，全算性能核
+        let performanceCores, efficiencyCores, superCores: Int
+        /// 核心分组，快的在前：[{name: "Super", count: 10}, {name: "Performance", count: 20}]；Intel 是空的
+        let coreGroups: [CoreGroup]
+        /// 每个逻辑核心在第几组（coreGroups 的下标），顺序和 perCore 一样；Intel 是空的
+        let coreGroupOfCore: [Int]
         let loadAverage: [Double]
+    }
+    struct CoreGroup: Encodable {
+        let name: String
+        let count: Int
     }
     struct Memory: Encodable {
         let total, used, app, wired, compressed, cached, swapUsed: Int64
@@ -321,6 +330,13 @@ struct MonitorJSON: Encodable {
     struct Battery: Encodable { let level: Int; let isCharging: Bool; let onAC: Bool; let minutesRemaining: Int? }
     struct Temps: Encodable { let cpu, cpuMax, gpu, battery: Double?; let fans: [Double] }
     struct Proc: Encodable { let pid: Int32; let name: String; let cpu: Double; let memory: Int64; let appPath: String? }
+    /// 最耗电的应用：watts 是这段时间里的平均功率
+    struct Energy: Encodable { let name: String; let watts: Double; let cpu: Double; let appPath: String? }
+    struct Power: Encodable {
+        /// 整机功耗（瓦）；机器没有这个传感器（或者读出来是 0）时没有这个字段
+        let systemWatts: Double?
+        let topApps: [Energy]
+    }
     let schema = JSONOut.schema
     let cpu: CPU
     let memory: Memory
@@ -330,6 +346,7 @@ struct MonitorJSON: Encodable {
     let disk: DiskJSON
     let battery: Battery?
     let temperatures: Temps
+    let power: Power
     let thermal: String
     let uptime: Double
     let topCPU: [Proc]
@@ -347,7 +364,9 @@ struct MonitorJSON: Encodable {
         JSONOut.emit(MonitorJSON(
             cpu: CPU(total: s.cpu.total, user: s.cpu.user, system: s.cpu.system, perCore: s.cpu.perCore,
                      model: s.cpuInfo.model, performanceCores: s.cpuInfo.performanceCores,
-                     efficiencyCores: s.cpuInfo.efficiencyCores, loadAverage: s.loadAverage),
+                     efficiencyCores: s.cpuInfo.efficiencyCores, superCores: s.cpuInfo.superCores,
+                     coreGroups: s.cpuInfo.tiers.map { CoreGroup(name: $0.name, count: $0.count) },
+                     coreGroupOfCore: s.cpuInfo.coreTiers, loadAverage: s.loadAverage),
             memory: Memory(total: m.total, used: m.used, app: m.app, wired: m.wired, compressed: m.compressed,
                            cached: m.cached, swapUsed: m.swapUsed, pressure: m.pressure.title),
             gpu: s.gpu.map { GPU(name: $0.name, cores: $0.cores, utilization: $0.utilization, renderer: $0.renderer,
@@ -358,6 +377,8 @@ struct MonitorJSON: Encodable {
             battery: s.battery.map { Battery(level: $0.level, isCharging: $0.isCharging, onAC: $0.onAC, minutesRemaining: $0.minutesRemaining) },
             temperatures: Temps(cpu: s.sensors.cpu, cpuMax: s.sensors.cpuMax, gpu: s.sensors.gpu, battery: s.sensors.battery,
                                 fans: s.sensors.fans.map(\.rpm)),
+            power: Power(systemWatts: s.sensors.systemPower,
+                         topApps: s.topEnergy.map { Energy(name: $0.name, watts: $0.power, cpu: $0.cpu, appPath: $0.appPath) }),
             thermal: s.thermalTitle, uptime: s.uptime,
             topCPU: procs(s.topCPU), topMemory: procs(s.topMemory)))
     }

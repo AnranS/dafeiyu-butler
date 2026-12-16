@@ -211,8 +211,15 @@ case "monitor":
         print(L("GPU：\(g.name)\(g.cores.map { L(" · \($0) 核") } ?? "") · 使用率 \(Int(g.utilization * 100))%（渲染 \(Int(g.renderer * 100))% / Tiler \(Int(g.tiler * 100))%）· 显存 \(ByteFormat.string(g.memoryInUse)) / 已分配 \(ByteFormat.string(g.memoryAllocated))"))
     }
     let t = snap.sensors
-    print(L("温度：CPU \(t.cpu.map { String(format: "%.1f°C", $0) } ?? "-")（最高 \(t.cpuMax.map { String(format: "%.1f", $0) } ?? "-")）能效核 \(t.efficiencyCores.map { String(format: "%.1f°C", $0) } ?? "-") GPU \(t.gpu.map { String(format: "%.1f°C", $0) } ?? "-") 电池 \(t.battery.map { String(format: "%.1f°C", $0) } ?? "-")"))
+    // 分“性能核 + 能效核”的芯片才有两组读数；没装电池的机器没有电池温度
+    print(L("温度：") + t.rows(cpu: snap.cpuInfo, hasBattery: snap.battery != nil).map { row in
+        "\(row.title) \(row.value.map { String(format: "%.1f°C", $0) } ?? "-")" + (row.max.map { L("（最高 \(String(format: "%.1f", $0))）") } ?? "")
+    }.joined(separator: " "))
     print(L("风扇："), t.fans.map { L("#\($0.index + 1) \(Int($0.rpm)) RPM（\(Int($0.minRPM))–\(Int($0.maxRPM))）") }.joined(separator: L("，")))
+    if let w = t.systemPower { print(L("整机功耗：\(String(format: "%.1f", w)) W")) }
+    if !snap.topEnergy.isEmpty {
+        print(L("最耗电的应用："), snap.topEnergy.prefix(4).map { "\($0.name) \(String(format: "%.1f", $0.power)) W" }.joined(separator: L("，")))
+    }
     print(L("CPU 占用最高："), snap.topCPU.prefix(4).map { "\($0.name) \(String(format: "%.0f", $0.cpu))%" }.joined(separator: L("，")))
     print(L("内存占用最高："), snap.topMemory.prefix(4).map { "\($0.name) \(ByteFormat.string($0.memory))" }.joined(separator: L("，")))
 

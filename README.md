@@ -44,6 +44,9 @@ One line each — the **[user guide](https://anrans.github.io/dafeiyu-butler/gui
 
 **Everyday tools**
 - **System Monitor** — network, CPU, GPU, memory, temperature, disk and AI quota in the menu bar; history charts and a process table in the app.
+- **Controls** — keep awake (display on / prevent sleep, with a timer), audio output and input switching with volume, quick switches, top energy users.
+- **Startup Items** — apps opened at login plus user and system background items; disable and restore with one click (no file is deleted).
+- **System Info** — model, chip, memory, displays, drives, network, security status and peripherals on one page; serial numbers and other identifiers are masked by default.
 - **Launcher** (⌥Space) — apps (pinyin works), files, system commands, quicklinks, clipboard history, quick dev tools and your own scripts.
 - **Tasks** — a personal kanban with due dates, reminders, checklists and a progress log that AI tools can read and update.
 - **Mouse** — smooth scrolling, modifier scrolling and zoom, side-button and drag gestures for regular mice; imports Mac Mouse Fix settings.

@@ -68,6 +68,13 @@ extension AppModel {
                 log("ai: \(aiUsage.accounts.count) accounts, today \(aiUsage.tokens?.today.total.total ?? -1) tokens")
             }
             if pages.contains("speedTest") { speedTest.loadSample() }
+            // 本机信息：systemInfo 读本机的（等慢的那部分读完再截）；systemInfo-sample 用一台不存在的电脑
+            if pages.contains("systemInfo") {
+                systemInfo.refresh()
+                await wait(0.3)
+                for _ in 0..<200 where systemInfo.loading || systemInfo.report == nil { await wait(0.1) }
+                log("systemInfo: \(systemInfo.report?.sections.count ?? -1) sections, complete \(systemInfo.report?.complete ?? false)")
+            }
             // 任务看板：示例任务（不读、不写本机的任务文件）
             if pages.contains(where: { $0.hasPrefix("tasks") && $0 != "tasks-live" }) { taskBoard.loadSample(empty: pages == ["tasks-empty"]) }
             log("displays: \(display.items.map { "\($0.device.name) \($0.device.method.rawValue) \($0.brightness.map { Int($0) } ?? -1)%" })")
@@ -343,6 +350,35 @@ extension AppModel {
                     .scaleEffect(3, anchor: .topLeading)
                     .frame(width: (appkit.size.width + 16) * 3, height: (22 * 2 + 24) * 3, alignment: .topLeading)
                     await shot("menubar", view: board, size: NSSize(width: (appkit.size.width + 16) * 3, height: (22 * 2 + 24) * 3), dark: false)
+                case "menubar-styles":
+                    // 菜单栏的几种样式（示例数字）：两行小字 / 圆环 × 单色 / 彩色，浅色和深色菜单栏各一排，放大 3 倍
+                    let sample: [MenuBarColumn] = [
+                        MenuBarColumn(top: "↑ 12K/s", bottom: "↓ 3.4M/s", isNetwork: true),
+                        MenuBarColumn(top: "CPU", bottom: "37%", fraction: 0.37, metric: .cpu),
+                        MenuBarColumn(top: "GPU", bottom: "82%", fraction: 0.82, metric: .gpu, alert: .warn),
+                        MenuBarColumn(top: L("内存"), bottom: "95%", fraction: 0.95, metric: .memory, alert: .danger),
+                        MenuBarColumn(top: L("温度"), bottom: "78°", metric: .temperature, alert: .warn),
+                        MenuBarColumn(top: L("磁盘"), bottom: "64%", fraction: 0.64, metric: .diskPercent),
+                        MenuBarColumn(top: "AI", bottom: "100%", fraction: 1, metric: .aiQuota),
+                    ]
+                    let avatar = SkinMenuBarAvatar.image(ThemeSkin.current)
+                    let variants: [(Bool, Bool)] = [(false, false), (false, true), (true, false), (true, true)]
+                    let widest = variants.map { MenuBarLabelImage.make(sample, avatar: avatar, rings: $0.0, colored: $0.1).size.width }.max() ?? 300
+                    let styles = VStack(alignment: .leading, spacing: 0) {
+                        ForEach([false, true], id: \.self) { dark in
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(Array(variants.enumerated()), id: \.offset) { _, v in
+                                    Image(nsImage: MenuBarLabelImage.make(sample, avatar: avatar, dark: dark, rings: v.0, colored: v.1))
+                                }
+                            }
+                            .padding(10)
+                            .frame(width: widest + 20, alignment: .leading)
+                            .background(dark ? Color(white: 0.13) : Color(white: 0.92))
+                        }
+                    }
+                    .scaleEffect(3, anchor: .topLeading)
+                    .frame(width: (widest + 20) * 3, height: (22 * 4 + 6 * 3 + 20) * 2 * 3, alignment: .topLeading)
+                    await shot("menubar-styles", view: styles, size: NSSize(width: (widest + 20) * 3, height: (22 * 4 + 6 * 3 + 20) * 2 * 3), dark: false)
                 case "memory-teardown":
                     // 量一下主窗口拆掉界面能省多少：和正式窗口一样的 ZStack，翻几个页面后量一次，拆掉后再量
                     window.setContentSize(NSSize(width: 1240, height: 780))
@@ -607,6 +643,28 @@ extension AppModel {
                     mouse.debugPreview(enabled: true)
                     await shot("mouse-enabled", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
                     mouse.debugPreview(enabled: false)
+                case "systemInfo-sample":
+                    systemInfo.loadSample()
+                    section = .systemInfo
+                    await shot("systemInfo-sample", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot("systemInfo-sample-middle", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), scrollTo: 0.5)
+                    await shot("systemInfo-sample-bottom", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), scrollTo: 1)
+                    await shot("systemInfo-sample-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                    await shot("systemInfo-sample-narrow", view: RootView().environment(self), size: NSSize(width: 1000, height: 700))
+                case "startup-sample":
+                    startup.loadSample()
+                    section = .startup
+                    await shot("startup-sample", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot("startup-sample-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                    await shot("startup-sample-narrow", view: RootView().environment(self), size: NSSize(width: 1000, height: 700))
+                case "controls-sample":
+                    controls.loadSample()
+                    section = .controls
+                    await shot("controls-sample", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot("controls-sample-bottom", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), scrollTo: 1)
+                    await shot("controls-sample-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                    await shot("controls-sample-narrow", view: RootView().environment(self), size: NSSize(width: 1000, height: 700))
+                    controls.stopAwake()
                 case let p where p.hasPrefix("settings-"):
                     guard let tab = SettingsTab(name: String(p.dropFirst("settings-".count))) else { log("unknown page \(page)"); continue }
                     section = .settings
