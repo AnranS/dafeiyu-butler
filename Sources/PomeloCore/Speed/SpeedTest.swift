@@ -303,7 +303,23 @@ public enum DiskSpeedTest {
 
 // MARK: - 网络测速
 
-/// 一次网络测速的结果（macOS 自带的 networkQuality，连苹果的测速服务器）
+/// 网络测速连哪里。都是 macOS 自带的 networkQuality、苹果的测速服务（mensura.cdn-apple.com），区别在连哪个节点
+public enum NetworkSpeedServer: String, Codable, CaseIterable, Sendable {
+    /// 就近（默认）：下载、延迟和响应能力连测速域名按 DNS 就近解析到的 CDN 节点（国内一般就在本省或邻省）。
+    /// 这些节点不收大的上传（回 HTTP 413），上传仍然交给苹果分配的节点
+    case nearby
+    /// 苹果分配：按苹果下发的配置，所有连接都去它指定的那一个节点（在国内常常分到东京，空闲延迟两三百毫秒）
+    case apple
+
+    public var title: String {
+        switch self {
+        case .nearby: return L("就近节点")
+        case .apple: return L("苹果分配")
+        }
+    }
+}
+
+/// 一次网络测速的结果（macOS 自带的 networkQuality）
 public struct NetworkSpeedResult: Codable, Equatable, Sendable {
     public var date: Date
     /// Mbps
@@ -317,9 +333,16 @@ public struct NetworkSpeedResult: Codable, Equatable, Sendable {
     public var interface: String?
     /// wifi / wired / cellular
     public var interfaceType: String?
+    /// 下载用的哪种节点：nearby / apple（以前的记录没有，按 apple 算）
+    public var server: String?
+    /// 苹果分配的那个节点的主机名（例如 jptyo7-edge-fx-049.aaplimg.com）：苹果分配时整个测试都连它，就近时只有上传连它
+    public var appleEndpoint: String?
+    /// 想用就近节点但没测成，这次整个改用了苹果分配的节点
+    public var fellBack: Bool?
 
     public init(date: Date = Date(), download: Double, upload: Double, responsiveness: Double?, idleLatency: Double?,
-                interface: String?, interfaceType: String?) {
+                interface: String?, interfaceType: String?, server: NetworkSpeedServer? = nil, appleEndpoint: String? = nil,
+                fellBack: Bool? = nil) {
         self.date = date
         self.download = download
         self.upload = upload
@@ -327,6 +350,9 @@ public struct NetworkSpeedResult: Codable, Equatable, Sendable {
         self.idleLatency = idleLatency
         self.interface = interface
         self.interfaceType = interfaceType
+        self.server = server?.rawValue
+        self.appleEndpoint = appleEndpoint
+        self.fellBack = fellBack
     }
 
     /// 网络忙时的延迟（毫秒）= 60000 / RPM
@@ -340,6 +366,18 @@ public struct NetworkSpeedResult: Codable, Equatable, Sendable {
         default: return interface
         }
     }
+
+    /// 下载（和延迟、响应能力）连的哪种节点
+    public var serverKind: NetworkSpeedServer { server.flatMap(NetworkSpeedServer.init(rawValue:)) ?? .apple }
+
+    /// 苹果分配的节点怎么称呼：认得出城市就写“苹果东京节点”，否则“苹果分配的节点”
+    public var appleEndpointTitle: String {
+        if let city = appleEndpoint.flatMap(NetworkSpeedTest.endpointCity) { return L("苹果\(city)节点") }
+        return L("苹果分配的节点")
+    }
+
+    /// 下载连的节点怎么称呼
+    public var downloadServerTitle: String { serverKind == .nearby ? L("就近节点") : appleEndpointTitle }
 }
 
 public enum NetworkSpeedError: Error, Equatable, Sendable {
@@ -359,32 +397,102 @@ public enum NetworkSpeedError: Error, Equatable, Sendable {
 public enum NetworkSpeedTest {
     public static let tool = "/usr/bin/networkQuality"
     public static var isAvailable: Bool { FileManager.default.isExecutableFile(atPath: tool) }
-    /// 上传、下载同时测；系统版本支持时最长 maxSeconds 秒
+    /// 上传、下载同时测；系统版本支持时最长 maxSeconds 秒（苹果分配的节点）
     public static func arguments(maxSeconds: Int = 20) -> [String] {
-        supportsMaxRuntime ? ["-c", "-M", String(maxSeconds)] : ["-c"]
+        ["-c"] + maxRuntime(maxSeconds)
     }
 
-    /// 较早的 macOS 的 networkQuality 没有 -M（最长时间）
-    public static let supportsMaxRuntime: Bool = {
-        guard isAvailable else { return false }
+    private static func maxRuntime(_ seconds: Int) -> [String] {
+        supportsMaxRuntime ? ["-M", String(seconds)] : []
+    }
+
+    /// networkQuality -h 的说明（判断这个系统版本支持哪些参数）。第一次读要跑一下 networkQuality：
+    /// 只在后台线程（测速时）或命令行里读，别在界面的 body 里读（主线程等进程时 RunLoop 会重入）
+    private static let help: String = {
+        guard isAvailable else { return "" }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: tool)
         p.arguments = ["-h"]
         let pipe = Pipe()
         p.standardOutput = pipe
         p.standardError = pipe
-        guard (try? p.run()) != nil else { return false }
+        guard (try? p.run()) != nil else { return "" }
         let text = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         p.waitUntilExit()
-        return text.contains("-M")
+        return text
     }()
 
-    /// 同步执行（放在后台线程里调用），大约 10～20 秒。started 把进程交出去，方便中途停止
-    public static func run(maxSeconds: Int = 20, started: (Process) -> Void = { _ in }) throws -> NetworkSpeedResult {
+    /// 较早的 macOS 的 networkQuality 没有 -M（最长时间）
+    public static var supportsMaxRuntime: Bool { help.contains("-M") }
+
+    /// 就近节点要用到 -C（自己给配置）、-u（只测下载）、-d（只测上传）；不支持的系统版本用苹果分配的节点
+    public static var supportsNearby: Bool { help.contains("-C") && help.contains("-u") && help.contains("-d") }
+
+    /// 测速的哪一步（界面上显示正在连哪里）
+    public enum Stage: Sendable {
+        /// 就近节点：下载、延迟和响应能力
+        case nearbyDownload
+        /// 苹果分配的节点：上传
+        case appleUpload
+        /// 苹果分配的节点：下载和上传一起
+        case apple
+        /// 就近节点没测成，改用苹果分配的节点
+        case fallback
+    }
+
+    /// 就近节点用的配置：和苹果下发的一样，只是不写 test_endpoint。苹果的配置里指定了 test_endpoint 时，
+    /// networkQuality 会把所有连接都打到那一个节点上（在国内常常是东京）；不写它，测速域名就按 DNS 就近解析
+    public static let nearbyConfig = """
+    { "version": 1,
+      "urls": {
+        "small_https_download_url": "https://mensura.cdn-apple.com/api/v1/gm/small",
+        "large_https_download_url": "https://mensura.cdn-apple.com/api/v1/gm/large",
+        "https_upload_url": "https://mensura.cdn-apple.com/api/v1/gm/slurp",
+        "small_download_url": "https://mensura.cdn-apple.com/api/v1/gm/small",
+        "large_download_url": "https://mensura.cdn-apple.com/api/v1/gm/large",
+        "upload_url": "https://mensura.cdn-apple.com/api/v1/gm/slurp"
+      }
+    }
+    """
+
+    /// 同步执行（放在后台线程里调用），大约 10～20 秒。started 把进程交出去，方便中途停止；stage 报告正在测哪一步。
+    /// 就近节点：先在就近节点测下载（一半时间），再在苹果分配的节点测上传（另一半）。就近节点没测成时整个改用苹果分配的节点，
+    /// 结果里记 fellBack
+    public static func run(server: NetworkSpeedServer = .nearby, maxSeconds: Int = 20,
+                           started: (Process) -> Void = { _ in },
+                           stage: (Stage) -> Void = { _ in }) throws -> NetworkSpeedResult {
         guard isAvailable else { throw NetworkSpeedError.unavailable }
+        guard server == .nearby, supportsNearby else {
+            stage(.apple)
+            return try parse(execute(arguments(maxSeconds: maxSeconds), started: started))
+        }
+        let half = max(5, maxSeconds / 2)
+        let download: Data
+        do {
+            stage(.nearbyDownload)
+            download = try withNearbyConfig { config in
+                try execute(["-C", config, "-c", "-u"] + maxRuntime(half), started: started)
+            }
+            _ = try parseNearbyDownload(download)
+        } catch NetworkSpeedError.cancelled {
+            throw NetworkSpeedError.cancelled
+        } catch {
+            // 就近节点没测成（苹果改了地址、这里的节点不通……）：改用苹果分配的节点，照以前那样测
+            stage(.fallback)
+            var r = try parse(execute(arguments(maxSeconds: maxSeconds), started: started))
+            r.fellBack = true
+            return r
+        }
+        stage(.appleUpload)
+        let upload = try execute(["-c", "-d"] + maxRuntime(half), started: started)
+        return try parseNearby(download: download, upload: upload)
+    }
+
+    /// 跑一次 networkQuality，拿它输出的 JSON；被停止时抛 cancelled
+    private static func execute(_ args: [String], started: (Process) -> Void) throws -> Data {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: tool)
-        p.arguments = arguments(maxSeconds: maxSeconds)
+        p.arguments = args
         let out = Pipe()
         p.standardOutput = out
         p.standardError = FileHandle.nullDevice
@@ -393,7 +501,15 @@ public enum NetworkSpeedTest {
         let data = out.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit()
         if p.terminationReason == .uncaughtSignal { throw NetworkSpeedError.cancelled }
-        return try parse(data)
+        return data
+    }
+
+    /// 就近节点的配置写进临时文件交给 -C（file:// 地址），用完删掉
+    private static func withNearbyConfig<T>(_ body: (String) throws -> T) throws -> T {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("dafeiyu-networkquality-\(UUID().uuidString).json")
+        do { try Data(nearbyConfig.utf8).write(to: url) } catch { throw NetworkSpeedError.failed(error.localizedDescription) }
+        defer { try? FileManager.default.removeItem(at: url) }
+        return try body(url.absoluteString)
     }
 
     /// 响应能力的等级：≥ 1000 RPM（忙时延迟 ≤ 60 毫秒）高，300…1000 中，< 300 低
@@ -413,8 +529,18 @@ public enum NetworkSpeedTest {
         }
     }
 
-    /// 解析 `networkQuality -c` 的 JSON
-    public static func parse(_ data: Data, date: Date = Date()) throws -> NetworkSpeedResult {
+    /// networkQuality -c 输出里用得上的几项（只测下载 / 只测上传时有的项会缺）
+    struct Raw {
+        var download: Double?
+        var upload: Double?
+        var responsiveness: Double?
+        var idleLatency: Double?
+        var interface: String?
+        var interfaceType: String?
+        var endpoint: String?
+    }
+
+    static func parseRaw(_ data: Data) throws -> Raw {
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw NetworkSpeedError.failed(L("没有拿到结果"))
         }
@@ -423,16 +549,69 @@ public enum NetworkSpeedTest {
             throw NetworkSpeedError.failed("\(domain) \(code)".trimmingCharacters(in: .whitespaces))
         }
         func number(_ key: String) -> Double? { (obj[key] as? NSNumber)?.doubleValue }
-        guard let dl = number("dl_throughput"), let ul = number("ul_throughput") else {
-            throw NetworkSpeedError.failed(L("没有拿到结果"))
-        }
         // other.interface-type 形如 {"wifi": 181}，取次数最多的
         let types = ((obj["other"] as? [String: Any])?["interface-type"] as? [String: Any])?
             .compactMap { k, v in (v as? NSNumber).map { (k, $0.intValue) } }
             .max { $0.1 < $1.1 }?.0
-        return NetworkSpeedResult(date: date, download: dl / 1_000_000, upload: ul / 1_000_000,
-                                  responsiveness: number("responsiveness"), idleLatency: number("base_rtt"),
-                                  interface: obj["interface_name"] as? String, interfaceType: types)
+        let endpoint = (obj["test_endpoint"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        // 上传下载一起测时是 responsiveness；只测下载 / 只测上传时是 dl_responsiveness / ul_responsiveness
+        return Raw(download: number("dl_throughput").map { $0 / 1_000_000 },
+                   upload: number("ul_throughput").map { $0 / 1_000_000 },
+                   responsiveness: number("responsiveness") ?? number("dl_responsiveness") ?? number("ul_responsiveness"),
+                   idleLatency: number("base_rtt"),
+                   interface: obj["interface_name"] as? String, interfaceType: types, endpoint: endpoint)
+    }
+
+    /// 解析 `networkQuality -c` 的 JSON（苹果分配的节点，下载上传一起测）
+    public static func parse(_ data: Data, date: Date = Date()) throws -> NetworkSpeedResult {
+        let raw = try parseRaw(data)
+        guard let dl = raw.download, let ul = raw.upload else { throw NetworkSpeedError.failed(L("没有拿到结果")) }
+        return NetworkSpeedResult(date: date, download: dl, upload: ul, responsiveness: raw.responsiveness,
+                                  idleLatency: raw.idleLatency, interface: raw.interface, interfaceType: raw.interfaceType,
+                                  server: .apple, appleEndpoint: raw.endpoint)
+    }
+
+    /// 就近节点那一次（只测下载）：要有下载速度，0 也算没测成
+    static func parseNearbyDownload(_ data: Data) throws -> Raw {
+        let raw = try parseRaw(data)
+        guard let dl = raw.download, dl > 0 else { throw NetworkSpeedError.failed(L("没有拿到结果")) }
+        return raw
+    }
+
+    /// 就近节点：下载、延迟、响应能力和网络接口取就近那一次，上传取苹果分配的节点那一次
+    public static func parseNearby(download: Data, upload: Data, date: Date = Date()) throws -> NetworkSpeedResult {
+        let d = try parseNearbyDownload(download)
+        let u = try parseRaw(upload)
+        guard let dl = d.download, let ul = u.upload else { throw NetworkSpeedError.failed(L("没有拿到结果")) }
+        return NetworkSpeedResult(date: date, download: dl, upload: ul, responsiveness: d.responsiveness,
+                                  idleLatency: d.idleLatency, interface: d.interface ?? u.interface,
+                                  interfaceType: d.interfaceType ?? u.interfaceType,
+                                  server: .nearby, appleEndpoint: u.endpoint)
+    }
+
+    /// 苹果节点主机名里的城市：jptyo7-edge-fx-049.aaplimg.com → 东京（前两个字母是国家，后三个是城市代码）；认不出就 nil
+    public static func endpointCity(_ host: String) -> String? {
+        let letters = host.prefix { $0.isLetter }.lowercased()
+        guard letters.count >= 5 else { return nil }
+        switch String(letters.dropFirst(2).prefix(3)) {
+        case "tyo": return L("东京")
+        case "osa": return L("大阪")
+        case "hkg": return L("香港")
+        case "tpe": return L("台北")
+        case "sin": return L("新加坡")
+        case "sel": return L("首尔")
+        case "bjs": return L("北京")
+        case "sha": return L("上海")
+        case "can": return L("广州")
+        case "szx": return L("深圳")
+        case "lax": return L("洛杉矶")
+        case "sjc": return L("圣何塞")
+        case "sea": return L("西雅图")
+        case "fra": return L("法兰克福")
+        case "lon": return L("伦敦")
+        case "ams": return L("阿姆斯特丹")
+        default: return nil
+        }
     }
 }
 

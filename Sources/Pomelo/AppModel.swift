@@ -844,6 +844,8 @@ final class Preferences {
     var projectRoots: [String] { didSet { d.set(projectRoots, forKey: "projectRoots") } }
     var showMenuBarMonitor: Bool { didSet { d.set(showMenuBarMonitor, forKey: "showMenuBarMonitor") } }
     var menuBarItems: [String] { didSet { d.set(menuBarItems, forKey: "menuBarItems") } }
+    /// 网络测速连哪里：nearby（就近节点，默认）/ apple（苹果分配的节点）
+    var speedTestServer: String { didSet { d.set(speedTestServer, forKey: "speedTestServer") } }
     /// 壁纸：自动换的频率（off / hourly / daily）和来源（anime / bing / commons / theme / favorites，默认 anime；以前存的 picsum 按 anime 算）
     var wallpaperAuto: String { didSet { d.set(wallpaperAuto, forKey: "wallpaperAuto") } }
     var wallpaperAutoSource: String { didSet { d.set(wallpaperAutoSource, forKey: "wallpaperAutoSource") } }
@@ -924,6 +926,7 @@ final class Preferences {
             "menuBarItems": ["network", "memory"],
             "menuBarMascot": true,
             "menuBarCollapsed": false,
+            "speedTestServer": "nearby",
             "wallpaperAuto": "off",
             "wallpaperAutoSource": "anime",
             "wallpaperFollowSkin": false,
@@ -977,6 +980,7 @@ final class Preferences {
         menuBarItems = (d.stringArray(forKey: "menuBarItems") ?? ["network", "memory"]).map { $0 == "diskUsed" ? "diskPercent" : $0 }
         menuBarMascot = d.bool(forKey: "menuBarMascot")
         menuBarCollapsed = d.bool(forKey: "menuBarCollapsed")
+        speedTestServer = d.string(forKey: "speedTestServer") ?? "nearby"
         wallpaperAuto = d.string(forKey: "wallpaperAuto") ?? "off"
         wallpaperAutoSource = d.string(forKey: "wallpaperAutoSource") ?? "anime"
         wallpaperFollowSkin = d.bool(forKey: "wallpaperFollowSkin")

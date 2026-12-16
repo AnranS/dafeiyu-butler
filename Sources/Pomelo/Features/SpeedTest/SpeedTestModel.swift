@@ -26,6 +26,8 @@ final class SpeedTestModel {
     private(set) var netRunning = false
     private(set) var netStartedAt: Date?
     private(set) var netResult: NetworkSpeedResult?
+    /// 正在测哪一步（就近节点测下载、苹果分配的节点测上传……）
+    private(set) var netStage: NetworkSpeedTest.Stage?
     var netError: String?
     @ObservationIgnored private var netStop = StopFlag()
     /// networkQuality 最长跑多久（秒）
@@ -130,18 +132,28 @@ final class SpeedTestModel {
 
     // MARK: 网络测速
 
+    /// 连哪里（设置里记着，默认就近节点）
+    var server: NetworkSpeedServer {
+        get { NetworkSpeedServer(rawValue: app.prefs.speedTestServer) ?? .nearby }
+        set { app.prefs.speedTestServer = newValue.rawValue }
+    }
+
     func startNetwork() {
         guard !netRunning else { return }
         netRunning = true
         netError = nil
         netStartedAt = Date()
+        netStage = nil
         let stop = StopFlag()
         netStop = stop
         let seconds = Self.netSeconds
+        let server = server
         Task.detached(priority: .userInitiated) { [weak self] in
             let outcome: Result<NetworkSpeedResult, Error>
             do {
-                outcome = .success(try NetworkSpeedTest.run(maxSeconds: seconds, started: { stop.attach($0) }))
+                outcome = .success(try NetworkSpeedTest.run(server: server, maxSeconds: seconds, started: { stop.attach($0) }, stage: { s in
+                    DispatchQueue.main.async { MainActor.assumeIsolated { self?.netStage = s } }
+                }))
             } catch {
                 outcome = .failure(error)
             }
@@ -154,6 +166,7 @@ final class SpeedTestModel {
     private func netFinished(_ outcome: Result<NetworkSpeedResult, Error>) {
         netRunning = false
         netStartedAt = nil
+        netStage = nil
         switch outcome {
         case .success(let r):
             netResult = r
@@ -209,7 +222,8 @@ extension SpeedTestModel {
         let disk = DiskSpeedResult(date: now.addingTimeInterval(-300), volumeName: "Macintosh HD", sizeBytes: 1 << 30,
                                    seqWrite: 6812, seqRead: 10673, randomWrite: 29.5, randomRead: 57.8)
         let net = NetworkSpeedResult(date: now.addingTimeInterval(-120), download: 512.4, upload: 96.8, responsiveness: 1184,
-                                     idleLatency: 18, interface: "en0", interfaceType: "wifi")
+                                     idleLatency: 18, interface: "en0", interfaceType: "wifi",
+                                     server: .nearby, appleEndpoint: "jptyo7-edge-fx-049.aaplimg.com")
         diskResult = disk
         netResult = net
         history = History(

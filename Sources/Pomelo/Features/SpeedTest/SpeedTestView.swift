@@ -16,7 +16,7 @@ struct SpeedTestView: View {
                         NetworkSpeedCard()
                     }
                     SpeedHistorySection()
-                    FooterNote(L("磁盘测速在所选磁盘上写一个临时文件（启动盘写在系统的临时文件夹里），读写都绕过系统缓存，写入的计时包含真正落盘，测完立刻删除；测试期间这块磁盘会很忙。网络测速用 macOS 自带的 networkQuality，连接苹果的测速服务器，同时测下载和上传，最长 20 秒，会用掉几百 MB 到几 GB 流量（按流量计费的网络慎用）。响应能力是网络忙的时候每分钟能完成多少次往返（RPM），越高越不卡：1000 以上为高，300 到 1000 为中，300 以下为低。"))
+                    FooterNote(L("磁盘测速在所选磁盘上写一个临时文件（启动盘写在系统的临时文件夹里），读写都绕过系统缓存，写入的计时包含真正落盘，测完立刻删除；测试期间这块磁盘会很忙。网络测速用 macOS 自带的 networkQuality 和苹果的测速服务，最长 20 秒，会用掉几百 MB 到几 GB 流量（按流量计费的网络慎用）。默认连“就近节点”：下载、延迟和响应能力连测速域名就近解析到的国内 CDN 节点；这些节点不收大的上传，上传仍交给苹果分配的节点。选“苹果分配”就照苹果下发的配置，所有连接都去它指定的那一个节点（在国内常常分到东京，延迟要高得多）。就近节点没测成时自动改用苹果分配的节点。响应能力是网络忙的时候每分钟能完成多少次往返（RPM），越高越不卡：1000 以上为高，300 到 1000 为中，300 以下为低。"))
                 }
                 .padding(24)
             }
@@ -144,12 +144,23 @@ private struct NetworkSpeedCard: View {
                         .disabled(!NetworkSpeedTest.isAvailable)
                 }
             }
+            // 不在这里判断系统支不支持就近节点（NetworkSpeedTest.supportsNearby 第一次要跑一下 networkQuality -h，
+            // 在主线程上等它时 RunLoop 会转起来、重新进到这个 body 里，一次性初始化被重入会直接崩）。
+            // 支持的最低系统（macOS 14）都有要用的参数；真不支持时测速自己改用苹果分配的节点
+            HStack(spacing: 10) {
+                Text("测速节点").font(.uiCallout).foregroundStyle(Theme.ink2)
+                LeafTabs(options: NetworkSpeedServer.allCases.map { ($0, $0.title) },
+                         selection: Binding(get: { m.server }, set: { m.server = $0 }), itemWidth: L10n.isEnglish ? 104 : 76)
+                    .help(L("就近节点：下载和延迟连国内就近的 CDN 节点，上传仍交给苹果分配的节点。苹果分配：全部连苹果指定的那一个节点（常常在东京）"))
+                Spacer(minLength: 0)
+            }
+            .disabled(m.netRunning)
             Grid(horizontalSpacing: 10, verticalSpacing: 10) {
                 GridRow {
                     SpeedTile(title: L("下载"), symbol: "arrow.down", color: Theme.download,
-                              value: r.map { SpeedText.network($0.download) } ?? "—", caption: nil, live: m.netRunning)
+                              value: r.map { SpeedText.network($0.download) } ?? "—", caption: r?.downloadServerTitle, live: m.netRunning)
                     SpeedTile(title: L("上传"), symbol: "arrow.up", color: Theme.upload,
-                              value: r.map { SpeedText.network($0.upload) } ?? "—", caption: nil, live: m.netRunning)
+                              value: r.map { SpeedText.network($0.upload) } ?? "—", caption: r?.appleEndpointTitle, live: m.netRunning)
                 }
                 GridRow {
                     SpeedTile(title: L("响应能力"), symbol: "waveform.path.ecg", color: Theme.seaweed,
@@ -174,7 +185,7 @@ private struct NetworkSpeedCard: View {
             TimelineView(.periodic(from: start, by: 0.5)) { ctx in
                 let t = ctx.date.timeIntervalSince(start)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(L("正在连接苹果的测速服务器，同时测下载和上传… \(Int(t)) 秒")).font(.uiCaption).foregroundStyle(Theme.ink2)
+                    Text(L("\(stageText(m.netStage))… \(Int(t)) 秒")).font(.uiCaption).foregroundStyle(Theme.ink2)
                     MeterBar(fraction: min(0.97, t / Double(SpeedTestModel.netSeconds)), color: Theme.download)
                 }
             }
@@ -182,11 +193,31 @@ private struct NetworkSpeedCard: View {
             Label(e, systemImage: "exclamationmark.triangle.fill")
                 .font(.uiCaption).foregroundStyle(Theme.warn).fixedSize(horizontal: false, vertical: true)
         } else if let r = m.netResult {
-            Text(L("测于 \(r.date.formatted(date: .abbreviated, time: .shortened))")).font(.uiCaption).foregroundStyle(Theme.ink3)
+            VStack(alignment: .leading, spacing: 4) {
+                if r.fellBack == true {
+                    Label(L("就近节点没测成，这次用的是苹果分配的节点"), systemImage: "exclamationmark.triangle.fill")
+                        .font(.uiCaption).foregroundStyle(Theme.warn)
+                }
+                Text(L("测于 \(r.date.formatted(date: .abbreviated, time: .shortened))")).font(.uiCaption).foregroundStyle(Theme.ink3)
+                    .help(r.appleEndpoint.map { L("苹果分配的节点：\($0)") } ?? "")
+            }
         } else if !NetworkSpeedTest.isAvailable {
             Text(NetworkSpeedError.unavailable.message).font(.uiCaption).foregroundStyle(Theme.warn)
         } else {
             Text(L("最长 20 秒，会用掉几百 MB 到几 GB 流量。")).font(.uiCaption).foregroundStyle(Theme.ink3)
+        }
+    }
+}
+
+extension NetworkSpeedCard {
+    /// 测速时的那一行：正在连哪里、测什么
+    fileprivate func stageText(_ stage: NetworkSpeedTest.Stage?) -> String {
+        switch stage {
+        case .nearbyDownload: return L("正在连就近节点，测下载和延迟")
+        case .appleUpload: return L("正在连苹果分配的节点，测上传")
+        case .fallback: return L("就近节点没测成，改连苹果分配的节点，同时测下载和上传")
+        case .apple: return L("正在连苹果分配的节点，同时测下载和上传")
+        case nil: return L("正在准备")
         }
     }
 }
@@ -240,7 +271,8 @@ private struct SpeedHistorySection: View {
                 detail: L("写 \(SpeedText.disk($0.seqWrite)) · 读 \(SpeedText.disk($0.seqRead))"))
         }
         let net = h.network.map {
-            Row(date: $0.date, symbol: "network", color: Theme.download, title: $0.interfaceTitle ?? L("网络"),
+            Row(date: $0.date, symbol: "network", color: Theme.download,
+                title: [$0.interfaceTitle ?? L("网络"), $0.downloadServerTitle].joined(separator: " · "),
                 detail: "↓ \(SpeedText.network($0.download)) · ↑ \(SpeedText.network($0.upload))" + ($0.responsiveness.map { " · \(Int($0.rounded())) RPM" } ?? ""))
         }
         return (disk + net).sorted { $0.date > $1.date }

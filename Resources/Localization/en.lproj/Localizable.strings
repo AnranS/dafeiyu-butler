@@ -1,7 +1,7 @@
 /* 大肥鱼管家 / Dafeiyu — English UI text. Key = the Simplified Chinese source text.
    Keep placeholders (%@, %lld, %.1f, %%) — reorder with %1$@ %2$@. Maintained with scripts/l10n.py. */
 
-"\n  env                    开发环境：各语言当前版本、已装版本、来源、占用\n  doctor                 开发环境体检：PATH、Homebrew 顺序、被挡住的命令、JDK、Android……\n  repos [路径…]          项目（git 仓库）：分支、改动、技术栈、版本声明（默认 设置里的项目目录 / 主目录）\n  extensions             编辑器扩展（VS Code、Cursor……）、Homebrew、全局包、各 AI 工具的 MCP 服务器\n  ports                  正在监听的端口：进程、命令行、工作目录、对应的容器\n  services               Homebrew 服务、容器、后台任务（LaunchAgents）\n  mcp                    MCP 服务器（stdio）：让 Claude Code、Cursor 等 AI 工具只读地查询开发环境、项目、端口、服务、磁盘\n  display                显示器列表：调节方式、亮度、对比度\n  brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）\n  ai                     AI 用量：订阅额度还剩多少（Codex、Claude Code……）、什么时候重置，今天 / 7 天 / 30 天的 token 消耗\n  statusline [-- 命令]   Claude Code 的状态栏命令：把订阅额度存给大肥鱼管家，显示一行状态；-- 后面接原来的状态栏命令\n  speedtest [disk|net] [--size 256m|1g|4g] [--path 目录]\n                         测速：磁盘的顺序和 4K 随机读写（默认启动盘、1 GB，测完删除测试文件）；\n                         网络的下载、上传和响应能力（macOS 自带的 networkQuality，约 20 秒）。不写 disk / net 就都测" = "\n  env                    Dev environment: each language's current and installed versions, sources, disk usage\n  doctor                 Dev environment health check: PATH, Homebrew order, shadowed commands, JDK, Android…\n  repos [path…]          Projects (git repos): branch, changes, tech stack, declared versions (default: project folders in Settings / home folder)\n  extensions             Editor extensions (VS Code, Cursor…), Homebrew, global packages, MCP servers configured in each AI tool\n  ports                  Listening ports: process, command line, working directory, matching container\n  services               Homebrew services, containers, background tasks (LaunchAgents)\n  mcp                    MCP server (stdio): lets Claude Code, Cursor and other AI tools query the dev environment, projects, ports, services and disk (read-only)\n  display                Displays: control method, brightness, contrast\n  brightness [value] [display]  Show / set brightness: 60 sets it to 60%, +10 / -10 adjust it relatively; display can be part of a name or a number (default: all)\n  ai                     AI usage: subscription quota left (Codex, Claude Code…) and when it resets; tokens used today / 7 days / 30 days\n  statusline [-- command]  Claude Code status line command: saves subscription limits for Dafeiyu and prints one status line; put your original status line command after --\n  speedtest [disk|net] [--size 256m|1g|4g] [--path folder]\n                         Speed test: disk sequential and 4K random read/write (default: startup disk, 1 GB; the test file is deleted afterwards);\n                         internet download, upload and responsiveness (macOS's built-in networkQuality, about 20 seconds). Runs both unless you pass disk or net";
+"\n  env                    开发环境：各语言当前版本、已装版本、来源、占用\n  doctor                 开发环境体检：PATH、Homebrew 顺序、被挡住的命令、JDK、Android……\n  repos [路径…]          项目（git 仓库）：分支、改动、技术栈、版本声明（默认 设置里的项目目录 / 主目录）\n  extensions             编辑器扩展（VS Code、Cursor……）、Homebrew、全局包、各 AI 工具的 MCP 服务器\n  ports                  正在监听的端口：进程、命令行、工作目录、对应的容器\n  services               Homebrew 服务、容器、后台任务（LaunchAgents）\n  mcp                    MCP 服务器（stdio）：让 Claude Code、Cursor 等 AI 工具只读地查询开发环境、项目、端口、服务、磁盘\n  display                显示器列表：调节方式、亮度、对比度\n  brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）\n  ai                     AI 用量：订阅额度还剩多少（Codex、Claude Code……）、什么时候重置，今天 / 7 天 / 30 天的 token 消耗\n  statusline [-- 命令]   Claude Code 的状态栏命令：把订阅额度存给大肥鱼管家，显示一行状态；-- 后面接原来的状态栏命令\n  speedtest [disk|net] [--size 256m|1g|4g] [--path 目录] [--server nearby|apple]\n                         测速：磁盘的顺序和 4K 随机读写（默认启动盘、1 GB，测完删除测试文件）；\n                         网络的下载、上传和响应能力（macOS 自带的 networkQuality，约 20 秒）。不写 disk / net 就都测。\n                         网络默认连就近节点（上传仍交给苹果分配的节点），--server apple 全部连苹果分配的节点" = "\n  env                    Dev environment: each language's current and installed versions, sources, disk usage\n  doctor                 Dev environment health check: PATH, Homebrew order, shadowed commands, JDK, Android…\n  repos [path…]          Projects (git repos): branch, changes, tech stack, declared versions (default: project folders in Settings / home folder)\n  extensions             Editor extensions (VS Code, Cursor…), Homebrew, global packages, MCP servers configured in each AI tool\n  ports                  Listening ports: process, command line, working directory, matching container\n  services               Homebrew services, containers, background tasks (LaunchAgents)\n  mcp                    MCP server (stdio): lets Claude Code, Cursor and other AI tools query the dev environment, projects, ports, services and disk (read-only)\n  display                Displays: control method, brightness, contrast\n  brightness [value] [display]  Show / set brightness: 60 sets it to 60%, +10 / -10 adjust it relatively; display can be part of a name or a number (default: all)\n  ai                     AI usage: subscription quota left (Codex, Claude Code…) and when it resets; tokens used today / 7 days / 30 days\n  statusline [-- command]  Claude Code status line command: saves subscription limits for Dafeiyu and prints one status line; put your original status line command after --\n  speedtest [disk|net] [--size 256m|1g|4g] [--path folder] [--server nearby|apple]\n                         Speed test: disk sequential and 4K random read/write (default: startup disk, 1 GB; the test file is deleted afterwards);\n                         internet download, upload and responsiveness (macOS's built-in networkQuality, about 20 seconds). Runs both unless you pass disk or net.\n                         The internet test uses the nearby node by default (upload still goes to the Apple-assigned node); --server apple uses the Apple-assigned node for everything";
 "\n== %@  当前 %@  %@" = "\n== %@  current %@  %@";
 "\n== Homebrew  %@ 个（%@ 个 cask），%@ 个可以升级" = "\n== Homebrew  %@ packages (%@ casks), %@ can be upgraded";
 "\n== MCP 服务器" = "\n== MCP Servers";
@@ -153,6 +153,7 @@
 "%@ 额度已重置" = "%@ quota has reset";
 "%@ 额度用完了" = "%@ quota is used up";
 "%@%@ · 备份于 %@" = "%@%@ · Backed up %@";
+"%@… %@ 秒" = "%@… %@ s";
 "%@。下面的检测按常见目录推测，可能不准。" = "%@. The checks below are guesses based on common folders and may be inaccurate.";
 "%@天前" = "older than %@ days";
 "%@已累计为你释放 %@" = "%@ has freed %@ for you in total";
@@ -189,6 +190,7 @@
 "%lld 组重复文件，最多可释放 %@" = "%lld groups of duplicates, up to %@ can be freed";
 "%lld 项 · 已选 %@" = "%lld items · %@ selected";
 "%lld 项正常" = "%lld Passed";
+"--server 写 nearby（就近节点）或 apple（苹果分配）" = "--server must be nearby (nearby node) or apple (Apple-assigned)";
 ".NET 中间文件" = ".NET intermediate files";
 ".NET 编译产物" = ".NET build artifacts";
 "/Library/Logs、/var/log（7 天前）" = "/Library/Logs, /var/log (older than 7 days)";
@@ -437,6 +439,7 @@
 "上次修改：%@" = "Last modified: %@";
 "上次分析的是“%@”" = "Last analyzed: “%@”";
 "上次扫描可清理 %@" = "Last scan found %@ to clean up";
+"上海" = "Shanghai";
 "下一张（→）" = "Next (→)";
 "下一首" = "Next Track";
 "下次 flutter pub get 会重新下载" = "The next flutter pub get will download them again";
@@ -472,6 +475,7 @@
 "不能结束这个进程" = "This process can't be stopped";
 "不自动换" = "Off";
 "不限时间" = "Any Time";
+"东京" = "Tokyo";
 "两个工具同时接管鼠标会互相干扰。停用 Mac Mouse Fix 后，大肥鱼管家的鼠标增强会自动开始工作。" = "Two tools controlling the mouse at the same time interfere with each other. Once Mac Mouse Fix is disabled, Dafeiyu's mouse enhancements start working automatically.";
 "个人数据" = "Personal data";
 "个人数据移到废纸篓（推荐）" = "Move personal data to the Trash (recommended)";
@@ -538,6 +542,7 @@
 "会把这个程序移到废纸篓：" = "This program will be moved to the Trash:";
 "会新建 %@（放大肥鱼管家安装的 Node、Go 等），并在下面的文件末尾加一行 source（先备份）：" = "This creates %@ (for the Node, Go and other tools Dafeiyu installs) and adds a source line to the end of these files (backed up first):";
 "会退出 %@ 个应用：%@。" = "This quits %@ apps: %@.";
+"伦敦" = "London";
 "位于 %@" = "In %@";
 "位置" = "Location";
 "低" = "Low";
@@ -701,6 +706,7 @@
 "包含应用数据，删除可能影响应用" = "Includes app data; deleting it may affect apps";
 "包含隐藏文件" = "Include hidden files";
 "包括菜单栏监控和启动器" = "Including the menu bar monitor and launcher";
+"北京" = "Beijing";
 "十六进制" = "Hex";
 "十进制 → 十六进制" = "Decimal → hex";
 "升级" = "Upgrade";
@@ -777,6 +783,7 @@
 "可能是设计稿 / 素材，未自动勾选" = "May be designs / assets, not selected automatically";
 "可能（与其他应用共享）" = "Possible (shared with other apps)";
 "可释放 %@" = "%@ can be freed";
+"台北" = "Taipei";
 "右边的桌面" = "Move Right a Space";
 "右键" = "Right";
 "右键可以只设到这块屏幕" = "Right-click to set wallpapers on this display only";
@@ -832,6 +839,7 @@
 "图片" = "Image";
 "图片 %@×%@" = "Image %@×%@";
 "图片文件已不存在" = "The image file no longer exists";
+"圣何塞" = "San Jose";
 "在 %@ 里打开" = "Open in %@";
 "在 %@ 里找到 %@ 个 git 仓库" = "Found %2$@ git repos in %1$@";
 "在“系统设置 › 隐私与安全性 › 辅助功能”中允许大肥鱼管家后，按 ↩ 会直接粘贴到当前应用。" = "After you allow Dafeiyu in “System Settings › Privacy & Security › Accessibility”, pressing ↩ pastes directly into the current app.";
@@ -901,6 +909,7 @@
 "大肥鱼管家需要管理员权限来清理系统级文件。" = "Dafeiyu needs administrator privileges to clean system-level files.";
 "大肥鱼管家需要管理员权限，把系统目录中的残留文件移到废纸篓。" = "Dafeiyu needs administrator privileges to move leftover files in system folders to the Trash.";
 "大部分可重新生成，但部分较早的缩略图可能无法再加载" = "Most of it regenerates, but some older thumbnails may no longer load";
+"大阪" = "Osaka";
 "失败" = "Failed";
 "失败  %@：%@" = "Failed  %@: %@";
 "失败 · 点开看输出" = "Failed · click to see the output";
@@ -957,6 +966,10 @@
 "导航" = "Navigation";
 "将扫描以下位置，按安全程度自动勾选：" = "Scans the following locations and pre-selects items by safety level:";
 "少女" = "Girls";
+"就近节点" = "Nearby node";
+"就近节点没测成，改连苹果分配的节点，同时测下载和上传" = "The nearby node didn't work; testing download and upload on the Apple-assigned node";
+"就近节点没测成，这次用的是苹果分配的节点" = "The nearby node didn't work, so the Apple-assigned node was used this time";
+"就近节点：下载和延迟连国内就近的 CDN 节点，上传仍交给苹果分配的节点。苹果分配：全部连苹果指定的那一个节点（常常在东京）" = "Nearby node: download and latency use the CDN node closest to you; upload still goes to the Apple-assigned node. Apple-assigned: everything goes to the single node Apple picks (often Tokyo)";
 "局域网可访问" = "LAN accessible";
 "展开" = "Expand";
 "展开菜单栏上的数字（右键点菜单栏图标也可以）" = "Show the numbers in the menu bar (or right-click the menu bar icon)";
@@ -1053,6 +1066,7 @@
 "平滑滚动、侧键前进后退、按住拖动切换桌面" = "Smooth scrolling, side buttons for back / forward, hold and drag to switch Spaces";
 "平滑滚动、侧键和拖动手势 · 当前：%@" = "Smooth scrolling, side buttons and drag gestures · Currently: %@";
 "平静蓝" = "Calm Blue";
+"广州" = "Guangzhou";
 "应用" = "App";
 "应用 %@ · 上次使用 %@" = "App: %@ · Last used: %@";
 "应用 / 包" = "App / Package";
@@ -1320,6 +1334,7 @@
 "文件夹" = "Folder";
 "文件正在被使用" = "File is in use";
 "文档" = "Document";
+"新加坡" = "Singapore";
 "新建示例脚本" = "New Example Script";
 "新版本" = "New version";
 "新的 UUID（每次打开都不同）" = "New UUID (different every time)";
@@ -1439,6 +1454,7 @@
 "正在下载原图 %@%%" = "Downloading original %@%%";
 "正在停止…" = "Stopping…";
 "正在停用…" = "Disabling…";
+"正在准备" = "Preparing";
 "正在分析“%@”…" = "Analyzing “%@”…";
 "正在分析图片…" = "Analyzing images…";
 "正在分析图片（%@/%@）" = "Analyzing images (%@/%@)";
@@ -1487,7 +1503,9 @@
 "正在调试的设备会用到，删除后需重新准备" = "Used by devices you're debugging; they must be prepared again after deletion";
 "正在运行" = "Running";
 "正在运行 %@…" = "Running %@…";
-"正在连接苹果的测速服务器，同时测下载和上传… %@ 秒" = "Testing download and upload against Apple's servers… %@ s";
+"正在连就近节点，测下载和延迟" = "Testing download and latency on the nearby node";
+"正在连苹果分配的节点，同时测下载和上传" = "Testing download and upload on the Apple-assigned node";
+"正在连苹果分配的节点，测上传" = "Testing upload on the Apple-assigned node";
 "正在退出相关应用…" = "Quitting related apps…";
 "正在采样…" = "Sampling…";
 "正在重新打开 %@…" = "Relaunching %@…";
@@ -1571,8 +1589,10 @@
 "没能设为壁纸：%@" = "Couldn't set wallpaper: %@";
 "没设上" = "Not set";
 "没读到项目目录" = "Unknown project";
+"法兰克福" = "Frankfurt";
 "注意" = "Warning";
 "注销" = "Log Out";
+"洛杉矶" = "Los Angeles";
 "浅色" = "Light";
 "测于 %@" = "Tested %@";
 "测磁盘速度" = "Test disk speed";
@@ -1582,6 +1602,7 @@
 "测试大小写成 256m、1g 这样，16 MB 到 64 GB 之间" = "Write the test size like 256m or 1g, between 16 MB and 64 GB";
 "测速" = "Speed Test";
 "测速失败：%@" = "Speed test failed: %@";
+"测速节点" = "Test node";
 "浏览器" = "Browsers";
 "浏览器、访达、Xcode、VS Code 等都能用，会按应用选择最合适的方式" = "Works in browsers, Finder, Xcode, VS Code and more, using the best method for each app";
 "浏览器中断后遗留的 .download / .crdownload 文件" = ".download / .crdownload files left by interrupted browser downloads";
@@ -1590,6 +1611,7 @@
 "海蓝" = "Sea Blue";
 "海藻" = "Seaweed";
 "海雾" = "Sea Mist";
+"深圳" = "Shenzhen";
 "深海" = "Deep Sea";
 "深色" = "Dark";
 "添加" = "Add";
@@ -1711,7 +1733,7 @@
 "磁盘映像" = "Disk Image";
 "磁盘测速" = "Disk Speed";
 "磁盘测速会临时写一个大文件，网络测速会用掉一些流量。" = "The disk test writes a large temporary file; the network test uses some data.";
-"磁盘测速在所选磁盘上写一个临时文件（启动盘写在系统的临时文件夹里），读写都绕过系统缓存，写入的计时包含真正落盘，测完立刻删除；测试期间这块磁盘会很忙。网络测速用 macOS 自带的 networkQuality，连接苹果的测速服务器，同时测下载和上传，最长 20 秒，会用掉几百 MB 到几 GB 流量（按流量计费的网络慎用）。响应能力是网络忙的时候每分钟能完成多少次往返（RPM），越高越不卡：1000 以上为高，300 到 1000 为中，300 以下为低。" = "The disk test writes a temporary file on the selected disk (in the system's temporary folder on the startup disk), bypasses the system cache for reads and writes, counts the time to actually flush writes to the disk, and deletes the file right away. The disk is busy while the test runs. The internet test uses macOS's built-in networkQuality to test download and upload at the same time against Apple's servers, for up to 20 seconds, and uses hundreds of MB to a few GB of data (be careful on metered connections). Responsiveness is how many round trips the network completes per minute while busy (RPM); higher means less lag: 1000 and above is high, 300 to 1000 is medium, below 300 is low.";
+"磁盘测速在所选磁盘上写一个临时文件（启动盘写在系统的临时文件夹里），读写都绕过系统缓存，写入的计时包含真正落盘，测完立刻删除；测试期间这块磁盘会很忙。网络测速用 macOS 自带的 networkQuality 和苹果的测速服务，最长 20 秒，会用掉几百 MB 到几 GB 流量（按流量计费的网络慎用）。默认连“就近节点”：下载、延迟和响应能力连测速域名就近解析到的国内 CDN 节点；这些节点不收大的上传，上传仍交给苹果分配的节点。选“苹果分配”就照苹果下发的配置，所有连接都去它指定的那一个节点（在国内常常分到东京，延迟要高得多）。就近节点没测成时自动改用苹果分配的节点。响应能力是网络忙的时候每分钟能完成多少次往返（RPM），越高越不卡：1000 以上为高，300 到 1000 为中，300 以下为低。" = "The disk test writes a temporary file on the selected disk (in the system's temporary folder on the startup disk), bypasses the system cache for reads and writes, counts the time to actually flush writes to the disk, and deletes the file right away. The disk is busy while the test runs. The internet test uses macOS's built-in networkQuality and Apple's speed test service, for up to 20 seconds, and uses hundreds of MB to a few GB of data (be careful on metered connections). By default it uses the “Nearby node”: download, latency and responsiveness go to the CDN node the test domain resolves to near you; those nodes don't accept large uploads, so upload still goes to the Apple-assigned node. “Apple-assigned” follows Apple's configuration and sends everything to the single node it picks (often Tokyo from mainland China, with much higher latency). If the nearby node fails, the Apple-assigned node is used instead. Responsiveness is how many round trips the network completes per minute while busy (RPM); higher means less lag: 1000 and above is high, 300 to 1000 is medium, below 300 is low.";
 "磁盘测速：%@，测试文件 %@（测完删除）" = "Disk speed: %@, %@ test file (deleted afterwards)";
 "磁盘满了，测试已停止" = "The disk is full. The test stopped.";
 "磁盘空间不足" = "Low disk space";
@@ -1816,7 +1838,8 @@
 "网址里的 {argument} 会换成输入的内容。输入“关键词 内容”（例如“bd 天气”）直接搜索；勾选“兜底”的会出现在搜索结果最后。打字时不会联网，选中后才打开浏览器。" = "{argument} in the URL is replaced with what you type. Type “keyword text” (for example “bd weather”) to search directly; links marked “Fallback” appear at the end of the results. Nothing is sent over the network while you type; the browser opens only when you pick one.";
 "网络" = "Network";
 "网络测速" = "Internet Speed";
-"网络测速：连接苹果的测速服务器，同时测下载和上传，约 20 秒…" = "Internet speed: testing download and upload against Apple's servers, about 20 seconds…";
+"网络测速：下载连就近节点、上传连苹果分配的节点，约 20 秒…" = "Internet test: download on the nearby node, upload on the Apple-assigned node, about 20 seconds…";
+"网络测速：连苹果分配的节点，同时测下载和上传，约 20 秒…" = "Internet test: download and upload on the Apple-assigned node, about 20 seconds…";
 "网速" = "Network speed";
 "网页" = "Web";
 "网页搜索" = "Web Search";
@@ -1848,6 +1871,10 @@
 "自由线程版" = "Free-threaded build";
 "节奏正常" = "On pace";
 "花木" = "Plants";
+"苹果%@节点" = "Apple %@ node";
+"苹果分配" = "Apple-assigned";
+"苹果分配的节点" = "Apple-assigned node";
+"苹果分配的节点：%@" = "Apple-assigned node: %@";
 "菜单栏显示" = "Show in menu bar";
 "菜单栏监控" = "Menu Bar Monitor";
 "蛙眼绿" = "Frog-eye Green";
@@ -1857,6 +1884,7 @@
 "装 Python 包时用 `python3 -m pip` 或 `uv pip`，就一定装进当前的 python3。" = "Install Python packages with `python3 -m pip` or `uv pip` so they always go into the current python3.";
 "装了 Homebrew，但终端里找不到它装的命令。可以让大肥鱼管家在托管配置里把 %@ 加到系统目录前面。" = "Homebrew is installed, but your terminal can't find the commands it installs. Dafeiyu can add %@ ahead of the system folders in its managed config.";
 "装到 %@" = "Install in %@";
+"西雅图" = "Seattle";
 "视频" = "Video";
 "视频、安装包、虚拟机镜像、模型文件……按大小、类型、上次打开时间筛选，决定是否删除。" = "Videos, installers, virtual machine images, model files… Filter by size, kind and last opened date, then decide what to delete.";
 "解压到 %@" = "Extracting to %@";
@@ -2065,6 +2093,7 @@
 "键盘快捷键…" = "Keyboard Shortcut…";
 "长按" = "Hold";
 "问题" = "Problem";
+"阿姆斯特丹" = "Amsterdam";
 "隐藏其他应用" = "Hide Other Apps";
 "隐藏刘海：刘海屏顶部画一条黑边，刘海藏进菜单栏（下次换壁纸时生效）" = "Hide notch: draw a black strip across the top of notched displays so the notch blends into the menu bar (takes effect on the next change)";
 "隐藏未能清理的项目" = "Hide Items That Couldn't Be Cleaned";
@@ -2107,6 +2136,8 @@
 "飞书 更新包残留" = "Feishu update leftovers";
 "飞书 缓存" = "Feishu cache";
 "飞书、微信、QQ 等的缓存与日志；聊天图片视频文件默认不勾选" = "Caches and logs of Feishu, WeChat, QQ and others; chat images, videos and files aren't selected by default";
+"首尔" = "Seoul";
+"香港" = "Hong Kong";
 "高" = "High";
 "高级" = "Advanced";
 "麦克风已打开" = "Microphone unmuted";

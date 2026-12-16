@@ -18,9 +18,10 @@ enum ExtraCommands {
       brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）
       ai                     AI 用量：订阅额度还剩多少（Codex、Claude Code……）、什么时候重置，今天 / 7 天 / 30 天的 token 消耗
       statusline [-- 命令]   Claude Code 的状态栏命令：把订阅额度存给大肥鱼管家，显示一行状态；-- 后面接原来的状态栏命令
-      speedtest [disk|net] [--size 256m|1g|4g] [--path 目录]
+      speedtest [disk|net] [--size 256m|1g|4g] [--path 目录] [--server nearby|apple]
                              测速：磁盘的顺序和 4K 随机读写（默认启动盘、1 GB，测完删除测试文件）；
-                             网络的下载、上传和响应能力（macOS 自带的 networkQuality，约 20 秒）。不写 disk / net 就都测
+                             网络的下载、上传和响应能力（macOS 自带的 networkQuality，约 20 秒）。不写 disk / net 就都测。
+                             网络默认连就近节点（上传仍交给苹果分配的节点），--server apple 全部连苹果分配的节点
     """)
 
     /// 处理了返回 true
@@ -377,13 +378,23 @@ enum ExtraCommands {
         }
 
         if wantNet {
-            if !json { print(L("网络测速：连接苹果的测速服务器，同时测下载和上传，约 20 秒…")) }
+            var server = NetworkSpeedServer.nearby
+            if let raw = value("--server") {
+                guard let s = NetworkSpeedServer(rawValue: raw.lowercased()) else { fail(L("--server 写 nearby（就近节点）或 apple（苹果分配）")) }
+                server = s
+            }
+            if !json {
+                print(server == .nearby && NetworkSpeedTest.supportsNearby
+                      ? L("网络测速：下载连就近节点、上传连苹果分配的节点，约 20 秒…")
+                      : L("网络测速：连苹果分配的节点，同时测下载和上传，约 20 秒…"))
+            }
             do {
-                let r = try NetworkSpeedTest.run()
+                let r = try NetworkSpeedTest.run(server: server)
                 out.network = r
                 if !json {
-                    print("  " + pad(L("下载"), 18) + SpeedText.network(r.download))
-                    print("  " + pad(L("上传"), 18) + SpeedText.network(r.upload))
+                    if r.fellBack == true { print("  " + L("就近节点没测成，这次用的是苹果分配的节点")) }
+                    print("  " + pad(L("下载"), 18) + SpeedText.network(r.download) + "  " + r.downloadServerTitle)
+                    print("  " + pad(L("上传"), 18) + SpeedText.network(r.upload) + "  " + r.appleEndpointTitle)
                     if let rpm = r.responsiveness {
                         print("  " + pad(L("响应能力"), 18) + "\(NetworkSpeedTest.Grade(rpm: rpm).title) · \(Int(rpm.rounded())) RPM" +
                               (r.loadedLatency.map { L("（忙时延迟 \(Int($0.rounded())) 毫秒）") } ?? ""))
