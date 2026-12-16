@@ -147,8 +147,9 @@ func slowAnimation<A: CAAnimation>(_ a: A, maxFPS: Float = 15) -> A {
 
 /// 深海氛围，从下往上叠：
 ///   五团很大、很柔的光沿各自的慢轨道流动、呼吸，叠在一起颜色互相晕开（像 mesh gradient 的“极光”）；
-///   上浅下深的景深；水面透下来的焦散光纹（两层错开漂移，像水面在晃）；几道斜照下来、轻轻摆动的光束；
-///   远近两层慢慢下沉的“海雪”光点；几个上浮的气泡；最上面一层细颗粒压住渐变的色带。
+///   上浅下深的景深；水面透下来的一大片柔光（椭圆，慢慢呼吸、左右挪一点）；几道斜照下来、轻轻摆动的光束；
+///   稀稀落落几颗慢慢下沉的“海雪”光点；几个上浮的气泡；最上面一层很淡的颗粒，只为压住渐变的色带。
+/// 只用柔的光和渐变，不用有线条的纹理：试过水面焦散光纹（两层 Voronoi 光纹错开漂移），静下来看像一张裂开的网，碎、不耐看。
 /// 全部是 Core Animation 图层和低帧率的图层动画（在系统的渲染进程里合成，本进程不逐帧画、也不占显存），
 /// 窗口看不见、或者“减弱动态效果”时都停下来。
 struct DeepSeaLayer: NSViewRepresentable {
@@ -185,19 +186,15 @@ final class DeepSeaView: NSView {
     private static let raySpecs: [(x: CGFloat, width: CGFloat, angle: CGFloat)] = [
         (0.14, 0.20, 0.36), (0.38, 0.12, 0.33), (0.64, 0.24, 0.30),
     ]
-    /// 焦散光纹的两层：种子、一格多大（点）、漂移方向（整格）、走一格要多久
-    private static let causticSpecs: [(seed: UInt64, side: CGFloat, dx: CGFloat, dy: CGFloat, duration: Double)] = [
-        (0xCA05_71C1, 300, 1, 0, 80), (0xCA05_71C2, 390, -1, -1, 110),
-    ]
-    /// 海雪：远处的小而淡、慢；近处的大一点、亮一点、快一点。用固定种子生成，每次打开都一样
+    /// 海雪：稀稀落落几颗，远处的小而淡、慢，近处的大一点、亮一点、快一点。用固定种子生成，每次打开都一样
     private static let snowSpecs: [(x: CGFloat, d: CGFloat, alpha: Float, duration: Double, phase: Double, sway: CGFloat, drift: CGFloat)] = {
         var rng = SplitMix(0x5EA5_1CE5)
         func r(_ a: Double, _ b: Double) -> Double { a + (b - a) * rng.unit() }
-        let far = (0..<9).map { _ in
+        let far = (0..<6).map { _ in
             (x: CGFloat(r(0.02, 0.98)), d: CGFloat(r(1.1, 1.8)), alpha: Float(r(0.22, 0.36)), duration: r(60, 95),
              phase: r(0, 1), sway: CGFloat(r(6, 14)), drift: CGFloat(r(-30, 30)))
         }
-        let near = (0..<4).map { _ in
+        let near = (0..<2).map { _ in
             (x: CGFloat(r(0.05, 0.95)), d: CGFloat(r(2.2, 3.0)), alpha: Float(r(0.30, 0.42)), duration: r(38, 55),
              phase: r(0, 1), sway: CGFloat(r(10, 22)), drift: CGFloat(r(-45, 45)))
         }
@@ -216,9 +213,14 @@ final class DeepSeaView: NSView {
         return g
     }
     private let depthLayer = CAGradientLayer()
-    private let causticGroup = CALayer()
-    private let causticMask = CAGradientLayer()
-    private let causticLayers = DeepSeaView.causticSpecs.map { _ in TiledLayer() }
+    /// 水面透下来的柔光：一大片椭圆的径向渐变
+    private let surfaceLight: CAGradientLayer = {
+        let g = CAGradientLayer()
+        g.type = .radial
+        g.startPoint = CGPoint(x: 0.5, y: 0.5)
+        g.endPoint = CGPoint(x: 1, y: 1)
+        return g
+    }()
     private let rayLayers = DeepSeaView.raySpecs.map { _ in CAGradientLayer() }
     private let snowLayers = DeepSeaView.snowSpecs.map { _ in CALayer() }
     private let bubbleLayers = DeepSeaView.bubbleSpecs.map { _ in CALayer() }
@@ -234,10 +236,7 @@ final class DeepSeaView: NSView {
         wantsLayer = true
         for g in auroraLayers { root.addSublayer(g) }
         root.addSublayer(depthLayer)
-        // 焦散光纹只在上半部分，越往下越淡（用渐变当遮罩）
-        causticGroup.mask = causticMask
-        for c in causticLayers { causticGroup.addSublayer(c) }
-        root.addSublayer(causticGroup)
+        root.addSublayer(surfaceLight)
         for r in rayLayers {
             r.anchorPoint = CGPoint(x: 0.5, y: 1)
             // 光束两侧柔和地淡出，不是硬边的斜条
@@ -284,7 +283,7 @@ final class DeepSeaView: NSView {
         CATransaction.setDisableActions(true)
         layoutAurora(c, w: w, h: h)
         layoutDepth(c, w: w, h: h)
-        layoutCaustics(c, w: w, h: h)
+        layoutSurfaceLight(c, w: w, h: h)
         layoutRays(c, w: w, h: h)
         layoutSnow(c, w: w, h: h)
         layoutBubbles(c, w: w, h: h)
@@ -357,7 +356,7 @@ final class DeepSeaView: NSView {
         }
     }
 
-    // MARK: 景深、焦散、光束
+    // MARK: 景深、水面的光、光束
 
     /// 景深：上面靠近水面，透一点亮；下面更深更暗，四角压一点。静止
     private func layoutDepth(_ c: Config, w: CGFloat, h: CGFloat) {
@@ -376,39 +375,37 @@ final class DeepSeaView: NSView {
         depthLayer.locations = [0, 0.38, 0.6, 1]
     }
 
-    /// 焦散光纹：两层不同大小的光纹往不同方向慢慢漂，叠在一起不停地变，像水面透下来的晃动的光
-    private func layoutCaustics(_ c: Config, w: CGFloat, h: CGFloat) {
-        let top = h * 0.40
-        causticGroup.frame = CGRect(x: 0, y: top, width: w, height: h - top)
-        causticMask.frame = causticGroup.bounds
-        causticMask.startPoint = CGPoint(x: 0.5, y: 1)
-        causticMask.endPoint = CGPoint(x: 0.5, y: 0)
-        causticMask.colors = [CGColor(gray: 0, alpha: 1), CGColor(gray: 0, alpha: 0.35), CGColor(gray: 0, alpha: 0)]
-        causticMask.locations = [0, 0.4, 1]
-        // 深色下是白色的光；浅色背景上白色看不见，用主题色
-        let tone = (c.dark ? c.ray : (c.glows.first ?? c.ray)).converted(to: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                                                          intent: .defaultIntent, options: nil)
-        let comps = tone?.components ?? [1, 1, 1, 1]
-        let rgb = (comps[0], comps.count > 2 ? comps[1] : comps[0], comps.count > 2 ? comps[2] : comps[0])
-        for (i, layer) in causticLayers.enumerated() {
-            let spec = Self.causticSpecs[i]
-            layer.frame = causticGroup.bounds
-            // 光纹要“感觉得到、注意不到”：标题文字压在上面也不花
-            layer.opacity = c.dark ? (i == 0 ? 0.055 : 0.04) : (i == 0 ? 0.065 : 0.045)
-            layer.stop()
-            let key = "caustic-\(spec.seed)-\(Int(rgb.0 * 255))-\(Int(rgb.1 * 255))-\(Int(rgb.2 * 255))"
-            // 纹理按一格的 3/4 生成、放大显示：光纹本来就是柔的，看不出差别，生成快将近一倍
-            let px = Int(spec.side * 0.75)
-            let animated = c.animated
-            SeaTextures.load(key, make: { SeaTextures.caustic(pixels: px, seed: spec.seed, rgb: rgb) }) { [weak layer] img in
-                guard let layer else { return }
-                CATransaction.begin()
-                CATransaction.setDisableActions(true)
-                layer.layout(side: spec.side, image: img)
-                if animated { layer.drift(dx: spec.dx, dy: spec.dy, duration: spec.duration) }
-                CATransaction.commit()
-            }
-        }
+    /// 水面透下来的柔光：一大片椭圆的光压在顶上，慢慢呼吸、左右挪一点。没有边、没有线条
+    private func layoutSurfaceLight(_ c: Config, w: CGFloat, h: CGFloat) {
+        let tone = c.glows.count > 1 ? c.glows[1] : c.ray
+        let a: CGFloat = c.dark ? 0.15 : 0.42
+        let color = c.dark ? tone : CGColor(gray: 1, alpha: 1)
+        surfaceLight.colors = [color.copy(alpha: a) ?? color, color.copy(alpha: a * 0.5) ?? color,
+                               color.copy(alpha: a * 0.15) ?? color, color.copy(alpha: 0) ?? color]
+        surfaceLight.locations = [0, 0.4, 0.7, 1]
+        // 宽是窗口的 1.4 倍、高是一半多：椭圆的光，中心在顶边稍上面
+        surfaceLight.bounds = CGRect(x: 0, y: 0, width: w * 1.4, height: h * 0.62)
+        let center = CGPoint(x: w * 0.46, y: h * 1.02)
+        surfaceLight.position = center
+        surfaceLight.opacity = 1
+        surfaceLight.removeAllAnimations()
+        guard c.animated else { return }
+        let breathe = CABasicAnimation(keyPath: "opacity")
+        breathe.fromValue = 0.7
+        breathe.toValue = 1
+        breathe.duration = 23
+        breathe.autoreverses = true
+        breathe.repeatCount = .infinity
+        breathe.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        surfaceLight.add(slowAnimation(breathe), forKey: "breathe")
+        let wander = CABasicAnimation(keyPath: "position")
+        wander.fromValue = NSValue(point: CGPoint(x: center.x - w * 0.05, y: center.y))
+        wander.toValue = NSValue(point: CGPoint(x: center.x + w * 0.05, y: center.y))
+        wander.duration = 41
+        wander.autoreverses = true
+        wander.repeatCount = .infinity
+        wander.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        surfaceLight.add(slowAnimation(wander), forKey: "wander")
     }
 
     /// 光束：从顶部斜照下来，越往下越淡，亮度缓慢起伏、跟着水面轻轻摆
@@ -514,10 +511,11 @@ final class DeepSeaView: NSView {
         }
     }
 
-    /// 细颗粒：静止的。一个颗粒一个点（Retina 上一个颗粒占 2×2 个像素，不会细到看不见）
+    /// 细颗粒：静止的，很淡。一个颗粒一个点
     private func layoutGrain(_ c: Config) {
         grainLayer.frame = bounds
-        grainLayer.opacity = c.dark ? 0.05 : 0.035
+        // 只为压住色带：淡到看不出是“颗粒”
+        grainLayer.opacity = c.dark ? 0.025 : 0.018
         SeaTextures.load("grain", make: { SeaTextures.grain(pixels: 128, seed: 0x6EA1) }) { [weak self] img in
             guard let self else { return }
             CATransaction.begin()
