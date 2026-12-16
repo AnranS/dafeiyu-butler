@@ -68,6 +68,8 @@ extension AppModel {
                 log("ai: \(aiUsage.accounts.count) accounts, today \(aiUsage.tokens?.today.total.total ?? -1) tokens")
             }
             if pages.contains("speedTest") { speedTest.loadSample() }
+            // 任务看板：示例任务（不读、不写本机的任务文件）
+            if pages.contains(where: { $0.hasPrefix("tasks") && $0 != "tasks-live" }) { taskBoard.loadSample(empty: pages == ["tasks-empty"]) }
             log("displays: \(display.items.map { "\($0.device.name) \($0.device.method.rawValue) \($0.brightness.map { Int($0) } ?? -1)%" })")
             mouse.update()
             for page in pages.isEmpty ? ["mouse"] : pages {
@@ -535,6 +537,51 @@ extension AppModel {
                 case _ where page.hasPrefix("launcher"):
                     // 启动器：launcher-bench 量主线程耗时；其余截图页只搜系统应用和内置命令（见 LauncherSelfTest.swift）
                     await launcher.debugPage(page, outDir: outDir, log: log)
+                case "tasks-editor":
+                    // 编辑框（sheet 在屏幕外的窗口里出不来：直接渲染框本身），深浅各一张；再加一张新建的
+                    guard let t = taskBoard.board.tasks.first(where: { $0.checklist.count > 1 && !$0.log.isEmpty }) else { continue }
+                    for dark in [true, false] {
+                        let view = TaskEditorSheet(state: TaskEditorState(original: t, draft: t))
+                            .environment(self)
+                            .background(GlassBackdrop(dim: 0.55, glows: false))
+                            .momentsAppearance(dark ? .dark : .light)
+                        await shot(dark ? "tasks-editor" : "tasks-editor-light", view: view, size: NSSize(width: 600, height: 760), dark: dark)
+                    }
+                    var fresh = TaskItem(id: "n3w7k", title: "", now: Date(), source: .app)
+                    fresh.status = .todo
+                    await shot("tasks-editor-new", view: TaskEditorSheet(state: TaskEditorState(original: nil, draft: fresh))
+                        .environment(self).background(GlassBackdrop(dim: 0.55, glows: false)).momentsAppearance(.dark),
+                               size: NSSize(width: 600, height: 620))
+                case "tasks-live":
+                    // 端到端：别的进程（MCP、命令行）改了任务文件，看板跟着变；App 里改的写进文件。
+                    // 只在 DAFEIYU_TASKS_FILE 指向临时目录时跑，不碰本机真的任务
+                    guard let p = ProcessInfo.processInfo.environment["DAFEIYU_TASKS_FILE"],
+                          p.hasPrefix("/tmp/") || p.hasPrefix(NSTemporaryDirectory()) else {
+                        log("tasks-live: set DAFEIYU_TASKS_FILE to a file under /tmp first")
+                        continue
+                    }
+                    taskBoard.start()
+                    await wait(0.5)
+                    let other = TaskStore(path: p)
+                    _ = try? other.mutate { $0.insert(TaskItem(id: "live1", title: "Written by another process", now: Date(), source: .mcp), now: Date()) }
+                    for _ in 0..<40 where taskBoard.board.task("live1") == nil { await wait(0.1) }
+                    log("tasks-live: folder watcher " + (taskBoard.board.task("live1") != nil ? "ok" : "FAILED"))
+                    taskBoard.setStatus("live1", .doing)
+                    for _ in 0..<40 where other.load().board.task("live1")?.status != .doing { await wait(0.1) }
+                    log("tasks-live: app write " + (other.load().board.task("live1")?.status == .doing ? "ok" : "FAILED"))
+                    _ = try? other.mutate { b in try b.logProgress(try b.resolve("live1"), note: "Logged from MCP", now: Date(), source: .mcp) }
+                    for _ in 0..<40 where taskBoard.board.task("live1")?.lastNote == nil { await wait(0.1) }
+                    log("tasks-live: progress note " + (taskBoard.board.task("live1")?.lastNote != nil ? "ok" : "FAILED"))
+                    section = .tasks
+                    await shot("tasks-live", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                case "tasks-empty":
+                    section = .tasks
+                    await shot("tasks-empty", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot("tasks-empty-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                case "tasks-narrow":
+                    // 主窗口最小的宽度（1080）
+                    section = .tasks
+                    await shot("tasks-narrow", view: RootView().environment(self), size: NSSize(width: 1080, height: 680))
                 case "mouse-enabled":
                     section = .mouse
                     mouse.debugPreview(enabled: true)

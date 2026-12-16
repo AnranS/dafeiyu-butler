@@ -65,13 +65,14 @@ See the **[user guide](https://anrans.github.io/dafeiyu-butler/guide.html?lang=e
 | **Uninstaller** (应用卸载) | Lists apps with size and last-used date, finds every related file by bundle ID, name and Team ID (containers, caches, preferences, launch agents, crash reports…) with a confidence label, supports "clear data only (reset app)", and has a scan for leftovers of already-deleted apps. |
 | **System Monitor** (系统监控) | A menu bar monitor showing network speed / CPU / GPU / memory / temperature / free disk space or remaining percentage / AI quota left / AI output speed (your choice). The theme avatar sits to the left of the numbers; right-click the menu bar icon to collapse the numbers to just the avatar, and again to expand. Clicking it opens a panel with disk & one-click clean, CPU & GPU usage, performance/efficiency cores, memory composition & pressure, temperatures & fan speed, network, top processes and battery. The main window has a full monitor page: history charts, per-core load, GPU renderer/tiler, VRAM and a sortable, searchable process table. |
 | **Project Cleanup** (项目清理) | Finds `node_modules`, `target`, `build`, `.gradle`, `.venv`, `Pods`, `.next`, `DerivedData` and friends in your code folders (only next to a matching marker such as `package.json` or `Cargo.toml`), grouped by git repo; only projects untouched for 30 days are pre-selected. |
+| **Tasks** (任务) | A personal task board: To Do / In Progress / Blocked / Done columns; drag cards to change status and order. Due date (optionally with a time), reminder, priority, tags, project, checklist and progress log on one card; overdue in red, due soon in amber. macOS notifications at the reminder time with "Complete" and "Remind in 1 hour" right on the notification, plus an optional daily digest. Claude Code, Cursor, Codex and other AI tools can list your tasks, tell you what to do next, create tasks and log progress as they work over MCP; changes show up on the board right away (marked "AI"). Also available as `dafeiyu tasks`. See [Task board](#task-board) below. |
 | **Launcher** (启动器) | Global hotkey ⌥Space: search apps (pinyin and initials work), System Settings panes, files, system commands (including volume, media playback and quit all apps) and Dafeiyu’s modules, open URLs directly, quicklinks and web search, plus clipboard history; it remembers what you picked for what you typed; for developers also your projects, quick tools (timestamps, JSON, Base64, colors, ports…) and your own script commands. See [Launcher](#launcher) below. |
 | **Mouse** (鼠标增强) | Makes a regular mouse feel like a trackpad: smooth scrolling (with momentum and trackpad simulation), hold ⇧ / ⌥ / ⌃ / ⌘ for horizontal / precise / fast scrolling and zoom, side buttons for back / forward, drag with a side button to switch Spaces, and custom click / double-click / hold / drag / scroll actions for the middle and side buttons. Imports Mac Mouse Fix settings in one click. See [Mouse](#mouse) below. |
 | **Dev environment** (开发环境) | For Node, Python, Rust, Go, Java, .NET, Ruby, Deno, Bun, Swift / Xcode and the Android SDK: the version your terminal actually uses, every installed version, where it came from and how big it is; a PATH health check (duplicates, missing dirs, Homebrew shadowed by system commands, pip/python mismatch, unregistered JDK…) with one-click fixes; install / switch / remove versions (official Node and Go builds, uv for Python, rustup for Rust) with defaults written to a managed env.sh. See [Dev environment](#dev-environment) below. |
 | **Projects** (项目) | Finds every git repo in your code folders with branch, changes, unpushed commits, tech stack, and whether the versions declared in `.nvmrc`, `.python-version`, `go.mod` etc. are installed; open in VS Code / Cursor / Xcode and friends, open a terminal, run Claude Code, `git fetch` / `pull`. Type a project name in the launcher to open it. See [Projects, quick tools and script commands](#projects-quick-tools-and-script-commands) below. |
 | **Extensions & packages** (扩展与包) | Editor extensions for VS Code, Cursor and friends (compare across editors, install into another one, clean up old versions left after updates); Homebrew (outdated, installed on request vs. dependency, who depends on what, upgrade, uninstall, cleanup); global npm / pnpm / bun / uv / pipx / cargo / go / dotnet packages; MCP servers configured in Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini and Codex, copyable between tools. |
 | **Services & ports** (服务与端口) | Listening ports with the owning process, full command line, project folder and Docker container, with open / stop actions; Docker and colima with containers grouped by compose project; Homebrew services; your LaunchAgents. |
-| **AI tools (MCP)** | `dafeiyu mcp` is an MCP server: Claude Code, Cursor, Codex, Gemini CLI and other AI tools can query this Mac's dev environment and health check, projects, ports, services and containers, extensions and packages, disk and system status (10 tools, all read-only, secrets masked). One-click setup in Settings › Develop. See [AI tools (MCP)](#ai-tools-mcp) below. |
+| **AI tools (MCP)** | `dafeiyu mcp` is an MCP server: Claude Code, Cursor, Codex, Gemini CLI and other AI tools can query this Mac's dev environment and health check, projects, ports, services and containers, extensions and packages, disk and system status (10 read-only tools, secrets masked), and use your task board to list tasks and log progress (7 tools that only change Dafeiyu's own task board). One-click setup in Settings › Develop. See [AI tools (MCP)](#ai-tools-mcp) below. |
 | **AI Usage** (AI 用量) | How much of your Codex, Claude Code and other subscriptions' 5-hour / weekly limits is left and when they reset, whether you're ahead of pace and when you'd run out at this rate; tokens used by Claude Code, Codex and Antigravity (Gemini) today / in 7 / 30 days, split by model and input / output / cache, with an estimated cost at API prices and a per-project breakdown. Notifies you when a limit is nearly or fully used. Reads local files only, never login credentials. See [AI usage](#ai-usage) below. |
 | **Desktop widgets** | Four WidgetKit widgets (small and medium): AI Quota, Tokens Today, Mac Status, Develop (ports and uncommitted projects). See [Desktop widgets](#desktop-widgets) below. |
 | **Speed Test** (测速) | Disk: writes a temporary file on the chosen disk and measures sequential and 4K random read/write (bypassing the system cache, with writes timed until they really reach the disk; the file is deleted right after). Network: macOS's built-in `networkQuality` measures download, upload, responsiveness (RPM) and idle latency, using the nearby test node by default. The last 20 results are kept. See [Speed test](#speed-test) below. |
@@ -254,7 +255,7 @@ Under the hood: a `CGEventTap` on its own thread plus a `CADisplayLink` animatio
 
 ## AI tools (MCP)
 
-`dafeiyu mcp` serves an [MCP](https://modelcontextprotocol.io) server over stdio, so AI coding tools can learn about this Mac without guessing or running a pile of commands. **Everything is read-only**: it inspects, it never installs, deletes, stops processes or edits configs. Secret-looking parts of command lines, LaunchAgents and MCP configs are masked, and env / header values from other tools' configs are never returned.
+`dafeiyu mcp` serves an [MCP](https://modelcontextprotocol.io) server over stdio, so AI coding tools can learn about this Mac without guessing or running a pile of commands. **Everything is read-only except the four task board write tools**: it inspects, it never installs, deletes, stops processes or edits configs. Secret-looking parts of command lines, LaunchAgents and MCP configs are masked, and env / header values from other tools' configs are never returned. The task write tools (`create_task`, `update_task`, `log_progress`, `complete_task`) only change Dafeiyu's own task file and cannot delete tasks; `tools/list` marks them `readOnlyHint: false`, `destructiveHint: false` so clients can decide whether to ask you first.
 
 | Tool | Returns |
 |---|---|
@@ -268,6 +269,13 @@ Under the hood: a `CGEventTap` on its own thread plus a `CADisplayLink` animatio
 | `disk_overview` | Free space (startup disk, plus external drives and network shares) and what Smart Clean can reclaim (by category), optionally project build artifacts |
 | `system_status` | CPU, GPU, memory pressure, temperatures, network and disk throughput, battery, top processes |
 | `ai_usage` | AI subscription quota: used / remaining, reset time, pace and time to run out for each window; tokens today / 7 / 30 days, top models over 7 days |
+| `list_tasks` | Tasks on the task board (default: open ones plus those completed in the last 7 days), filterable by status, tag, project, text and due window (overdue / today / next 7 days) |
+| `get_task` | Everything about one task: notes, checklist (with ids), progress log (who wrote each entry: app / mcp / cli), due date, reminder |
+| `task_agenda` | What to do now: overdue, due today, in progress, next todo tasks (high priority first); blocked ones listed separately; with the current local time and a one-line suggestion |
+| `create_task` | Create a task (title, notes, status, priority, due, reminder, tags, project, checklist); returns the existing one instead of a duplicate when an open task has the same title |
+| `update_task` | Change any field; add / check / uncheck / remove checklist items; pass null to clear due, reminder or project |
+| `log_progress` | Add a progress note (how an AI tracks its work), optionally ticking checklist items, setting a percentage or marking it blocked; a todo task moves to in progress |
+| `complete_task` | Mark a task done, optionally with a closing note |
 
 **Setup**: Settings › Develop › AI tools (MCP) lists the tools it detects with a "Connect" button — Claude Code via its own `claude mcp add-json --scope user`; Cursor, VS Code, Windsurf, Claude Desktop and Gemini CLI by writing their MCP config file, Codex by editing `~/.codex/config.toml` (an existing entry is updated in place), always with a backup first. "Test" actually launches the server, handshakes and lists the tools. Manual setup:
 
@@ -287,6 +295,18 @@ claude mcp add-json --scope user dafeiyu '{"command":"/Applications/Dafeiyu.app/
 ```
 
 Protocol versions: 2026-07-28 (stateless, `server/discover`) plus 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05 (`initialize` handshake). Logs go to stderr only; tool calls run in parallel in the background.
+
+## Task board
+
+The **Tasks** (任务) page in the sidebar (⌥⌘8, `dafeiyu://tasks`) is a personal kanban, for you and for your AI tools:
+
+- **Board**: To Do / In Progress / Blocked / Done. Drag cards between columns and to reorder them; right-click to move, edit or delete (with confirmation). Cards show the title, priority (signal bars: high red, medium amber, low gray), due date (overdue red, today and tomorrow amber), reminder, tags, project, checklist progress and the latest progress note; an "AI" badge marks tasks last changed by an AI tool. The Done column shows the last 7 days by default.
+- **Top**: overdue, due today, in progress and done this week (click the first two to filter); filters All / Today / Overdue / Next 7 Days / each tag; ⌘F searches titles, notes, tags, checklists and progress notes, ⌘N creates a task.
+- **Editor**: click a card to edit the title, status, priority, due date (optionally with a time), reminder (with common presets), tags, project (a name or a local repository path), notes, checklist (check, rename, move up / down, delete; without a checklist you can set progress by hand) and the progress log (time, who, status changes). Saving writes only what you changed in the editor, so progress an AI tool logged in the meantime is kept.
+- **Reminders**: a macOS notification at a task's reminder time (or at its due time when it has a due time but no reminder), with "Complete" and "Remind in 1 hour" buttons; clicking it opens the task. An optional daily digest (off by default) tells you how many tasks are due today and overdue. Both are in Settings › General › Notifications. Reminders are scheduled with the system (`UNCalendarNotificationTrigger`), not an app timer, and re-synced whenever the board changes (including changes from AI tools and the command line); finished or deleted tasks have their notifications removed.
+- **AI tools**: once connected over MCP (Settings › Develop › AI tool integration), Claude Code, Cursor, Codex and others can answer "what should I do now" (`task_agenda`), create tasks and break them into checklists (`create_task`), log progress step by step while working (`log_progress`) and mark them done (`complete_task`). They can't delete tasks, and the progress log shows who wrote what.
+- **Command line**: `dafeiyu tasks` (what to do now), `tasks list`, `tasks show <id>`, `tasks add "title" --due tomorrow --priority high --tag work`, `tasks note <id> "what got done" --check 1`, `tasks move <id> blocked`, `tasks done <id>`, all with `--json`. Times can be `2026-12-20`, `2026-12-20T15:00`, ISO 8601 with an offset, `today` / `tomorrow 15:00` / `今天` / `明天`, `+2h` or `in 3 days`.
+- **Storage**: `~/Library/Application Support/Dafeiyu/Tasks/tasks.json` (readable JSON). The app, the command line and the MCP server are separate processes: every change takes a file lock, re-reads the latest file, applies the change and replaces the file atomically, so simultaneous edits never overwrite each other. The app watches the folder (file system events, no polling), so changes made elsewhere appear immediately. Fields and tasks it doesn't recognize (written by a newer version) are kept as they are; if the file can't be read at all it is saved aside as `tasks.json.corrupt-…` and the board starts empty, with a note on the page. Set `DAFEIYU_TASKS_FILE` to use another file when trying out MCP or writing scripts, without touching your real tasks.
 
 ## AI usage
 
@@ -325,7 +345,7 @@ The **Speed Test** page in the sidebar (⌥⌘6, `dafeiyu://speedtest`; add `?ru
 
 ## Notifications, update check and scheduled cleanup
 
-- **Notifications**: AI limits (see above), and low disk space when less than 20 GB or 10% is left, at most once a day; clicking the notification opens Smart Clean and starts a scan. Each can be turned off in Settings › General › Notifications.
+- **Notifications**: AI limits (see above), and low disk space when less than 20 GB or 10% is left, at most once a day; clicking the notification opens Smart Clean and starts a scan; task reminders and the daily task digest (see [Task board](#task-board)). Each can be turned off in Settings › General › Notifications.
 - **Update check**: a minute after launch and then every 6 hours, Dafeiyu checks the latest release on GitHub. A new version shows up at the top of the menu bar panel, and clicking it opens the download page (nothing is downloaded or installed automatically). Turn it off or check manually in Settings › About.
 - **Scheduled cleanup** (off by default; turn it on in Settings › Cleanup): once a day or once a week, Dafeiyu scans in the background and cleans only the safe items that are checked by default (app caches, logs, temporary files, developer tool caches). It never touches the Trash, personal data, installers, mail attachments or device backups, never runs cleanup commands and never asks for an administrator password. Caches of apps that are open are skipped, and nothing runs in Low Power Mode. Every run is added to the cleanup history, with a notification when it frees more than 50 MB.
 
@@ -368,11 +388,11 @@ open "dafeiyu://monitor"                                    # system monitor
 open "dafeiyu://clipboard"                                  # clipboard history
 ```
 
-Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services` `ai` `speedtest` `wallpaper`, plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup; `dafeiyu://settings?tab=dev` opens a settings tab (`general` `cleaning` `launcher` `dev` `about`).
+Pages: `junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services` `ai` `speedtest` `wallpaper` `tasks` (`tasks?id=<task id>` opens that task), plus `launcher` and `clipboard`. `scan=1` works for Smart Clean, Space Lens, Large Files and Project Cleanup; `dafeiyu://settings?tab=dev` opens a settings tab (`general` `cleaning` `launcher` `dev` `about`).
 
 ## Command line
 
-`dafeiyu` scans with the same engine and ships inside the app at `Dafeiyu.app/Contents/Helpers/dafeiyu`. Apart from `trash`, it **only prints results and never deletes anything** (`speedtest` writes a temporary file and deletes it when done):
+`dafeiyu` scans with the same engine and ships inside the app at `Dafeiyu.app/Contents/Helpers/dafeiyu`. Apart from `trash`, it **only prints results and never deletes anything** (`speedtest` writes a temporary file and deletes it when done; `tasks` only changes Dafeiyu's own task board):
 
 ```bash
 alias dafeiyu=/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu
@@ -386,11 +406,12 @@ dafeiyu trash <path>…  # move to Trash (recoverable; system and protected fold
 dafeiyu ai             # AI usage: subscription quota left, token usage
 dafeiyu statusline     # Claude Code status line command: saves subscription limits, prints one status line (put your original command after --)
 dafeiyu speedtest      # speed test: disk and network (disk / net for just one, --size 256m|1g|4g, --path to test the disk a folder is on)
+dafeiyu tasks          # task board: what to do now (tasks add / note / done / list / show, see Task board above)
 ```
 
 `dafeiyu mcp` is the MCP server for AI tools, see [AI tools (MCP)](#ai-tools-mcp) above.
 
-Add `--json` for machine-readable output (`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash` `ai` `speedtest`). Output carries a `schema` version and fields are only ever added, so scripts and other tools can rely on it. Build from source with `swift build -c release --product dafeiyu`.
+Add `--json` for machine-readable output (`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash` `ai` `speedtest` `tasks`). Output carries a `schema` version and fields are only ever added, so scripts and other tools can rely on it. Build from source with `swift build -c release --product dafeiyu`.
 
 ## Project layout
 
@@ -409,7 +430,8 @@ Sources/PomeloCore/          UI-independent engine (unit-testable)
   Wallpaper/                 wallpaper: Danbooru / Bing / Wikimedia Commons parsing and categories, favorites, history and local files
   Dev/                       dev environment: login-shell environment, toolchain detection, health check, managed env.sh, installers, project version files;
                              extensions & packages, MCP configs, ports & services; git repos, quick tools, script commands
-  MCP/                       MCP server (JSON-RPC over stdio, both protocol eras) and Dafeiyu's read-only tools
+  MCP/                       MCP server (JSON-RPC over stdio, both protocol eras) and Dafeiyu's tools (read-only except the task board)
+  Tasks/                     Task board: task format (keeps unknown fields), locked reads and writes, filters and "what to do now", date input, reminder planning
   AI/                        AI usage: subscription quota (Codex session logs, Claude Code status line, Persona), token ledger (incremental log reading)
 Sources/DafeiyuWidgetUI/     Shared by the app and the widgets: Dafeiyu palette, widget views, snapshot format
 Sources/DafeiyuWidgets/      Desktop widget extension (WidgetKit, sandboxed)

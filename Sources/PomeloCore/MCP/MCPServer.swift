@@ -34,6 +34,17 @@ public struct MCPArguments: @unchecked Sendable {
         if let s = string(key) { return [s] }
         return nil
     }
+
+    /// 传了这个参数（值是 null 也算）
+    public func has(_ key: String) -> Bool { raw[key] != nil }
+
+    /// 传的是 null 或空字符串：表示“清掉”
+    public func isCleared(_ key: String) -> Bool {
+        guard let v = raw[key] else { return false }
+        if v is NSNull { return true }
+        if let s = v as? String { return s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        return false
+    }
 }
 
 /// 工具的结果：给模型看的文字（JSON），以及同样内容的结构化数据
@@ -66,27 +77,52 @@ public struct MCPToolError: Error, CustomStringConvertible {
     public init(_ description: String) { self.description = description }
 }
 
+/// 工具的提示（tools/list 里的 annotations）：客户端据此决定要不要先问用户
+public struct MCPToolAnnotations: Sendable, Equatable {
+    public var readOnly: Bool
+    public var destructive: Bool
+    public var idempotent: Bool
+    public var openWorld: Bool
+
+    public init(readOnly: Bool, destructive: Bool = false, idempotent: Bool, openWorld: Bool = false) {
+        self.readOnly = readOnly
+        self.destructive = destructive
+        self.idempotent = idempotent
+        self.openWorld = openWorld
+    }
+
+    /// 只读、只看本机（大部分工具）
+    public static let readOnly = MCPToolAnnotations(readOnly: true, idempotent: true)
+    /// 会改东西，但只改大肥鱼管家自己的数据、不删东西（任务看板的写入工具）
+    public static func localWrite(idempotent: Bool) -> MCPToolAnnotations {
+        MCPToolAnnotations(readOnly: false, destructive: false, idempotent: idempotent)
+    }
+}
+
 public struct MCPTool: @unchecked Sendable {
     public var name: String
     public var title: String
     public var description: String
     /// JSON Schema（根是 type: object）
     public var inputSchema: [String: Any]
+    public var annotations: MCPToolAnnotations
     public var run: @Sendable (MCPArguments) throws -> MCPToolResult
 
     public init(name: String, title: String, description: String, inputSchema: [String: Any],
+                annotations: MCPToolAnnotations = .readOnly,
                 run: @escaping @Sendable (MCPArguments) throws -> MCPToolResult) {
         self.name = name
         self.title = title
         self.description = description
         self.inputSchema = inputSchema
+        self.annotations = annotations
         self.run = run
     }
 
     var definition: [String: Any] {
         ["name": name, "title": title, "description": description, "inputSchema": inputSchema,
-         // 全部只读、只看本机
-         "annotations": ["title": title, "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false]]
+         "annotations": ["title": title, "readOnlyHint": annotations.readOnly, "destructiveHint": annotations.destructive,
+                         "idempotentHint": annotations.idempotent, "openWorldHint": annotations.openWorld]]
     }
 }
 
@@ -115,6 +151,11 @@ public enum MCPSchema {
 
     public static func strings(_ description: String) -> [String: Any] {
         ["type": "array", "items": ["type": "string"], "description": description]
+    }
+
+    /// 字符串，或者 null（表示清掉这个值）
+    public static func nullableString(_ description: String) -> [String: Any] {
+        ["type": ["string", "null"], "description": description]
     }
 }
 

@@ -2,7 +2,7 @@ import AppKit
 import PomeloCore
 import UserNotifications
 
-/// 系统通知：AI 额度快用完 / 用完 / 用得太快 / 已重置，磁盘空间不足。点通知打开对应的页面。
+/// 系统通知：AI 额度快用完 / 用完 / 用得太快 / 已重置，磁盘空间不足，任务提醒（排法见 TaskNotifications）。点通知打开对应的页面。
 /// 每个额度窗口在一个重置周期里每种提醒只发一次；磁盘空间不足一天最多一次。
 /// 只有正式的 App 发通知（调试渲染、单元测试、独立 bundle id 的测试包都不发）。
 @MainActor
@@ -17,11 +17,16 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 
     private var enabled: Bool { started && Bundle.main.bundleIdentifier == Brand.bundleID }
+    /// 能不能发 / 排通知（任务提醒用）
+    var canNotify: Bool { enabled }
 
     func start() {
         started = true
         guard enabled else { return }
-        UNUserNotificationCenter.current().delegate = self
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        // 任务提醒上的两个按钮：完成、1 小时后提醒
+        center.setNotificationCategories(TaskNotifications.categories)
     }
 
     /// 发一条通知；第一次会向系统请求通知权限。url 是点通知后打开的 dafeiyu:// 链接
@@ -151,7 +156,21 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard let link = response.notification.request.content.userInfo["url"] as? String, let url = URL(string: link) else { return }
+        let info = response.notification.request.content.userInfo
+        // 任务提醒上的按钮：不打开窗口，直接改
+        if let taskID = info["taskID"] as? String {
+            switch response.actionIdentifier {
+            case TaskNotifications.doneAction:
+                await MainActor.run { self.app.taskBoard.complete(taskID) }
+                return
+            case TaskNotifications.snoozeAction:
+                await MainActor.run { self.app.taskBoard.snooze(taskID) }
+                return
+            default:
+                break
+            }
+        }
+        guard let link = info["url"] as? String, let url = URL(string: link) else { return }
         await MainActor.run { _ = NSWorkspace.shared.open(url) }
     }
 }

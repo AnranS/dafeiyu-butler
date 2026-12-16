@@ -1043,6 +1043,7 @@ final class LauncherController {
             .services: "Services ports docker containers 端口 服务 容器",  // l10n:keep 搜索关键词
             .aiUsage: "AI usage tokens quota limits Claude Codex 用量 额度 余量 token 消耗",  // l10n:keep 搜索关键词
             .speedTest: "Speed test disk network internet bandwidth wifi 测速 网速 磁盘速度 硬盘 读写 带宽",  // l10n:keep 搜索关键词
+            .tasks: "Tasks todo to-do board kanban reminders checklist 任务 看板 待办 提醒 清单 进展",  // l10n:keep 搜索关键词
             .wallpaper: "Wallpaper desktop background anime danbooru bing wikimedia 4k 壁纸 桌面 背景 换壁纸 二次元 动漫 必应 维基 竖屏",  // l10n:keep 搜索关键词
         ]
         let scannable: Set<AppSection> = [.junk, .spaceLens, .largeFiles, .projects]
@@ -1053,6 +1054,13 @@ final class LauncherController {
             if scannable.contains(s) {
                 actions.insert(LauncherAction(title: L("打开并开始扫描"), symbol: "magnifyingglass") { [weak self] in
                     self?.openPomelo(s, scan: true) ?? .none
+                }, at: 0)
+            }
+            if s == .tasks {
+                actions.insert(LauncherAction(title: L("新建任务"), symbol: "plus") { [weak self] in
+                    _ = self?.openPomelo(.tasks)
+                    self?.app.taskBoard.newTask()
+                    return .none
                 }, at: 0)
             }
             if s == .wallpaper {

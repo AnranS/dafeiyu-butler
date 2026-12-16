@@ -65,13 +65,14 @@
 | **应用卸载** | 列出应用大小与上次使用时间；按 bundle id / 名称 / Team ID 找出全部相关文件（容器、缓存、偏好设置、启动项、崩溃报告……），并标注匹配可信度；支持“仅清除数据（重置应用）”；另有“已删除应用的残留”扫描。 |
 | **系统监控** | 类似柠檬的菜单栏监控：菜单栏实时显示网速 / CPU / GPU / 内存 / 温度 / 磁盘可用空间或剩余百分比 / AI 余量 / AI 输出速度（可选），点开是监控面板（磁盘与一键清理、CPU 与 GPU 使用率、性能核 / 能效核、内存构成与压力、温度与风扇转速、网络、占用最高的进程、电池）。主窗口还有完整的“系统监控”页：历史曲线、每个核心的负载、GPU 渲染器 / Tiler、显存、进程表（可排序搜索）。关闭主窗口后大肥鱼管家留在菜单栏，可设置登录时启动。菜单栏数字左边是形象主题的小头像；右键点菜单栏图标可以把数字收起、只留头像，再右键一次展开。 |
 | **项目清理** | 找出代码目录里的 `node_modules`、`target`、`build`、`.gradle`、`.venv`、`Pods`、`.next`、`DerivedData` 等（必须有对应的 `package.json` / `Cargo.toml` 等标志文件），按 git 仓库归组，默认只勾选 30 天没动过的项目。 |
+| **任务** | 个人任务看板：待办 / 进行中 / 卡住 / 已完成四列，拖动卡片改状态和顺序；截止日期（可带具体时间）、提醒、优先级、标签、所属项目、清单和进展记录都在一张卡片上，逾期的标红、快到期的标黄；到点发系统通知，通知上直接点“完成”或“1 小时后提醒”，可选每日摘要。Claude Code、Cursor、Codex 等 AI 工具可以通过 MCP 列任务、告诉你现在该做什么、新建任务、边做边记进展，改动马上出现在看板上（标着“AI”）；命令行 `dafeiyu tasks` 也能用。详见下方 [任务看板](#任务看板)。 |
 | **启动器** | 全局快捷键 ⌥空格 呼出：搜索应用（支持拼音和首字母）、系统设置的面板、文件、系统命令（含音量、媒体播放、退出所有应用）和大肥鱼管家的各个模块，网址直接打开、快捷链接和网页搜索，另有剪贴板历史；会记住你用什么输入找到了什么；开发者用的项目、小工具（时间戳、JSON、Base64、颜色、端口……）和自己写的脚本命令也在这里。详见下方 [启动器](#启动器)。 |
 | **鼠标增强** | 让普通鼠标像触控板一样好用：平滑滚动（可带惯性、模拟触控板）、按住 ⇧ / ⌥ / ⌃ / ⌘ 横向 / 精确 / 快速滚动和缩放、侧键前进后退、按住侧键拖动切换桌面，自定义中键和侧键的单击 / 双击 / 长按 / 拖动 / 滚动。可一键导入 Mac Mouse Fix 的设置。详见下方 [鼠标增强](#鼠标增强)。 |
 | **开发环境** | 各语言（Node、Python、Rust、Go、Java、.NET、Ruby、Deno、Bun、Swift / Xcode、Android SDK）当前用的版本、装了哪些、从哪来、占多大；PATH 体检（重复、失效、Homebrew 被系统命令挡住、pip 和 python 不配套、JDK 没注册……）并一键修复；安装 / 切换 / 卸载版本（Node、Go 官方包，Python 用 uv，Rust 用 rustup），默认版本写进托管的 env.sh。详见下方 [开发环境](#开发环境)。 |
 | **项目** | 在项目目录里找出所有 git 仓库：分支、改动、未推送的提交、技术栈，以及 `.nvmrc`、`.python-version`、`go.mod` 等声明的版本本机有没有；用 VS Code / Cursor / Xcode 等打开、在终端打开、运行 Claude Code、`git fetch` / `pull`。启动器里输入项目名直接打开。详见下方 [项目、开发小工具与脚本命令](#项目开发小工具与脚本命令)。 |
 | **扩展与包** | VS Code、Cursor 等编辑器的扩展（两边对比、一键装到另一个编辑器、清理升级后留下的旧版本）；Homebrew（可升级的、自己装的 / 依赖、被谁依赖、升级、卸载、cleanup）；npm / pnpm / bun / uv / pipx / cargo / go / dotnet 全局包；各 AI 工具（Claude Code、Claude Desktop、Cursor、VS Code、Windsurf、Gemini、Codex）配置的 MCP 服务器，可复制到其他工具。 |
 | **服务与端口** | 正在监听的端口：哪个进程、完整命令行、在哪个项目目录里跑的、对应哪个容器，一键打开 / 结束；Docker 与 colima、按 compose 项目分组的容器；Homebrew 服务；用户的后台任务（LaunchAgents）。 |
-| **AI 工具接入（MCP）** | `dafeiyu mcp` 是一个 MCP 服务器：Claude Code、Cursor、Codex、Gemini CLI 等 AI 工具可以直接查询这台 Mac 的开发环境与体检、项目、端口、服务与容器、扩展与包、磁盘和系统状态（10 个工具，全部只读，密钥打码）。设置 › 开发 里一键接入。详见下方 [AI 工具接入（MCP）](#ai-工具接入mcp)。 |
+| **AI 工具接入（MCP）** | `dafeiyu mcp` 是一个 MCP 服务器：Claude Code、Cursor、Codex、Gemini CLI 等 AI 工具可以直接查询这台 Mac 的开发环境与体检、项目、端口、服务与容器、扩展与包、磁盘和系统状态（10 个只读工具，密钥打码），还能用你的任务看板列任务、记进展（7 个工具，只改大肥鱼管家自己的任务看板）。设置 › 开发 里一键接入。详见下方 [AI 工具接入（MCP）](#ai-工具接入mcp)。 |
 | **AI 用量** | Codex、Claude Code 等订阅的 5 小时 / 每周额度还剩多少、什么时候重置，用得偏快还是偏慢、照现在的速度什么时候用完；Claude Code、Codex、Antigravity（Gemini）今天 / 7 天 / 30 天用了多少 token，按模型和输入 / 输出 / 缓存拆开，按 API 价格折算成美元，按项目统计。额度快用完、用完时发通知。只读本机文件，不读登录凭据。详见下方 [AI 用量](#ai-用量)。 |
 | **桌面小组件** | 四个 WidgetKit 小组件（小、中两种尺寸）：AI 余量、今日 Token、电脑状态、开发（端口和没提交的项目）。详见下方 [桌面小组件](#桌面小组件)。 |
 | **测速** | 磁盘：在所选磁盘上写一个临时文件，测顺序读写和 4K 随机读写（绕过系统缓存，写入计时包含真正落盘，测完立刻删除）；网络：用 macOS 自带的 `networkQuality` 测下载、上传、响应能力（RPM）和空闲延迟，默认连就近的测速节点。保留最近 20 次结果。详见下方 [测速](#测速)。 |
@@ -254,7 +255,7 @@ swift test                             # 单元测试（只在临时目录里创
 
 ## AI 工具接入（MCP）
 
-`dafeiyu mcp` 在标准输入输出上提供一个 [MCP](https://modelcontextprotocol.io) 服务器，让 AI 编程工具不用猜、也不用跑一堆命令，就能知道这台 Mac 的情况。**全部只读**：只查询，不安装、不删除、不结束进程、不改配置；命令行、LaunchAgents 和 MCP 配置里像密钥的部分会打码，其他工具配置里的环境变量和请求头的值从不返回。
+`dafeiyu mcp` 在标准输入输出上提供一个 [MCP](https://modelcontextprotocol.io) 服务器，让 AI 编程工具不用猜、也不用跑一堆命令，就能知道这台 Mac 的情况。**除了任务看板的四个写入工具，全部只读**：只查询，不安装、不删除、不结束进程、不改配置；命令行、LaunchAgents 和 MCP 配置里像密钥的部分会打码，其他工具配置里的环境变量和请求头的值从不返回。任务看板的写入工具（`create_task`、`update_task`、`log_progress`、`complete_task`）只改大肥鱼管家自己的任务文件，不能删任务；它们在 `tools/list` 里标着 `readOnlyHint: false`、`destructiveHint: false`，客户端可以据此决定要不要先问你。
 
 | 工具 | 返回什么 |
 |---|---|
@@ -268,6 +269,13 @@ swift test                             # 单元测试（只在临时目录里创
 | `disk_overview` | 磁盘余量（启动盘，以及外置硬盘和网络共享），智能清理能清出多少（按类别），可选项目构建产物 |
 | `system_status` | CPU、GPU、内存压力、温度、网络和磁盘读写、电池、占用最高的进程 |
 | `ai_usage` | AI 订阅还剩多少：每个窗口已用 / 剩余、重置时间、节奏、照现在的速度多久用完；今天 / 7 天 / 30 天的 token 消耗，近 7 天按模型 |
+| `list_tasks` | 任务看板上的任务（默认没完成的 + 最近 7 天完成的），可按状态、标签、项目、文字、截止范围（已逾期 / 今天 / 7 天内）筛选 |
+| `get_task` | 一个任务的全部：备注、清单（带 id）、进展记录（谁记的：app / mcp / cli）、截止、提醒 |
+| `task_agenda` | 现在该做什么：逾期的、今天到期的、进行中的、接下来的待办（高优先级在前），卡住的单列；带现在的本地时间和一句建议 |
+| `create_task` | 新建任务（标题、备注、状态、优先级、截止、提醒、标签、项目、清单）；已经有同名的没完成的任务时返回那个，不重复建 |
+| `update_task` | 改任务的任意字段，清单可以加项、勾选、取消、删除；传 null 清掉截止、提醒、项目 |
+| `log_progress` | 记一笔进展（AI 边做边记），可以顺便勾掉清单项、填进度百分比、改成卡住；待办的会变成进行中 |
+| `complete_task` | 完成任务，可以附一句收尾的话 |
 
 **接入**：设置 › 开发 › AI 工具接入，检测到的工具旁边点“接入”——Claude Code 用它自己的 `claude mcp add-json --scope user` 命令；Cursor、VS Code、Windsurf、Claude Desktop、Gemini CLI 写它们的 MCP 配置文件，Codex 写 `~/.codex/config.toml`，写之前都先备份。“测试”会真的启动一次服务器握手并列出工具。手动配置：
 
@@ -287,6 +295,18 @@ claude mcp add-json --scope user dafeiyu '{"command":"/Applications/Dafeiyu.app/
 ```
 
 协议版本：支持 2026-07-28（无状态，`server/discover`）以及 2025-11-25、2025-06-18、2025-03-26、2024-11-05（`initialize` 握手）。日志只写 stderr，工具调用在后台并行执行。
+
+## 任务看板
+
+侧边栏 **任务** 页（⌥⌘8，`dafeiyu://tasks`）是一块个人看板，给自己记事，也给 AI 工具用：
+
+- **看板**：待办 / 进行中 / 卡住 / 已完成四列，拖动卡片换列、排先后，右键可以移到别的列、编辑、删除（先确认）。卡片上是标题、优先级（三格信号，高红 / 中黄 / 低灰）、截止（逾期红、今天和明天黄）、提醒、标签、所属项目、清单进度条和最近一笔进展；最近一次是 AI 工具改的，右上角标着“AI”。已完成那一列默认只显示 7 天内完成的。
+- **顶上**：已逾期、今天到期、进行中、本周完成几项（点前两个只看这些）；筛选“全部 / 今天 / 已逾期 / 本周（7 天内到期）/ 各个标签”；⌘F 搜标题、备注、标签、清单和进展，⌘N 新建。
+- **编辑**：点卡片打开编辑框：标题、状态、优先级、截止（日期，可以带具体时间）、提醒（有常用时间可选）、标签、所属项目（名字或本机仓库路径）、备注、清单（勾选、改字、上移下移、删除；没有清单时可以手动拖进度）、进展记录（时间、谁记的、状态变化）。保存时只写在框里改过的地方：编辑期间 AI 工具记的进展、改的别的字段都还在。
+- **提醒**：到了任务上设的提醒时间——没设提醒、截止带着具体时间的，到截止时间——发系统通知，通知上可以直接点“完成”或“1 小时后提醒”，点通知本身打开这个任务。另有“每日任务摘要”（默认关闭）：每天在设好的时间说一声今天到期几项、逾期几项。都在设置 › 通用 › 通知里。提醒交给系统按时发（`UNCalendarNotificationTrigger`），不靠 App 自己的定时器；看板每次变了（包括 AI 工具、命令行改的）就重新对一遍排着的通知，任务完成或删掉后它的通知也撤掉。
+- **AI 工具**：接入 MCP（设置 › 开发 › AI 工具接入）后，Claude Code、Cursor、Codex 等可以问“我现在该做什么”（`task_agenda`）、帮你建任务和拆清单（`create_task`）、做事时一步一步记进展（`log_progress`）、做完了标记完成（`complete_task`）。它们只能改任务看板，不能删任务；进展记录里写着是谁记的。
+- **命令行**：`dafeiyu tasks`（现在该做什么）、`tasks list`、`tasks show <id>`、`tasks add "标题" --due 明天 --priority high --tag 工作`、`tasks note <id> "做到哪了" --check 1`、`tasks move <id> blocked`、`tasks done <id>`，都支持 `--json`。时间可以写 `2026-12-20`、`2026-12-20T15:00`、带时区的 ISO 8601、`今天` / `明天 15:00` / `后天`、`+2h`、`3 天后`。
+- **存储**：`~/Library/Application Support/Dafeiyu/Tasks/tasks.json`（可读的 JSON）。App、命令行、MCP 服务器是不同的进程：每次改都先加文件锁、重新读最新的文件再改、整个文件原子替换，同时改也不会互相覆盖；App 盯着这个文件夹（系统的文件事件，不轮询），别处一改看板马上跟着变。认不出来的字段和任务（更新的版本写的）原样保留；文件整个解不开时另存一份 `tasks.json.corrupt-…`、从空的开始，并在页面上说一声。试用 MCP、写脚本时可以用环境变量 `DAFEIYU_TASKS_FILE` 换一个文件，不碰自己真的任务。
 
 ## AI 用量
 
@@ -325,7 +345,7 @@ claude mcp add-json --scope user dafeiyu '{"command":"/Applications/Dafeiyu.app/
 
 ## 通知、检查更新与定时自动清理
 
-- **通知**：AI 额度（见上方）；磁盘剩余空间少于 20 GB 或 10% 时提醒，一天最多一次，点通知打开智能清理并开始扫描。设置 › 通用 › 通知里可以分别关掉。
+- **通知**：AI 额度（见上方）；磁盘剩余空间少于 20 GB 或 10% 时提醒，一天最多一次，点通知打开智能清理并开始扫描；任务提醒和每日任务摘要（见 [任务看板](#任务看板)）。设置 › 通用 › 通知里可以分别关掉。
 - **检查更新**：打开后 1 分钟、之后每 6 小时看一次 GitHub 上最新发布的版本，有新版本时在菜单栏面板顶部提示，点一下打开下载页（不会自动下载安装）。设置 › 关于里可以关掉或手动检查。
 - **定时自动清理**（默认关闭，设置 › 清理里打开）：每天或每周在后台扫描一次，只清默认勾选的安全项目（应用缓存、日志、临时文件、开发工具缓存）。不清废纸篓、个人数据、安装包、邮件附件和设备备份，不跑清理命令，不要管理员密码；相关应用开着时跳过它的缓存；省电模式下不清。每次都记进清理记录，释放超过 50 MB 时发通知。
 
@@ -368,11 +388,11 @@ open "dafeiyu://monitor"                                    # 系统监控
 open "dafeiyu://clipboard"                                  # 剪贴板历史
 ```
 
-页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services` `ai` `speedtest` `wallpaper`，以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效，`dafeiyu://settings?tab=dev` 打开设置的某个分页（`general` `cleaning` `launcher` `dev` `about`）。
+页面名：`junk` `spacelens` `large-files` `duplicates` `similar` `uninstaller` `projects` `monitor` `settings` `mouse` `display` `env` `repos` `extensions` `services` `ai` `speedtest` `wallpaper` `tasks`（`tasks?id=<任务 id>` 打开这个任务），以及 `launcher`（启动器）和 `clipboard`（剪贴板历史）；`scan=1` 对智能清理、空间透镜、大文件、项目清理有效，`dafeiyu://settings?tab=dev` 打开设置的某个分页（`general` `cleaning` `launcher` `dev` `about`）。
 
 ## 命令行
 
-`dafeiyu` 用同一套引擎扫描，随 App 一起安装在 `Dafeiyu.app/Contents/Helpers/dafeiyu`。除了 `trash` 以外只输出结果，**不删除任何东西**（`speedtest` 会写一个临时文件，测完删除）：
+`dafeiyu` 用同一套引擎扫描，随 App 一起安装在 `Dafeiyu.app/Contents/Helpers/dafeiyu`。除了 `trash` 以外只输出结果，**不删除任何东西**（`speedtest` 会写一个临时文件，测完删除；`tasks` 只改大肥鱼管家自己的任务看板）：
 
 ```bash
 alias dafeiyu=/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu
@@ -386,11 +406,12 @@ dafeiyu trash <路径>…  # 移到废纸篓（可恢复；系统和受保护目
 dafeiyu ai             # AI 用量：订阅还剩多少、token 消耗
 dafeiyu statusline     # 给 Claude Code 当状态栏命令：存下订阅额度，显示一行状态（-- 后面接原来的命令）
 dafeiyu speedtest      # 测速：磁盘和网络（disk / net 只测一项，--size 256m|1g|4g，--path 测某个目录所在的磁盘）
+dafeiyu tasks          # 任务看板：现在该做什么（tasks add / note / done / list / show，见上方任务看板）
 ```
 
 `dafeiyu mcp` 是给 AI 工具用的 MCP 服务器，见上方 [AI 工具接入（MCP）](#ai-工具接入mcp)。
 
-加 `--json` 输出机器可读的 JSON（`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash` `ai` `speedtest`），带 `schema` 版本号，字段只增不改，方便脚本和其他工具调用。从源码构建：`swift build -c release --product dafeiyu`。
+加 `--json` 输出机器可读的 JSON（`junk` `tree` `large` `apps` `leftovers` `projects` `disk` `monitor` `version` `trash` `ai` `speedtest` `tasks`），带 `schema` 版本号，字段只增不改，方便脚本和其他工具调用。从源码构建：`swift build -c release --product dafeiyu`。
 
 ## 项目结构
 
@@ -409,7 +430,8 @@ Sources/PomeloCore/          与 UI 无关的引擎（可单测）
   Wallpaper/                 壁纸：Danbooru / 必应 / 维基共享资源的接口解析和分类，收藏、历史和本地文件管理
   Dev/                       开发环境：登录环境解析、工具链检测、体检、托管 env.sh、版本安装、项目版本声明；
                              扩展与包、MCP 配置、端口与服务；git 仓库、开发小工具、脚本命令
-  MCP/                       MCP 服务器（JSON-RPC over stdio，新旧两代协议）和大肥鱼管家提供的只读工具
+  MCP/                       MCP 服务器（JSON-RPC over stdio，新旧两代协议）和大肥鱼管家提供的工具（任务看板以外都只读）
+  Tasks/                     任务看板：任务的格式（保留不认识的字段）、加锁读写、筛选和“现在该做什么”、时间写法、提醒排法
   AI/                        AI 用量：订阅额度（Codex 会话记录、Claude Code 状态栏、Persona）、token 账本（增量读取会话记录）
 Sources/DafeiyuWidgetUI/     App 和桌面小组件共用：大肥鱼配色、小组件界面、快照格式
 Sources/DafeiyuWidgets/      桌面小组件扩展（WidgetKit，沙盒）

@@ -190,6 +190,7 @@ private struct GeneralSettingsForm: View {
                             .font(.uiCaption).foregroundStyle(Theme.ink3)
                     }
                 }
+                TaskNotificationSettings()
                 HStack {
                     Text("没有收到通知？在系统设置里允许大肥鱼管家发通知。")
                         .font(.uiCaption).foregroundStyle(Theme.ink3)
@@ -471,5 +472,50 @@ struct LaunchAtLoginToggle: View {
             }
         }
         .onAppear { enabled = LoginItem.isEnabled }
+    }
+}
+
+/// 通知里任务看板的两项：任务提醒、每日任务摘要（几点发）
+private struct TaskNotificationSettings: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var prefs = model.prefs
+        Toggle(isOn: Binding(get: { prefs.notifyTasks }, set: {
+            prefs.notifyTasks = $0
+            model.taskBoard.scheduleReminders()
+        })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("任务提醒")
+                Text("到了任务上设的提醒时间（没设提醒、截止带着具体时间的，到截止时间）发通知；通知上可以直接点“完成”或“1 小时后提醒”。AI 工具通过 MCP 新建的任务也会按时提醒。")
+                    .font(.uiCaption).foregroundStyle(Theme.ink3)
+            }
+        }
+        Toggle(isOn: Binding(get: { prefs.taskDigestEnabled }, set: {
+            prefs.taskDigestEnabled = $0
+            model.taskBoard.scheduleReminders()
+        })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("每日任务摘要")
+                Text("每天在这个时间说一声今天到期几项、逾期几项；那天没有到期和逾期的任务就不发。")
+                    .font(.uiCaption).foregroundStyle(Theme.ink3)
+            }
+        }
+        if prefs.taskDigestEnabled {
+            HStack {
+                Text("几点发")
+                Spacer()
+                DatePicker("", selection: Binding(get: {
+                    Calendar.current.date(bySettingHour: prefs.taskDigestMinutes / 60, minute: prefs.taskDigestMinutes % 60, second: 0, of: Date()) ?? Date()
+                }, set: { d in
+                    let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+                    prefs.taskDigestMinutes = (c.hour ?? 9) * 60 + (c.minute ?? 0)
+                    model.taskBoard.scheduleReminders()
+                }), displayedComponents: .hourAndMinute)
+                .labelsHidden()
+                .datePickerStyle(.field)
+                .fixedSize()
+            }
+        }
     }
 }
