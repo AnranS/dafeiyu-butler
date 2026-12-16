@@ -105,6 +105,25 @@ extension AppModel {
                                        size: NSSize(width: 1240, height: 930), dark: dark)
                         }
                     }
+                case "site-accents":
+                    // 官网“界面”一节点色块换图用：大肥鱼的六个主题色，每个都截智能清理和系统监控、深浅各一张；
+                    // 文件名 clean-<主题色>-dark.png 这样，后期用 SITE_JPEG_WIDTH=1200 swift scripts/site_screenshots.swift 转成 JPEG
+                    monitor.beginDetail()
+                    for _ in 0..<6 { monitor.tick(); await wait(0.8) }
+                    hasFullDiskAccess = true
+                    prefs.themeSkin = .dafeiyu
+                    for accent in ThemeSkin.dafeiyu.accents {
+                        prefs.themeAccent = accent
+                        for (s, name) in [(AppSection.junk, "clean"), (.monitor, "monitor")] {
+                            section = s
+                            for dark in [true, false] {
+                                await shot("\(name)-\(accent.rawValue)-\(dark ? "dark" : "light")",
+                                           view: RootView().environment(self).environment(\.hidesConstellation, s == .monitor)
+                                               .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 28) },
+                                           size: NSSize(width: 1240, height: 930), dark: dark)
+                            }
+                        }
+                    }
                 case "widgets", "widgets-sample":
                     // 桌面小组件：widgets 用本机数据，widgets-sample 用示例数据（文档截图，不含个人数据）
                     monitor.beginDetail()

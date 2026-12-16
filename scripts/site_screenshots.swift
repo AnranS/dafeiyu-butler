@@ -4,6 +4,9 @@
 //      得到 <目录>/clean-dark.png、clean-light.png、monitor-dark.png、monitor-light.png（1240×930 pt @2x）
 //      英文版：用带 en.lproj 的 App 包运行，并加 -AppleLanguages '(en)'
 //   2. swift scripts/site_screenshots.swift <目录> docs/assets [后缀，如 -en]
+//   官网“界面”一节换主题色的那一组（-PomeloRenderPages <目录> site-accents 渲染出来的）：
+//        SITE_JPEG_WIDTH=1200 swift scripts/site_screenshots.swift <目录> docs/assets/looks [后缀]
+//      处理目录里所有 PNG，缩到给定宽度、存成 JPEG（几十张，PNG 太大）；圆角外面按深浅填上页面底色
 import AppKit
 
 let args = CommandLine.arguments
@@ -14,7 +17,12 @@ guard args.count >= 3 else {
 let (inDir, outDir) = (args[1], args[2])
 let suffix = args.count > 3 ? args[3] : ""
 
-for name in ["clean-dark", "clean-light", "monitor-dark", "monitor-light"] {
+let jpegWidth = ProcessInfo.processInfo.environment["SITE_JPEG_WIDTH"].flatMap { Int($0) }
+let names: [String] = jpegWidth == nil ? ["clean-dark", "clean-light", "monitor-dark", "monitor-light"]
+    : ((try? FileManager.default.contentsOfDirectory(atPath: inDir)) ?? []).filter { $0.hasSuffix(".png") }
+        .map { String($0.dropLast(4)) }.sorted()
+
+for name in names {
     let input = URL(fileURLWithPath: inDir).appendingPathComponent(name + ".png")
     guard let src = NSImage(contentsOf: input)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
         print("跳过 \(name)：读不了 \(input.path)")
@@ -22,10 +30,17 @@ for name in ["clean-dark", "clean-light", "monitor-dark", "monitor-light"] {
     }
     let w = CGFloat(src.width), h = CGFloat(src.height)
     let s = w / 1240                       // 每 pt 的像素数（@2x 渲染时为 2）
-    let outSize = CGSize(width: 1800, height: (1800 * h / w).rounded())
+    let outWidth = CGFloat(jpegWidth ?? 1800)
+    let outSize = CGSize(width: outWidth, height: (outWidth * h / w).rounded())
     guard let ctx = CGContext(data: nil, width: src.width, height: src.height, bitsPerComponent: 8, bytesPerRow: 0,
                               space: CGColorSpace(name: CGColorSpace.sRGB)!,
                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { exit(1) }
+    // JPEG 没有透明：圆角外面先填上官网页面的底色（深色页面 / 浅色页面）
+    if jpegWidth != nil {
+        let light = name.hasSuffix("-light")
+        ctx.setFillColor(light ? CGColor(srgbRed: 0.93, green: 0.95, blue: 0.97, alpha: 1) : CGColor(srgbRed: 0.04, green: 0.04, blue: 0.05, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    }
     // 窗口圆角
     let radius = 20 * s
     ctx.addPath(CGPath(roundedRect: CGRect(x: 0, y: 0, width: w, height: h), cornerWidth: radius, cornerHeight: radius, transform: nil))
@@ -50,9 +65,13 @@ for name in ["clean-dark", "clean-light", "monitor-dark", "monitor-light"] {
                                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { exit(1) }
     small.interpolationQuality = .high
     small.draw(framed, in: CGRect(origin: .zero, size: outSize))
-    guard let result = small.makeImage(),
-          let png = NSBitmapImageRep(cgImage: result).representation(using: .png, properties: [:]) else { exit(1) }
-    let out = URL(fileURLWithPath: outDir).appendingPathComponent(name + suffix + ".png")
-    try png.write(to: out)
+    guard let result = small.makeImage() else { exit(1) }
+    let rep = NSBitmapImageRep(cgImage: result)
+    let data = jpegWidth != nil ? rep.representation(using: .jpeg, properties: [.compressionFactor: 0.82])
+                                : rep.representation(using: .png, properties: [:])
+    guard let data else { exit(1) }
+    try FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
+    let out = URL(fileURLWithPath: outDir).appendingPathComponent(name + suffix + (jpegWidth != nil ? ".jpg" : ".png"))
+    try data.write(to: out)
     print("✅ \(out.path)")
 }

@@ -395,13 +395,21 @@
       <h2 lang="en">Glass under the stars, light or dark</h2>
       <p lang="zh-CN">默认背景是一片慢慢漂移的星空，主窗口右下方画着一个星座（黄道十二星座、猎户座、北斗七星，可以轮换、跟着日期或固定一个）；卡片和侧边栏是通透的玻璃，macOS 26 起使用系统 Liquid Glass，更早的系统退回毛玻璃。侧边栏一键切换深浅色，两套形象主题、每套六种主题色，也能换回深海背景；开启“减弱动态效果”后动画全部停下。</p>
       <p lang="en">The default background is a slowly drifting starry sky with a constellation at the bottom right of the window (the twelve zodiac constellations, Orion and the Big Dipper — rotating, following the date, or one you pick). Cards and the sidebar are clear glass: system Liquid Glass on macOS 26 and later, frosted glass on older systems. Switch light/dark from the sidebar, pick one of two character themes with six accents each, or go back to the deep-sea background; Reduce Motion stops all animation.</p>
-      <div class="swatches" style="justify-content:center">
-        <span style="--c:#5aaef5" title="海蓝 Sea Blue"></span><span style="--c:#7e9fe6" title="深海 Deep Sea"></span><span style="--c:#7fd8f5" title="海雾 Sea Mist"></span><span style="--c:#f7a08a" title="珊瑚 Coral"></span><span style="--c:#e2be8a" title="沙滩 Sand"></span><span style="--c:#5fd9c2" title="海藻 Seaweed"></span>
+      <!-- 点深浅、点主题色，下面两张截图跟着换（图在 assets/looks/，由 site-accents 渲染出来；切换逻辑在 site.js） -->
+      <div class="looks-controls">
+        <div class="mode-switch" role="group" aria-label="Appearance">
+          <button type="button" data-mode="light" aria-pressed="true"><span lang="zh-CN">浅色</span><span lang="en">Light</span></button>
+          <button type="button" data-mode="dark" aria-pressed="false"><span lang="zh-CN">深色</span><span lang="en">Dark</span></button>
+        </div>
+        <div class="swatches" role="group" aria-label="Accent color">
+          <button type="button" style="--c:#5aaef5" data-accent="whale" aria-pressed="true" title="海蓝 Sea Blue" aria-label="海蓝 Sea Blue"></button><button type="button" style="--c:#7e9fe6" data-accent="deepSea" aria-pressed="false" title="深海 Deep Sea" aria-label="深海 Deep Sea"></button><button type="button" style="--c:#7fd8f5" data-accent="mist" aria-pressed="false" title="海雾 Sea Mist" aria-label="海雾 Sea Mist"></button><button type="button" style="--c:#f7a08a" data-accent="peach" aria-pressed="false" title="珊瑚 Coral" aria-label="珊瑚 Coral"></button><button type="button" style="--c:#e2be8a" data-accent="caramel" aria-pressed="false" title="沙滩 Sand" aria-label="沙滩 Sand"></button><button type="button" style="--c:#5fd9c2" data-accent="seaweed" aria-pressed="false" title="海藻 Seaweed" aria-label="海藻 Seaweed"></button>
+        </div>
       </div>
+      <p class="looks-hint"><span lang="zh-CN">点一下换深浅、换主题色，看下面的截图跟着变</span><span lang="en">Click to switch light/dark and the accent color — the screenshots below follow</span></p>
     </div>
     <div class="grid cols-2">
-      <div class="glass media" style="padding:8px;border-radius:22px"><img lang="zh-CN" style="border-radius:15px" src="assets/clean-light.png" width="1800" height="1350" alt="浅色模式" loading="lazy"><img lang="en" style="border-radius:15px" src="assets/clean-light-en.png" width="1800" height="1350" alt="Light mode" loading="lazy"></div>
-      <div class="glass media" style="padding:8px;border-radius:22px"><img lang="zh-CN" style="border-radius:15px" src="assets/monitor-light.png" width="1800" height="1350" alt="浅色监控页" loading="lazy"><img lang="en" style="border-radius:15px" src="assets/monitor-light-en.png" width="1800" height="1350" alt="Monitor, light mode" loading="lazy"></div>
+      <div class="glass media" style="padding:8px;border-radius:22px"><img lang="zh-CN" data-looks-page="clean" style="border-radius:15px" src="assets/looks/clean-whale-light.jpg" width="1200" height="900" alt="智能清理" loading="lazy"><img lang="en" data-looks-page="clean" style="border-radius:15px" src="assets/looks/clean-whale-light-en.jpg" width="1200" height="900" alt="Smart Clean" loading="lazy"></div>
+      <div class="glass media" style="padding:8px;border-radius:22px"><img lang="zh-CN" data-looks-page="monitor" style="border-radius:15px" src="assets/looks/monitor-whale-light.jpg" width="1200" height="900" alt="系统监控" loading="lazy"><img lang="en" data-looks-page="monitor" style="border-radius:15px" src="assets/looks/monitor-whale-light-en.jpg" width="1200" height="900" alt="System Monitor" loading="lazy"></div>
     </div>
   </div>
 </section>

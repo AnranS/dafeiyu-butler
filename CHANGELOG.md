@@ -331,6 +331,7 @@ GitHub Release 目前只发布过 1.0.0。
 
 ### 开发
 
+- 官网首页“界面”一节：深浅切换和六个主题色可以点，下面两张截图跟着换（`?looks=peach-dark` 这样的链接直接打开某一组）；图在 `docs/assets/looks/`，调试渲染 `site-accents` 出图，`SITE_JPEG_WIDTH=1200 swift scripts/site_screenshots.swift` 转成 JPEG
 - 官网和 README 的截图换成星空星座背景（中英文、深浅各一套）；系统监控那页右下角都是图表，截图时不画星座（`hidesConstellation` 只在调试渲染里用）
 - README 改成英文默认（`README.md`）+ 中文版（`README.zh-CN.md`，原 `README.en.md` 删掉），只留简介、安装、构建、MCP 和链接；
   细节移到官网使用指南：新增安全设计、通知 / 检查更新 / 定时自动清理、外观与背景、任务看板、测速、壁纸、AI 用量、桌面小组件、

@@ -195,7 +195,23 @@ section { padding: 96px 0 0; }
 .menubar-strip img { height: 30px; width: auto; }
 
 .swatches { display: flex; gap: 10px; margin-top: 22px; }
-.swatches span { width: 26px; height: 26px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(255, 255, 255, .2) inset, 0 4px 14px -4px var(--c); }
+.swatches span, .swatches button { width: 26px; height: 26px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(255, 255, 255, .2) inset, 0 4px 14px -4px var(--c); }
+/* 首页“界面”一节：可以点的深浅切换和主题色 */
+.looks-controls { display: flex; justify-content: center; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 24px; }
+.looks-controls .swatches { margin-top: 0; }
+.swatches button { border: 0; padding: 0; cursor: pointer; transition: transform .2s var(--ease), box-shadow .25s var(--ease); }
+.swatches button:hover { transform: scale(1.12); }
+.swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--c), 0 4px 14px -4px var(--c); }
+.swatches button:focus-visible, .mode-switch button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.mode-switch { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); }
+.mode-switch button {
+  font: 500 13px var(--sans); color: var(--ink3); background: transparent; border: 0;
+  padding: 5px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: color .2s, background .3s var(--ease);
+}
+.mode-switch button[aria-pressed="true"] { color: var(--ink); background: rgba(255, 255, 255, .13); box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+.looks-hint { margin-top: 12px; font-size: 13px; color: var(--ink4); }
+img[data-looks-page] { transition: opacity .3s var(--ease); }
+img[data-looks-page].swapping { opacity: .45; }
 
 /* ── 代码块 */
 pre {
