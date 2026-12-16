@@ -111,6 +111,36 @@ struct ThemePicker: View {
             Eyebrow(text: L("主题色"))
             AccentSwatches(skin: prefs.themeSkin,
                            selection: Binding(get: { prefs.themeAccent }, set: { prefs.themeAccent = $0 }))
+            Eyebrow(text: L("背景"))
+            BackgroundPicker()
+        }
+    }
+}
+
+/// 背景：星空星座 / 跟着形象主题；选了星空再选星座（自动轮换、跟着日期，或者固定一个）。
+/// 调色板弹出框和设置 › 通用 › 外观共用
+struct BackgroundPicker: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let prefs = model.prefs
+        VStack(alignment: .leading, spacing: 10) {
+            LeafTabs(options: [("stars", L("星空星座")), ("skin", L("跟着形象主题"))],
+                     selection: Binding(get: { prefs.backgroundStyle }, set: { prefs.backgroundStyle = $0 }),
+                     itemWidth: L10n.isEnglish ? 120 : 108)
+            if prefs.backgroundStyle == "stars" {
+                Picker(L("星座"), selection: Binding(get: { prefs.constellationMode }, set: { prefs.constellationMode = $0 })) {
+                    Text("自动轮换（几分钟换一个）").tag("rotate")
+                    Text(L("跟着日期（现在是\(Constellations.season(for: Date()).title)）")).tag("season")
+                    Divider()
+                    ForEach(Constellations.all) { c in
+                        Text(c.dateRange.map { L("\(c.title)　\($0)") } ?? c.title).tag(c.id)
+                    }
+                }
+                .labelsHidden()
+                .fixedSize()
+                .help(L("主窗口右下方画哪个星座：可以固定一个、跟着今天的日期，或者自动轮换"))
+            }
         }
     }
 }

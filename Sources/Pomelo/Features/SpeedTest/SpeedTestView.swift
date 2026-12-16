@@ -325,7 +325,8 @@ private struct SpeedTile: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surface))
+        // 半透明：背景的星空透得过来
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surface.opacity(0.62)))
         .animation(.easeOut(duration: 0.2), value: value)
     }
 }

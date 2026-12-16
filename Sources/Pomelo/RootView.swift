@@ -18,7 +18,7 @@ struct RootView: View {
                 // 换页时新页面淡入上移（Entrance.swift）
                 .pageEntrance(model.section)
         }
-        .background(GlassBackdrop())
+        .background(GlassBackdrop(constellation: true))
         // 壁纸的放大预览盖在整个窗口上（侧边栏也压暗）
         .overlay { WallpaperPreviewOverlay() }
         // 统一风格（UI Moments）：固定深色、Geist 字体、胶囊按钮、墨滴开关

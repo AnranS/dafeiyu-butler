@@ -34,6 +34,10 @@ struct GlassBackdrop: View {
     /// 压暗（浅色下是提亮）程度：越大越不透（文字越清楚）
     var dim: Double = 0.62
     var glows = true
+    /// 星空背景里画不画星座（主窗口画；菜单栏面板、启动器只要星空）
+    var constellation = false
+    /// 读背景的设置（有的窗口没放 AppModel，那就按默认的星空）
+    @Environment(AppModel.self) private var model: AppModel?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.windowOnScreen) private var onScreen
@@ -44,7 +48,9 @@ struct GlassBackdrop: View {
             Theme.page.opacity(ThemeSkin.current.backdropDim(scheme == .dark ? dim : dim * 0.85))
             if glows {
                 // 光晕颜色跟着形象主题走（ThemeSkin.glows）；窗口不在屏幕上时停下来
-                AmbientLayer(dark: scheme == .dark, animated: !reduceMotion && onScreen)
+                AmbientLayer(dark: scheme == .dark, animated: !reduceMotion && onScreen,
+                             style: model?.prefs.backgroundStyle ?? "stars", showsConstellation: constellation,
+                             constellationMode: model?.prefs.constellationMode ?? "rotate")
                     .allowsHitTesting(false)
             }
         }
@@ -54,12 +60,14 @@ struct GlassBackdrop: View {
 
 // MARK: - 玻璃面板
 
-/// 玻璃表面：macOS 26+ 用系统 Liquid Glass，更早的系统用毛玻璃材质；都会加一圈上亮下暗的高光描边
+/// 玻璃表面：macOS 26+ 用系统 Liquid Glass，更早的系统用毛玻璃材质；都会加一圈上亮下暗的高光描边。
+/// clear：通透的玻璃（卡片、侧边栏这种大面板用）——背景的星空、星座要能透过来；标准玻璃磨砂太重，细线和小星星一糊就没了
 struct GlassSurface<S: InsettableShape>: ViewModifier {
     var shape: S
     var tint: Color? = nil
     var interactive = false
     var edge = true
+    var clear = false
 
     func body(content: Content) -> some View {
         Group {
@@ -68,7 +76,7 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
             } else {
                 content
                     .background(.ultraThinMaterial, in: shape)
-                    .background(shape.fill((tint ?? Theme.page2).opacity(tint == nil ? 0.35 : 0.55)))
+                    .background(shape.fill((tint ?? Theme.page2).opacity(tint == nil ? (clear ? 0.18 : 0.35) : 0.55)))
             }
         }
         .overlay {
@@ -78,7 +86,7 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
 
     @available(macOS 26.0, *)
     private var glass: Glass {
-        var g = Glass.regular
+        var g = clear && tint == nil ? Glass.clear : Glass.regular
         if let tint { g = g.tint(tint) }
         if interactive { g = g.interactive() }
         return g
@@ -94,10 +102,10 @@ enum GlassEdge {
 }
 
 extension View {
-    /// 圆角矩形玻璃面板
+    /// 圆角矩形玻璃面板（卡片、侧边栏）：通透的玻璃，背景透得过来
     func glassPanel(cornerRadius: CGFloat = 16, tint: Color? = nil, interactive: Bool = false, edge: Bool = true) -> some View {
         modifier(GlassSurface(shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous),
-                              tint: tint, interactive: interactive, edge: edge))
+                              tint: tint, interactive: interactive, edge: edge, clear: true))
     }
 
     /// 胶囊形玻璃

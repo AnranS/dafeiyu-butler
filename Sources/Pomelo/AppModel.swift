@@ -865,6 +865,10 @@ final class Preferences {
     var menuBarItems: [String] { didSet { d.set(menuBarItems, forKey: "menuBarItems") } }
     /// 网络测速连哪里：nearby（就近节点，默认）/ apple（苹果分配的节点）
     var speedTestServer: String { didSet { d.set(speedTestServer, forKey: "speedTestServer") } }
+    /// 背景：stars（星空和星座，默认）/ skin（跟着形象主题：深海或奶节氛围）
+    var backgroundStyle: String { didSet { d.set(backgroundStyle, forKey: "backgroundStyle") } }
+    /// 星座：rotate（隔几分钟换下一个，默认）/ season（跟着日期）/ 某个星座的 id
+    var constellationMode: String { didSet { d.set(constellationMode, forKey: "constellationMode") } }
     /// 壁纸：自动换的频率（off / hourly / daily）和来源（anime / bing / commons / theme / favorites，默认 anime；以前存的 picsum 按 anime 算）
     var wallpaperAuto: String { didSet { d.set(wallpaperAuto, forKey: "wallpaperAuto") } }
     var wallpaperAutoSource: String { didSet { d.set(wallpaperAutoSource, forKey: "wallpaperAutoSource") } }
@@ -946,6 +950,8 @@ final class Preferences {
             "menuBarMascot": true,
             "menuBarCollapsed": false,
             "speedTestServer": "nearby",
+            "backgroundStyle": "stars",
+            "constellationMode": "rotate",
             "wallpaperAuto": "off",
             "wallpaperAutoSource": "anime",
             "wallpaperFollowSkin": false,
@@ -1003,6 +1009,8 @@ final class Preferences {
         menuBarMascot = d.bool(forKey: "menuBarMascot")
         menuBarCollapsed = d.bool(forKey: "menuBarCollapsed")
         speedTestServer = d.string(forKey: "speedTestServer") ?? "nearby"
+        backgroundStyle = d.string(forKey: "backgroundStyle") ?? "stars"
+        constellationMode = d.string(forKey: "constellationMode") ?? "rotate"
         wallpaperAuto = d.string(forKey: "wallpaperAuto") ?? "off"
         wallpaperAutoSource = d.string(forKey: "wallpaperAutoSource") ?? "anime"
         wallpaperFollowSkin = d.bool(forKey: "wallpaperFollowSkin")

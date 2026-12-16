@@ -275,7 +275,8 @@ struct TaskCard: View {
         }
         .padding(11)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surface))
+        // 半透明：背景的星空透得过来
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surface.opacity(0.62)))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
             .strokeBorder(state == .overdue && !done ? Theme.danger.opacity(0.45) : Theme.line, lineWidth: 1))
         // 拖到这张卡片上：放在它前面

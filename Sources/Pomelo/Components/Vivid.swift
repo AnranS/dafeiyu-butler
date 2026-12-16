@@ -64,15 +64,25 @@ extension Theme {
 
 // MARK: - 背景氛围
 
-/// 当前形象主题的背景氛围：大肥鱼是深海，奶蛙是奶节氛围
+/// 背景氛围：星空和星座（默认），或者跟着形象主题（大肥鱼是深海，奶蛙是奶节氛围）
 struct AmbientLayer: View {
     var dark: Bool
     var animated: Bool
+    /// 设置里的背景：stars / skin
+    var style = "stars"
+    /// 星空里画不画星座（只有主窗口画）
+    var showsConstellation = false
+    /// 星座：rotate / season / 星座 id
+    var constellationMode = "rotate"
 
     var body: some View {
-        switch ThemeSkin.current {
-        case .dafeiyu: DeepSeaLayer(dark: dark, animated: animated)
-        case .naiwa: NaijieLayer(dark: dark, animated: animated)
+        if style == "stars" {
+            StarSkyLayer(dark: dark, animated: animated, showsConstellation: showsConstellation, mode: constellationMode)
+        } else {
+            switch ThemeSkin.current {
+            case .dafeiyu: DeepSeaLayer(dark: dark, animated: animated)
+            case .naiwa: NaijieLayer(dark: dark, animated: animated)
+            }
         }
     }
 }

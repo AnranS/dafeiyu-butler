@@ -164,6 +164,7 @@
 "%@%@ · 备份于 %@" = "%@%@ · Backed up %@";
 "%@%@改过" = "changed %@ %@";
 "%@… %@ 秒" = "%@… %@ s";
+"%@　%@" = "%@ · %@";
 "%@。下面的检测按常见目录推测，可能不准。" = "%@. The checks below are guesses based on common folders and may be inaccurate.";
 "%@优先" = "%@ priority";
 "%@天前" = "older than %@ days";
@@ -517,6 +518,7 @@
 "主显示器" = "Main display";
 "主目录" = "Home Folder";
 "主目录中的配置" = "Config in home folder";
+"主窗口右下方画哪个星座：可以固定一个、跟着今天的日期，或者自动轮换" = "Which constellation to draw at the bottom right of the main window: a fixed one, the one for today's date, or rotating";
 "主题" = "Theme";
 "主题壁纸" = "Theme";
 "主题壁纸生成失败" = "Couldn't generate the theme wallpaper";
@@ -759,6 +761,7 @@
 "包含隐藏文件" = "Include hidden files";
 "包括菜单栏监控和启动器" = "Including the menu bar monitor and launcher";
 "北京" = "Beijing";
+"北斗七星" = "Big Dipper";
 "十六进制" = "Hex";
 "十进制 → 十六进制" = "Decimal → hex";
 "升级" = "Upgrade";
@@ -794,6 +797,8 @@
 "参数：%@" = "Argument: %@";
 "双击" = "Double Click";
 "双击再列出 200 个" = "Double-click to list 200 more";
+"双子座" = "Gemini";
+"双鱼座" = "Pisces";
 "反转方向" = "Reverse direction";
 "反转滚动方向" = "Reverse scroll direction";
 "发来这条 dafeiyu:// 链接的程序已经退出了，一般是终端或脚本里的 open 命令。不是你自己运行的话，选“不允许”。" = "The program that sent this dafeiyu:// link has already exited — usually an open command in Terminal or a script. If you didn’t run it yourself, choose “Don’t Allow”.";
@@ -931,6 +936,7 @@
 "城市" = "Cities";
 "墨滴开关" = "Ink switch";
 "壁纸" = "Wallpaper";
+"处女座" = "Virgo";
 "备注" = "Notes";
 "复制" = "Copy";
 "复制 %@：%@" = "Copy %@: %@";
@@ -974,6 +980,8 @@
 "大肥鱼管家需要管理员权限，把系统目录中的残留文件移到废纸篓。" = "Dafeiyu needs administrator privileges to move leftover files in system folders to the Trash.";
 "大部分可重新生成，但部分较早的缩略图可能无法再加载" = "Most of it regenerates, but some older thumbnails may no longer load";
 "大阪" = "Osaka";
+"天秤座" = "Libra";
+"天蝎座" = "Scorpius";
 "失败" = "Failed";
 "失败  %@：%@" = "Failed  %@: %@";
 "失败 · 点开看输出" = "Failed · click to see the output";
@@ -1030,6 +1038,7 @@
 "对比度" = "Contrast";
 "导入并替换" = "Import and Replace";
 "导航" = "Navigation";
+"射手座" = "Sagittarius";
 "将扫描以下位置，按安全程度自动勾选：" = "Scans the following locations and pre-selects items by safety level:";
 "少女" = "Girls";
 "就近节点" = "Nearby node";
@@ -1047,6 +1056,7 @@
 "左右键的设置" = "Left / right button settings";
 "左边的桌面" = "Move Left a Space";
 "左键" = "Left";
+"巨蟹座" = "Cancer";
 "已下载 %@" = "Downloaded %@";
 "已下载 %@ / %@（%@%%）" = "Downloaded %@ / %@ (%@%%)";
 "已下载的安装包" = "Downloaded packages";
@@ -1396,6 +1406,7 @@
 "搜索角色或作品，比如 初音未来" = "Search tags, e.g. hatsune_miku";
 "搜索进程名或 PID" = "Search process name or PID";
 "搜索项目、路径、分支、技术栈" = "Search name, path, branch, stack";
+"摩羯座" = "Capricornus";
 "播放 / 暂停" = "Play / Pause";
 "操作" = "Actions";
 "操作不被允许（可能受系统保护，或需要完全磁盘访问权限 / 管理员权限）" = "Operation not permitted (it may be protected by macOS, or need Full Disk Access / administrator privileges)";
@@ -1457,7 +1468,9 @@
 "时间戳 → 本地时间（%@）" = "Timestamp → local time (%@)";
 "明天" = "Tomorrow";
 "明天早上 9 点" = "Tomorrow at 9 AM";
+"星座" = "Constellation";
 "星空" = "Night Sky";
+"星空星座" = "Stars & constellations";
 "昨天" = "Yesterday";
 "显存 %@" = "VRAM %@";
 "显存使用 %@" = "VRAM in use %@";
@@ -1630,6 +1643,7 @@
 "每组至少需要保留一个文件" = "Each group must keep at least one file";
 "毫秒" = "Milliseconds";
 "水景" = "Water";
+"水瓶座" = "Aquarius";
 "汇总各项目的数据" = "Collect numbers from each project";
 "沙滩" = "Sand";
 "沙盒容器" = "Sandbox containers";
@@ -1794,6 +1808,8 @@
 "状态写 todo、doing、blocked 或 done" = "Status must be todo, doing, blocked or done";
 "状态写 todo、doing、blocked、done 或 open" = "Status must be todo, doing, blocked, done or open";
 "状态栏已接入，下次 Claude Code 刷新状态栏后显示（订阅登录才有额度）" = "Status line connected; limits show up the next time Claude Code refreshes its status line (only when signed in with a subscription)";
+"狮子座" = "Leo";
+"猎户座" = "Orion";
 "环境变量和请求头的值不会显示（常常是密钥）；复制到别的工具时会原样带过去。写入前会先备份目标文件。" = "Environment variable and header values aren't shown (they're often secrets); copying to another tool carries them over as-is. The target file is backed up before writing.";
 "环境变量：%@" = "Environment variables: %@";
 "现在" = "Now";
@@ -1831,6 +1847,7 @@
 "略高" = "Slightly elevated";
 "登录 shell 超过 %@ 秒没有结束" = "Login shell didn't finish within %@ seconds";
 "登录系统后自动在后台运行，不弹出窗口" = "Runs in the background after you log in, without opening a window";
+"白羊座" = "Aries";
 "百度" = "Baidu";
 "监听端口" = "Listening Ports";
 "目录非空" = "Folder not empty";
@@ -1992,6 +2009,7 @@
 "聊天软件" = "Chat apps";
 "联动内存" = "Wired memory";
 "聚焦搜索" = "Spotlight";
+"背景" = "Background";
 "能换的只有现在这一张" = "The current wallpaper is the only one available";
 "能效核" = "E-cores";
 "能效核 %@" = "%@ E-cores";
@@ -2004,6 +2022,7 @@
 "自动检查更新" = "Check for updates automatically";
 "自动清理" = "Scheduled Cleanup";
 "自动清理完成" = "Scheduled cleanup finished";
+"自动轮换（几分钟换一个）" = "Rotate (a new one every few minutes)";
 "自动选择" = "Auto-select";
 "自己添加和修改的快捷链接会被替换成预设的百度、必应、GitHub、B 站、知乎和翻译。" = "Quicklinks you added or changed will be replaced with the presets: Baidu, Bing, GitHub, Bilibili, Zhihu and Translate.";
 "自己装的" = "On Request";
@@ -2103,6 +2122,8 @@
 "跑一次磁盘测速" = "run a disk speed test";
 "跑一次网络测速" = "run a network speed test";
 "跑完整测试" = "Run the full test suite";
+"跟着形象主题" = "Match theme";
+"跟着日期（现在是%@）" = "Follow the date (now %@)";
 "跟随系统" = "Match System";
 "路径包含 . 或 .." = "Path contains . or ..";
 "路径经过符号链接" = "Path goes through a symbolic link";
@@ -2238,6 +2259,7 @@
 "重新检测" = "Check Again";
 "重新读取" = "Reload";
 "重试" = "Retry";
+"金牛座" = "Taurus";
 "钉钉" = "DingTalk";
 "钉钉 应用缓存" = "DingTalk app cache";
 "钉钉 缓存与日志" = "DingTalk cache & logs";

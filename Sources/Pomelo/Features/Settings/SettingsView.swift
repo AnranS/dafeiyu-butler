@@ -92,6 +92,9 @@ private struct GeneralSettingsForm: View {
                     AccentSwatches(skin: prefs.themeSkin,
                                    selection: Binding(get: { prefs.themeAccent }, set: { prefs.themeAccent = $0 }))
                 }
+                LabeledContent("背景") {
+                    BackgroundPicker()
+                }
                 LanguageSetting()
             }
 

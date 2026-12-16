@@ -26,6 +26,7 @@ Dafeiyu is written in SwiftUI + AppKit with no third-party dependencies, and run
 **On the cleaning side it only cleans disks** — no antivirus, RAM "boosting", privacy wiping or login-item management. Every scan is read-only, and nothing is deleted until you confirm.
 It also ships everyday productivity tools: a launcher, clipboard history, mouse enhancements (smooth scrolling, side buttons and drag gestures), display brightness control and wallpapers.
 For developers it manages the local dev environment (toolchain overview, PATH health check, installing and switching versions), projects, editor extensions and packages, ports and background services — and exposes them to Claude Code and other AI tools over MCP.
+The interface is clear glass over a slowly turning starry sky, with a constellation drawn at the bottom right of the main window (the twelve zodiac constellations, Orion and the Big Dipper — pick one, follow the date, or rotate; choose in the palette at the top of the sidebar or Settings › General › Appearance, or switch back to the theme's deep-sea / Naijie background).
 
 > Since 2.0, **Pomelo** is called **Dafeiyu** (大肥鱼管家, “Big Fat Fish the Butler”); the icon is Dafeiyu, the rice-loving whale maid. Upgrading keeps your settings, system permissions and data (cleaning history, clipboard history, script commands), and old `pomelo://` links still work.
 
