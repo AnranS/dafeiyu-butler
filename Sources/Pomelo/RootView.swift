@@ -38,6 +38,7 @@ struct RootView: View {
         case .uninstaller: UninstallerView(vm: model.uninstaller)
         case .projects: ProjectsView(vm: model.projects)
         case .monitor: MonitorPage()
+        case .tasks: TasksView()
         case .mouse: MouseView()
         case .display: DisplayView()
         case .speedTest: SpeedTestView()
@@ -62,7 +63,7 @@ struct SidebarView: View {
         ("Analyze", [.spaceLens, .largeFiles, .duplicates, .similarPhotos]),
         ("Apps", [.uninstaller]),
         ("Develop", [.environment, .repos, .extensions, .services, .aiUsage, .projects]),
-        ("Tools", [.mouse, .display, .speedTest, .wallpaper]),
+        ("Tools", [.tasks, .mouse, .display, .speedTest, .wallpaper]),
         ("Monitor", [.monitor]),
     ]
 

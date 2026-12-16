@@ -4,7 +4,7 @@ import PomeloCore
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, mouse, display, speedTest, wallpaper, environment, repos, extensions, services, aiUsage, settings
+    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, projects, monitor, tasks, mouse, display, speedTest, wallpaper, environment, repos, extensions, services, aiUsage, settings
 
     var id: String { rawValue }
 
@@ -19,6 +19,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: return LKey("应用卸载")
         case .projects: return LKey("项目清理")
         case .monitor: return LKey("系统监控")
+        case .tasks: return LKey("任务")
         case .mouse: return LKey("鼠标增强")
         case .display: return LKey("显示器")
         case .speedTest: return LKey("测速")
@@ -44,6 +45,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: return L("彻底卸载应用及其残留")
         case .projects: return L("node_modules、target、build 等")
         case .monitor: return L("CPU、内存、网络、磁盘读写与进程")
+        case .tasks: return L("任务看板：截止、提醒、清单和进展，AI 工具也能通过 MCP 列任务、记进展")
         case .mouse: return L("平滑滚动、侧键前进后退、按住拖动切换桌面")
         case .display: return L("外接显示器的硬件亮度、对比度，键盘亮度键")
         case .speedTest: return L("磁盘读写速度、网速和网络响应能力")
@@ -67,6 +69,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: return "xmark.app"
         case .projects: return "hammer"
         case .monitor: return "gauge.with.dots.needle.67percent"
+        case .tasks: return "checklist"
         case .mouse: return "computermouse"
         case .display: return "sun.max"
         case .speedTest: return "speedometer"
@@ -83,7 +86,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     /// ⌘1…⌘0 给原来的模块，开发工具用 ⌥⌘1…
     var shortcutModifiers: EventModifiers {
         switch self {
-        case .environment, .repos, .extensions, .services, .aiUsage, .speedTest, .wallpaper: return [.command, .option]
+        case .environment, .repos, .extensions, .services, .aiUsage, .speedTest, .wallpaper, .tasks: return [.command, .option]
         default: return .command
         }
     }
@@ -107,6 +110,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .aiUsage: return "5"
         case .speedTest: return "6"
         case .wallpaper: return "7"
+        case .tasks: return "8"
         case .settings: return ","
         }
     }
@@ -206,6 +210,8 @@ final class AppModel {
     /// 测速：磁盘读写、网速
     @ObservationIgnored lazy var speedTest = SpeedTestModel(app: self)
     @ObservationIgnored lazy var wallpaper = WallpaperModel(app: self)
+    /// 任务看板（和命令行、MCP 共用一个文件；盯着文件夹，别处改了马上跟着变、重新排提醒）
+    @ObservationIgnored lazy var taskBoard = TaskBoardModel(app: self)
     /// 定时自动清理（默认关闭）
     @ObservationIgnored lazy var autoCleaner = AutoCleaner(app: self)
 
@@ -265,6 +271,7 @@ final class AppModel {
         updates.start()
         autoCleaner.start()
         wallpaper.start()
+        taskBoard.start()
         handleLaunchArguments()
         // 登录环境要跑一次登录 shell（慢的机器上好几秒）：提前在后台解析好，
         // 之后启动器、开发页面在主线程上拿到的就是缓存，不会卡界面
@@ -362,7 +369,7 @@ final class AppModel {
         case .similarPhotos: similar.scan()
         case .uninstaller: uninstaller.loadApps()
         case .projects: projects.scan()
-        case .monitor, .mouse, .display, .settings, .speedTest, .wallpaper: break
+        case .monitor, .mouse, .display, .settings, .speedTest, .wallpaper, .tasks: break
         case .environment: devEnv.scan()
         case .repos: repos.scan()
         case .extensions: extensions.reloadAll()
@@ -584,6 +591,7 @@ final class AppModel {
             "extensions": .extensions, "packages": .extensions, "mcp": .extensions,
             "services": .services, "ports": .services,
             "ai": .aiUsage, "ai-usage": .aiUsage, "usage": .aiUsage, "tokens": .aiUsage, "quota": .aiUsage,
+            "tasks": .tasks, "task": .tasks, "todo": .tasks, "board": .tasks,
         ]
         // 测速、壁纸这两页的写法和 LinkGuard 认动作用的是同一份，免得两边对不上
         for name in LinkGuard.speedTestHosts { map[name] = .speedTest }
@@ -614,6 +622,11 @@ final class AppModel {
         if section == .settings, let tab = query["tab"].flatMap(SettingsTab.init(name:)) { settingsTab = tab }
         if section == .uninstaller, let bid = query["app"], !bid.isEmpty {
             uninstaller.select(bundleID: bid)
+        }
+        // dafeiyu://tasks?id=<任务 id> 打开这个任务（提醒通知点进来）；?filter=today 只看今天到期的
+        if section == .tasks {
+            if let id = query["id"], !id.isEmpty { taskBoard.open(id: id) }
+            if query["filter"]?.lowercased() == "today" { taskBoard.filter = .today }
         }
         // dafeiyu://speedtest?run=disk|net|all、dafeiyu://wallpaper?next=1
         if let action { perform(action) }
@@ -691,7 +704,7 @@ final class AppModel {
             return uninstaller.tab == .orphans ? !uninstaller.loadingOrphans : !uninstaller.reloading
         case .environment: return devEnv.phase != .scanning
         case .repos: return !repos.scanning
-        case .display, .wallpaper, .extensions, .services, .aiUsage: return true
+        case .display, .wallpaper, .extensions, .services, .aiUsage, .tasks: return true
         case .monitor, .mouse, .speedTest, .settings: return false   // 实时的 / 没有可刷新的
         }
     }
@@ -718,6 +731,7 @@ final class AppModel {
         case .extensions: extensions.reloadAll()
         case .services: services.refresh()
         case .aiUsage: aiUsage.refresh(force: true)
+        case .tasks: taskBoard.reload()
         case .monitor, .mouse, .speedTest, .settings: break
         }
     }
@@ -822,6 +836,11 @@ final class Preferences {
     var notifyAIQuota: Bool { didSet { d.set(notifyAIQuota, forKey: "notifyAIQuota") } }
     /// 磁盘空间不足提醒
     var notifyLowDisk: Bool { didSet { d.set(notifyLowDisk, forKey: "notifyLowDisk") } }
+    /// 任务提醒（任务上设的提醒时间、带具体时间的截止）
+    var notifyTasks: Bool { didSet { d.set(notifyTasks, forKey: "notifyTasks") } }
+    /// 每日任务摘要（默认关闭）和几点发（0 点起的分钟数，默认 9:00）
+    var taskDigestEnabled: Bool { didSet { d.set(taskDigestEnabled, forKey: "taskDigestEnabled") } }
+    var taskDigestMinutes: Int { didSet { d.set(taskDigestMinutes, forKey: "taskDigestMinutes") } }
     /// 自动检查更新
     var autoCheckUpdates: Bool { didSet { d.set(autoCheckUpdates, forKey: "autoCheckUpdates") } }
     /// 定时自动清理（默认关闭）：daily / weekly
@@ -944,6 +963,9 @@ final class Preferences {
             "clipboardRetentionDays": 7,
             "notifyAIQuota": true,
             "notifyLowDisk": true,
+            "notifyTasks": true,
+            "taskDigestEnabled": false,
+            "taskDigestMinutes": 540,
             "autoCheckUpdates": true,
             "autoCleanEnabled": false,
             "autoCleanInterval": "weekly",
@@ -987,6 +1009,9 @@ final class Preferences {
         wallpaperHideNotch = d.bool(forKey: "wallpaperHideNotch")
         notifyAIQuota = d.bool(forKey: "notifyAIQuota")
         notifyLowDisk = d.bool(forKey: "notifyLowDisk")
+        notifyTasks = d.bool(forKey: "notifyTasks")
+        taskDigestEnabled = d.bool(forKey: "taskDigestEnabled")
+        taskDigestMinutes = d.integer(forKey: "taskDigestMinutes")
         autoCheckUpdates = d.bool(forKey: "autoCheckUpdates")
         autoCleanEnabled = d.bool(forKey: "autoCleanEnabled")
         autoCleanInterval = d.string(forKey: "autoCleanInterval") ?? "weekly"

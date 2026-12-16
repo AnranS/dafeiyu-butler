@@ -200,7 +200,7 @@ struct MCPIntegrationSection: View {
     var body: some View {
         let m = model.mcpIntegration
         Section {
-            Text("让 Claude Code、Cursor、Codex 等 AI 工具通过 MCP 查询这台 Mac：开发环境与体检、项目、端口、服务与容器、扩展与包、磁盘和系统状态。共 9 个工具，全部只读，命令行和配置里的密钥会打码。")
+            Text("让 Claude Code、Cursor、Codex 等 AI 工具通过 MCP 查询这台 Mac：开发环境与体检、项目、端口、服务与容器、扩展与包、磁盘、系统状态和 AI 用量（10 个工具，只读，命令行和配置里的密钥会打码）；还能用你的任务看板：列任务、告诉你现在该做什么、新建任务、边做边记进展、完成任务（7 个工具，只改大肥鱼管家自己的任务看板，不能删任务）。")
                 .font(.uiCallout).foregroundStyle(Theme.ink2)
                 .fixedSize(horizontal: false, vertical: true)
             LabeledContent("命令") {
@@ -251,7 +251,7 @@ struct MCPIntegrationSection: View {
         } header: {
             Text("AI 工具接入（MCP）")
         } footer: {
-            FooterNote(L("Claude Code 用它自己的 claude mcp add-json 命令添加；其他工具直接写它们的配置文件，写之前先备份到 ~/Library/Application Support/Dafeiyu/Backups。需要改动东西（安装版本、修 PATH、清理、结束进程）时，AI 只会建议命令或让你在大肥鱼管家里操作。"))
+            FooterNote(L("Claude Code 用它自己的 claude mcp add-json 命令添加；其他工具直接写它们的配置文件，写之前先备份到 ~/Library/Application Support/Dafeiyu/Backups。需要改动东西（安装版本、修 PATH、清理、结束进程）时，AI 只会建议命令或让你在大肥鱼管家里操作。AI 改过的任务在看板上标着“AI”，进展记录里写着是谁记的。"))
         }
         .onAppear { m.refresh() }
     }
