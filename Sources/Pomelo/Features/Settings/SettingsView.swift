@@ -123,6 +123,7 @@ private struct GeneralSettingsForm: View {
                     Button("打开系统设置") { Permissions.openFullDiskAccessSettingsAndRevealApp() }
                     Button("重新检测") { model.hasFullDiskAccess = Permissions.hasFullDiskAccess() }
                 }
+                AccessibilityPermissionRow(purpose: L("用于快捷键优先（和其他应用撞了快捷键时先给大肥鱼管家）、鼠标增强、键盘亮度键调外接显示器、剪贴板历史直接粘贴。"))
             }
 
             Section {

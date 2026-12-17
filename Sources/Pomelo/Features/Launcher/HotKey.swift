@@ -1,5 +1,7 @@
 import AppKit
+import ApplicationServices
 import Carbon.HIToolbox
+import os
 import SwiftUI
 import PomeloCore
 
@@ -71,6 +73,10 @@ struct KeyCombo: Codable, Equatable, Hashable {
 }
 
 /// 全局快捷键：用 Carbon 的 RegisterEventHotKey，不需要辅助功能权限，按下时 App 不需要在前台。
+///
+/// 开着“快捷键优先”、又有辅助功能权限时，另外在键盘事件刚进入系统的地方拦一道（HotKeyTap）：
+/// 和别的应用（豆包、输入法、Raycast……）用了同一个快捷键时，先给大肥鱼管家，别的应用收不到。
+/// RegisterEventHotKey 照样注册着，拦截没开起来（没权限、在密码框里）时还是它在管。拦截吞掉了的按键不会再走到它那里，不会触发两次
 @MainActor
 final class HotKeyCenter {
     static let shared = HotKeyCenter()
@@ -81,20 +87,35 @@ final class HotKeyCenter {
     private var installed = false
     private var paused = false
 
-    /// 注册（会替换同一 id 之前的快捷键）。被其他应用占用等原因失败时返回 false。
+    /// 快捷键优先（设置 › 启动器）
+    var priority = false {
+        didSet { if priority != oldValue { syncTap() } }
+    }
+    /// 优先拦截现在是不是在工作（没有辅助功能权限时开不起来）
+    private(set) var tapActive = false
+    private var tap: HotKeyTap?
+    private var activeObserver: NSObjectProtocol?
+    private var trustObserver: NSObjectProtocol?
+
+    /// 注册（会替换同一 id 之前的快捷键）。被其他应用占用等原因失败时返回 false；
+    /// 优先拦截开着的时候，别的应用占着也不要紧（按下时先到我们这里），返回 true
     @discardableResult
     func register(id: UInt32, combo: KeyCombo?, handler: @escaping () -> Void) -> Bool {
         unregister(id: id)
         guard let combo else { return true }
         combos[id] = combo
         handlers[id] = handler
-        return paused ? true : activate(id)
+        guard !paused else { return true }
+        let ok = activate(id)
+        syncTap()
+        return ok || tapActive
     }
 
     func unregister(id: UInt32) {
         if let ref = refs.removeValue(forKey: id) { UnregisterEventHotKey(ref) }
-        combos[id] = nil
+        let had = combos.removeValue(forKey: id) != nil
         handlers[id] = nil
+        if had { syncTap() }
     }
 
     /// 录制新快捷键时暂停全部（否则按下旧快捷键会直接触发）
@@ -102,12 +123,66 @@ final class HotKeyCenter {
         paused = true
         for (_, ref) in refs { UnregisterEventHotKey(ref) }
         refs.removeAll()
+        syncTap()
     }
 
     func resume() {
         paused = false
         for id in combos.keys { _ = activate(id) }
+        syncTap()
     }
+
+    /// 开 / 关优先拦截，把现在的组合交给它。没有权限时开不起来；回到前台时再试一次（可能刚在系统设置里允许了）
+    func syncTap() {
+        let wanted = priority && !combos.isEmpty
+        if wanted, tap == nil || tap?.isRunning == false {
+            let t = tap ?? HotKeyTap { id in
+                DispatchQueue.main.async { MainActor.assumeIsolated { HotKeyCenter.shared.fire(id) } }
+            }
+            tap = t
+            if AXIsProcessTrusted() { t.start() }
+        } else if !wanted, let t = tap, t.isRunning {
+            t.stop()
+        }
+        let was = tapActive
+        tapActive = tap?.isRunning == true
+        if was != tapActive || (wanted && !tapActive) {
+            Self.log.notice("hotkey priority: wanted=\(wanted, privacy: .public) active=\(self.tapActive, privacy: .public) trusted=\(AXIsProcessTrusted(), privacy: .public) location=\(self.tap?.location.map { $0 == .cghidEventTap ? "hid" : "session" } ?? "none", privacy: .public)")
+        }
+        var map: [HotKeyTap.Combo: UInt32] = [:]
+        if !paused {
+            for (id, c) in combos { map[HotKeyTap.Combo(keyCode: UInt16(truncatingIfNeeded: c.keyCode), modifiers: c.modifiers)] = id }
+        }
+        tap?.update(map)
+        if wanted, !tapActive, activeObserver == nil {
+            // 在系统设置里允许了以后马上生效：系统改辅助功能名单时会发一个全局通知（稍等一下再查，名单生效有一点延迟）；
+            // 回到大肥鱼管家时也再试一次
+            activeObserver = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil,
+                                                                    queue: .main) { _ in
+                MainActor.assumeIsolated { HotKeyCenter.shared.syncTap() }
+            }
+            trustObserver = DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.apple.accessibility.api"),
+                                                                                object: nil, queue: .main) { _ in
+                // 名单改了以后要过一会儿才对本进程生效，隔几下多查几次
+                for delay in [0.6, 2.0, 5.0] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                        MainActor.assumeIsolated { if !HotKeyCenter.shared.tapActive { HotKeyCenter.shared.syncTap() } }
+                    }
+                }
+            }
+        } else if (tapActive || !wanted), let o = activeObserver {
+            NotificationCenter.default.removeObserver(o)
+            activeObserver = nil
+            if let t = trustObserver { DistributedNotificationCenter.default().removeObserver(t) }
+            trustObserver = nil
+        }
+        NotificationCenter.default.post(name: Self.didChange, object: nil)
+    }
+
+    private static let log = Logger(subsystem: "app.dafeiyu", category: "hotkey")
+
+    /// 优先拦截开了 / 关了（设置页据此刷新状态）
+    static let didChange = Notification.Name("DafeiyuHotKeyCenterDidChange")
 
     private func activate(_ id: UInt32) -> Bool {
         guard let combo = combos[id] else { return false }

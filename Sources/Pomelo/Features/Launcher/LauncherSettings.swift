@@ -38,6 +38,7 @@ struct LauncherSettingsSections: View {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
                         .font(.uiCaption).foregroundStyle(Theme.warn)
                 }
+                HotKeyPriorityRow()
                 Toggle(isOn: Binding(get: { prefs.launcherSearchFiles }, set: { prefs.launcherSearchFiles = $0 })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("同时搜索文件")
@@ -228,5 +229,56 @@ private struct QuicklinkSettingsSection: View {
     private func binding(_ id: UUID, get: @escaping (Quicklink) -> String, set: @escaping (inout Quicklink, String) -> Void) -> Binding<String> {
         Binding(get: { store.items.first { $0.id == id }.map(get) ?? "" },
                 set: { value in update(id) { set(&$0, value) } })
+    }
+}
+
+/// 快捷键优先：和其他应用撞了快捷键时先给大肥鱼管家
+private struct HotKeyPriorityRow: View {
+    @Environment(AppModel.self) private var model
+    @State private var active = HotKeyCenter.shared.tapActive
+    @State private var trusted = AXIsProcessTrusted()
+
+    var body: some View {
+        let prefs = model.prefs
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: Binding(get: { prefs.hotKeyPriority }, set: {
+                prefs.hotKeyPriority = $0
+                model.launcher.applySettings()
+                refresh()
+            })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("快捷键优先")
+                    Text("和其他应用（比如豆包、输入法、Raycast）用了同一个快捷键时，先给大肥鱼管家：按键刚进系统就被认出来，别的应用收不到这一下。需要“辅助功能”权限；关掉就是谁先注册谁拿到。")
+                        .font(.uiCaption).foregroundStyle(Theme.ink3)
+                }
+            }
+            if prefs.hotKeyPriority {
+                if !trusted {
+                    AccessibilityPermissionRow(purpose: L("开通以后马上生效，不用重启大肥鱼管家。"), compact: true)
+                } else {
+                    HStack(spacing: 8) {
+                        Image(systemName: active ? "checkmark.circle.fill" : "hand.raised.fill")
+                            .foregroundStyle(active ? Theme.ok : Theme.warn)
+                        Text(active ? L("已生效") : L("没开起来，点“重新检测”再试一次"))
+                            .font(.uiCaption).foregroundStyle(Theme.ink2)
+                        Spacer()
+                        if !active {
+                            Button("重新检测") {
+                                HotKeyCenter.shared.syncTap()
+                                model.launcher.applySettings()
+                                refresh()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .onAppear(perform: refresh)
+        .onReceive(NotificationCenter.default.publisher(for: HotKeyCenter.didChange)) { _ in refresh() }
+    }
+
+    private func refresh() {
+        trusted = AXIsProcessTrusted()
+        active = HotKeyCenter.shared.tapActive
     }
 }

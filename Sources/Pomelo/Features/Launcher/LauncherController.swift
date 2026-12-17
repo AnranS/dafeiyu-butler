@@ -131,6 +131,7 @@ final class LauncherController {
     func applySettings() {
         let p = app.prefs
         let center = HotKeyCenter.shared
+        center.priority = p.hotKeyPriority
         if p.launcherEnabled {
             let ok = center.register(id: Self.launcherHotKeyID, combo: p.launcherHotKey) { [weak self] in self?.toggle(.root) }
             hotKeyError = ok ? nil : Self.inUseMessage(p.launcherHotKey)
@@ -153,7 +154,7 @@ final class LauncherController {
     }
 
     private static func inUseMessage(_ combo: KeyCombo?) -> String {
-        L("\(combo?.display ?? L("这个快捷键"))已被系统或其他应用（例如 Raycast、Alfred、输入法）占用，请换一个。")
+        L("\(combo?.display ?? L("这个快捷键"))已被系统或其他应用（例如 Raycast、Alfred、输入法）占用：打开下面的“快捷键优先”（需要辅助功能权限）就能抢过来，或者换一个。")
     }
 
     // MARK: - 显示与隐藏

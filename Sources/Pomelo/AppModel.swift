@@ -916,6 +916,8 @@ final class Preferences {
     /// 启动器（全局快捷键唤出的搜索框）
     var launcherEnabled: Bool { didSet { d.set(launcherEnabled, forKey: "launcherEnabled") } }
     var launcherHotKey: KeyCombo? { didSet { KeyCombo.save(launcherHotKey, "launcherHotKey") } }
+    /// 快捷键优先：和其他应用用了同一个快捷键时，先给大肥鱼管家（需要辅助功能权限）
+    var hotKeyPriority: Bool { didSet { d.set(hotKeyPriority, forKey: "hotKeyPriority") } }
     var launcherSearchFiles: Bool { didSet { d.set(launcherSearchFiles, forKey: "launcherSearchFiles") } }
     /// 打开启动器时切换到的英文输入源：off / abc / 某个输入源的 id（LauncherInputSource）
     var launcherInputSource: String { didSet { d.set(launcherInputSource, forKey: "launcherInputSource") } }
@@ -977,6 +979,7 @@ final class Preferences {
             "menuBarItems": ["network", "memory"],
             "menuBarMascot": true,
             "menuBarStyle": "text",
+            "hotKeyPriority": true,
             "menuBarColored": true,
             "menuBarCollapsed": false,
             "speedTestServer": "nearby",
@@ -1019,6 +1022,7 @@ final class Preferences {
         keepRunningInBackground = d.bool(forKey: "keepRunningInBackground")
         launcherEnabled = d.bool(forKey: "launcherEnabled")
         launcherHotKey = KeyCombo.load("launcherHotKey", default: .optionSpace)
+        hotKeyPriority = d.bool(forKey: "hotKeyPriority")
         launcherSearchFiles = d.bool(forKey: "launcherSearchFiles")
         launcherInputSource = d.string(forKey: "launcherInputSource") ?? "abc"
         launcherKeepQuerySeconds = d.integer(forKey: "launcherKeepQuerySeconds")

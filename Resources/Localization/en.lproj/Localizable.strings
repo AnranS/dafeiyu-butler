@@ -180,7 +180,7 @@
 "%@已打开" = "%@ is on";
 "%@已累计为你释放 %@" = "%@ has freed %@ for you in total";
 "%@已被其他应用占用" = "%@ is already in use by another app";
-"%@已被系统或其他应用（例如 Raycast、Alfred、输入法）占用，请换一个。" = "%@ is already used by the system or another app (such as Raycast, Alfred or an input method). Choose a different one.";
+"%@已被系统或其他应用（例如 Raycast、Alfred、输入法）占用：打开下面的“快捷键优先”（需要辅助功能权限）就能抢过来，或者换一个。" = "%@ is taken by the system or another app (such as Raycast, Alfred or an input method): turn on Shortcut priority below (needs Accessibility permission) to take it over, or pick another.";
 "%@设置" = "%@ Settings";
 "%@（%@ 行）" = "%@ (%@ lines)";
 "%@（%@%%）" = "%@ (%@%%)";
@@ -872,6 +872,7 @@
 "原创插画" = "Original artwork";
 "原图下载失败" = "Couldn't download the full-size image";
 "原生模块头文件与 Electron 二进制" = "Native module headers and Electron binaries";
+"去开通" = "Grant Access";
 "参数" = "an argument";
 "参数：%@" = "Argument: %@";
 "双击" = "Double Click";
@@ -985,6 +986,7 @@
 "命令行：%@" = "CLI: %@";
 "命令（Codex 只支持 stdio 服务器）" = "a command (Codex only supports stdio servers)";
 "和上面的规则重复（同一按键、触发方式和修饰键），这一条不会生效" = "Same as a rule above (same button, trigger and modifiers), so this one won't take effect";
+"和其他应用（比如豆包、输入法、Raycast）用了同一个快捷键时，先给大肥鱼管家：按键刚进系统就被认出来，别的应用收不到这一下。需要“辅助功能”权限；关掉就是谁先注册谁拿到。" = "When another app (Doubao, an input method, Raycast…) uses the same shortcut, Dafeiyu gets it first: the keystroke is recognized as it enters the system, so the other app never sees it. Needs Accessibility permission; when off, whichever app registered first gets the shortcut.";
 "响应能力" = "Responsiveness";
 "固件版本" = "Firmware version";
 "固态硬盘" = "SSD";
@@ -1014,6 +1016,7 @@
 "在后台按时清理默认勾选的安全项目：应用缓存、日志、临时文件、开发工具缓存。" = "Cleans the safe items that are checked by default on a schedule, in the background: app caches, logs, temporary files and developer tool caches.";
 "在后台继续" = "Continue in Background";
 "在所有文件中搜索“%@”" = "Search all files for “%@”";
+"在打开的“辅助功能”列表里找到大肥鱼管家，打开它右边的开关。已经开着还不生效的话，点“重置后重新开通”。" = "In the Accessibility list that just opened, find Dafeiyu and turn on its switch. If it is already on but still not working, click “Reset and Grant Again”.";
 "在搜索结果最后显示“用%@搜索 …”" = "Show “Search %@ for …” at the end of the results";
 "在标题后面输入空格和%@" = "Type a space and %@ after the title";
 "在每块屏幕正中显示它是主屏还是副屏" = "Show on each display whether it's the main or a secondary display";
@@ -1235,6 +1238,7 @@
 "已完成" = "Done";
 "已导入 Mac Mouse Fix 的设置（%lld 项）" = "Imported Mac Mouse Fix settings (%lld items)";
 "已建立。改动的文件：%@。新打开的终端生效。" = "Done. Changed files: %@. Takes effect in new terminal windows.";
+"已开通辅助功能权限" = "Accessibility permission granted";
 "已强制退出 %@" = "Forced %@ to quit";
 "已恢复默认设置" = "Defaults restored";
 "已打开" = "On";
@@ -1254,6 +1258,7 @@
 "已是最新版本" = "You're up to date";
 "已暂停" = "Paused";
 "已清理 %@" = "%@ cleaned up";
+"已生效" = "Active";
 "已用 %@" = "Used %@";
 "已用 %@ / %@" = "%@ used of %@";
 "已用 %@%%" = "%@%% used";
@@ -1351,6 +1356,7 @@
 "开机时间" = "Booted at";
 "开机自启" = "Launch at login";
 "开机自启项" = "Startup Items";
+"开通以后马上生效，不用重启大肥鱼管家。" = "Takes effect as soon as it is granted, no restart needed.";
 "强制结束" = "Force Stop";
 "强制结束 %@" = "Force Stop %@";
 "强制退出" = "Force Quit";
@@ -1394,6 +1400,7 @@
 "快捷链接" = "Quicklinks";
 "快捷键" = "Hotkey";
 "快捷键 %@" = "Shortcut %@";
+"快捷键优先" = "Shortcut priority";
 "快捷键（可选）" = "Hotkey (optional)";
 "快照大小无法精确统计。它们占用“可清除”空间，删除文件后若有快照，空间要等快照删除后才会真正释放" = "Snapshot sizes can't be measured precisely. They use “purgeable” space, and while snapshots exist, space from deleted files isn't actually freed until the snapshots are deleted";
 "快速查看" = "Quick Look";
@@ -1854,6 +1861,7 @@
 "没加成：%@" = "Couldn't add it: %@";
 "没在用" = "Not in use";
 "没存下来" = "Not saved";
+"没开起来，点“重新检测”再试一次" = "Not running; click Check Again to retry";
 "没拿到竖屏的图，竖着的屏幕这次没换" = "Couldn't get portrait images, so the portrait display wasn't changed this time";
 "没接设备" = "No device";
 "没提交 %@" = "Uncommitted %@";
@@ -1977,6 +1985,7 @@
 "清单 %@" = "checklist %@";
 "清单和进展记录会一起删掉，不能恢复。" = "Its checklist and progress log are deleted too. This can't be undone.";
 "清单里没有这一项：%@" = "No such checklist item: %@";
+"清掉系统里大肥鱼管家那一条旧的权限记录（比如换过版本、签名变了），再重新加进列表；不影响别的应用" = "Clears Dafeiyu's own stale permission record (for example after an update changed its signature) and adds it to the list again; other apps aren't affected";
 "清理" = "Cleanup";
 "清理 %@" = "Clean %@";
 "清理下载文件夹" = "Clean up the Downloads folder";
@@ -2062,6 +2071,7 @@
 "用 Mac Mouse Fix 的设置替换现在的设置？" = "Replace the current settings with those from Mac Mouse Fix?";
 "用%@卸载…" = "Uninstall with %@…";
 "用%@搜索“%@”" = "Search %@ for “%@”";
+"用于快捷键优先（和其他应用撞了快捷键时先给大肥鱼管家）、鼠标增强、键盘亮度键调外接显示器、剪贴板历史直接粘贴。" = "Used for shortcut priority (Dafeiyu gets a shortcut first when another app uses the same one), mouse features, brightness keys for external displays, and pasting straight from clipboard history.";
 "用于扫描邮件、Safari、微信等受保护目录。在“系统设置 › 隐私与安全性 › 完全磁盘访问权限”中打开大肥鱼管家。" = "Needed to scan protected folders such as Mail, Safari and WeChat. Turn on Dafeiyu in “System Settings › Privacy & Security › Full Disk Access”.";
 "用命令行" = "from the command line";
 "用得偏快" = "Ahead of pace";
@@ -2454,6 +2464,7 @@
 "还没有记录。改状态、记进展都会留在这里。" = "Nothing logged yet. Status changes and progress notes show up here.";
 "还没有设置状态栏命令" = "No status line command set yet";
 "还没有读到订阅额度" = "No subscription limits found yet";
+"还没有辅助功能权限" = "No Accessibility permission yet";
 "还没有选过“始终允许”的来源。" = "No sources have been set to “Always Allow” yet.";
 "还没有配置任何 MCP 服务器。" = "No MCP servers configured yet.";
 "还没有额度数据" = "No limit data yet";
@@ -2560,6 +2571,7 @@
 "重新扫描" = "Rescan";
 "重新检测" = "Check Again";
 "重新读取" = "Reload";
+"重置后重新开通" = "Reset and Grant Again";
 "重试" = "Retry";
 "金牛座" = "Taurus";
 "钉钉" = "DingTalk";
