@@ -34,14 +34,15 @@ final class DisplayTests: XCTestCase {
     }
 
     func testDisplayMatching() {
-        // 本机的真实情况：两台不同型号的华硕显示器，按 IORegistry 路径精确匹配
+        // 两台同一厂商、不同型号的显示器（厂商号、型号、名字都是编的；序列号都是很多显示器用的占位值 0x01010101），
+        // 按 IORegistry 路径精确匹配
         let displays = [
-            DisplayMatchCandidate(id: 7, location: "IOService:/…/dispext4@B0000000/IOMobileFramebufferShim", vendor: 1715, model: 43572, serial: 16843009, name: "XG27UQDMS"),
-            DisplayMatchCandidate(id: 8, location: "IOService:/…/dispext0@B0000000/IOMobileFramebufferShim", vendor: 1715, model: 10068, serial: 16843009, name: "XG27UCS"),
+            DisplayMatchCandidate(id: 7, location: "IOService:/…/dispext4@B0000000/IOMobileFramebufferShim", vendor: 4660, model: 30001, serial: 16843009, name: "Test 27Q"),
+            DisplayMatchCandidate(id: 8, location: "IOService:/…/dispext0@B0000000/IOMobileFramebufferShim", vendor: 4660, model: 30002, serial: 16843009, name: "Test 24V"),
         ]
         let services = [
-            DisplayMatchService(location: "IOService:/…/dispext0@B0000000/IOMobileFramebufferShim", vendor: 1715, model: 10068, serial: 16843009, name: "XG27UCS"),
-            DisplayMatchService(location: "IOService:/…/dispext4@B0000000/IOMobileFramebufferShim", vendor: 1715, model: 43572, serial: 16843009, name: "XG27UQDMS"),
+            DisplayMatchService(location: "IOService:/…/dispext0@B0000000/IOMobileFramebufferShim", vendor: 4660, model: 30002, serial: 16843009, name: "Test 24V"),
+            DisplayMatchService(location: "IOService:/…/dispext4@B0000000/IOMobileFramebufferShim", vendor: 4660, model: 30001, serial: 16843009, name: "Test 27Q"),
         ]
         XCTAssertEqual(DisplayMatching.match(displays: displays, services: services), [7: 1, 8: 0])
 

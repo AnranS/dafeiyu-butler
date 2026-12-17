@@ -21,7 +21,7 @@ final class DevExtensionsTests: XCTestCase {
     // MARK: 端口与容器
 
     func testLsofParsing() {
-        let out = "p21618\ncnode\nLanran\nf20\nn127.0.0.1:3333\nf21\nn[::1]:3333\nf22\nn127.0.0.1:8081\np923\ncControlCenter\nLanran\nf11\nn*:7000\nf12\nn*:7000\n"
+        let out = "p21618\ncnode\nLtester\nf20\nn127.0.0.1:3333\nf21\nn[::1]:3333\nf22\nn127.0.0.1:8081\np923\ncControlCenter\nLtester\nf11\nn*:7000\nf12\nn*:7000\n"
         let ports = Ports.parse(out)
         XCTAssertEqual(ports.map(\.port), [3333, 7000, 8081])
         let p3333 = ports[0]
