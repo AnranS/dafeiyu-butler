@@ -651,12 +651,48 @@ extension AppModel {
                     await shot("systemInfo-sample-bottom", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), scrollTo: 1)
                     await shot("systemInfo-sample-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
                     await shot("systemInfo-sample-narrow", view: RootView().environment(self), size: NSSize(width: 1000, height: 700))
+                case "console-sample":
+                    tasks.loadSample()
+                    let console = TaskConsoleView().environment(self).background(Theme.page)
+                    await shot("console-sample", view: console, size: NSSize(width: 640, height: 760))
+                    await shot("console-sample-light", view: console, size: NSSize(width: 640, height: 760), dark: false)
+                case "scanning-sample":
+                    // 扫描中的样子（标题旁边的已用时间）
+                    let view = ScanningView(title: L("正在扫描…"), detail: "~/Library/Caches", fraction: 0.42, bigNumber: "3.2 GB", onCancel: {})
+                        .background(Theme.page)
+                    await shot("scanning-sample", view: view, size: NSSize(width: 900, height: 600))
+                    await wait(2.2)
+                    await shot("scanning-sample-later", view: view, size: NSSize(width: 900, height: 600))
+                case "largeFiles-sample":
+                    // 临时文件夹里放几个编出来的大文件，扫出来以后马上删掉（列表里只是名字和大小）
+                    let dir = NSTemporaryDirectory() + "dfy-render-largefiles-" + UUID().uuidString
+                    try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+                    for (name, mb) in [("家庭录像 2025.mov", 9), ("Xcode_27.xip", 7), ("设计稿 最终版.psd", 5), ("播客原始音轨.wav", 4),
+                                       ("安装包备份.dmg", 3), ("旧项目.zip", 2)] {  // l10n:keep 示例文件名
+                        FileManager.default.createFile(atPath: Paths.join(dir, name), contents: Data(repeating: 7, count: mb * 1_000_000))
+                    }
+                    let rows = await Task.detached { LargeFileFinder.find(roots: [dir], minSize: 1_000_000, cancel: CancelToken()) }.value
+                    try? FileManager.default.removeItem(atPath: dir)
+                    largeFiles.files = rows
+                    largeFiles.checked = Set(rows.prefix(2).map(\.id))
+                    largeFiles.phase = .ready
+                    section = .largeFiles
+                    await shot("largeFiles-sample", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot("largeFiles-sample-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
                 case "startup-sample":
                     startup.loadSample()
                     section = .startup
                     await shot("startup-sample", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
                     await shot("startup-sample-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
                     await shot("startup-sample-narrow", view: RootView().environment(self), size: NSSize(width: 1000, height: 700))
+                case "monitor-tall":
+                    // 整页一次画完（不滚动），看得到最下面的进程表
+                    section = .monitor
+                    monitor.beginDetail()
+                    for _ in 0..<3 { monitor.tick(); await wait(0.7) }
+                    await shot("monitor-tall", view: RootView().environment(self), size: NSSize(width: 1240, height: 2400))
+                    await shot("monitor-tall-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 2400), dark: false)
+                    monitor.endDetail()
                 case "controls-sample":
                     controls.loadSample()
                     section = .controls

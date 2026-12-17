@@ -94,6 +94,20 @@ struct SidebarView: View {
     @Namespace private var selectionNS
     /// 这次换页是在侧边栏里点出来的（那就不用滚动侧边栏）
     @State private var pickedHere = false
+    /// 鼠标停在哪一行：悬停的底色画在那一行，换行时滑过去
+    @State private var hovered: AppSection?
+
+    /// 进出某一行。离开时稍等一下再清掉：鼠标从一行挪到下一行时，“离开上一行”常常比“进入下一行”先到，
+    /// 直接清掉的话底色会先消失再出现，滑不过去
+    private func hoverChanged(_ s: AppSection, _ inside: Bool) {
+        if inside {
+            withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) { hovered = s }
+        } else if hovered == s {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+                if hovered == s { withAnimation(.easeOut(duration: 0.15)) { hovered = nil } }
+            }
+        }
+    }
 
     private func toggle(_ group: String) {
         var set = collapsed
@@ -151,7 +165,8 @@ struct SidebarView: View {
                             .help(isCollapsed ? "展开" : "收起")
                             // 收起时仍显示当前所在的页面
                             ForEach(group.1.filter { !isCollapsed || $0 == selection }) { s in
-                                SidebarRow(section: s, selected: selection == s, badge: badge(for: s), ns: selectionNS) {
+                                SidebarRow(section: s, selected: selection == s, badge: badge(for: s), ns: selectionNS,
+                                           hovered: hovered, onHover: hoverChanged) {
                                     pickedHere = true
                                     selection = s
                                 }
@@ -207,7 +222,8 @@ struct SidebarView: View {
                 .padding(12)
                 .background(Theme.overlay(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
-                SidebarRow(section: .settings, selected: selection == .settings, badge: nil, ns: selectionNS) { selection = .settings }
+                SidebarRow(section: .settings, selected: selection == .settings, badge: nil, ns: selectionNS,
+                           hovered: hovered, onHover: hoverChanged) { selection = .settings }
             }
             .padding(10)
         }
@@ -243,8 +259,11 @@ struct SidebarRow: View {
     let section: AppSection
     let selected: Bool
     let badge: String?
-    /// 侧边栏共用的命名空间：选中的底色在各行之间滑动
+    /// 侧边栏共用的命名空间：选中的底色、悬停的底色都在各行之间滑动
     let ns: Namespace.ID
+    /// 鼠标现在停在哪一行（侧边栏统一记着，悬停的底色只画在那一行，换行时滑过去）
+    var hovered: AppSection? = nil
+    var onHover: ((AppSection, Bool) -> Void)? = nil
     let action: () -> Void
     @State private var hover = false
 
@@ -270,18 +289,25 @@ struct SidebarRow: View {
             .frame(height: 29)
             .background {
                 let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-                if selected {
-                    shape.fill(Theme.overlay(0.10))
-                        .overlay(shape.strokeBorder(Theme.line, lineWidth: 1))
-                        .matchedGeometryEffect(id: "sidebar-selection", in: ns)
-                } else if hover {
-                    shape.fill(Theme.glow)
+                ZStack {
+                    // 悬停的淡底：只有一块，鼠标换到哪一行它就滑到哪一行（选中的那一行也照样垫在下面，滑过去不断）
+                    if hovered == section {
+                        shape.fill(Theme.glow).matchedGeometryEffect(id: "sidebar-hover", in: ns)
+                    }
+                    if selected {
+                        shape.fill(Theme.overlay(0.10))
+                            .overlay(shape.strokeBorder(Theme.line, lineWidth: 1))
+                            .matchedGeometryEffect(id: "sidebar-selection", in: ns)
+                    }
                 }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { hover = $0 }
+        .onHover { inside in
+            hover = inside
+            onHover?(section, inside)
+        }
         .animation(Motion.ease, value: hover)
         .animation(Motion.slide, value: selected)
     }

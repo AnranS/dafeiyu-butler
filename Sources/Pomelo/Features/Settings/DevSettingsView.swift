@@ -37,8 +37,7 @@ struct DevSettingsForm: View {
             Section {
                 LabeledContent("文件夹") {
                     HStack(spacing: 10) {
-                        Text(Paths.display(ScriptCommands.directory)).font(.geistMono(11.5)).foregroundStyle(Theme.ink3)
-                            .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                        CodeChip(text: Paths.display(ScriptCommands.directory), size: 11.5)
                         Button("打开") { openScriptsFolder() }
                     }
                 }

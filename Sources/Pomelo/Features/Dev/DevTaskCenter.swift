@@ -218,6 +218,31 @@ final class DevTaskCenter {
         }
     }
 
+    /// 调试截图用：放几个编出来的任务（不执行任何命令）
+    func loadSample() {
+        let now = Date()
+        func run(_ title: String, _ cmd: String, _ state: TaskRun.State, started: TimeInterval, took: TimeInterval?, lines: [String]) -> TaskRun {
+            let t = TaskRun(title: title, commandLine: cmd)
+            t.state = state
+            t.started = now.addingTimeInterval(-started)
+            t.finished = took.map { t.started.addingTimeInterval($0) }
+            lines.forEach(t.append)
+            return t
+        }
+        let installing = run(L("安装 Node 22"), "fnm install 22 --corepack-enabled", .running, started: 47, took: nil,
+                             lines: ["Installing Node v22.12.0 (arm64)", "Downloading 25.1 MB", "Extracting…", "Linking corepack"])
+        let queued = run(L("切换默认 Node 版本"), "fnm default 22", .queued, started: 5, took: nil, lines: [])
+        let done = run(L("升级 Homebrew 包"), "brew upgrade --formula git ripgrep", .succeeded, started: 400, took: 38.4,
+                       lines: ["==> Upgrading 2 outdated packages:", "git 2.47.0 -> 2.47.1", "ripgrep 14.1.0 -> 14.1.1"])
+        let failed = run(L("修复 PATH 顺序"), "/bin/zsh -lc 'source ~/.zshrc'", .failed(1), started: 900, took: 0.8,
+                         lines: ["zsh: command not found: pyenv"])
+        history = [queued, installing, done, failed]
+        running = installing
+        queued.state = .queued
+        self.queued = [queued]
+        current = installing
+    }
+
     /// 打开控制台看某个任务（看过了，提示条就不再提它）
     func show(_ task: TaskRun) {
         current = task
@@ -297,70 +322,39 @@ struct TaskConsoleView: View {
 
     /// 剪贴板里“这是敏感内容，别记下来”的标记（ClipboardHistory.skippedTypes 里也认这个）
     static let concealedType = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
+    /// 列表里最多列几个任务（最近的在前）
+    static let visibleLimit = 6
 
     var body: some View {
         let center = model.tasks
+        let list = visibleTasks(center)
         VStack(alignment: .leading, spacing: 12) {
-            if let task = center.current {
-                HStack(spacing: 10) {
-                    TaskStateIcon(state: task.state).font(.system(size: 20)).frame(width: 24)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(task.title).font(.geist(15, .semibold))
-                        Text(statusText(task, center)).font(.uiCaption).foregroundStyle(Theme.ink3)
-                    }
-                    Spacer()
-                }
-                otherTasks(center, except: task)
-                if let cmd = task.commandLine {
-                    Text(cmd)
-                        .font(.geistMono(11.5))
-                        .foregroundStyle(Theme.ink2)
-                        .textSelection(.enabled)
-                        .padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Theme.overlay(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                }
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 1) {
-                            ForEach(Array(task.lines.enumerated()), id: \.offset) { i, line in
-                                Text(line).font(.geistMono(11)).foregroundStyle(Theme.ink2)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .id(i)
-                            }
-                            if task.lines.isEmpty {
-                                Text(task.isQueued ? "轮到它时才开始执行" : task.isExecuting ? "等待输出…" : "没有输出")
-                                    .font(.geistMono(11)).foregroundStyle(Theme.ink3)
-                            }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("任务").font(.geist(15, .semibold))
+                Text(summary(center)).font(.uiCaption).foregroundStyle(Theme.ink3)
+                Spacer()
+            }
+            // 一个任务一行：状态、标题、用时、状态标签。正在看的那个展开，下面是命令和输出；点别的行换过去看
+            ScrollView {
+                VStack(spacing: 6) {
+                    ForEach(list) { t in
+                        TaskRunRow(task: t, expanded: t === center.current, position: center.position(of: t)) {
+                            withAnimation(Motion.ease) { center.show(t) }
                         }
-                        .textSelection(.enabled)
-                        .padding(10)
                     }
-                    .frame(minHeight: 240, maxHeight: 360)
-                    .background(Theme.overlay(0.04), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .onChange(of: task.lines.count) { _, n in
-                        if n > 0 { proxy.scrollTo(n - 1, anchor: .bottom) }
+                    let more = center.history.count - list.count
+                    if more > 0 {
+                        Text("还有 \(more) 个更早的任务").font(.uiCaption).foregroundStyle(Theme.ink3)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 4)
                     }
                 }
-                HStack {
-                    Button("复制输出") {
-                        let item = NSPasteboardItem()
-                        item.setString((task.commandLine.map { "$ " + $0 + "\n" } ?? "") + task.output, forType: .string)
-                        // 带密钥的命令，输出里也可能回显配置：标成敏感内容（nspasteboard.org 的约定），
-                        // 剪贴板历史（我们自己的和别的工具的）就不会把它记下来
-                        if task.sensitive { item.setString("", forType: TaskConsoleView.concealedType) }
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.writeObjects([item])
-                    }
-                    Spacer()
-                    if task.isQueued {
-                        Button("取消排队") { center.cancel(task) }
-                    } else if task.isExecuting {
-                        Button("取消") { center.cancel(task) }
-                    }
-                    Button(task.isRunning ? "在后台继续" : "关闭") { center.showConsole = false }
-                        .keyboardShortcut(.defaultAction)
-                }
+            }
+            .frame(maxHeight: 560)
+            .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button(center.isBusy ? "在后台继续" : "关闭") { center.showConsole = false }
+                    .keyboardShortcut(.defaultAction)
             }
         }
         .padding(20)
@@ -382,61 +376,192 @@ struct TaskConsoleView: View {
         .onChange(of: center.current?.id) { _, _ in if let t = center.current { center.acknowledge(t) } }
     }
 
-    /// 控制台显示的这个以外，还有哪些任务：刚结束还没看过的、正在执行的、排队中的。可以点过去看，排队的可以取消
-    @ViewBuilder
-    private func otherTasks(_ center: DevTaskCenter, except task: DevTaskCenter.TaskRun) -> some View {
-        let others = ([center.unseenFinished, center.running].compactMap { $0 } + center.queued).filter { $0 !== task }
-        if !others.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("其他任务").font(.uiCaption).foregroundStyle(Theme.ink3)
-                ForEach(others.prefix(4)) { t in
-                    HStack(spacing: 8) {
-                        TaskStateIcon(state: t.state, spinner: .mini).font(.system(size: 12)).frame(width: 16)
-                        Text(t.title).font(.uiCallout).lineLimit(1).truncationMode(.middle)
-                        Text(shortStatus(t)).font(.uiCaption).foregroundStyle(Theme.ink3).fixedSize()
-                        Spacer(minLength: 8)
-                        if t.isQueued {
-                            Button("取消排队") { center.cancel(t) }.buttonStyle(StudioButtonStyle(kind: .quiet))
+    /// 列出来的任务：最近的几个（最近的在前），正在看的那个一定在里面
+    private func visibleTasks(_ center: DevTaskCenter) -> [DevTaskCenter.TaskRun] {
+        var list = Array(center.history.prefix(Self.visibleLimit))
+        if let current = center.current, !list.contains(where: { $0 === current }) { list.append(current) }
+        return list
+    }
+
+    /// “1 个正在执行 · 2 个排队 · 最近 8 个”
+    private func summary(_ center: DevTaskCenter) -> String {
+        var parts: [String] = []
+        if center.running != nil { parts.append(L("1 个正在执行")) }
+        if !center.queued.isEmpty { parts.append(L("\(center.queued.count) 个排队")) }
+        if parts.isEmpty { parts.append(L("最近 \(center.history.count) 个")) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// 一个任务一行（参考 beautifului.dev 的 Task Rows）：
+/// 左边是状态（排队的写排第几、执行中转圈、结束后对勾 / 叉 / 停止），标题、用时、右边一个状态标签和展开箭头。
+/// 展开时下面是命令（代码小块）、输出和操作按钮
+struct TaskRunRow: View {
+    @Environment(AppModel.self) private var model
+    let task: DevTaskCenter.TaskRun
+    let expanded: Bool
+    /// 排队中时前面还有几个
+    let position: Int
+    let select: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: select) {
+                HStack(spacing: 10) {
+                    leading.frame(width: 20, height: 20)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(task.title).font(.geist(13, .medium)).foregroundStyle(Theme.ink)
+                            .lineLimit(1).truncationMode(.middle)
+                        if expanded {
+                            Text(statusText).font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1)
                         }
-                        Button("查看") { center.show(t) }.buttonStyle(StudioButtonStyle(kind: .quiet))
                     }
+                    Spacer(minLength: 8)
+                    elapsed
+                    Pill(text: chipText, color: chipColor)
+                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.ink4)
+                        .rotationEffect(.degrees(expanded ? 0 : -90))
                 }
-                if others.count > 4 {
-                    Text("还有 \(others.count - 4) 个任务在排队").font(.uiCaption).foregroundStyle(Theme.ink3)
-                }
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.overlay(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .buttonStyle(.plain)
+            .help(expanded ? "" : L("看这个任务的输出"))
+            if expanded { detail }
+        }
+        .background(shape.fill(Theme.overlay(expanded ? 0.06 : (hover ? 0.05 : 0.03))))
+        .overlay(shape.strokeBorder(expanded ? Theme.line2 : Theme.line, lineWidth: 1))
+        .onHover { hover = $0 }
+        .animation(.easeOut(duration: 0.12), value: hover)
+    }
+
+    /// 左边的状态
+    @ViewBuilder private var leading: some View {
+        if task.isQueued {
+            // 排队的：圈里写排第几
+            Text(verbatim: "\(max(1, position))").font(.geistMono(10, .semibold)).foregroundStyle(Theme.ink2)
+                .frame(width: 18, height: 18)
+                .overlay(Circle().strokeBorder(Theme.line2, lineWidth: 1.2))
+        } else {
+            TaskStateIcon(state: task.state, spinner: .small).font(.system(size: 15))
         }
     }
 
-    private func shortStatus(_ t: DevTaskCenter.TaskRun) -> String {
-        switch t.state {
+    /// 用了多久：执行中的每秒跟着走
+    @ViewBuilder private var elapsed: some View {
+        if task.isExecuting {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                Text(verbatim: ScanningView.elapsedText(context.date.timeIntervalSince(task.started)))
+                    .font(.geistMono(11)).foregroundStyle(Theme.ink3).monospacedDigit()
+            }
+        } else if let finished = task.finished, !task.isQueued {
+            Text(verbatim: TaskRunRow.duration(finished.timeIntervalSince(task.started)))
+                .font(.geistMono(11)).foregroundStyle(Theme.ink3).monospacedDigit()
+        }
+    }
+
+    /// “0.8s”“42s”“1:05”
+    static func duration(_ seconds: TimeInterval) -> String {
+        seconds < 10 ? String(format: "%.1fs", max(0, seconds)) : ScanningView.elapsedText(seconds)
+    }
+
+    private var chipText: String {
+        switch task.state {
         case .queued: return L("排队中")
+        case .running: return L("执行中")
+        case .succeeded: return L("完成")
+        case .failed(let code): return L("失败 \(code)")
+        case .cancelled: return L("已取消")
+        }
+    }
+
+    private var chipColor: Color {
+        switch task.state {
+        case .queued, .cancelled: return .secondary
+        case .running: return Theme.accent
+        case .succeeded: return Theme.ok
+        case .failed: return Theme.danger
+        }
+    }
+
+    private var statusText: String {
+        let center = model.tasks
+        switch task.state {
+        case .queued:
+            if position <= 1, let r = center.running { return L("排队中 · 等“\(r.title)”结束后开始") }
+            return L("排队中 · 前面还有 \(position) 个任务")
         case .running: return L("正在执行…")
         case .succeeded: return L("完成")
-        case .failed: return L("失败")
+        case .failed(let code): return L("失败（退出码 \(code)）")
         case .cancelled: return L("已取消")
         }
     }
 
-    private func statusText(_ t: DevTaskCenter.TaskRun, _ center: DevTaskCenter) -> String {
-        switch t.state {
-        case .queued:
-            let ahead = center.position(of: t)
-            if ahead <= 1, let r = center.running { return L("排队中 · 等“\(r.title)”结束后开始") }
-            return L("排队中 · 前面还有 \(ahead) 个任务")
-        case .running: return L("正在执行…")
-        case .succeeded: return L("完成 · 用时 \(duration(t))")
-        case .failed(let code): return L("失败（退出码 \(code)）· 用时 \(duration(t))")
-        case .cancelled: return L("已取消")
+    /// 展开的部分：命令、输出、操作
+    private var detail: some View {
+        let center = model.tasks
+        return VStack(alignment: .leading, spacing: 10) {
+            Divider().overlay(Theme.line)
+            if let cmd = task.commandLine {
+                // 命令可能很长：这里不截断，换行显示，可以选中复制
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(verbatim: "$").foregroundStyle(Theme.ink4)
+                    Text(verbatim: cmd).foregroundStyle(Theme.ink2).textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.geistMono(11.5))
+                .padding(.horizontal, 10).padding(.vertical, 7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.overlay(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
+            }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 1) {
+                        ForEach(Array(task.lines.enumerated()), id: \.offset) { i, line in
+                            Text(line).font(.geistMono(11)).foregroundStyle(Theme.ink2)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .id(i)
+                        }
+                        if task.lines.isEmpty {
+                            Text(task.isQueued ? "轮到它时才开始执行" : task.isExecuting ? "等待输出…" : "没有输出")
+                                .font(.geistMono(11)).foregroundStyle(Theme.ink3)
+                        }
+                    }
+                    .textSelection(.enabled)
+                    .padding(10)
+                }
+                .frame(minHeight: 200, maxHeight: 320)
+                .background(Theme.overlay(0.04), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .onAppear { if !task.lines.isEmpty { proxy.scrollTo(task.lines.count - 1, anchor: .bottom) } }
+                .onChange(of: task.lines.count) { _, n in
+                    if n > 0 { proxy.scrollTo(n - 1, anchor: .bottom) }
+                }
+            }
+            HStack {
+                Button("复制输出") {
+                    let item = NSPasteboardItem()
+                    item.setString((task.commandLine.map { "$ " + $0 + "\n" } ?? "") + task.output, forType: .string)
+                    // 带密钥的命令，输出里也可能回显配置：标成敏感内容（nspasteboard.org 的约定），
+                    // 剪贴板历史（我们自己的和别的工具的）就不会把它记下来
+                    if task.sensitive { item.setString("", forType: TaskConsoleView.concealedType) }
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.writeObjects([item])
+                }
+                .buttonStyle(StudioButtonStyle(kind: .quiet))
+                Spacer()
+                if task.isQueued {
+                    Button("取消排队") { center.cancel(task) }
+                } else if task.isExecuting {
+                    Button("取消") { center.cancel(task) }
+                }
+            }
         }
-    }
-
-    private func duration(_ t: DevTaskCenter.TaskRun) -> String {
-        let s = (t.finished ?? Date()).timeIntervalSince(t.started)
-        return s < 60 ? String(format: L("%.1f 秒"), s) : L("\(Int(s) / 60) 分 \(Int(s) % 60) 秒")
+        .padding(.horizontal, 12)
+        .padding(.bottom, 12)
     }
 }
 

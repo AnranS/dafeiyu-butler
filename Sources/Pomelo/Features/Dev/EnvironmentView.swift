@@ -270,8 +270,10 @@ private struct ToolchainCard: View {
                         if t.totalSize > 0 { Text(ByteFormat.string(t.totalSize)).font(.geistMono(11)).foregroundStyle(Theme.ink3) }
                     }
                     if let p = t.activePath {
-                        Text("终端里用的：\(Paths.display(p))").font(.geistMono(11)).foregroundStyle(Theme.ink3)
-                            .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                        HStack(spacing: 6) {
+                            Text("终端里用的").font(.uiCaption).foregroundStyle(Theme.ink3)
+                            CodeChip(text: Paths.display(p))
+                        }
                     }
                     if let manager = t.manager { Text(manager).font(.uiCaption).foregroundStyle(Theme.ink3) }
                 }

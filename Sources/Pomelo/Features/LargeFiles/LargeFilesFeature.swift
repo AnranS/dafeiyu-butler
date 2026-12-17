@@ -319,6 +319,13 @@ struct LargeFilesView: View {
                 }
                 .width(85)
             }
+            // 系统表格自带一整块不透明的底色和斑马纹，在玻璃背景上很突兀：去掉，外面套一个和卡片一样的细边框
+            .tableStyle(.inset(alternatesRowBackgrounds: false))
+            .scrollContentBackground(.hidden)
+            .background(Theme.overlay(0.03), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .padding(.horizontal, 20)
             .contextMenu(forSelectionType: String.self) { ids in
                 if let id = ids.first {
                     Button("在访达中显示") { FinderActions.reveal(id) }

@@ -332,22 +332,49 @@ struct SafetyBadge: View {
 }
 
 /// 小标签：ui-moments 的 chip（深色胶囊 + 1px 描边 + 可选色点）
+/// 命令、路径这类“给机器看的字”：等宽小字放进一个浅色小块，和正文分开，一眼看出哪段是可以复制去用的。
+/// 太长时从中间省略（头尾都留着），鼠标停上去看全文，可以选中复制
+struct CodeChip: View {
+    let text: String
+    /// 前面加一个灰色的“$”：表示这是一条命令
+    var prompt = false
+    var size: CGFloat = 11
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
+        HStack(spacing: 5) {
+            if prompt { Text(verbatim: "$").foregroundStyle(Theme.ink4) }
+            Text(verbatim: text).foregroundStyle(Theme.ink2)
+                .lineLimit(1).truncationMode(.middle)
+                .textSelection(.enabled)
+        }
+        .font(.geistMono(size))
+        .padding(.horizontal, 6)
+        .frame(height: size + 9)
+        .background(Theme.overlay(0.06), in: shape)
+        .overlay(shape.strokeBorder(Theme.line, lineWidth: 1))
+        .help(text)
+    }
+}
+
+/// 小标签。带颜色的是状态标签：浅色底配同色字（“运行中”绿、“已停用”黄……），一眼看出状态；
+/// 不带颜色的是普通标签：灰底灰字。小圆角（6pt），比胶囊更利落，排成一排时也不显得臃肿
 struct Pill: View {
     let text: String
     var color: Color = .secondary
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
-        HStack(spacing: 5) {
-            if color != .secondary {
-                Circle().fill(color).frame(width: 5, height: 5)
-            }
-            Text(text)
-        }
-        .font(.geist(10.5, .medium))
-        .padding(.horizontal, 8)
-        .frame(height: 19)
-        .background(Theme.raised, in: Capsule())
-        .overlay(Capsule().strokeBorder(Theme.line, lineWidth: 1))
-        .foregroundStyle(Theme.ink2)
+        let tinted = color != .secondary
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        Text(text)
+            .font(.geist(10.5, .medium))
+            .lineLimit(1)
+            .padding(.horizontal, 7)
+            .frame(height: 19)
+            .foregroundStyle(tinted ? color : Theme.ink2)
+            .background(tinted ? color.opacity(scheme == .dark ? 0.16 : 0.13) : Theme.raised, in: shape)
+            .overlay(shape.strokeBorder(tinted ? color.opacity(scheme == .dark ? 0.26 : 0.22) : Theme.line, lineWidth: 1))
     }
 }
 
@@ -587,6 +614,16 @@ struct ScanningView: View {
     var onCancel: (() -> Void)? = nil
     /// 所在窗口是不是当前（接收键盘的）窗口
     @Environment(\.controlActiveState) private var activeState
+    /// 从什么时候开始的：标题旁边显示已经过了多久（等的时候知道它还在动、动了多久）
+    @State private var started = Date()
+
+    /// “8s”“1:05”“1:02:03”
+    static func elapsedText(_ seconds: TimeInterval) -> String {
+        let s = max(0, Int(seconds))
+        if s < 60 { return "\(s)s" }
+        if s < 3600 { return String(format: "%d:%02d", s / 60, s % 60) }
+        return String(format: "%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60)
+    }
 
     var body: some View {
         VStack(spacing: 26) {
@@ -604,7 +641,13 @@ struct ScanningView: View {
                         .contentTransition(.numericText())
                         .animation(Motion.ease, value: bigNumber)
                 }
-                Text(title).font(.geist(15, .semibold))
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(title).font(.geist(15, .semibold))
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text(verbatim: Self.elapsedText(context.date.timeIntervalSince(started)))
+                            .font(.geistMono(12)).foregroundStyle(Theme.ink3).monospacedDigit()
+                    }
+                }
                 Text(detail).font(.geistMono(11)).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle)
                     .frame(maxWidth: 520)
             }

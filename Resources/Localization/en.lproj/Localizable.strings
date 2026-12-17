@@ -49,7 +49,6 @@
 "#!/bin/zsh\n# @dafeiyu.title 示例：看看开发环境\n# @dafeiyu.subtitle 打印 Node、Python、Go 的版本（改成你自己的脚本）\n# @dafeiyu.icon terminal\n# @dafeiyu.mode output\n# @dafeiyu.keywords example 示例 版本\n\n# 这个文件夹里的脚本都会出现在大肥鱼管家的启动器里，开头的注释写元数据（键名前加 @dafeiyu.）：\n#   title / subtitle / icon（SF Symbols 名字）/ keywords（额外的搜索词）\n#   mode：silent 只提示结果、output 显示输出、terminal 在终端里运行\n#   argument：需要一个参数时写参数说明，在启动器里输入“标题 参数”\n#   confirm：运行前先确认的提示；cwd：工作目录\necho \"Node   $(node --version 2>/dev/null || echo 没有安装)\"\necho \"Python $(python3 --version 2>/dev/null || echo 没有安装)\"\necho \"Go     $(go version 2>/dev/null || echo 没有安装)\"\n" = "#!/bin/zsh\n# @dafeiyu.title Example: Check Dev Environment\n# @dafeiyu.subtitle Prints the Node, Python and Go versions (replace with your own script)\n# @dafeiyu.icon terminal\n# @dafeiyu.mode output\n# @dafeiyu.keywords example demo version\n\n# Scripts in this folder show up in Dafeiyu's launcher. Metadata goes in the leading comments (prefix each key with @dafeiyu.):\n#   title / subtitle / icon (SF Symbols name) / keywords (extra search terms)\n#   mode: silent shows only the result, output shows the output, terminal runs it in a terminal\n#   argument: if the script needs an argument, describe it here; in the launcher, type “title argument”\n#   confirm: a prompt to confirm before running; cwd: working directory\necho \"Node   $(node --version 2>/dev/null || echo not installed)\"\necho \"Python $(python3 --version 2>/dev/null || echo not installed)\"\necho \"Go     $(go version 2>/dev/null || echo not installed)\"\n";
 "#%@ %@ RPM（%@–%@）" = "#%@ %@ RPM (%@–%@)";
 "%.1f ms/次" = "%.1f ms/sample";
-"%.1f 秒" = "%.1f s";
 "%@\n可以从废纸篓恢复。" = "%@\nYou can restore it from the Trash.";
 "%@  %@  %@ 个文件" = "%@  %@  %@ files";
 "%@  %@ 个文件  %@ 个目录无法读取" = "%@  %@ files  %@ unreadable folders";
@@ -88,6 +87,7 @@
 "%@ 个应用正在运行" = "%@ apps running";
 "%@ 个应用现在已经装回来了，它们的数据没有动。" = "%@ apps have been installed again, so their data was left untouched.";
 "%@ 个归档" = "%@ archives";
+"%@ 个排队" = "%@ queued";
 "%@ 个文件" = "%@ files";
 "%@ 个文件在扫描后有变化，已跳过。" = "%@ files changed after the scan and were skipped.";
 "%@ 个文件：" = "%@ files: ";
@@ -105,7 +105,6 @@
 "%@ 个（%@）" = "%@ (%@)";
 "%@ 个，供模拟器使用" = "%@ images, used by emulators";
 "%@ 依赖它，Homebrew 会拒绝卸载（除非先卸载它们）。" = "It's required by %@, so Homebrew will refuse to uninstall it (unless you uninstall those first).";
-"%@ 分 %@ 秒" = "%@ min %@ s";
 "%@ 分钟" = "%@ min";
 "%@ 分钟前" = "%@ min ago";
 "%@ 分钟后重置" = "Resets in %@ min";
@@ -223,6 +222,7 @@
 "/Library/Logs、/var/log（7 天前）" = "/Library/Logs, /var/log (older than 7 days)";
 "/usr/libexec/java_home 报“Unable to locate a Java Runtime”：Homebrew 的 openjdk 默认不注册到系统，" = "/usr/libexec/java_home reports “Unable to locate a Java Runtime”: Homebrew's openjdk isn't registered with the system by default,";
 "1 个月未使用" = "Unused for 1 Month";
+"1 个正在执行" = "1 running";
 "1 分钟" = "1 min";
 "1 天" = "1 day";
 "1 小时后" = "In 1 hour";
@@ -674,6 +674,7 @@
 "信号强度" = "Signal strength";
 "信道" = "Channel";
 "修复" = "Fix";
+"修复 PATH 顺序" = "Fix PATH order";
 "修好设置页浅色模式的对比度" = "Fix contrast of the Settings page in light mode";
 "修改时间" = "Date Modified";
 "偏好设置" = "Preferences";
@@ -734,7 +735,6 @@
 "其中 %@ token 用的模型没有价格，没算进去" = "%@ of these tokens used models without a price and are not included";
 "其中 %@ 个不在当前筛选出的列表里，也会一起处理。" = "%@ of them aren't in the currently filtered list and will be processed as well.";
 "其他" = "Other";
-"其他任务" = "Other Tasks";
 "其他应用目录中的日志" = "Logs in other app folders";
 "其他磁盘" = "Other Disks";
 "其他编辑器：%@" = "Other editors: %@";
@@ -777,6 +777,7 @@
 "切换桌面" = "Switch Spaces";
 "切换桌面与调度中心" = "Switch Spaces & Mission Control";
 "切换系统的深浅色（第一次会请求“自动化”权限）" = "Switch the system between light and dark (asks for Automation permission the first time)";
+"切换默认 Node 版本" = "Switch default Node version";
 "列出做得好的和要改的" = "List what went well and what to change";
 "列出过期的依赖" = "List outdated dependencies";
 "刚刚" = "just now";
@@ -843,6 +844,7 @@
 "十进制 → 十六进制" = "Decimal → hex";
 "升级" = "Upgrade";
 "升级 %@" = "Upgrade %@";
+"升级 Homebrew 包" = "Upgrade Homebrew packages";
 "升级了 6 个依赖，编译通过" = "Upgraded 6 dependencies; the build passes";
 "升级全部 Homebrew 包" = "Upgrade All Homebrew Packages";
 "升级到微信 4 后通常不再使用，但其中仍是聊天图片与文件" = "Usually unused after upgrading to WeChat 4, but it still holds chat images and files";
@@ -1049,6 +1051,7 @@
 "复制" = "Copy";
 "复制 %@：%@" = "Copy %@: %@";
 "复制 JSON 配置" = "Copy JSON Config";
+"复制 PID" = "Copy PID";
 "复制 http://localhost:%lld" = "Copy http://localhost:%lld";
 "复制 id" = "Copy ID";
 "复制“%@：值”" = "Copy “%@: value”";
@@ -1063,6 +1066,7 @@
 "复制设置" = "Copy Setting";
 "复制路径" = "Copy Path";
 "复制输出" = "Copy Output";
+"复制进程名" = "Copy Process Name";
 "外接显示器" = "External display";
 "外接显示器的硬件亮度、对比度，键盘亮度键" = "Hardware brightness and contrast for external displays, keyboard brightness keys";
 "外接显示器通过 DDC/CI 直接调节显示器的硬件亮度（和按显示器上的按钮一样），不会损失画质。读不到时：在显示器的菜单里打开“DDC/CI”；部分显示器在 HDR 模式下会锁定亮度；通过扩展坞、DisplayLink 或部分 HDMI 转接连接时可能不支持，这时改用软件调暗（只能调暗，退出大肥鱼管家后恢复）。内建屏和苹果显示器使用系统亮度。" = "External displays are adjusted through DDC/CI, which sets the monitor's own hardware brightness (just like pressing the buttons on the monitor), with no loss of image quality. If brightness can't be read: turn on “DDC/CI” in the monitor's menu; some monitors lock brightness in HDR mode; connections through a dock, DisplayLink or some HDMI adapters may not be supported, in which case software dimming is used instead (dims only, restored when Dafeiyu quits). Built-in and Apple displays use the system brightness.";
@@ -1096,10 +1100,10 @@
 "大阪" = "Osaka";
 "天秤座" = "Libra";
 "天蝎座" = "Scorpius";
-"失败" = "Failed";
 "失败  %@：%@" = "Failed  %@: %@";
+"失败 %@" = "Failed %@";
 "失败 · 点开看输出" = "Failed · click to see the output";
-"失败（退出码 %@）· 用时 %@" = "Failed (exit code %@) · took %@";
+"失败（退出码 %@）" = "Failed (exit code %@)";
 "失败：%@" = "Failed: %@";
 "奶条黄" = "Naitiao Yellow";
 "奶橙" = "Milk Orange";
@@ -1127,6 +1131,7 @@
 "安装 / 更新" = "Install / Update";
 "安装 Go %@" = "Install Go %@";
 "安装 JDK" = "Install JDK";
+"安装 Node 22" = "Install Node 22";
 "安装 Node.js %@" = "Install Node.js %@";
 "安装 Node、Go、Python、Rust 时用的下载源；国内镜像为 npmmirror、golang.google.cn、rsproxy 和 uv 的 Python 镜像。大肥鱼管家只改开发环境目录里 env.sh 中标记好的一段，写入前自动备份。" = "Download source for installing Node, Go, Python and Rust. The China mirrors are npmmirror, golang.google.cn, rsproxy and uv's Python mirror. Dafeiyu only edits a marked block of env.sh in the dev environment folder and backs it up before writing.";
 "安装 Python %@" = "Install Python %@";
@@ -1141,7 +1146,6 @@
 "完成" = "Done";
 "完成 %@ · %@%%" = "%@ done · %@%%";
 "完成 · 点开看输出" = "Done · click to see the output";
-"完成 · 用时 %@" = "Done · took %@";
 "完成任务" = "Complete task";
 "完成：%@" = "Done: %@";
 "完整安全性" = "Full Security";
@@ -1469,6 +1473,7 @@
 "打开鼠标增强设置" = "Open Mouse Settings";
 "打码" = "Hide";
 "执行" = "Run";
+"执行中" = "Running";
 "扩展" = "Extension";
 "扩展与包" = "Extensions & Packages";
 "扫描" = "Scan";
@@ -1514,6 +1519,7 @@
 "按 Anthropic、OpenAI 的 API 标准价折算，订阅实际不按这个收费" = "Estimated at Anthropic's and OpenAI's standard API prices; subscriptions aren't billed this way";
 "按 Danbooru 的标签搜，中文、日文名会先查成标签；回车搜，清空后回车回到分类" = "Searches Danbooru tags; Chinese and Japanese names are looked up as tags first. Press Return to search; clear the field and press Return to go back to categories.";
 "按 Esc 取消，⌫ 清除" = "Press Esc to cancel, ⌫ to clear";
+"按“%@”排序" = "Sort by “%@”";
 "按一下鼠标按键来添加" = "Press a Mouse Button to Add";
 "按上次使用" = "By Last Used";
 "按下后不会传给应用" = "The press isn't passed on to the app";
@@ -1691,6 +1697,7 @@
 "最耗电的应用" = "Top Energy Users";
 "最耗电的应用：" = "Top energy users:";
 "最近" = "Recent";
+"最近 %@ 个" = "%@ recent";
 "最近一次是 AI 工具通过 MCP 改的" = "Last changed by an AI tool over MCP";
 "最近使用" = "Recently Used";
 "最近打开" = "Last Opened";
@@ -1915,6 +1922,7 @@
 "没有正在监听的端口。" = "No listening ports.";
 "没有用 npm、pnpm、bun、uv、pipx、cargo、go、dotnet 全局安装的包。" = "No packages installed globally with npm, pnpm, bun, uv, pipx, cargo, go or dotnet.";
 "没有登录时打开的应用" = "No apps open at login";
+"没有符合条件的进程" = "No matching processes";
 "没有符合筛选条件的" = "Nothing matches the filter";
 "没有被任何容器使用的镜像（docker image prune -a）" = "Images not used by any container (docker image prune -a)";
 "没有设备" = "No devices";
@@ -2125,6 +2133,7 @@
 "看清是什么占满了磁盘" = "See what's filling up your disk";
 "看清楚是什么占满了磁盘" = "See what's filling up your disk";
 "看看“%@”里是什么占了空间" = "See what's taking up space on “%@”";
+"看这个任务的输出" = "See this task's output";
 "真机安装增量缓存" = "Device install delta cache";
 "睡眠" = "Sleep";
 "知乎" = "Zhihu";
@@ -2223,7 +2232,7 @@
 "终端启动很慢（%@ ms）" = "Terminal startup is very slow (%@ ms)";
 "终端里找不到 adb" = "Your terminal can't find adb";
 "终端里找不到 claude 命令。也可以在终端里运行：%@" = "Couldn't find the claude command in your terminal. You can also run this in a terminal: %@";
-"终端里用的：%@" = "In your terminal: %@";
+"终端里用的" = "Used in Terminal";
 "结束" = "Stop";
 "结束 %@" = "Stop %@";
 "结束 %@（pid %@）" = "Stop %@ (pid %@)";
@@ -2450,7 +2459,7 @@
 "近期活跃" = "Recently active";
 "返回（Esc）" = "Back (Esc)";
 "还剩 %@" = "%@ left";
-"还有 %lld 个任务在排队" = "%lld more queued";
+"还有 %lld 个更早的任务" = "%lld earlier tasks";
 "还有 %lld 个磁盘" = "%lld more disks";
 "还有 %lld 项" = "%lld More";
 "还有操作正在进行，确定要退出吗？" = "Some work is still in progress. Quit anyway?";

@@ -205,8 +205,7 @@ struct MCPIntegrationSection: View {
                 .fixedSize(horizontal: false, vertical: true)
             LabeledContent("命令") {
                 HStack(spacing: 10) {
-                    Text("\(MCPIntegrationModel.cliPath) mcp").font(.geistMono(11.5)).foregroundStyle(Theme.ink3)
-                        .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                    CodeChip(text: "\(MCPIntegrationModel.cliPath) mcp", prompt: true, size: 11.5)
                     Button("复制") { m.copyCommand() }
                 }
             }

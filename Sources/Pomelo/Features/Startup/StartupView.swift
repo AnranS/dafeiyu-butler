@@ -183,6 +183,7 @@ private struct StartupGroupCard: View {
 private struct StartupRow: View {
     @Environment(AppModel.self) private var model
     let item: StartupItem
+    @State private var hover = false
 
     var body: some View {
         let m = model.startup
@@ -202,8 +203,13 @@ private struct StartupRow: View {
                     if !item.enabled { Pill(text: L("已停用"), color: Theme.warn) }
                     if item.isProtected { Pill(text: L("受保护")) .help(L("安全软件、VPN、输入法、同步盘的项目不提供停用")) }
                 }
-                Text(verbatim: detail).font(.geistMono(10.5)).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle)
-                    .help(detail)
+                HStack(spacing: 6) {
+                    Text(verbatim: item.kind == .loginItem ? item.path : item.label)
+                        .font(.geistMono(10.5)).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle)
+                        .layoutPriority(1)
+                    if item.kind != .loginItem, let program = item.program { CodeChip(text: program, size: 10.5) }
+                }
+                .help(detail)
             }
             Spacer(minLength: 8)
             if working { ProgressView().controlSize(.small) }
@@ -222,7 +228,13 @@ private struct StartupRow: View {
             }
         }
         .padding(.vertical, 8)
+        .padding(.horizontal, 8)
+        // 悬停整行轻轻亮一下：看得清这一行的开关对的是哪一项
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hover ? Theme.overlay(0.05) : .clear))
+        .padding(.horizontal, -8)
         .contentShape(Rectangle())
+        .onHover { hover = $0 }
+        .animation(.easeOut(duration: 0.12), value: hover)
         .contextMenu {
             if !item.path.isEmpty { Button(L("在访达中显示")) { m.reveal(item) } }
             Button(item.kind == .loginItem ? L("复制路径") : L("复制标签")) { m.copyLabel(item) }

@@ -343,37 +343,11 @@ struct MonitorPage: View {
                 TextField("搜索进程名或 PID", text: $table.tableSearch).textFieldStyle(.roundedBorder).frame(width: 220)
                     .pageSearchField()   // ⌘F
             }
-            Table(rows, selection: $table.tableSelection, sortOrder: $table.tableSort) {
-                TableColumn("进程", value: \.name) { p in
-                    HStack(spacing: 8) {
-                        if let app = p.appPath {
-                            Image(nsImage: IconCache.shared.icon(forPath: app)).resizable().frame(width: 16, height: 16)
-                        } else {
-                            Image(systemName: "terminal").frame(width: 16, height: 16).foregroundStyle(Theme.ink3)
-                        }
-                        Text(p.name).lineLimit(1).truncationMode(.middle)
-                    }
-                }
-                TableColumn("CPU", value: \.cpu) { p in
-                    Text(String(format: "%.1f%%", p.cpu)).monospacedDigit()
-                        .foregroundStyle(p.cpu >= 50 ? Theme.danger : p.cpu >= 20 ? Theme.warn : Theme.ink)
-                }
-                .width(80)
-                TableColumn("内存", value: \.memory) { p in
-                    Text(ByteFormat.string(p.memory)).monospacedDigit()
-                }
-                .width(90)
-                TableColumn("PID", value: \.pid) { p in
-                    Text("\(p.pid)").monospacedDigit().foregroundStyle(Theme.ink3)
-                }
-                .width(70)
-            }
-            .contextMenu(forSelectionType: Int32.self) { ids in
-                if let pid = ids.first, let p = s.processes.first(where: { $0.pid == pid }), let app = p.appPath {
-                    Button("在访达中显示所属应用") { FinderActions.reveal(app) }
-                }
-            }
-            .frame(height: 360)
+            // 右上角是卡片的编号“07”：搜索框给它让出位置
+            .padding(.trailing, 30)
+            // 自己画的列表（不用系统表格）：系统表格自带一整块不透明的深色底和斑马纹，在玻璃卡片里很突兀
+            ProcessList(rows: rows, sort: $table.tableSort, selection: $table.tableSelection)
+                .frame(height: 360)
             Text("只列出当前用户可读取的进程。CPU 为占单个核心的百分比，多线程进程可以超过 100%。")
                 .font(.uiCaption).foregroundStyle(Theme.ink3)
         }
@@ -515,5 +489,169 @@ struct HistoryChart: View {
         let magnitude = pow(10, floor(log10(raw)))
         let step = [1, 2, 2.5, 5, 10].map { $0 * magnitude }.first { $0 >= raw } ?? raw
         return stride(from: 0, through: top * 1.0001, by: step).map { $0 }
+    }
+}
+
+/// 进程列表：表头点一下按这一列排序（再点一下反过来），悬停高亮，点一下选中，右键在访达中显示所属应用。
+/// 透明底、细分隔线，和周围的玻璃卡片一个样子
+private struct ProcessList: View {
+    let rows: [ProcessStat]
+    @Binding var sort: [KeyPathComparator<ProcessStat>]
+    @Binding var selection: Int32?
+
+    enum Column: CaseIterable {
+        case name, cpu, memory, pid
+
+        var title: String {
+            switch self {
+            case .name: return L("进程")
+            case .cpu: return "CPU"
+            case .memory: return L("内存")
+            case .pid: return "PID"
+            }
+        }
+
+        var width: CGFloat? {
+            switch self {
+            case .name: return nil
+            case .cpu: return 76
+            case .memory: return 84
+            case .pid: return 66
+            }
+        }
+
+        /// 第一次点这一列时的方向：名字从 A 到 Z，数字从大到小
+        var comparator: KeyPathComparator<ProcessStat> {
+            switch self {
+            case .name: return KeyPathComparator(\ProcessStat.name, order: .forward)
+            case .cpu: return KeyPathComparator(\ProcessStat.cpu, order: .reverse)
+            case .memory: return KeyPathComparator(\ProcessStat.memory, order: .reverse)
+            case .pid: return KeyPathComparator(\ProcessStat.pid, order: .reverse)
+            }
+        }
+    }
+
+    private var current: (Column, SortOrder)? {
+        guard let first = sort.first else { return nil }
+        guard let column = Column.allCases.first(where: { $0.comparator.keyPath == first.keyPath }) else { return nil }
+        return (column, first.order)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            Rectangle().fill(Theme.line).frame(height: 1)
+            if rows.isEmpty {
+                Text("没有符合条件的进程").font(.uiCaption).foregroundStyle(Theme.ink3)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 1) {
+                        ForEach(rows, id: \.pid) { p in
+                            ProcessListRow(process: p, selected: selection == p.pid) { selection = p.pid }
+                        }
+                    }
+                    .padding(.vertical, 4)
+                    .padding(.horizontal, 4)
+                }
+                .scrollIndicators(.automatic)
+            }
+        }
+        .background(Theme.overlay(0.03), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private var header: some View {
+        HStack(spacing: 0) {
+            ForEach(Column.allCases, id: \.self) { column in
+                let active = current?.0 == column
+                Button {
+                    if active, let order = current?.1 {
+                        var c = column.comparator
+                        c.order = order == .forward ? .reverse : .forward
+                        sort = [c]
+                    } else {
+                        sort = [column.comparator]
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        if column != .name { Spacer(minLength: 0) }
+                        Text(column.title)
+                        if active {
+                            Image(systemName: current?.1 == .forward ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 8, weight: .bold))
+                        }
+                        if column == .name { Spacer(minLength: 0) }
+                    }
+                    .font(.uiCaption.weight(active ? .semibold : .regular))
+                    .foregroundStyle(active ? Theme.ink : Theme.ink3)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .frame(width: column.width)
+                .frame(maxWidth: column.width == nil ? .infinity : nil)
+                .help(L("按“\(column.title)”排序"))
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 30)
+    }
+}
+
+private struct ProcessListRow: View {
+    let process: ProcessStat
+    let selected: Bool
+    let select: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        let p = process
+        HStack(spacing: 0) {
+            HStack(spacing: 8) {
+                if let app = p.appPath {
+                    Image(nsImage: IconCache.shared.icon(forPath: app)).resizable().frame(width: 16, height: 16)
+                } else {
+                    Image(systemName: "terminal").font(.system(size: 11)).frame(width: 16, height: 16).foregroundStyle(Theme.ink3)
+                }
+                Text(verbatim: p.name).lineLimit(1).truncationMode(.middle)
+                Spacer(minLength: 8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(String(format: "%.1f%%", p.cpu))
+                .foregroundStyle(p.cpu >= 50 ? Theme.danger : p.cpu >= 20 ? Theme.warn : Theme.ink)
+                .frame(width: 76, alignment: .trailing)
+            Text(ByteFormat.string(p.memory)).foregroundStyle(Theme.ink2)
+                .frame(width: 84, alignment: .trailing)
+            Text(verbatim: "\(p.pid)").foregroundStyle(Theme.ink3)
+                .frame(width: 66, alignment: .trailing)
+        }
+        .font(.uiCallout).monospacedDigit()
+        .padding(.horizontal, 10)
+        .frame(height: 26)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+            if selected {
+                shape.fill(Theme.accent.opacity(0.16)).overlay(shape.strokeBorder(Theme.accent.opacity(0.3), lineWidth: 1))
+            } else if hover {
+                shape.fill(Theme.overlay(0.06))
+            }
+        }
+        .contentShape(Rectangle())
+        .onHover { hover = $0 }
+        .onTapGesture(perform: select)
+        .contextMenu {
+            if let app = p.appPath {
+                Button(L("在访达中显示所属应用")) { FinderActions.reveal(app) }
+            }
+            Button(L("复制进程名")) {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(p.name, forType: .string)
+            }
+            Button(L("复制 PID")) {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString("\(p.pid)", forType: .string)
+            }
+        }
     }
 }

@@ -263,7 +263,7 @@ private struct PortRow: View {
                     if p.isProtected { Pill(text: L("系统")) }
                 }
                 if let cmd = p.command {
-                    Text(cmd).font(.geistMono(10.5)).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                    CodeChip(text: cmd, prompt: true, size: 10.5)
                 }
                 if let cwd = p.cwd, p.container == nil {
                     Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: cwd)]) } label: {
@@ -396,7 +396,7 @@ private struct AgentsCard: View {
                                 if a.isProtected { Pill(text: L("受保护")) }
                                 if a.keepAlive { Pill(text: L("常驻")) }
                             }
-                            Text(a.program ?? "").font(.geistMono(10.5)).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle)
+                            if let program = a.program, !program.isEmpty { CodeChip(text: program, size: 10.5) }
                         }
                         Spacer()
                         Text(a.pid.map { "运行中 · pid \($0)" } ?? (a.loaded ? "已加载" : "未加载")).font(.uiCaption).foregroundStyle(Theme.ink3)
