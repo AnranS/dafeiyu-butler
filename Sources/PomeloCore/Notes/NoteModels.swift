@@ -182,11 +182,24 @@ public enum NoteValue: Codable, Equatable, Sendable {
     }
 }
 
-/// 字段的类型
+/// 字段的类型（原始值写进文件里，不能改名）
 public enum NotePropertyType: String, Codable, CaseIterable, Sendable {
     /// 每个数据库都有、只有一个：这一行的标题（就是行页面的标题）
     case title
     case text, number, select, multiSelect, date, checkbox, url
+    /// 状态：和单选一样，只是每个选项属于一组（未开始 / 进行中 / 已完成）
+    case status
+    case email, phone
+    /// 关联：连到另一个（或同一个）数据库里的行；值是那些行的 id
+    case relation
+    /// 汇总：顺着一个关联字段，把那边某个字段的值算一下（计数、求和、最早……）
+    case rollup
+    /// 公式：按表达式现算（见 NoteFormula）
+    case formula
+    /// 创建时间、最后编辑时间：就是这一行页面的 created / updated
+    case createdTime, editedTime
+    /// 编号：新行自动编下一个号（可以带前缀，TASK-12）
+    case uniqueID
 
     public var title: String {
         switch self {
@@ -198,6 +211,15 @@ public enum NotePropertyType: String, Codable, CaseIterable, Sendable {
         case .date: return L("日期")
         case .checkbox: return L("勾选框")
         case .url: return L("网址")
+        case .status: return L("状态")
+        case .email: return L("邮箱")
+        case .phone: return L("电话")
+        case .relation: return L("关联")
+        case .rollup: return L("汇总")
+        case .formula: return L("公式")
+        case .createdTime: return L("创建时间")
+        case .editedTime: return L("最后编辑时间")
+        case .uniqueID: return L("编号")
         }
     }
 
@@ -211,11 +233,128 @@ public enum NotePropertyType: String, Codable, CaseIterable, Sendable {
         case .date: return "calendar"
         case .checkbox: return "checkmark.square"
         case .url: return "link"
+        case .status: return "circle.dashed.inset.filled"
+        case .email: return "at"
+        case .phone: return "phone"
+        case .relation: return "arrow.up.right"
+        case .rollup: return "arrow.triangle.merge"
+        case .formula: return "function"
+        case .createdTime: return "clock"
+        case .editedTime: return "clock.arrow.circlepath"
+        case .uniqueID: return "number.square"
         }
     }
 
-    /// 新建字段时能选的（标题不能再加一个）
-    public static var addable: [NotePropertyType] { allCases.filter { $0 != .title } }
+    /// 新建字段时能选的（标题不能再加一个），按常用的先后
+    public static var addable: [NotePropertyType] {
+        [.text, .number, .select, .multiSelect, .status, .date, .checkbox, .url, .email, .phone, .relation, .rollup, .formula,
+         .createdTime, .editedTime, .uniqueID]
+    }
+
+    /// 自动算出来、不能手填的（公式、汇总、创建 / 编辑时间、编号）
+    public var isReadOnly: Bool {
+        switch self {
+        case .rollup, .formula, .createdTime, .editedTime, .uniqueID: return true
+        default: return false
+        }
+    }
+
+    /// 有选项的（单选、多选、状态）
+    public var hasOptions: Bool { self == .select || self == .multiSelect || self == .status }
+
+    /// 当日期用的（筛选、排序、日历）
+    public var isDateLike: Bool { self == .date || self == .createdTime || self == .editedTime }
+
+    /// 像一行文字的（筛选、排序按文字）
+    public var isTextLike: Bool { self == .title || self == .text || self == .url || self == .email || self == .phone }
+}
+
+/// 状态字段的选项分成的三组（和 Notion 的 To-do / In progress / Complete 一样）
+public enum NoteStatusGroup: String, Codable, CaseIterable, Sendable {
+    case todo, inProgress, complete
+
+    public var title: String {
+        switch self {
+        case .todo: return L("未开始")
+        case .inProgress: return L("进行中")
+        case .complete: return L("已完成")
+        }
+    }
+}
+
+/// 数字怎么显示（存的还是原来的数）
+public enum NoteNumberFormat: String, Codable, CaseIterable, Sendable {
+    case plain, thousands, percent, yuan, dollar
+
+    public var title: String {
+        switch self {
+        case .plain: return L("数字")
+        case .thousands: return L("千分位")
+        case .percent: return L("百分比")
+        case .yuan: return L("人民币 ¥")
+        case .dollar: return L("美元 $")
+        }
+    }
+}
+
+/// 汇总怎么算
+public enum NoteRollupFunction: String, Codable, CaseIterable, Sendable {
+    case showOriginal, countAll, countValues, countUnique, sum, average, median, min, max, range, checked, percentChecked,
+         earliest, latest
+
+    public var title: String {
+        switch self {
+        case .showOriginal: return L("显示原值")
+        case .countAll: return L("计数")
+        case .countValues: return L("有值的个数")
+        case .countUnique: return L("不同值的个数")
+        case .sum: return L("求和")
+        case .average: return L("平均")
+        case .median: return L("中位数")
+        case .min: return L("最小")
+        case .max: return L("最大")
+        case .range: return L("范围")
+        case .checked: return L("勾选的个数")
+        case .percentChecked: return L("勾选的占比")
+        case .earliest: return L("最早")
+        case .latest: return L("最晚")
+        }
+    }
+
+    /// 算出来是数字的
+    public var isNumeric: Bool {
+        switch self {
+        case .showOriginal, .earliest, .latest: return false
+        default: return true
+        }
+    }
+
+    /// 算出来是日期的
+    public var isDate: Bool { self == .earliest || self == .latest }
+}
+
+/// 汇总的设置：顺着本数据库的哪个关联字段，看那边的哪个字段，怎么算
+public struct NoteRollup: Codable, Equatable, Sendable {
+    /// 本数据库里关联字段的 id
+    public var relation: String
+    /// 关联的数据库里那个字段的 id（标题是 "title"）
+    public var target: String
+    public var function: NoteRollupFunction
+
+    public init(relation: String = "", target: String = "", function: NoteRollupFunction = .showOriginal) {
+        self.relation = relation
+        self.target = target
+        self.function = function
+    }
+
+    enum CodingKeys: String, CodingKey { case relation, target, function }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        relation = (try? c.decodeIfPresent(String.self, forKey: .relation)) ?? ""
+        target = (try? c.decodeIfPresent(String.self, forKey: .target)) ?? ""
+        function = (try? c.decodeIfPresent(NoteRollupFunction.self, forKey: .function)) ?? .showOriginal
+    }
 }
 
 /// 选项的颜色（和 Notion 的九种一样多；界面上换成主题里对应的颜色）
@@ -233,12 +372,36 @@ public struct NoteSelectOption: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var name: String
     public var color: NoteColor
+    /// 状态字段的选项属于哪一组（别的字段没有；没写的当“未开始”）
+    public var group: NoteStatusGroup?
 
-    public init(id: String = NoteID.make(length: 6), name: String, color: NoteColor = .gray) {
+    public init(id: String = NoteID.make(length: 6), name: String, color: NoteColor = .gray, group: NoteStatusGroup? = nil) {
         self.id = id
         self.name = name
         self.color = color
+        self.group = group
     }
+
+    enum CodingKeys: String, CodingKey { case id, name, color, group }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? id
+        color = (try? c.decodeIfPresent(NoteColor.self, forKey: .color)) ?? .gray
+        group = try? c.decodeIfPresent(NoteStatusGroup.self, forKey: .group)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(name, forKey: .name)
+        try c.encode(color, forKey: .color)
+        try c.encodeIfPresent(group, forKey: .group)
+    }
+
+    /// 状态的组（没写的当“未开始”）
+    public var statusGroup: NoteStatusGroup { group ?? .todo }
 }
 
 /// 一个字段（一列）
@@ -246,32 +409,61 @@ public struct NoteProperty: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var name: String
     public var type: NotePropertyType
-    /// 单选 / 多选的选项
+    /// 单选 / 多选 / 状态的选项
     public var options: [NoteSelectOption]
+    /// 关联：连到哪个数据库（它的 id）
+    public var target: String?
+    /// 汇总：怎么算
+    public var rollup: NoteRollup?
+    /// 公式的表达式
+    public var formula: String?
+    /// 编号的前缀（TASK → TASK-12）
+    public var prefix: String?
+    /// 数字（以及算出数字的公式、汇总）怎么显示；nil 是普通数字
+    public var format: NoteNumberFormat?
 
-    public init(id: String = NoteID.make(length: 6), name: String, type: NotePropertyType, options: [NoteSelectOption] = []) {
+    public init(id: String = NoteID.make(length: 6), name: String, type: NotePropertyType, options: [NoteSelectOption] = [],
+                target: String? = nil, rollup: NoteRollup? = nil, formula: String? = nil, prefix: String? = nil,
+                format: NoteNumberFormat? = nil) {
         self.id = id
         self.name = name
         self.type = type
         self.options = options
+        self.target = target
+        self.rollup = rollup
+        self.formula = formula
+        self.prefix = prefix
+        self.format = format
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, type, options }
+    enum CodingKeys: String, CodingKey { case id, name, type, options, target, rollup, formula, prefix, format }
 
+    /// 宽松地读：新加的设置都可以没有；不认识的类型当文本（新版本写的文件、手改过的）
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? id
         type = (try? c.decodeIfPresent(NotePropertyType.self, forKey: .type)) ?? .text
         options = (try? c.decodeIfPresent([NoteSelectOption].self, forKey: .options)) ?? []
+        target = try? c.decodeIfPresent(String.self, forKey: .target)
+        rollup = try? c.decodeIfPresent(NoteRollup.self, forKey: .rollup)
+        formula = try? c.decodeIfPresent(String.self, forKey: .formula)
+        prefix = try? c.decodeIfPresent(String.self, forKey: .prefix)
+        format = try? c.decodeIfPresent(NoteNumberFormat.self, forKey: .format)
     }
 
+    /// 只写有内容的设置：没用到新功能的字段写出来和以前一模一样
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(id, forKey: .id)
         try c.encode(name, forKey: .name)
         try c.encode(type, forKey: .type)
         if !options.isEmpty { try c.encode(options, forKey: .options) }
+        if let target, !target.isEmpty { try c.encode(target, forKey: .target) }
+        try c.encodeIfPresent(rollup, forKey: .rollup)
+        if let formula, !formula.isEmpty { try c.encode(formula, forKey: .formula) }
+        if let prefix, !prefix.isEmpty { try c.encode(prefix, forKey: .prefix) }
+        if let format, format != .plain { try c.encode(format, forKey: .format) }
     }
 
     public func option(_ id: String) -> NoteSelectOption? { options.first { $0.id == id } }
@@ -327,12 +519,15 @@ public struct NoteFilter: Codable, Equatable, Identifiable, Sendable {
 }
 
 public enum NoteViewType: String, Codable, CaseIterable, Sendable {
-    case table, board
+    case table, board, list, gallery, calendar
 
     public var title: String {
         switch self {
         case .table: return L("表格")
         case .board: return L("看板")
+        case .list: return L("列表")
+        case .gallery: return L("画廊")
+        case .calendar: return L("日历")
         }
     }
 
@@ -340,24 +535,67 @@ public enum NoteViewType: String, Codable, CaseIterable, Sendable {
         switch self {
         case .table: return "tablecells"
         case .board: return "rectangle.split.3x1"
+        case .list: return "list.bullet"
+        case .gallery: return "square.grid.2x2"
+        case .calendar: return "calendar"
+        }
+    }
+
+    /// 能按一个字段分组的（看板本来就分列；日历按日子排）
+    public var canGroup: Bool { self == .table || self == .list || self == .gallery }
+}
+
+/// 表格最下面一行，每一列算个什么（Notion 的 Calculate）。原始值写进文件里，不能改名
+public enum NoteCalculation: String, Codable, CaseIterable, Sendable {
+    case countAll, countValues, countEmpty, countUnique, percentEmpty, percentNotEmpty
+    case sum, average, median, min, max, range
+    case checked, unchecked, percentChecked, percentUnchecked
+    case earliest, latest, dateRange
+
+    public var title: String {
+        switch self {
+        case .countAll: return L("计数")
+        case .countValues: return L("有值的")
+        case .countEmpty: return L("空着的")
+        case .countUnique: return L("不同的值")
+        case .percentEmpty: return L("空着的占比")
+        case .percentNotEmpty: return L("有值的占比")
+        case .sum: return L("求和")
+        case .average: return L("平均")
+        case .median: return L("中位数")
+        case .min: return L("最小")
+        case .max: return L("最大")
+        case .range: return L("范围")
+        case .checked: return L("已勾选")
+        case .unchecked: return L("未勾选")
+        case .percentChecked: return L("勾选的占比")
+        case .percentUnchecked: return L("没勾的占比")
+        case .earliest: return L("最早")
+        case .latest: return L("最晚")
+        case .dateRange: return L("日期范围")
         }
     }
 }
 
-/// 数据库的一个视图（表格 / 看板），各自有自己的筛选、排序、隐藏的列
+/// 数据库的一个视图（表格 / 看板 / 列表 / 画廊 / 日历），各自有自己的筛选、排序、隐藏的列
 public struct NoteView: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var name: String
     public var type: NoteViewType
-    /// 看板按哪个单选字段分列
+    /// 看板按哪个字段分列；表格、列表、画廊按哪个字段分组（nil 是不分组）
     public var groupBy: String?
     public var sorts: [NoteSort]
     public var filters: [NoteFilter]
     /// 这个视图里藏起来的字段
     public var hidden: [String]
+    /// 日历按哪个日期字段排（nil：第一个日期字段）
+    public var calendarBy: String?
+    /// 表格最下面一行：字段 id → 算什么
+    public var calculations: [String: NoteCalculation]
 
     public init(id: String = NoteID.make(length: 6), name: String, type: NoteViewType, groupBy: String? = nil, sorts: [NoteSort] = [],
-                filters: [NoteFilter] = [], hidden: [String] = []) {
+                filters: [NoteFilter] = [], hidden: [String] = [], calendarBy: String? = nil,
+                calculations: [String: NoteCalculation] = [:]) {
         self.id = id
         self.name = name
         self.type = type
@@ -365,9 +603,11 @@ public struct NoteView: Codable, Equatable, Identifiable, Sendable {
         self.sorts = sorts
         self.filters = filters
         self.hidden = hidden
+        self.calendarBy = calendarBy
+        self.calculations = calculations
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, type, groupBy, sorts, filters, hidden }
+    enum CodingKeys: String, CodingKey { case id, name, type, groupBy, sorts, filters, hidden, calendarBy, calculations }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -378,6 +618,10 @@ public struct NoteView: Codable, Equatable, Identifiable, Sendable {
         sorts = (try? c.decodeIfPresent([NoteSort].self, forKey: .sorts)) ?? []
         filters = (try? c.decodeIfPresent([NoteFilter].self, forKey: .filters)) ?? []
         hidden = (try? c.decodeIfPresent([String].self, forKey: .hidden)) ?? []
+        calendarBy = try? c.decodeIfPresent(String.self, forKey: .calendarBy)
+        // 不认识的算法（新版本写的）跳过，别的照常
+        let raw = (try? c.decodeIfPresent([String: String].self, forKey: .calculations)) ?? [:]
+        calculations = raw.compactMapValues { NoteCalculation(rawValue: $0) }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -389,6 +633,8 @@ public struct NoteView: Codable, Equatable, Identifiable, Sendable {
         if !sorts.isEmpty { try c.encode(sorts, forKey: .sorts) }
         if !filters.isEmpty { try c.encode(filters, forKey: .filters) }
         if !hidden.isEmpty { try c.encode(hidden, forKey: .hidden) }
+        try c.encodeIfPresent(calendarBy, forKey: .calendarBy)
+        if !calculations.isEmpty { try c.encode(calculations, forKey: .calculations) }
     }
 }
 

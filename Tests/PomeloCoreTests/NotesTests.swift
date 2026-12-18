@@ -266,7 +266,7 @@ final class NotesTests: XCTestCase {
         XCTAssertTrue(lib.search("cafe").isEmpty)
         // 数据库的行：字段的值也能搜到
         let db = try store.create(title: "读书", kind: .database, schema: NoteDatabase.newSchema())
-        let status = try XCTUnwrap(db.meta.schema?.first { $0.type == .select })
+        let status = try XCTUnwrap(db.meta.schema?.first { $0.type == .status })
         let row = try store.create(title: "某本书", parent: db.id, props: [status.id: .text(status.options[1].id)])
         lib = NoteLibrary(pages: store.loadAll())
         let hit = lib.search(status.options[1].name)
@@ -315,7 +315,7 @@ final class NotesTests: XCTestCase {
 
     func testQueryFilterSortSearch() {
         let (schema, rows) = makeRows()
-        func titles(_ v: NoteView, _ q: String = "") -> [String] { NoteDatabase.query(rows, schema: schema, view: v, search: q).map(\.meta.title) }
+        func titles(_ v: NoteView, _ q: String = "") -> [String] { NoteDatabase.query(rows, schema: schema, view: v, search: q, in: .empty()).map(\.meta.title) }
         XCTAssertEqual(titles(NoteView(name: "t", type: .table)), ["甲", "乙", "丙", "丁"])
         // 数字降序：空的在最后
         XCTAssertEqual(titles(NoteView(name: "t", type: .table, sorts: [NoteSort(prop: "pts", ascending: false)])), ["乙", "丁", "甲", "丙"])
@@ -338,14 +338,14 @@ final class NotesTests: XCTestCase {
 
     func testBoardGroupsAndValues() {
         let (schema, rows) = makeRows()
-        let groups = NoteDatabase.groups(rows, schema: schema, view: NoteView(name: "b", type: .board, groupBy: "st"))
+        let groups = NoteDatabase.groups(rows, schema: schema, view: NoteView(name: "b", type: .board, groupBy: "st"), in: .empty())
         XCTAssertEqual(groups.map(\.id), ["__none", "todo", "doing", "done"])
         XCTAssertEqual(groups.map { $0.rows.map(\.meta.title) }, [["丙"], ["乙"], ["甲"], ["丁"]])
 
         var row = rows[2]
         let status = schema[1]
         NoteDatabase.setValue(.text("done"), for: status, in: &row)
-        XCTAssertEqual(NoteDatabase.display(NoteDatabase.value(row, status)!, status), "已完成")
+        XCTAssertEqual(NoteDatabase.display(NoteDatabase.stored(row, status)!, status), "已完成")
         NoteDatabase.setValue(nil, for: status, in: &row)
         XCTAssertNil(row.meta.props?["st"])
         NoteDatabase.setValue(.text("新标题"), for: schema[0], in: &row)

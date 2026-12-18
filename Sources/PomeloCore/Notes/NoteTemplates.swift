@@ -132,11 +132,7 @@ public enum NoteTemplates {
     }
 
     static func taskBoard() -> NoteTemplate {
-        let status = NoteProperty(name: L("状态"), type: .select, options: [
-            NoteSelectOption(name: L("未开始"), color: .gray),
-            NoteSelectOption(name: L("进行中"), color: .blue),
-            NoteSelectOption(name: L("已完成"), color: .green),
-        ])
+        let status = NoteProperty(name: L("状态"), type: .status, options: NoteDatabase.defaultStatusOptions())
         let due = NoteProperty(name: L("截止日期"), type: .date)
         let schema = [
             NoteProperty(id: "title", name: L("名称"), type: .title),
@@ -158,10 +154,10 @@ public enum NoteTemplates {
     }
 
     static func bookList() -> NoteTemplate {
-        let status = NoteProperty(name: L("状态"), type: .select, options: [
-            NoteSelectOption(name: L("想读"), color: .gray),
-            NoteSelectOption(name: L("在读"), color: .blue),
-            NoteSelectOption(name: L("读完"), color: .green),
+        let status = NoteProperty(name: L("状态"), type: .status, options: [
+            NoteSelectOption(name: L("想读"), color: .gray, group: .todo),
+            NoteSelectOption(name: L("在读"), color: .blue, group: .inProgress),
+            NoteSelectOption(name: L("读完"), color: .green, group: .complete),
         ])
         let schema = [
             NoteProperty(id: "title", name: L("书名"), type: .title),

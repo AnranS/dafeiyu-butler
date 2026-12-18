@@ -22,6 +22,8 @@ public enum NoteEdits {
         /// 数据库里没有这个字段；available 是有的字段名
         case unknownProperty(String, available: [String])
         case badValue(property: String, type: NotePropertyType, value: String)
+        /// 自动算的字段（公式、汇总、创建 / 编辑时间、编号）：不能填
+        case readOnly(property: String, type: NotePropertyType)
         /// 行的标题写了两个不一样的（title 一个、字段里一个）
         case titleConflict(String, String)
         case nothingToChange
@@ -42,6 +44,7 @@ public enum NoteEdits {
             case .unknownProperty(let name, let available):
                 return L("数据库里没有“\(name)”这一列，有这些：\(available.joined(separator: L("、")))")
             case .badValue(let prop, let type, let value): return L("“\(prop)”是\(type.title)，填不了“\(value)”")
+            case .readOnly(let prop, let type): return L("“\(prop)”是\(type.title)，是自动算出来的，不能填")
             case .titleConflict(let a, let b): return L("标题写了两个不一样的：“\(a)”和“\(b)”")
             case .nothingToChange: return L("没有要改的")
             case .noTemplate(let ref, let available):
@@ -250,8 +253,9 @@ public enum NoteEdits {
         }
     }
 
-    /// 往数据库里加一行。properties：列名（不分大小写，也认列的 id）→ 值。单选 / 多选按选项名找（不分大小写），
-    /// 没有的选项新建一个（颜色接着用下一种）；日期写 2026-12-20、2026-12-20T15:00（今天、明天、+3d 这种也认）。
+    /// 往数据库里加一行。properties：列名（不分大小写，也认列的 id）→ 值。单选 / 多选 / 状态按选项名找（不分大小写），
+    /// 没有的选项新建一个（颜色接着用下一种，状态放进“未开始”）；日期写 2026-12-20、2026-12-20T15:00（今天、明天、+3d 这种也认）；
+    /// 关联写那边行的 id 或标题。自动算的字段（公式、汇总、创建 / 编辑时间、编号）不能填；编号自动编下一个。
     /// 所有值都检查完才写文件：有一个不对就什么都不写
     @discardableResult
     public static func addRow(_ store: NoteStore, to ref: String, title: String, properties: [String: Input] = [:],
@@ -281,9 +285,16 @@ public enum NoteEdits {
                     if rowTitle.isEmpty { rowTitle = t } else if t != rowTitle { throw Failure.titleConflict(rowTitle, t) }
                     continue
                 }
-                if let v = try value(input, for: &schema[i], created: &created, now: now, calendar: calendar) { props[schema[i].id] = v }
+                if let v = try value(input, for: &schema[i], created: &created, now: now, calendar: calendar, lib: lib) {
+                    props[schema[i].id] = v
+                }
             }
             guard !rowTitle.isEmpty else { throw Failure.emptyTitle }
+            // 编号：接着现有的（连同最近删除里的）最大号往下编
+            if schema.contains(where: { $0.type == .uniqueID }) {
+                let existing = lib.rows(of: db.id) + store.loadTrash().filter { $0.meta.parent == db.id }
+                NoteDatabase.assignUniqueIDs(&props, schema: schema, existing: existing)
+            }
             if !created.isEmpty {
                 db.meta.schema = schema
                 db = try writeInLock(store, db, lib: lib)
@@ -305,16 +316,37 @@ public enum NoteEdits {
             ?? schema.firstIndex { $0.id == k }
     }
 
-    /// 传进来的值换成存的写法；nil 是空着不填。单选 / 多选要新建选项时改 prop（created 里记一笔）
+    /// 传进来的值换成存的写法；nil 是空着不填。单选 / 多选 / 状态要新建选项时改 prop（created 里记一笔）。
+    /// 关联的行在 lib 里按 id 或标题找
     static func value(_ input: Input, for prop: inout NoteProperty, created: inout [String], now: Date,
-                      calendar: Calendar) throws -> NoteValue? {
+                      calendar: Calendar, lib: NoteLibrary = NoteLibrary(pages: [])) throws -> NoteValue? {
         let name = prop.name, type = prop.type
         func bad(_ shown: String) -> Failure { .badValue(property: name, type: type, value: shown) }
         if input == .null { return nil }
         switch type {
         case .title:
             return nil
-        case .text, .url:
+        case .rollup, .formula, .createdTime, .editedTime, .uniqueID:
+            throw Failure.readOnly(property: name, type: type)
+        case .relation:
+            let refs: [String]
+            switch input {
+            case .list(let l): refs = l
+            case .text(let s): refs = [s]
+            default: throw bad(input.shown)
+            }
+            guard let target = prop.target, !target.isEmpty else { throw bad(input.shown) }
+            let rows = lib.rows(of: target)
+            var ids: [String] = []
+            for ref in refs {
+                let t = ref.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !t.isEmpty else { continue }
+                func same(_ s: String) -> Bool { s.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(t) == .orderedSame }
+                guard let row = rows.first(where: { $0.id == t }) ?? rows.first(where: { same($0.meta.title) }) else { throw bad(t) }
+                if !ids.contains(row.id) { ids.append(row.id) }
+            }
+            return ids.isEmpty ? nil : .list(ids)
+        case .text, .url, .email, .phone:
             switch input {
             case .text(let s):
                 let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -356,7 +388,7 @@ public enum NoteEdits {
             // 和任务的截止一样的写法，存成 2026-12-20 或 2026-12-20T15:00
             guard let due = TaskDates.parseDue(t, now: now, calendar: calendar) else { throw bad(s) }
             return .text(due.text)
-        case .select:
+        case .select, .status:
             let pick: String?
             switch input {
             case .text(let s): pick = s
@@ -387,12 +419,13 @@ public enum NoteEdits {
         }
     }
 
-    /// 按名字找选项（不分大小写，也认选项 id）；没有就新建一个，颜色接着用下一种
+    /// 按名字找选项（不分大小写，也认选项 id）；没有就新建一个，颜色接着用下一种（状态的新选项放进“未开始”）
     static func option(_ name: String, in prop: inout NoteProperty, created: inout [String]) -> NoteSelectOption {
         if let o = prop.options.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) ?? prop.option(name) { return o }
         var id = NoteID.make(length: 6)
         while prop.options.contains(where: { $0.id == id }) { id = NoteID.make(length: 6) }
-        let o = NoteSelectOption(id: id, name: name, color: NoteColor.next(after: prop.options.map(\.color)))
+        let o = NoteSelectOption(id: id, name: name, color: NoteColor.next(after: prop.options.map(\.color)),
+                                 group: prop.type == .status ? .todo : nil)
         prop.options.append(o)
         created.append("\(prop.name): \(name)")
         return o

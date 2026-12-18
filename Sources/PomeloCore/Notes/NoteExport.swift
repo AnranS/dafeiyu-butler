@@ -327,10 +327,10 @@ public enum NoteExporter {
     }
 
     /// 数据库的行按第一个视图的排序排（不筛选：导出全部的行）
-    static func sortedRows(of database: NotePage, library: NoteLibrary) -> [NotePage] {
+    static func sortedRows(of database: NotePage, library: NoteLibrary, in ctx: NoteDatabaseContext? = nil) -> [NotePage] {
         let schema = NoteDatabase.normalized(database.meta.schema)
         let view = NoteView(name: "", type: .table, sorts: database.meta.views?.first?.sorts ?? [])
-        return NoteDatabase.query(library.rows(of: database.id), schema: schema, view: view)
+        return NoteDatabase.query(library.rows(of: database.id), schema: schema, view: view, in: ctx ?? NoteDatabaseContext(library: library))
     }
 
     /// 字段：标题在最前
@@ -388,7 +388,7 @@ final class NoteMarkdownExport {
         files[id] = Paths.join(dir, base + ".md")
         dirs[id] = Paths.join(dir, base)
         planned.append(id)
-        let kids = page.isDatabase ? NoteExporter.sortedRows(of: page, library: library) : library.children(of: id)
+        let kids = page.isDatabase ? NoteExporter.sortedRows(of: page, library: library, in: context) : library.children(of: id)
         for kid in kids { plan(kid.id, in: Paths.join(dir, base), depth: depth + 1) }
     }
 
@@ -399,7 +399,7 @@ final class NoteMarkdownExport {
             try Data(markdown(for: page).utf8).write(to: URL(fileURLWithPath: file), options: .atomic)
             if page.isDatabase {
                 // 带 BOM：Excel 打开时才认得出是 UTF-8
-                let csv = NoteCSV.csv(database: page, rows: NoteExporter.sortedRows(of: page, library: library))
+                let csv = NoteCSV.csv(database: page, rows: NoteExporter.sortedRows(of: page, library: library, in: context), in: context)
                 let path = (file as NSString).deletingPathExtension + ".csv"
                 try (Data([0xEF, 0xBB, 0xBF]) + Data(csv.utf8)).write(to: URL(fileURLWithPath: path), options: .atomic)
             }
@@ -440,11 +440,14 @@ final class NoteMarkdownExport {
         return out
     }
 
+    /// 关联的标题、公式、汇总要看别的页面：整个导出用一个（算过的不再算）
+    lazy var context = NoteDatabaseContext(library: library)
+
     /// 数据库的行：标题下面写几行 “字段: 值”（和 Notion 导出的一样；导回来时会去掉，值以 CSV 为准）
     func propertyLines(_ page: NotePage) -> [String] {
         guard let parent = page.meta.parent, let db = library[parent], db.isDatabase else { return [] }
         return NoteDatabase.normalized(db.meta.schema).compactMap { p in
-            guard p.type != .title, let v = NoteDatabase.value(page, p), let s = NoteDatabase.display(v, p) else { return nil }
+            guard p.type != .title, let s = NoteDatabase.display(page, p, in: context) else { return nil }
             return p.name + ": " + s.replacingOccurrences(of: "\n", with: " ")
         }
     }
@@ -454,12 +457,12 @@ final class NoteMarkdownExport {
         let schema = NoteExporter.titleFirst(NoteDatabase.normalized(db.meta.schema))
         var lines = ["| " + schema.map { Self.cell($0.name) }.joined(separator: " | ") + " |",
                      "|" + String(repeating: " --- |", count: schema.count)]
-        for row in NoteExporter.sortedRows(of: db, library: library) {
+        for row in NoteExporter.sortedRows(of: db, library: library, in: context) {
             let cells = schema.map { p -> String in
                 if p.type == .title, let f = files[row.id] {
                     return "[" + Self.cell(Self.linkLabel(row.displayTitle)) + "](" + Self.href(Self.relative(f, from: here)) + ")"
                 }
-                return Self.cell(NoteDatabase.value(row, p).flatMap { NoteDatabase.display($0, p) } ?? "")
+                return Self.cell(NoteDatabase.display(row, p, in: context) ?? "")
             }
             lines.append("| " + cells.joined(separator: " | ") + " |")
         }
@@ -812,38 +815,48 @@ struct NoteHTML {
     /// 数据库的一行：标题下面列出各字段的值
     func properties(of page: NotePage) -> String {
         guard let parent = page.meta.parent, let db = library[parent], db.isDatabase else { return "" }
+        let ctx = NoteDatabaseContext(library: library)
         let rows = NoteDatabase.normalized(db.meta.schema).filter { $0.type != .title }.compactMap { p -> String? in
-            guard let v = NoteDatabase.value(page, p), !v.isEmpty else { return nil }
-            return "<tr><th>" + Self.escape(p.name) + "</th><td>" + cell(v, p) + "</td></tr>"
+            guard let v = NoteDatabase.value(page, p, in: ctx), !v.isEmpty else { return nil }
+            let shown = cell(page, p, v, ctx)
+            guard !shown.isEmpty else { return nil }
+            return "<tr><th>" + Self.escape(p.name) + "</th><td>" + shown + "</td></tr>"
         }
         return rows.isEmpty ? "" : "<table class=\"props\">" + rows.joined() + "</table>\n"
     }
 
     func databaseTable(_ db: NotePage) -> String {
+        let ctx = NoteDatabaseContext(library: library)
         let schema = NoteExporter.titleFirst(NoteDatabase.normalized(db.meta.schema))
         var s = "<table class=\"database\"><thead><tr>" + schema.map { "<th>" + Self.escape($0.name) + "</th>" }.joined()
             + "</tr></thead><tbody>\n"
-        for row in NoteExporter.sortedRows(of: db, library: library) {
-            s += "<tr>" + schema.map { p in "<td>" + (NoteDatabase.value(row, p).map { cell($0, p) } ?? "") + "</td>" }.joined() + "</tr>\n"
+        for row in NoteExporter.sortedRows(of: db, library: library, in: ctx) {
+            s += "<tr>" + schema.map { p in "<td>" + (NoteDatabase.value(row, p, in: ctx).map { cell(row, p, $0, ctx) } ?? "") + "</td>" }.joined()
+                + "</tr>\n"
         }
         return s + "</tbody></table>\n"
     }
 
-    func cell(_ v: NoteValue, _ p: NoteProperty) -> String {
+    /// 一格的 HTML：勾选框画成方框，网址、邮箱、电话是链接，选项是带颜色的小标签，别的写显示出来的文字
+    func cell(_ row: NotePage, _ p: NoteProperty, _ v: NoteValue, _ ctx: NoteDatabaseContext) -> String {
         switch p.type {
         case .checkbox:
-            return (v.bool ?? v.text.flatMap(NoteCSV.bool) ?? false) ? "☑" : "☐"
-        case .url:
+            return NoteDatabase.isChecked(v) ? "☑" : "☐"
+        case .url, .email, .phone:
             guard let s = v.text, !s.isEmpty else { return "" }
-            return "<a href=\"" + Self.escape(href(s)) + "\">" + Self.escape(s) + "</a>"
-        case .select, .multiSelect:
+            let link = p.type == .email ? "mailto:" + s : p.type == .phone ? "tel:" + s.filter { !$0.isWhitespace } : href(s)
+            return "<a href=\"" + Self.escape(link) + "\">" + Self.escape(s) + "</a>"
+        case .select, .multiSelect, .status:
             let ids = v.list ?? v.text.map { [$0] } ?? []
             return ids.map { id in
                 let option = p.option(id)
                 return "<span class=\"tag " + (option?.color ?? .gray).rawValue + "\">" + Self.escape(option?.name ?? id) + "</span>"
             }.joined(separator: " ")
-        case .title, .text, .number, .date:
-            return Self.escape(NoteDatabase.display(v, p) ?? "")
+        case .formula:
+            if case .bool(let b) = ctx.computed(row, p) { return b ? "☑" : "☐" }
+            return Self.escape(NoteDatabase.display(row, p, in: ctx) ?? "")
+        case .title, .text, .number, .date, .relation, .rollup, .createdTime, .editedTime, .uniqueID:
+            return Self.escape(NoteDatabase.display(row, p, in: ctx) ?? "")
         }
     }
 

@@ -47,14 +47,16 @@ final class NotesTemplatesTests: XCTestCase {
         let all = NoteTemplates.builtIn()
         XCTAssertEqual(Set(all.map(\.id)).count, all.count)
         XCTAssertTrue(all.allSatisfy { $0.builtIn && $0.icon != nil && !$0.name.isEmpty })
-        // 每次新生成：数据库字段的 id 不一样，看板分列指着自己的单选字段
+        // 每次新生成：数据库字段的 id 不一样，看板按自己的状态字段分列（状态的选项分好了组）
         let a = NoteTemplates.taskBoard(), b = NoteTemplates.taskBoard()
         XCTAssertNotEqual(a.schema?[1].id, b.schema?[1].id)
         for t in all where t.kind == .database {
             let schema = t.schema ?? []
             XCTAssertEqual(schema.first?.type, .title)
             for v in t.views ?? [] where v.type == .board {
-                XCTAssertEqual(schema.first { $0.id == v.groupBy }?.type, .select)
+                let status = schema.first { $0.id == v.groupBy }
+                XCTAssertEqual(status?.type, .status)
+                XCTAssertEqual(status?.options.compactMap(\.group), [.todo, .inProgress, .complete])
             }
         }
         // 套用：变量换掉、块换新 id

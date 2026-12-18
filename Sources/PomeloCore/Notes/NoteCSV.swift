@@ -91,13 +91,13 @@ public enum NoteCSV {
         records.map { $0.map(escape).joined(separator: ",") + "\r\n" }.joined()
     }
 
-    /// 数据库导出成 CSV：表头是字段名（标题在最前），每一格是显示出来的文字
-    public static func csv(database: NotePage, rows: [NotePage]) -> String {
+    /// 数据库导出成 CSV：表头是字段名（标题在最前），每一格是显示出来的文字（关联写那些行的标题，公式、汇总写算出来的）
+    public static func csv(database: NotePage, rows: [NotePage], in ctx: NoteDatabaseContext) -> String {
         let schema = NoteDatabase.normalized(database.meta.schema)
         let ordered = schema.filter { $0.type == .title } + schema.filter { $0.type != .title }
         var records = [ordered.map(\.name)]
         for row in rows {
-            records.append(ordered.map { p in NoteDatabase.value(row, p).flatMap { NoteDatabase.display($0, p) } ?? "" })
+            records.append(ordered.map { p in NoteDatabase.display(row, p, in: ctx) ?? "" })
         }
         return write(records)
     }
@@ -295,16 +295,19 @@ public enum NoteCSV {
         return Table(schema: schema, rows: rows)
     }
 
-    /// 一格的文字 → 这个字段的值（空的、对不上类型的返回 nil）。单选、多选里还没有的选项加进字段（颜色依次换）
+    /// 一格的文字 → 这个字段的值（空的、对不上类型的返回 nil）。单选、多选、状态里还没有的选项加进字段（颜色依次换）。
+    /// 自动算的字段（公式、汇总、关联、创建 / 编辑时间）不收
     public static func value(_ raw: String, for prop: inout NoteProperty) -> NoteValue? {
         let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return nil }
         switch prop.type {
-        case .title, .text, .url: return .text(t)
+        case .title, .text, .url, .email, .phone: return .text(t)
         case .number: return number(t).map { .number($0) }
+        case .uniqueID: return (number(t) ?? NoteDatabase.trailingNumber(t)).map { .number($0) }
         case .checkbox: return bool(t).map { .bool($0) }
         case .date: return date(t).map { .text($0) }
-        case .select: return .text(option(t, in: &prop))
+        case .relation, .rollup, .formula, .createdTime, .editedTime: return nil
+        case .select, .status: return .text(option(t, in: &prop))
         case .multiSelect:
             var ids: [String] = []
             for item in items(t) {

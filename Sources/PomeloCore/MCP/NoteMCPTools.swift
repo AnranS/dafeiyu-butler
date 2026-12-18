@@ -7,8 +7,9 @@ import Foundation
 
 // MARK: - JSON（MCP 和命令行 --json 共用；字段只增不改）
 
-/// 数据库里的一个值：勾选框是 true / false，数字是数字，单选是选项名，多选是选项名的数组，
-/// 日期是 2026-12-20 或 2026-12-20T15:00（和 add_database_row 收的写法一样）
+/// 数据库里的一个值：勾选框是 true / false，数字是数字，单选、状态是选项名，多选是选项名的数组，
+/// 日期是 2026-12-20 或 2026-12-20T15:00（和 add_database_row 收的写法一样）；关联是那些行的标题，
+/// 编号有前缀时是 "TASK-12"、没有是数字，公式、汇总是算出来的（数字、文字、真假值、日期或数组；算错了的不列）
 public enum NoteValueJSON: Encodable, Equatable, Sendable {
     case string(String), number(Double), bool(Bool), list([String])
 
@@ -22,7 +23,7 @@ public enum NoteValueJSON: Encodable, Equatable, Sendable {
         }
     }
 
-    /// 空值返回 nil
+    /// 存着的值；空值返回 nil。关联、公式、汇总、创建 / 编辑时间要算，用 init?(row:prop:in:)
     public init?(_ value: NoteValue, _ prop: NoteProperty) {
         guard !value.isEmpty else { return nil }
         switch prop.type {
@@ -32,23 +33,58 @@ public enum NoteValueJSON: Encodable, Equatable, Sendable {
         case .number:
             guard let n = value.number ?? value.text.flatMap(Double.init) else { return nil }
             self = .number(n)
-        case .select:
+        case .uniqueID:
+            guard let n = value.number ?? value.text.flatMap(Double.init) else { return nil }
+            let prefix = (prop.prefix ?? "").trimmingCharacters(in: .whitespaces)
+            self = prefix.isEmpty ? .number(n) : .string(NoteDatabase.uniqueIDText(Int(n), prefix: prefix))
+        case .select, .status:
             guard let id = value.text else { return nil }
             self = .string(prop.option(id)?.name ?? id)
         case .multiSelect:
             let ids = value.list ?? value.text.map { [$0] } ?? []
             self = .list(ids.map { prop.option($0)?.name ?? $0 })
-        case .title, .text, .url, .date:
+        case .title, .text, .url, .date, .email, .phone, .createdTime, .editedTime:
             guard let s = value.text else { return nil }
             self = .string(s)
+        case .relation, .rollup, .formula:
+            return nil
+        }
+    }
+
+    /// 一行在某一列上的值（关联写标题，公式、汇总写算出来的）；空的、算错了的返回 nil
+    public init?(row: NotePage, prop: NoteProperty, in ctx: NoteDatabaseContext) {
+        switch prop.type {
+        case .relation:
+            let titles = ctx.related(row, prop).map(\.displayTitle)
+            guard !titles.isEmpty else { return nil }
+            self = .list(titles)
+        case .formula, .rollup:
+            guard let j = Self.computed(ctx.computed(row, prop), ctx: ctx) else { return nil }
+            self = j
+        default:
+            guard let v = NoteDatabase.value(row, prop, in: ctx), let j = NoteValueJSON(v, prop) else { return nil }
+            self = j
+        }
+    }
+
+    static func computed(_ v: NoteFormula.Value, ctx: NoteDatabaseContext) -> NoteValueJSON? {
+        switch v {
+        case .number(let n): return .number(n)
+        case .text(let s): return s.isEmpty ? nil : .string(s)
+        case .bool(let b): return .bool(b)
+        case .date(let d, let time): return .string(NoteFormula.dateText(d, time: time, calendar: ctx.calendar, separator: "T"))
+        case .list(let l):
+            let items = l.map { NoteFormula.text($0, calendar: ctx.calendar) }.filter { !$0.isEmpty }
+            return items.isEmpty ? nil : .list(items)
+        case .empty, .error: return nil
         }
     }
 
     /// 一行在各列上的值（列名 → 值；空的、标题列不列）
-    static func values(_ row: NotePage, schema: [NoteProperty]) -> [String: NoteValueJSON] {
+    static func values(_ row: NotePage, schema: [NoteProperty], in ctx: NoteDatabaseContext) -> [String: NoteValueJSON] {
         var out: [String: NoteValueJSON] = [:]
         for p in schema where p.type != .title {
-            guard out[p.name] == nil, let v = NoteDatabase.value(row, p), let j = NoteValueJSON(v, p) else { continue }
+            guard out[p.name] == nil, let j = NoteValueJSON(row: row, prop: p, in: ctx) else { continue }
             out[p.name] = j
         }
         return out
@@ -109,11 +145,11 @@ public struct NoteRowJSON: Encodable, Sendable {
     let values: [String: NoteValueJSON]
     let updated: String
 
-    public init(_ row: NotePage, schema: [NoteProperty]) {
+    public init(_ row: NotePage, schema: [NoteProperty], in ctx: NoteDatabaseContext) {
         id = row.id
         title = row.displayTitle
         icon = row.meta.icon
-        values = NoteValueJSON.values(row, schema: schema)
+        values = NoteValueJSON.values(row, schema: schema, in: ctx)
         updated = NoteJSONFormat.date(row.meta.updated)
     }
 }
@@ -123,10 +159,17 @@ public struct NoteDatabaseJSON: Encodable, Sendable {
     struct Property: Encodable, Sendable {
         let id: String
         let name: String
-        /// title、text、number、select、multiSelect、date、checkbox、url
+        /// title、text、number、select、multiSelect、status、date、checkbox、url、email、phone、relation、rollup、formula、
+        /// createdTime、editedTime、uniqueID
         let type: String
-        /// 单选 / 多选的选项名
+        /// 单选 / 多选 / 状态的选项名
         let options: [String]?
+        /// 自动算出来的（公式、汇总、创建 / 编辑时间、编号）：add_database_row 不能填
+        let readOnly: Bool?
+        /// 关联：连到的数据库的 id
+        let relatedDatabase: String?
+        /// 公式的表达式
+        let formula: String?
     }
 
     struct Sort: Encodable, Sendable {
@@ -142,9 +185,9 @@ public struct NoteDatabaseJSON: Encodable, Sendable {
 
     struct View: Encodable, Sendable {
         let name: String
-        /// table、board
+        /// table、board、list、gallery、calendar
         let type: String
-        /// 看板按哪一列分组
+        /// 按哪一列分组（看板是分列）
         let groupBy: String?
         let sorts: [Sort]?
         let filters: [Filter]?
@@ -162,24 +205,30 @@ public struct NoteDatabaseJSON: Encodable, Sendable {
     public init(_ db: NotePage, in lib: NoteLibrary, maxRows: Int = 200) {
         let schema = NoteDatabase.normalized(db.meta.schema)
         func name(_ id: String) -> String? { schema.first { $0.id == id }?.name }
-        properties = schema.map { Property(id: $0.id, name: $0.name, type: $0.type.rawValue, options: $0.options.isEmpty ? nil : $0.options.map(\.name)) }
+        properties = schema.map { p in
+            let options = p.type == .status ? NoteDatabase.statusOrdered(p.options) : p.options
+            return Property(id: p.id, name: p.name, type: p.type.rawValue, options: options.isEmpty ? nil : options.map(\.name),
+                            readOnly: p.type.isReadOnly ? true : nil, relatedDatabase: p.type == .relation ? p.target : nil,
+                            formula: p.type == .formula ? p.formula : nil)
+        }
         views = (db.meta.views ?? []).map { v in
             let sorts = v.sorts.compactMap { s in name(s.prop).map { Sort(property: $0, ascending: s.ascending) } }
             let filters = v.filters.compactMap { f -> Filter? in
                 guard let p = schema.first(where: { $0.id == f.prop }) else { return nil }
                 // 单选 / 多选的条件存的是选项 id
-                let value = p.type == .select || p.type == .multiSelect ? (p.option(f.value)?.name ?? f.value) : f.value
+                let value = p.type.hasOptions ? (p.option(f.value)?.name ?? f.value) : f.value
                 return Filter(property: p.name, op: f.op.rawValue, value: f.op.needsValue ? value : nil)
             }
             let hidden = v.hidden.compactMap(name)
             return View(name: v.name, type: v.type.rawValue,
-                        groupBy: v.type == .board ? NoteDatabase.groupProperty(v, schema: schema)?.name : nil,
+                        groupBy: NoteDatabase.groupProperty(v, schema: schema)?.name,
                         sorts: sorts.isEmpty ? nil : sorts, filters: filters.isEmpty ? nil : filters, hidden: hidden.isEmpty ? nil : hidden)
         }
         let order = NoteView(name: "", type: .table, sorts: db.meta.views?.first?.sorts ?? [])
-        let all = NoteDatabase.query(lib.rows(of: db.id), schema: schema, view: order)
+        let ctx = NoteDatabaseContext(library: lib)
+        let all = NoteDatabase.query(lib.rows(of: db.id), schema: schema, view: order, in: ctx)
         totalRows = all.count
-        rows = all.prefix(max(0, maxRows)).map { NoteRowJSON($0, schema: schema) }
+        rows = all.prefix(max(0, maxRows)).map { NoteRowJSON($0, schema: schema, in: ctx) }
         returnedRows = rows.count
     }
 }
@@ -215,7 +264,7 @@ public struct NoteDetailJSON: Encodable, Sendable {
         updated = NoteJSONFormat.date(page.meta.updated)
         favorite = page.meta.favorite ? true : nil
         if lib.isRow(page), let db = page.meta.parent.flatMap({ lib[$0] }) {
-            properties = NoteValueJSON.values(page, schema: NoteDatabase.normalized(db.meta.schema))
+            properties = NoteValueJSON.values(page, schema: NoteDatabase.normalized(db.meta.schema), in: NoteDatabaseContext(library: lib))
         } else {
             properties = nil
         }
@@ -284,6 +333,8 @@ extension PomeloMCP {
                 return "The database has no column '\(k)'. Its columns are: \(names.joined(separator: ", ")). Columns that don't exist yet can only be added in the Dafeiyu app."
             case .badValue(let p, let type, let v):
                 return "Column '\(p)' is a \(type.rawValue) column and cannot take '\(v)'. " + valueHelp(type)
+            case .readOnly(let p, let type):
+                return "Column '\(p)' is a \(type.rawValue) column: its value is computed automatically and cannot be set. Leave it out."
             case .titleConflict(let a, let b):
                 return "The row title is given twice ('\(a)' and '\(b)'); pass it once as `title`."
             case .nothingToChange:
@@ -308,9 +359,11 @@ extension PomeloMCP {
         case .number: return "Pass a number, e.g. 3 or 2.5."
         case .checkbox: return "Pass true or false."
         case .date: return "Pass a date like 2026-12-20 or 2026-12-20T15:00 (today, tomorrow, +3d also work)."
-        case .select: return "Pass one option name (a new name adds a new option)."
+        case .select, .status: return "Pass one option name (a new name adds a new option)."
         case .multiSelect: return "Pass a list of option names (new names add new options)."
-        case .title, .text, .url: return "Pass a string."
+        case .relation: return "Pass a list of row titles or row ids from the related database (get_note on that database lists them)."
+        case .rollup, .formula, .createdTime, .editedTime, .uniqueID: return "This column is computed automatically; leave it out."
+        case .title, .text, .url, .email, .phone: return "Pass a string."
         }
     }
 
@@ -589,11 +642,13 @@ extension PomeloMCP {
             name: "add_database_row", title: L("数据库加一行"),
             description: """
             Add a row to a database in the user's Dafeiyu notes (a reading list, a project tracker, ...). Call get_note on the \
-            database first to see its columns. `properties` maps column names (case-insensitive) to values: text and url take a \
-            string, number a number, checkbox true or false, date "2026-12-20" or "2026-12-20T15:00" (today, tomorrow, +3d also \
-            work), select one option name, multiSelect a list of option names. Option names that don't exist yet are added to \
-            the column. Unknown columns are an error (columns can only be added in the app). Each row is also a page: `content` \
-            (Markdown) becomes its body. Returns the new row with its values.
+            database first to see its columns. `properties` maps column names (case-insensitive) to values: text, url, email and \
+            phone take a string, number a number, checkbox true or false, date "2026-12-20" or "2026-12-20T15:00" (today, \
+            tomorrow, +3d also work), select and status one option name, multiSelect a list of option names, relation a list of \
+            row titles or ids from the related database. Option names that don't exist yet are added to the column. Columns \
+            marked readOnly (formula, rollup, created/edited time, unique ID) are computed and cannot be set; unique IDs are \
+            numbered automatically. Unknown columns are an error (columns can only be added in the app). Each row is also a \
+            page: `content` (Markdown) becomes its body. Returns the new row with its values.
             """,
             inputSchema: MCPSchema.object([
                 "database": MCPSchema.string("The database (id, or exact title if unique)."),
@@ -625,7 +680,7 @@ extension PomeloMCP {
                 let r = try NoteEdits.addRow(store(), to: db, title: args.string("title") ?? "", properties: props, markdown: content)
                 let database = r.parent ?? r.page
                 return try .json(NoteRowOut(
-                    row: NoteRowJSON(r.page, schema: NoteDatabase.normalized(database.meta.schema)),
+                    row: NoteRowJSON(r.page, schema: NoteDatabase.normalized(database.meta.schema), in: NoteDatabaseContext(library: r.library)),
                     database: NoteRefOut(id: database.id, title: database.displayTitle, kind: "database"),
                     createdOptions: r.createdOptions.isEmpty ? nil : r.createdOptions))
             }
