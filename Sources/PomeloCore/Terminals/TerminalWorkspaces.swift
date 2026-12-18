@@ -171,7 +171,7 @@ public enum TerminalAgentMatch {
 
 // MARK: - 按键
 
-/// “直接打字”时，键盘上按的键变成 send-keys 的参数
+/// 在终端里打字时，键盘上按的键变成 send-keys 的参数
 public enum TerminalKeys {
     static let named: [UInt16: String] = [
         36: "Enter", 76: "Enter", 48: "Tab", 51: "BSpace", 53: "Escape", 117: "DC",
@@ -180,12 +180,22 @@ public enum TerminalKeys {
         103: "F11", 111: "F12",
     ]
 
-    /// 按 ⌘ 的不送（留给 App 自己的快捷键）；认不出来的返回 nil
+    /// 不经过输入法、直接送的键：回车、Tab、方向键、功能键这些，和按着 Control 的组合
+    public static func isSpecial(keyCode: UInt16, control: Bool) -> Bool {
+        named[keyCode] != nil || control
+    }
+
+    /// 按 ⌘ 的不送（留给 App 自己的快捷键）；认不出来的返回 nil。
+    /// optionAsMeta：⌥ + 字母当 Meta 键送（M-b、M-f 这些）；关着时 ⌥ 打出来的是什么字就送什么字。
+    /// shiftEnterNewline：⇧回车送 Esc + 回车（Claude Code、Codex 里是换行不发送）；关着时（shell 里）就是回车——
+    /// bash 把 Esc + 回车当成“切到 vi 模式”
     public static func input(keyCode: UInt16, characters: String?, charactersIgnoringModifiers: String?,
-                             control: Bool, option: Bool, shift: Bool, command: Bool) -> TmuxInput? {
+                             control: Bool, option: Bool, shift: Bool, command: Bool, optionAsMeta: Bool = false,
+                             shiftEnterNewline: Bool = false) -> TmuxInput? {
         if command { return nil }
         if let name = named[keyCode] {
             if name == "Tab" && shift { return .key("BTab") }
+            if name == "Enter" && shift && !control && !option { return .key(shiftEnterNewline ? "M-Enter" : "Enter") }
             let arrow = ["Left", "Right", "Up", "Down", "Home", "End"].contains(name)
             var prefix = ""
             if control { prefix += "C-" }
@@ -197,6 +207,10 @@ public enum TerminalKeys {
             if c == " " { return .key("C-Space") }
             if c.isASCII && c.value >= 0x21 && c.value < 0x7F { return .key("C-" + base) }
             return nil
+        }
+        if option && optionAsMeta, let base = charactersIgnoringModifiers, base.unicodeScalars.count == 1,
+           let c = base.unicodeScalars.first, c.value >= 0x21, c.value != 0x7F, !(0xF700...0xF8FF).contains(c.value) {
+            return .key("M-" + base)
         }
         // ⌥ 照 macOS 终端的默认：打出来的就是那个字符（有的键盘布局要用 ⌥ 才打得出 @、[ 这些）
         guard let chars = characters, !chars.isEmpty else { return nil }

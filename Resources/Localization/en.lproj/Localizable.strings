@@ -401,7 +401,6 @@
 "Docker 没有在运行" = "Docker isn't running";
 "Elixir 依赖" = "Elixir dependencies";
 "Elixir 构建产物" = "Elixir build artifacts";
-"Esc（取消、退出当前的选择）" = "Esc (cancel, leave the current choice)";
 "Firefox 缓存" = "Firefox cache";
 "Flutter 构建产物" = "Flutter build artifacts";
 "GPU 使用率" = "GPU Usage";
@@ -620,6 +619,7 @@
 "↩ 在浏览器打开 http://localhost:%@" = "↩ Open http://localhost:%@ in your browser";
 "↩ 复制格式化后的内容 · ⌘↩ 复制压缩后的" = "↩ Copy formatted · ⌘↩ Copy minified";
 "⌘↩ 保存" = "⌘↩ Save";
+"⌥ 键当 Meta 键" = "Use ⌥ as Meta";
 "、" = ", ";
 "、反转方向" = ", reverse direction";
 "、模拟触控板" = ", trackpad simulation";
@@ -636,7 +636,6 @@
 "一直高着就每 5 分钟再提醒" = "Remind every 5 minutes while it stays high";
 "一级标题" = "Heading 1";
 "三级标题" = "Heading 3";
-"上" = "Up";
 "上一张" = "Previous";
 "上一张（←）" = "Previous (←)";
 "上一首" = "Previous Track";
@@ -653,7 +652,6 @@
 "上海" = "Shanghai";
 "上移" = "Move Up";
 "上面一行是下载，下面一行是上传（越亮越快）。开机以来上传 %@，下载 %@" = "Top row is download, bottom row is upload (brighter means faster). Since startup: %@ up, %@ down";
-"下" = "Down";
 "下一张（→）" = "Next (→)";
 "下一首" = "Next Track";
 "下个月" = "Next Month";
@@ -740,7 +738,7 @@
 "个项目没提交" = "projects uncommitted";
 "中" = "Medium";
 "中位数" = "Median";
-"中断正在运行的程序" = "Interrupt the running program";
+"中文和框线都按格子对齐" = "wide characters and box lines stay on the grid";
 "中键" = "Middle";
 "中键点按" = "Middle Click";
 "中间文件与索引，下次编译时自动重建" = "Intermediate files and indexes, rebuilt automatically on the next build";
@@ -1004,7 +1002,6 @@
 "内置" = "Internal";
 "内置硬盘" = "Internal drive";
 "再列出 200 个文件" = "List 200 More Files";
-"再往前看" = "Show Earlier";
 "再显示 %@ 行（还有 %@ 行）" = "Show %@ more (%@ left)";
 "再次连接对应系统版本的设备时，Xcode 会重新准备（需要几分钟）" = "When you connect a device running that OS version again, Xcode prepares it again (takes a few minutes)";
 "再点一下取消" = "Click again to cancel";
@@ -1198,17 +1195,18 @@
 "双子座" = "Gemini";
 "双鱼座" = "Pisces";
 "反向链接 · %@" = "Backlinks · %@";
+"反色" = "inverse";
 "反转方向" = "Reverse direction";
 "反转滚动方向" = "Reverse scroll direction";
 "发布版是临时签名（ad-hoc）的，没有开发者团队 ID：macOS 不让它登记需要管理员权限的后台服务，服务也不接受没有开发者签名的连接。要用风扇控制，用自己的开发者证书在本机构建：SIGN_IDENTITY=\"Apple Development: …\" scripts/build_app.sh。" = "Release builds are ad-hoc signed with no developer Team ID: macOS won't let them register a background service that runs as administrator, and the service doesn't accept connections without a developer signature. To use fan control, build locally with your own developer certificate: SIGN_IDENTITY=\"Apple Development: …\" scripts/build_app.sh.";
 "发来这条 dafeiyu:// 链接的程序已经退出了，一般是终端或脚本里的 open 命令。不是你自己运行的话，选“不允许”。" = "The program that sent this dafeiyu:// link has already exited — usually an open command in Terminal or a script. If you didn’t run it yourself, choose “Don’t Allow”.";
-"发送" = "Send";
 "发送速率" = "Tx rate";
 "取不到版本列表：%@" = "Couldn't fetch versions: %@";
 "取消" = "Cancel";
 "取消勾选所选文件" = "Uncheck Selected Files";
 "取消排队" = "Remove from Queue";
 "取消收藏" = "Remove from favorites";
+"取消选择" = "Deselect";
 "取消静音" = "Unmute";
 "受保护" = "Protected";
 "受保护的系统或用户目录" = "Protected system or user folder";
@@ -1226,7 +1224,6 @@
 "只留下 %@" = "Keep only %@";
 "只看%@的任务" = "Show only tasks that are %@";
 "只看会自己运行的" = "Only items that start on their own";
-"只看当前" = "Current Screen";
 "只看最近 7 天" = "Last 7 days only";
 "只能写仓库里的相对路径" = "only relative paths inside the repository";
 "只自动勾选照片、视频、文档等；勾选的文件会移到废纸篓，每组至少保留一份" = "Only photos, videos, documents and the like are selected automatically; selected files are moved to the Trash, and at least one copy in each group is kept";
@@ -1332,8 +1329,6 @@
 "和上面的规则重复（同一按键、触发方式和修饰键），这一条不会生效" = "Same as a rule above (same button, trigger and modifiers), so this one won't take effect";
 "和其他应用（比如豆包、输入法、Raycast）用了同一个快捷键时，先给大肥鱼管家：按键刚进系统就被认出来，别的应用收不到这一下。需要“辅助功能”权限；关掉就是谁先注册谁拿到。" = "When another app (Doubao, an input method, Raycast…) uses the same shortcut, Dafeiyu gets it first: the keystroke is recognized as it enters the system, so the other app never sees it. Needs Accessibility permission; when off, whichever app registered first gets the shortcut.";
 "响应能力" = "Responsiveness";
-"回车" = "Return";
-"回车（确认批准框里选中的那一项）" = "Return (confirms the selected option in an approval prompt)";
 "回顾上周" = "Review last week";
 "固件版本" = "Firmware version";
 "固态硬盘" = "SSD";
@@ -1483,6 +1478,7 @@
 "大小" = "Size";
 "大小未知" = "Size unknown";
 "大文件" = "Large Files";
+"大画面里也能用 ⌘= / ⌘- 调字号。框线和中文按格子画，换什么字体都对得齐；字体里没有的字（中文、emoji）用系统的替补字体。⌥ 键当 Meta 键时 ⌥B、⌥F 这些按 Esc 加字母送（按单词移动光标），关着时 ⌥ 打出来什么字就送什么字。" = "In the large view, ⌘= / ⌘- also change the size. Box lines and CJK text are drawn on the cell grid, so they line up in any font; characters a font doesn’t have (CJK, emoji) use the system fallback font. With ⌥ as Meta, ⌥B, ⌥F and so on are sent as Esc plus the letter (move by word); with it off, ⌥ sends whatever character it types.";
 "大约 10 秒；测试文件越大，结果越接近持续读写的速度。" = "Takes about 10 seconds. A larger test file gives results closer to sustained speed.";
 "大肥鱼" = "Dafeiyu";
 "大肥鱼已帮你清理 %@" = "Dafeiyu has cleaned up %@ for you";
@@ -1526,6 +1522,11 @@
 "媒体" = "Media";
 "子网掩码" = "Subnet mask";
 "子页面" = "Sub-page";
+"字体" = "Font";
+"字号" = "Size";
+"字号恢复默认" = "Reset Text Size";
+"字大一点（⌘=）" = "Larger text (⌘=)";
+"字小一点（⌘-）" = "Smaller text (⌘-)";
 "字段" = "Fields";
 "字段名" = "Field name";
 "存不下来：%@" = "Couldn't save it: %@";
@@ -1827,7 +1828,6 @@
 "开机时间" = "Booted at";
 "开机自启" = "Launch at login";
 "开机自启项" = "Startup Items";
-"开着时键盘按键直接送进这个终端（⌘ 开头的快捷键照常给大肥鱼管家）。中文输入法的组字不经过这里，打中文请用上面的输入框" = "While on, keystrokes go straight to this terminal (⌘ shortcuts still go to Dafeiyu). Input method composition (e.g. Chinese) doesn't pass through here; use the input field above for that";
 "开通以后马上生效，不用重启大肥鱼管家。" = "Takes effect as soon as it is granted, no restart needed.";
 "引用" = "Quote";
 "引用套得太深了（最多 %@ 层）" = "References are nested too deeply (at most %@ levels)";
@@ -2071,6 +2071,7 @@
 "按键" = "Button";
 "按键 %@" = "Button %@";
 "按项目" = "By Project";
+"换一个终端" = "Switch terminal";
 "换一个输出设备" = "Switch output device";
 "换一张" = "Next";
 "换一张壁纸" = "Next wallpaper";
@@ -2147,8 +2148,12 @@
 "收藏里还没有壁纸" = "No favorite wallpapers yet";
 "收起" = "Collapse";
 "收起 worktree" = "Hide worktrees";
+"收起侧边栏" = "Hide Sidebar";
+"收起侧边栏（⌃⌘S）" = "Hide sidebar (⌃⌘S)";
 "收起数字，只显示头像" = "Collapse the numbers, show only the avatar";
 "收起正常项" = "Hide Passed";
+"收起终端列表" = "Hide Terminal List";
+"收起终端列表（⌘B）" = "Hide terminal list (⌘B)";
 "收起菜单栏上的数字，只留头像（右键点菜单栏图标也可以）" = "Collapse the menu bar numbers and keep only the avatar (or right-click the menu bar icon)";
 "收起这一组" = "Collapse Group";
 "改了三处颜色，深浅两种外观都截图看过" = "Changed three colors and checked screenshots in both dark and light";
@@ -2290,6 +2295,8 @@
 "显示" = "Show";
 "显示 %@ / %@ 行（筛选、搜索隐藏了其余的）" = "Showing %@ of %@ rows (the rest are hidden by filters or search)";
 "显示为" = "Looks like";
+"显示侧边栏" = "Show Sidebar";
+"显示侧边栏（⌃⌘S）" = "Show sidebar (⌃⌘S)";
 "显示原值" = "Plain";
 "显示器" = "Displays";
 "显示器 %@" = "Display %@";
@@ -2299,6 +2306,8 @@
 "显示标识" = "Show IDs";
 "显示桌面" = "Show Desktop";
 "显示系统端口" = "Show system ports";
+"显示终端列表" = "Show Terminal List";
+"显示终端列表（⌘B）" = "Show terminal list (⌘B)";
 "显示输出" = "Show output";
 "显示隐藏文件" = "Show Hidden Files";
 "晚于" = "after";
@@ -2322,7 +2331,6 @@
 "更新全部工具链（rustup update）" = "Update All Toolchains (rustup update)";
 "更新变更说明" = "Update the changelog";
 "更早" = "Earlier";
-"更早的输出" = "Earlier Output";
 "最亮" = "Maximum Brightness";
 "最低" = "Min";
 "最低 %@ RPM，最高 %@ RPM" = "Minimum %@ RPM, maximum %@ RPM";
@@ -2817,6 +2825,7 @@
 "灰色" = "Gray";
 "点一下在 ~ 里开一个终端；点旁边的箭头选在哪个项目、文件夹里开，或者开 Claude Code、Codex" = "Click to open a terminal in ~; use the arrow to pick a project or folder, or start Claude Code or Codex";
 "点一下复制" = "Click to copy";
+"点一下开始打字" = "Click to type";
 "点一下打开（App、脚本、安装包这类只在访达里显示，不直接打开）" = "Click to open (apps, scripts and installers are only shown in Finder, never opened)";
 "点一下放大预览" = "Click to view larger";
 "点一下显示" = "Click to reveal";
@@ -2937,8 +2946,6 @@
 "直接删除…" = "Delete Permanently…";
 "直接删除，不可恢复" = "Delete Permanently (Can't Be Undone)";
 "直接在仓库里（当前分支）" = "In the repository itself (current branch)";
-"直接打字开着：按键都送进终端" = "Type directly is on: keystrokes go to the terminal";
-"直接打字（实验）" = "Type directly (experimental)";
 "直接运行的开发版没有把服务打包进 App；用 scripts/build_app.sh 打出来的 App 才有。" = "Development builds run directly don't bundle the service; apps built with scripts/build_app.sh do.";
 "相似" = "Similar";
 "相似照片" = "Similar Photos";
@@ -3053,6 +3060,7 @@
 "粉" = "Pink";
 "粉奶" = "Pink Milk";
 "粉色" = "Pink";
+"粗体" = "bold";
 "粘贴" = "Paste";
 "粘贴到 %@" = "Paste into %@";
 "粘贴的图片" = "Pasted image";
@@ -3072,6 +3080,7 @@
 "系统状态" = "System Status";
 "系统监控" = "System Monitor";
 "系统目录" = "System folder";
+"系统等宽字体（SF Mono）" = "System monospaced (SF Mono)";
 "系统自带（已过时）" = "Bundled with macOS (outdated)";
 "系统设置" = "System Settings";
 "系统语言" = "System language";
@@ -3098,12 +3107,15 @@
 "终端启动 %@ ms" = "Terminal starts in %@ ms";
 "终端启动偏慢（%@ ms）" = "Terminal startup is a bit slow (%@ ms)";
 "终端启动很慢（%@ ms）" = "Terminal startup is very slow (%@ ms)";
+"终端字号（pt）" = "Terminal text size (pt)";
+"终端设置…" = "Terminal Settings…";
 "终端里找不到 %@ 命令" = "The %@ command wasn't found in your shell";
 "终端里找不到 adb" = "Your terminal can't find adb";
 "终端里找不到 claude 命令。也可以在终端里运行：%@" = "Couldn't find the claude command in your terminal. You can also run this in a terminal: %@";
 "终端里找不到 claude 或 codex 命令。装好以后重新打开这个框。" = "Neither claude nor codex was found in your terminal's PATH. Install one, then open this again.";
 "终端里用的" = "Used in Terminal";
 "终端里能用的 AI 编程命令行：版本、登录状态" = "AI coding CLIs available in your terminal: version and sign-in state";
+"终端页" = "Terminals page";
 "结束" = "Stop";
 "结束 %@" = "Stop %@";
 "结束 %@（pid %@）" = "Stop %@ (pid %@)";
@@ -3133,6 +3145,7 @@
 "编号前缀…" = "ID Prefix…";
 "编程" = "Programming";
 "编程智能体" = "Coding agents";
+"编译 %@ 个文件" = "compiled %@ files";
 "编辑" = "Edit";
 "编辑 env.sh" = "Edit env.sh";
 "编辑…" = "Edit…";
@@ -3237,7 +3250,7 @@
 "蛙眼绿" = "Frog-eye Green";
 "蜂窝网络" = "Cellular";
 "行程" = "Itinerary";
-"补全 / 切换" = "Complete / switch";
+"行高" = "Line height";
 "表格" = "Table";
 "表格、目录、块的颜色这些新写法，都在" = "Tables, tables of contents, block colors and more are all shown on the";
 "被 %@%@ 依赖" = "Required by %@%@";
@@ -3393,7 +3406,6 @@
 "输入 / 选择块类型，或者直接写" = "Type / for blocks, or just start writing";
 "输入“%@ %@”后回车" = "Type “%@ %@”, then press ↩";
 "输入“%@ 关键词”直接搜索" = "Type “%@ keywords” to search directly";
-"输入一行，回车发送" = "Type a line, press Return to send";
 "输入文件名…" = "Type a file name…";
 "输入至少 %@ 个字符或 %@ 个汉字搜索文件" = "Type at least %@ characters (or %@ Chinese characters) to search files";
 "输入要搜索的内容" = "Type a Search Term";
@@ -3525,7 +3537,6 @@
 "进程" = "Processes";
 "进程号 %@ 现在是另一个进程了，请刷新列表后再试" = "PID %@ now belongs to a different process. Refresh the list and try again";
 "进行中" = "In Progress";
-"连同上面的历史一起显示（最多 50000 行）" = "Also show the scrollback above (up to 50,000 lines)";
 "连同它下面的页面和附件一起删掉，不能恢复。" = "Its sub-pages and attachments are deleted too. This can't be undone.";
 "连拍、重复保存的相似图片" = "Similar images from bursts and repeated saves";
 "连接方式" = "Connection";

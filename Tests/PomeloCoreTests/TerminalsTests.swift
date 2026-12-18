@@ -85,6 +85,39 @@ final class TerminalsTests: XCTestCase {
         XCTAssertEqual(lines("\n\n").count, 2, "空行也算")
     }
 
+    func testCellWidthsMatchTmux() {
+        func w(_ s: String) -> Int { TerminalWidth.of(s.unicodeScalars.first!) }
+        XCTAssertEqual(w("a"), 1)
+        XCTAssertEqual(w("中"), 2)
+        XCTAssertEqual(w("。"), 2, "全角标点")
+        XCTAssertEqual(w("Ａ"), 2, "全角字母")
+        XCTAssertEqual(w("한"), 2)
+        XCTAssertEqual(w("😀"), 2)
+        XCTAssertEqual(w("─"), 1, "框线：宽度不确定的按 1 列（tmux 默认）")
+        XCTAssertEqual(w("…"), 1)
+        XCTAssertEqual(w("⏺"), 1, "Claude Code 的圆点是 1 列")
+        XCTAssertEqual(w("\u{301}"), 0, "组合符号")
+        XCTAssertEqual(w("\u{200D}"), 0, "零宽连接符")
+        XCTAssertEqual(w("\u{FE0F}"), 0, "变体选择符")
+        XCTAssertEqual(TerminalWidth.of("a中b😀c"), 7)
+    }
+
+    func testCellsLayoutWideAndCombining() {
+        let line = lines("a中b\u{1B}[31m😀\u{1B}[0mc e\u{301}")[0]
+        let cells = line.cells
+        XCTAssertEqual(cells.map(\.column), [0, 1, 3, 4, 6, 7, 8])
+        XCTAssertEqual(cells.map(\.width), [1, 2, 1, 2, 1, 1, 1])
+        XCTAssertEqual(cells[3].style.fg, .indexed(1))
+        XCTAssertEqual(cells[6].text, "e\u{301}", "组合符号叠在前一个字上")
+        XCTAssertNil(cells[6].scalar)
+        XCTAssertEqual(line.columns, 9)
+        XCTAssertEqual(line.text(columns: 1..<3), "中")
+        XCTAssertEqual(line.text(columns: 2..<4), "中b", "宽字只选到一半也算")
+        XCTAssertEqual(lines("ab   ")[0].usedColumns, 2)
+        XCTAssertEqual(lines("中\u{1B}[41m  \u{1B}[0m  ")[0].usedColumns, 4, "有底色的空格算")
+        XCTAssertEqual(lines("中\tx")[0].cells.last?.column, 8, "制表位按列算（中文占两列）")
+    }
+
     func testColorTable() {
         let palette = (0..<16).map { _ in (UInt8(1), UInt8(2), UInt8(3)) }
         XCTAssertTrue(TerminalColor.indexed(5).rgb(palette16: palette) == (1, 2, 3))
@@ -221,6 +254,37 @@ final class TerminalsTests: XCTestCase {
                      "不能让 tmux 以为自己在别的 tmux 里面")
     }
 
+    func testControlModeCommandsQuoteEverything() {
+        XCTAssertEqual(Tmux.quoted("it's $HOME ~ \\ \"q\" ; #{x}\n\u{1}\u{1B}é中"),
+                       "\"it's \\$HOME \\~ \\\\ \\\"q\\\" ; #{x}\\n\\001\\eé中\"")
+        XCTAssertEqual(Tmux.sendCommand(pane: "%3", input: .literal("-rf ;")), "send-keys -t %3 -l -- \"-rf ;\"")
+        XCTAssertEqual(Tmux.sendCommand(pane: "%3", input: .key("M-Enter")), "send-keys -t %3 -- \"M-Enter\"")
+        XCTAssertNil(Tmux.sendCommand(pane: "%3", input: .literal("")))
+        XCTAssertNil(Tmux.sendCommand(pane: "%3; kill-server", input: .key("Enter")), "只接受 %数字")
+        XCTAssertEqual(Tmux.sendBytesCommand(pane: "%3", bytes: [0x1B, 0x5B, 0x41]), "send-keys -t %3 -H 1b 5b 41")
+        XCTAssertEqual(Tmux.pasteCommands(pane: "%3", buffer: "dfy-paste-1", text: "a\nb"),
+                       ["set-buffer -b \"dfy-paste-1\" -- \"a\\nb\"", "paste-buffer -p -d -b \"dfy-paste-1\" -t %3"])
+        XCTAssertEqual(Tmux.resizeWindowArguments(window: "@2", cols: 90, rows: 30), ["resize-window", "-t", "@2", "-x", "90", "-y", "30"])
+        XCTAssertNil(Tmux.resizeWindowArguments(window: "x", cols: 90, rows: 30))
+        XCTAssertEqual(Tmux.followClientSizeArguments(window: "@2"), ["set-option", "-w", "-u", "-t", "@2", "window-size"])
+        XCTAssertEqual(Tmux.captureCommand(pane: "%3", start: -200, end: -1), "capture-pane -p -e -N -t %3 -S -200 -E -1")
+        XCTAssertEqual(Tmux.historySizeCommand(pane: "%3"), "display-message -p -t %3 '#{history_size} #{pane_width}'")
+        XCTAssertEqual(Tmux.wheelBytes(up: true, x: 2, y: 4, sgr: true), Array("\u{1B}[<64;3;5M".utf8))
+        XCTAssertEqual(Tmux.wheelBytes(up: false, x: 0, y: 0, sgr: false), [0x1B, 0x5B, 0x4D, 32 + 65, 33, 33])
+    }
+
+    func testParseExtendedPaneState() {
+        let c = Tmux.parseCursor("4 6 1 100 30 0 250 0 50000 1 1 201 30")
+        XCTAssertEqual(c?.historyLimit, 50000)
+        XCTAssertEqual(c?.mouse, true)
+        XCTAssertEqual(c?.mouseSGR, true)
+        XCTAssertEqual(c?.windowWidth, 201)
+        XCTAssertEqual(c?.windowHeight, 30)
+        let old = Tmux.parseCursor("4 6 1 100 30 0 250 0")
+        XCTAssertEqual(old?.windowWidth, 100, "老的 tmux 没有这几项：窗口就当成和窗格一样大")
+        XCTAssertEqual(old?.mouse, false)
+    }
+
     func testLineInputsSplitControlCharacters() {
         XCTAssertEqual(Tmux.lineInputs("echo hi"), [.literal("echo hi"), .key("Enter")])
         XCTAssertEqual(Tmux.lineInputs("a\nb\u{1B}[31m\u{7}"), [.literal("a"), .key("Enter"), .literal("b[31m"), .key("Enter")])
@@ -245,6 +309,16 @@ final class TerminalsTests: XCTestCase {
         XCTAssertEqual(key(0, "å", opt: true), .literal("å"), "⌥ 打出来的字符照样送")
         XCTAssertNil(key(0, "a", cmd: true), "⌘ 留给 App 的快捷键")
         XCTAssertEqual(key(122, "\u{F704}"), .key("F1"))
+        XCTAssertEqual(key(36, "\r", shift: true), .key("Enter"), "shell 里 ⇧回车就是回车")
+        XCTAssertEqual(TerminalKeys.input(keyCode: 36, characters: "\r", charactersIgnoringModifiers: "\r", control: false, option: false, shift: true,
+                                          command: false, shiftEnterNewline: true), .key("M-Enter"), "智能体里 ⇧回车 = 换行不发送")
+        XCTAssertEqual(key(36, "\r", opt: true), .key("M-Enter"))
+        XCTAssertEqual(TerminalKeys.input(keyCode: 11, characters: "∫", charactersIgnoringModifiers: "b", control: false, option: true, shift: false,
+                                          command: false, optionAsMeta: true), .key("M-b"))
+        XCTAssertEqual(key(11, "∫", opt: true), .literal("∫"))
+        XCTAssertTrue(TerminalKeys.isSpecial(keyCode: 126, control: false))
+        XCTAssertTrue(TerminalKeys.isSpecial(keyCode: 0, control: true))
+        XCTAssertFalse(TerminalKeys.isSpecial(keyCode: 0, control: false), "普通的字交给输入法")
         XCTAssertNil(key(200, "\u{F710}"), "功能键的私有字符不送")
     }
 
@@ -509,6 +583,56 @@ final class TmuxIntegrationTests: XCTestCase {
         live.stop()
         XCTAssertTrue(waitFor { live.clientCount() == 0 }, "页面关了：客户端全部断开")
         XCTAssertEqual(server.listPanes()?.count, 2, "断开不影响会话")
+    }
+
+    func testTypingPasteHistoryResizeThroughControlClient() throws {
+        let pane = try server.newSession(name: "dfy-type", directory: dir, width: 80, height: 15, command: ["/bin/sh"])
+        let window = try XCTUnwrap(server.listPanes()?.first { $0.paneID == pane }?.windowID)
+        let lock = NSLock()
+        var latest: TerminalScreen?
+        let live = TmuxLive(server: server, onScreen: { id, s in if id == pane { lock.withLock { latest = s } } }, onStructure: {})
+        defer { live.stop() }
+        live.watch(try XCTUnwrap(server.listPanes()), focused: pane)
+        XCTAssertTrue(waitFor { live.clientCount() == 1 })
+        func screenText() -> String { lock.withLock { latest?.text ?? "" } }
+        // 打字：引号、$、~、分号、中文原样到 shell（tmux 没有改掉它们）
+        let typed = "echo 'it'\\''s' \"$((6*7))\" x~y 中文 ;"
+        let sent = expectation(description: "sent")
+        live.send([.literal(typed), .key("Enter")], to: pane) { error in
+            XCTAssertNil(error)
+            sent.fulfill()
+        }
+        wait(for: [sent], timeout: 5)
+        XCTAssertTrue(waitFor { screenText().contains("it's 42 x~y 中文") }, screenText())
+        XCTAssertTrue(screenText().contains(typed), "回显的命令行和打的一样")
+        // 粘贴两行：两条都执行
+        live.paste("echo pasted-1\necho pasted-2\n", to: pane)
+        XCTAssertTrue(waitFor { screenText().contains("\npasted-1") && screenText().contains("\npasted-2") }, screenText())
+        // 历史：前后读两次历史行数，对得上才算；回来的行知道自己是第几行
+        try server.sendLine("i=0; while [ $i -lt 60 ]; do echo hist-$i; i=$((i+1)); done", to: pane)
+        XCTAssertTrue(waitFor { screenText().contains("hist-59") })
+        let h = try XCTUnwrap(lock.withLock { latest?.historySize })
+        XCTAssertGreaterThan(h, 20)
+        let got = expectation(description: "history")
+        var chunk: TmuxHistoryChunk?
+        live.history(pane: pane, start: -h, end: -h + 2) { c in
+            chunk = c
+            got.fulfill()
+        }
+        wait(for: [got], timeout: 5)
+        XCTAssertEqual(chunk?.firstRow, 0)
+        XCTAssertEqual(chunk?.lines.count, 3)
+        XCTAssertEqual(chunk?.width, 80)
+        XCTAssertTrue(chunk?.lines.first?.text.contains("echo 'it'") == true, chunk?.lines.first?.text ?? "nil")
+        // 改窗口大小（大画面跟着页面走）
+        live.resize(window: window, pane: pane, cols: 60, rows: 12)
+        XCTAssertTrue(waitFor { server.listPanes()?.first { $0.paneID == pane }.map { $0.width == 60 && $0.height == 12 } == true })
+        XCTAssertTrue(waitFor { lock.withLock { latest?.width == 60 && latest?.height == 12 } }, "改完大小重新抓了画面")
+        // 原样的字节（鼠标滚轮）：cat -v 显示出来
+        let cat = try server.newWindow(session: "dfy-type", directory: dir, command: ["/bin/cat", "-v"])
+        live.watch(try XCTUnwrap(server.listPanes()), focused: cat)
+        live.sendBytes(Tmux.wheelBytes(up: true, x: 0, y: 0, sgr: true) + [0x0D], to: cat)
+        XCTAssertTrue(waitFor { (server.capture(cat) ?? "").contains("^[[<64;1;1M") }, server.capture(cat) ?? "")
     }
 
     func testListTerminalsToolAndAgentStatus() throws {

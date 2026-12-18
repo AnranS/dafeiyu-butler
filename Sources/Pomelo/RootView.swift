@@ -7,17 +7,27 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var model = model
+        let hidden = model.prefs.sidebarHidden
         HStack(spacing: 0) {
-            // 悬浮的玻璃侧边栏（红绿灯落在面板内）
-            SidebarView(selection: $model.section)
-                .frame(width: 224)
-                .glassPanel(cornerRadius: 22)
-                .shadow(color: Theme.shade(0.3), radius: 14, y: 6)
-                .padding([.leading, .vertical], 10)
+            // 悬浮的玻璃侧边栏（红绿灯落在面板内）；可以收起（⌃⌘S），给终端、笔记这些页面腾地方
+            if !hidden {
+                SidebarView(selection: $model.section)
+                    .frame(width: 224)
+                    .glassPanel(cornerRadius: 22)
+                    .shadow(color: Theme.shade(0.3), radius: 14, y: 6)
+                    .overlay(alignment: .topTrailing) { SidebarToggleButton().padding(.top, 7).padding(.trailing, 10) }
+                    .padding([.leading, .vertical], 10)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+            }
             detail
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 // 换页时新页面淡入上移（Entrance.swift）
                 .pageEntrance(model.section)
+                // 侧边栏收起时红绿灯落在页面上：留出那一条
+                .padding(.top, hidden ? 30 : 0)
+        }
+        .overlay(alignment: .topLeading) {
+            if hidden { SidebarToggleButton().padding(.leading, 80).padding(.top, 4) }
         }
         .background(GlassBackdrop(constellation: !hidesConstellation))
         // 壁纸的放大预览盖在整个窗口上（侧边栏也压暗）
@@ -56,6 +66,27 @@ struct RootView: View {
         case .aiUsage: AIUsageView()
         case .settings: SettingsView()
         }
+    }
+}
+
+/// 收起 / 展开侧边栏的按钮：展开时在侧边栏右上角，收起时在红绿灯右边
+struct SidebarToggleButton: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let hidden = model.prefs.sidebarHidden
+        Button {
+            withAnimation(Motion.ease) { model.prefs.sidebarHidden.toggle() }
+        } label: {
+            Image(systemName: "sidebar.left")
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(Theme.ink3)
+                .frame(width: 28, height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(hidden ? L("显示侧边栏（⌃⌘S）") : L("收起侧边栏（⌃⌘S）"))
+        .accessibilityLabel(hidden ? L("显示侧边栏") : L("收起侧边栏"))
     }
 }
 

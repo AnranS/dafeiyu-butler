@@ -261,6 +261,53 @@ public enum TmuxInput: Equatable, Sendable {
     case key(String)
 }
 
+/// 窗格现在的样子：光标、大小、历史行数、要不要鼠标事件（display-message 读出来的）
+public struct TmuxPaneState: Equatable, Sendable {
+    public var x: Int
+    public var y: Int
+    public var visible: Bool
+    public var width: Int
+    public var height: Int
+    public var alternate: Bool
+    public var history: Int
+    public var historyLimit: Int
+    public var mouse: Bool
+    public var mouseSGR: Bool
+    public var windowWidth: Int
+    public var windowHeight: Int
+
+    public init(x: Int, y: Int, visible: Bool, width: Int, height: Int, alternate: Bool, history: Int, historyLimit: Int = 0,
+                mouse: Bool = false, mouseSGR: Bool = false, windowWidth: Int = 0, windowHeight: Int = 0) {
+        self.x = x
+        self.y = y
+        self.visible = visible
+        self.width = width
+        self.height = height
+        self.alternate = alternate
+        self.history = history
+        self.historyLimit = historyLimit
+        self.mouse = mouse
+        self.mouseSGR = mouseSGR
+        self.windowWidth = windowWidth
+        self.windowHeight = windowHeight
+    }
+}
+
+/// 抓回来的一段历史：rows 从 firstRow 开始（从最早的一行历史数起），抓的时候历史有 historySize 行、窗格 width 列
+public struct TmuxHistoryChunk: Sendable {
+    public var historySize: Int
+    public var width: Int
+    public var firstRow: Int
+    public var lines: [TerminalLine]
+
+    public init(historySize: Int, width: Int, firstRow: Int, lines: [TerminalLine]) {
+        self.historySize = historySize
+        self.width = width
+        self.firstRow = firstRow
+        self.lines = lines
+    }
+}
+
 public enum Tmux {
     /// 新建窗格的大小（列 × 行）：比常见的终端窗口小一点，缩略图里的字不至于太小；在 iTerm 里接上后会跟着那边的窗口变
     public static let defaultWidth = 140
@@ -412,17 +459,111 @@ public enum Tmux {
         return captureArguments(pane: pane, history: history).joined(separator: " ")
     }
 
-    /// 光标、大小、历史行数（控制模式里一行命令）
+    /// 光标、大小、历史行数、要不要鼠标事件、窗口大小（控制模式里一行命令）
     public static func cursorCommand(pane: String) -> String? {
         guard isPaneID(pane) else { return nil }
-        return "display-message -p -t \(pane) '#{cursor_x} #{cursor_y} #{cursor_flag} #{pane_width} #{pane_height} #{alternate_on} #{history_size} #{pane_in_mode}'"
+        return "display-message -p -t \(pane) '#{cursor_x} #{cursor_y} #{cursor_flag} #{pane_width} #{pane_height} #{alternate_on} #{history_size} "
+            + "#{pane_in_mode} #{history_limit} #{mouse_any_flag} #{mouse_sgr_flag} #{window_width} #{window_height}'"
     }
 
-    /// 解析 cursorCommand 的输出
-    public static func parseCursor(_ line: String) -> (x: Int, y: Int, visible: Bool, width: Int, height: Int, alternate: Bool, history: Int)? {
+    /// 解析 cursorCommand 的输出（老的 tmux 少几项时，少的那几项按 0 算）
+    public static func parseCursor(_ line: String) -> TmuxPaneState? {
         let f = line.split(separator: " ").map(String.init)
         guard f.count >= 7, let x = Int(f[0]), let y = Int(f[1]), let w = Int(f[3]), let h = Int(f[4]) else { return nil }
-        return (x, y, f[2] == "1", w, h, f[5] == "1", Int(f[6]) ?? 0)
+        func int(_ i: Int) -> Int { i < f.count ? Int(f[i]) ?? 0 : 0 }
+        return TmuxPaneState(x: x, y: y, visible: f[2] == "1", width: w, height: h, alternate: f[5] == "1", history: int(6),
+                             historyLimit: int(8), mouse: int(9) == 1, mouseSGR: int(10) == 1,
+                             windowWidth: f.count > 11 ? int(11) : w, windowHeight: f.count > 12 ? int(12) : h)
+    }
+
+    /// 历史现在有多少行（控制模式里一行命令）
+    public static func historySizeCommand(pane: String) -> String? {
+        guard isPaneID(pane) else { return nil }
+        return "display-message -p -t \(pane) '#{history_size} #{pane_width}'"
+    }
+
+    /// 抓第 start 到第 end 行（tmux 的行号：0 是可见部分的第一行，负数是历史，-1 是最近的一行历史）
+    public static func captureCommand(pane: String, start: Int, end: Int) -> String? {
+        guard isPaneID(pane) else { return nil }
+        return "capture-pane -p -e -N -t \(pane) -S \(start) -E \(end)"
+    }
+
+    // MARK: 控制模式里送字、送键
+
+    /// 控制模式里的一个参数：用双引号包起来。双引号里 tmux 会处理的字符（反斜杠、双引号、$、~）和控制字符都转义（换行写成 \n），
+    /// 别的（中文、emoji、; # { }）原样放着。这样一行命令里不会出现真的换行，字也不会被 tmux 改掉
+    public static func quoted(_ s: String) -> String {
+        var out = "\""
+        for u in s.unicodeScalars {
+            switch u {
+            case "\\": out += "\\\\"
+            case "\"": out += "\\\""
+            case "$": out += "\\$"
+            case "~": out += "\\~"
+            case "\n": out += "\\n"
+            case "\r": out += "\\r"
+            case "\t": out += "\\t"
+            case "\u{1B}": out += "\\e"
+            default:
+                if u.value < 0x20 || u.value == 0x7F {
+                    out += String(format: "\\%03o", u.value)
+                } else {
+                    out.unicodeScalars.append(u)
+                }
+            }
+        }
+        return out + "\""
+    }
+
+    /// 送字或者送一个键（控制模式里的一行）
+    public static func sendCommand(pane: String, input: TmuxInput) -> String? {
+        guard isPaneID(pane) else { return nil }
+        switch input {
+        case .literal(let text): return text.isEmpty ? nil : "send-keys -t \(pane) -l -- " + quoted(text)
+        case .key(let name): return name.isEmpty ? nil : "send-keys -t \(pane) -- " + quoted(name)
+        }
+    }
+
+    /// 原样送几个字节（鼠标滚轮的转义序列）
+    public static func sendBytesCommand(pane: String, bytes: [UInt8]) -> String? {
+        guard isPaneID(pane), !bytes.isEmpty else { return nil }
+        return "send-keys -t \(pane) -H " + bytes.map { String(format: "%02x", $0) }.joined(separator: " ")
+    }
+
+    public static func sendBytesArguments(pane: String, bytes: [UInt8]) -> [String] {
+        ["send-keys", "-t", pane, "-H"] + bytes.map { String(format: "%02x", $0) }
+    }
+
+    /// 粘贴：先放进一个临时缓冲，再贴进窗格（-p：程序要的话包上“括号粘贴”的标记，多行不会一行行执行；-d：贴完删掉缓冲）。
+    /// 换行由 paste-buffer 换成回车，和在终端里粘贴一样
+    public static func pasteCommands(pane: String, buffer: String, text: String) -> [String]? {
+        guard isPaneID(pane), !text.isEmpty else { return nil }
+        return ["set-buffer -b \(quoted(buffer)) -- " + quoted(text), "paste-buffer -p -d -b \(quoted(buffer)) -t \(pane)"]
+    }
+
+    public static func pasteArguments(pane: String, buffer: String, text: String) -> [[String]] {
+        [["set-buffer", "-b", buffer, "--", text], ["paste-buffer", "-p", "-d", "-b", buffer, "-t", pane]]
+    }
+
+    /// 把窗口改成 cols × rows（tmux 同时把这个窗口的 window-size 设成 manual：大小不再跟着接上的客户端变）
+    public static func resizeWindowArguments(window: String, cols: Int, rows: Int) -> [String]? {
+        guard isWindowID(window), cols > 0, rows > 0 else { return nil }
+        return ["resize-window", "-t", window, "-x", String(cols), "-y", String(rows)]
+    }
+
+    /// 让窗口大小重新跟着客户端走（去掉窗口自己的 window-size，用全局的 latest）：在 iTerm 里接上前用
+    public static func followClientSizeArguments(window: String) -> [String]? {
+        guard isWindowID(window) else { return nil }
+        return ["set-option", "-w", "-u", "-t", window, "window-size"]
+    }
+
+    /// 鼠标滚轮的转义序列（窗格里的程序要鼠标事件时送给它）。x、y 从 0 数
+    public static func wheelBytes(up: Bool, x: Int, y: Int, sgr: Bool) -> [UInt8] {
+        let button = up ? 64 : 65
+        if sgr { return Array("\u{1B}[<\(button);\(x + 1);\(y + 1)M".utf8) }
+        // 老的编码：每个值加 32 放进一个字节，最大 223
+        func byte(_ v: Int) -> UInt8 { UInt8(min(255, 32 + max(0, v))) }
+        return [0x1B, 0x5B, 0x4D, byte(button), byte(min(222, x) + 1), byte(min(222, y) + 1)]
     }
 
     public static func sendKeysArguments(pane: String, input: TmuxInput) -> [String] {
@@ -505,7 +646,7 @@ public enum Tmux {
         return "exec \(Shell.quote(tmux)) \(socket) attach -t \(Shell.quote("=" + session))"
     }
 
-    static func errorText(_ r: ShellResult) -> String {
+    public static func errorText(_ r: ShellResult) -> String {
         if r.timedOut { return L("tmux 超过时间没有响应") }
         let e = r.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
         return e.isEmpty ? L("退出码 \(r.status)") : e

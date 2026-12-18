@@ -62,6 +62,10 @@ struct PomeloApp: App {
             // 后面不自己加分隔线：系统往“显示”菜单里加“进入全屏幕”那几项时会自己带一条，再加就成两条了
             CommandGroup(before: .toolbar) {
                 RefreshCommand(model: model)
+                Button(model.prefs.sidebarHidden ? L("显示侧边栏") : L("收起侧边栏")) {
+                    withAnimation(Motion.ease) { model.prefs.sidebarHidden.toggle() }
+                }
+                .keyboardShortcut("s", modifiers: [.control, .command])
             }
             CommandGroup(replacing: .appTermination) {
                 if model.prefs.showMenuBarMonitor && model.prefs.keepRunningInBackground {

@@ -926,6 +926,16 @@ final class Preferences {
     /// 新建的 worktree 放在哪（“项目”页、任务交给 AI、MCP 的 create_worktree 共用；默认 ~/worktrees）
     var worktreeRoot: String { didSet { d.set(worktreeRoot, forKey: "worktreeRoot") } }
     var showMenuBarMonitor: Bool { didSet { d.set(showMenuBarMonitor, forKey: "showMenuBarMonitor") } }
+    /// 收起左边的侧边栏（⌃⌘S，或者侧边栏顶上的按钮）
+    var sidebarHidden: Bool { didSet { d.set(sidebarHidden, forKey: "sidebarHidden") } }
+    /// 终端页：字体（system = 系统等宽字体 SF Mono，别的是字体家族名）、字号、行高（字体本身行高的倍数）
+    var terminalFont: String { didSet { d.set(terminalFont, forKey: "terminalFont") } }
+    var terminalFontSize: Double { didSet { d.set(terminalFontSize, forKey: "terminalFontSize") } }
+    var terminalLineHeight: Double { didSet { d.set(terminalLineHeight, forKey: "terminalLineHeight") } }
+    /// 终端页：⌥ + 字母当 Meta 键送（默认关：⌥ 打出来什么字就送什么字，和“终端”App 一样）
+    var terminalOptionAsMeta: Bool { didSet { d.set(terminalOptionAsMeta, forKey: "terminalOptionAsMeta") } }
+    /// 终端页：收起左边的终端列表（⌘B）
+    var terminalsListHidden: Bool { didSet { d.set(terminalsListHidden, forKey: "terminalsListHidden") } }
     var menuBarItems: [String] { didSet { d.set(menuBarItems, forKey: "menuBarItems") } }
     /// 网络测速连哪里：nearby（就近节点，默认）/ apple（苹果分配的节点）
     var speedTestServer: String { didSet { d.set(speedTestServer, forKey: "speedTestServer") } }
@@ -1077,12 +1087,27 @@ final class Preferences {
     /// 换形象主题或主题色后，用它当视图的 id，让整棵视图重新取色
     var themeID: String { skin + "." + accent }
 
+    /// 终端字号、行高能调的范围
+    static let terminalFontSizes: ClosedRange<Double> = 9...28
+    static let terminalLineHeights: ClosedRange<Double> = 0.9...1.6
+
+    /// 终端字号调大 / 调小一号（⌘= / ⌘-），⌘0 回到默认
+    func adjustTerminalFont(_ step: Int) {
+        terminalFontSize = step == 0 ? 13 : min(Self.terminalFontSizes.upperBound, max(Self.terminalFontSizes.lowerBound, terminalFontSize + Double(step)))
+    }
+
     init() {
         d.register(defaults: [
             "trashUserData": true,
             "quitAppsBeforeCleaning": true,
             "largeFileMinMB": 100,
             "showMenuBarMonitor": true,
+            "sidebarHidden": false,
+            "terminalFont": "system",
+            "terminalFontSize": 13.0,
+            "terminalLineHeight": 1.1,
+            "terminalOptionAsMeta": false,
+            "terminalsListHidden": false,
             "menuBarItems": ["network", "memory"],
             "menuBarMascot": true,
             "menuBarStyle": "text",
@@ -1161,6 +1186,12 @@ final class Preferences {
         accent = validAccent
         ThemeAccent.current = ThemeAccent(stored: validAccent)
         showMenuBarMonitor = d.bool(forKey: "showMenuBarMonitor")
+        sidebarHidden = d.bool(forKey: "sidebarHidden")
+        terminalFont = d.string(forKey: "terminalFont").flatMap { $0.isEmpty ? nil : $0 } ?? "system"
+        terminalFontSize = min(Self.terminalFontSizes.upperBound, max(Self.terminalFontSizes.lowerBound, d.double(forKey: "terminalFontSize")))
+        terminalLineHeight = min(Self.terminalLineHeights.upperBound, max(Self.terminalLineHeights.lowerBound, d.double(forKey: "terminalLineHeight")))
+        terminalOptionAsMeta = d.bool(forKey: "terminalOptionAsMeta")
+        terminalsListHidden = d.bool(forKey: "terminalsListHidden")
         // 2.1 开发版里的“磁盘已用百分比”改成“剩余百分比”
         menuBarItems = (d.stringArray(forKey: "menuBarItems") ?? ["network", "memory"]).map { $0 == "diskUsed" ? "diskPercent" : $0 }
         menuBarMascot = d.bool(forKey: "menuBarMascot")

@@ -2,7 +2,7 @@ import AppKit
 import PomeloCore
 import SwiftUI
 
-// “终端”页：左边 项目 → worktree → 终端，右边一面墙的实时缩略画面；点一块看大画面、打字、发按键。
+// “终端”页：左边 项目 → worktree → 终端（⌘B 收起），右边一面墙的实时缩略画面；点一块打开大画面，直接在里面打字。
 
 struct TerminalsView: View {
     @Environment(AppModel.self) private var model
@@ -16,6 +16,12 @@ struct TerminalsView: View {
                         NewTerminalMenu()
                         Button { m.refresh() } label: { Image(systemName: "arrow.clockwise") }
                             .help(L("重新读一遍终端列表"))
+                        Button { withAnimation(Motion.ease) { model.prefs.terminalsListHidden.toggle() } } label: {
+                            Image(systemName: "sidebar.left")
+                        }
+                        .keyboardShortcut("b", modifiers: .command)
+                        .help(model.prefs.terminalsListHidden ? L("显示终端列表（⌘B）") : L("收起终端列表（⌘B）"))
+                        .accessibilityLabel(model.prefs.terminalsListHidden ? L("显示终端列表") : L("收起终端列表"))
                     }
                 }
             }
@@ -58,8 +64,11 @@ struct TerminalsView: View {
             TmuxMissingView()
         case .ready:
             HStack(alignment: .top, spacing: 16) {
-                TerminalsSidebarList()
-                    .frame(width: 236)
+                if !model.prefs.terminalsListHidden {
+                    TerminalsSidebarList()
+                        .frame(width: 236)
+                        .transition(.move(edge: .leading).combined(with: .opacity))
+                }
                 Group {
                     if let pane = m.focusedPane {
                         TerminalFocusView(pane: pane)
@@ -392,7 +401,7 @@ private struct TerminalTile: View {
                 .frame(height: 24)
                 .background(Theme.warn.opacity(0.1))
             }
-            TerminalScreenView(box: m.box(p.paneID), tile: true)
+            TileScreen(box: m.box(p.paneID))
                 .frame(height: 188)
                 .background(TerminalPalette.background)
         }
@@ -407,18 +416,27 @@ private struct TerminalTile: View {
     }
 }
 
+/// 缩略图里的那一屏：单独一个视图，画面一变只有它重画
+private struct TileScreen: View {
+    @Environment(AppModel.self) private var model
+    let box: TerminalScreenBox
+
+    var body: some View {
+        TerminalLinesView(screen: box.screen, fontName: model.prefs.terminalFont)
+    }
+}
+
 // MARK: - 大画面
 
 private struct TerminalFocusView: View {
     @Environment(AppModel.self) private var model
     let pane: TmuxPane
-    @FocusState private var inputFocused: Bool
 
     var body: some View {
-        @Bindable var m = model.terminals
+        let m = model.terminals
         let p = pane
         VStack(alignment: .leading, spacing: 10) {
-            // 整行放得下就带文字；放不下（窗口窄、英文长）时两个按钮只留图标
+            // 整行放得下就带文字；放不下（窗口窄、英文长）时按钮只留图标
             ViewThatFits(in: .horizontal) {
                 header(p, labels: true)
                 header(p, labels: false)
@@ -432,8 +450,7 @@ private struct TerminalFocusView: View {
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.warn.opacity(0.1)))
             }
-            FocusScreen(pane: p)
-            inputBar(p)
+            FocusTerminal(pane: p)
         }
     }
 
@@ -443,6 +460,7 @@ private struct TerminalFocusView: View {
             Button { m.focused = nil } label: { Label("全部终端", systemImage: "chevron.left") }
                 .buttonStyle(StudioButtonStyle(kind: .quiet))
                 .fixedSize()
+            if model.prefs.terminalsListHidden { PaneSwitcher(current: p) }
             StatusDot(color: m.dotColor(p))
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: p.displayTitle).font(.geist(14, .semibold)).lineLimit(1)
@@ -453,10 +471,17 @@ private struct TerminalFocusView: View {
             .frame(minWidth: 60, idealWidth: 150, maxWidth: 360, alignment: .leading)
             if let s = m.status(p) { Pill(text: s.text, color: s.color).fixedSize() }
             Spacer(minLength: 8)
+            FontSizeControl()
             actions(p, labels: labels)
             Menu {
                 Button(L("改名…")) { m.renameRequest = TerminalsModel.RenameRequest(pane: p, name: p.displayTitle) }
                 Button(L("复制目录")) { model.repos.copyPath(p.path) }
+                Divider()
+                Button(L("字号恢复默认")) { model.prefs.adjustTerminalFont(0) }
+                Button(L("终端设置…")) {
+                    model.settingsTab = .dev
+                    model.section = .settings
+                }
                 Divider()
                 Button(L("关闭…"), role: .destructive) { m.requestClose(p) }
             } label: { Image(systemName: "ellipsis") }
@@ -466,96 +491,110 @@ private struct TerminalFocusView: View {
 
     private func actions(_ p: TmuxPane, labels: Bool) -> some View {
         let m = model.terminals
-        let history = m.historyLines > 0 ? L("只看当前") : L("更早的输出")
         let attach = L("在 \(model.repos.commandRunnerName) 里接上")
-        return HStack(spacing: 8) {
-            Button { m.toggleHistory() } label: {
-                if labels { Label(history, systemImage: "clock.arrow.circlepath") } else { Image(systemName: "clock.arrow.circlepath") }
-            }
-            .help(L("连同上面的历史一起显示（最多 50000 行）"))
-            .accessibilityLabel(history)
-            Button { m.attachInTerminal(p) } label: {
-                if labels { Label(attach, systemImage: "arrow.up.forward.app") } else { Image(systemName: "arrow.up.forward.app") }
-            }
-            .help(L("在新窗口里 tmux attach 到这个会话；关掉那个窗口只是断开，终端照常在跑"))
-            .accessibilityLabel(attach)
+        return Button { m.attachInTerminal(p) } label: {
+            if labels { Label(attach, systemImage: "arrow.up.forward.app") } else { Image(systemName: "arrow.up.forward.app") }
         }
+        .help(L("在新窗口里 tmux attach 到这个会话；关掉那个窗口只是断开，终端照常在跑"))
+        .accessibilityLabel(attach)
         .fixedSize()
     }
-
-    private func inputBar(_ p: TmuxPane) -> some View {
-        @Bindable var m = model.terminals
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                TextField(m.directTyping ? L("直接打字开着：按键都送进终端") : L("输入一行，回车发送"), text: $m.input)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.geistMono(12))
-                    .focused($inputFocused)
-                    .onSubmit { m.sendInputLine(); inputFocused = true }
-                    .disabled(m.directTyping || p.dead)
-                Button("发送") { m.sendInputLine() }
-                    .buttonStyle(StudioButtonStyle(kind: .primary))
-                    .disabled(m.directTyping || p.dead)
-            }
-            HStack(spacing: 6) {
-                ForEach(Self.quickKeys, id: \.key) { k in
-                    Button(k.title) { m.sendKey(k.key) }
-                        .buttonStyle(StudioButtonStyle(kind: .quiet))
-                        .help(k.help)
-                        .disabled(p.dead)
-                }
-                Spacer(minLength: 8)
-                Toggle(isOn: $m.directTyping) {
-                    Text("直接打字（实验）").font(.uiCallout)
-                }
-                .disabled(p.dead)
-                .help(L("开着时键盘按键直接送进这个终端（⌘ 开头的快捷键照常给大肥鱼管家）。中文输入法的组字不经过这里，打中文请用上面的输入框"))
-            }
-        }
-    }
-
-    private struct QuickKey { let title: String; let key: String; let help: String }
-    private static let quickKeys: [QuickKey] = [
-        QuickKey(title: L("回车"), key: "Enter", help: L("回车（确认批准框里选中的那一项）")),
-        QuickKey(title: "Esc", key: "Escape", help: L("Esc（取消、退出当前的选择）")),
-        QuickKey(title: "Ctrl-C", key: "C-c", help: L("中断正在运行的程序")),
-        QuickKey(title: "↑", key: "Up", help: L("上")),
-        QuickKey(title: "↓", key: "Down", help: L("下")),
-        QuickKey(title: "Tab", key: "Tab", help: L("补全 / 切换")),
-    ]
 }
 
-/// 大画面里的那一屏：单独一个视图，画面一变只有它重画（上面的标题、下面的输入框不跟着算）
-private struct FocusScreen: View {
+/// 字号：小 A、13、大 A（⌘- / ⌘=；⌘0 已经是“前往 › 显示器”，恢复默认放在“…”菜单里）
+private struct FontSizeControl: View {
     @Environment(AppModel.self) private var model
-    let pane: TmuxPane
 
     var body: some View {
-        let p = pane
-        let m = model.terminals
-        let box = m.box(p.paneID)
-        GeometryReader { geo in
-            let cols = max(40, box.screen?.width ?? p.width)
-            let size = min(13, max(9, (geo.size.width - 28) / (CGFloat(cols) * 0.6)))
-            ScrollViewReader { proxy in
-                ScrollView([.vertical, .horizontal]) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        if m.historyLines > 0, (box.screen?.historyLines ?? 0) >= m.historyLines, m.historyLines < 50_000 {
-                            Button(L("再往前看")) { m.loadMoreHistory() }.buttonStyle(StudioButtonStyle(kind: .quiet))
-                        }
-                        TerminalScreenView(box: box, fontSize: size, showCursor: true)
-                        Color.clear.frame(height: 1).id("bottom")
-                    }
-                    .padding(14)
-                    .frame(minWidth: max(0, geo.size.width - 20), minHeight: max(0, geo.size.height - 20), alignment: .topLeading)
-                }
-                .defaultScrollAnchor(.bottom)
-                .onChange(of: m.historyLines) { proxy.scrollTo("bottom", anchor: .bottom) }
+        let prefs = model.prefs
+        HStack(spacing: 0) {
+            Button { prefs.adjustTerminalFont(-1) } label: {
+                Text(verbatim: "A").font(.system(size: 10, weight: .semibold)).frame(width: 22, height: 20).contentShape(Rectangle())
             }
+            .keyboardShortcut("-", modifiers: .command)
+            .help(L("字小一点（⌘-）"))
+            .disabled(prefs.terminalFontSize <= Preferences.terminalFontSizes.lowerBound)
+            Text(verbatim: "\(Int(prefs.terminalFontSize))").font(.geistMono(11, .medium)).foregroundStyle(Theme.ink2)
+                .frame(minWidth: 22)
+                .help(L("终端字号（pt）"))
+            Button { prefs.adjustTerminalFont(1) } label: {
+                Text(verbatim: "A").font(.system(size: 14, weight: .semibold)).frame(width: 22, height: 20).contentShape(Rectangle())
+            }
+            .keyboardShortcut("=", modifiers: .command)
+            .help(L("字大一点（⌘=）"))
+            .disabled(prefs.terminalFontSize >= Preferences.terminalFontSizes.upperBound)
         }
-        .background(TerminalPalette.background)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(m.directTyping ? Theme.accent.opacity(0.7) : Theme.line, lineWidth: m.directTyping ? 1.5 : 1))
-        .environment(\.colorScheme, .dark)
+        .buttonStyle(.borderless)
+        .padding(.horizontal, 4)
+        .background(Capsule().fill(Theme.overlay(0.06)))
+        .overlay(Capsule().strokeBorder(Theme.line, lineWidth: 1))
+        .fixedSize()
+    }
+}
+
+/// 列表收起时换终端：一个下拉菜单，按 项目 / 文件夹 分组
+private struct PaneSwitcher: View {
+    @Environment(AppModel.self) private var model
+    let current: TmuxPane
+
+    var body: some View {
+        let m = model.terminals
+        Menu {
+            ForEach(m.projects) { project in
+                Section(project.name) {
+                    ForEach(project.workspaces) { ws in
+                        ForEach(ws.panes, id: \.self) { id in
+                            if let p = m.panes.first(where: { $0.paneID == id }) {
+                                Button {
+                                    m.focused = p.paneID
+                                } label: {
+                                    Text(verbatim: (p.paneID == current.paneID ? "✓ " : "") + p.displayTitle + "  ·  " + ws.title)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "rectangle.stack")
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        .help(L("换一个终端"))
+        .accessibilityLabel(L("换一个终端"))
+    }
+}
+
+/// 大画面里的终端：单独一个视图，画面一变只有它重画（上面的标题不跟着算）
+private struct FocusTerminal: View {
+    @Environment(AppModel.self) private var model
+    let pane: TmuxPane
+    @State private var typing = false
+
+    var body: some View {
+        let m = model.terminals
+        let prefs = model.prefs
+        let box = m.box(pane.paneID)
+        TerminalCanvasView(pane: pane, screen: box.screen, model: m, fontName: prefs.terminalFont, fontSize: CGFloat(prefs.terminalFontSize),
+                           lineHeight: CGFloat(prefs.terminalLineHeight), optionAsMeta: prefs.terminalOptionAsMeta,
+                           accent: NSColor(Theme.accent)) { typing = $0 }
+            .background(TerminalPalette.background)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(typing ? Theme.accent.opacity(0.55) : Theme.line, lineWidth: typing ? 1.5 : 1))
+            .overlay(alignment: .bottomTrailing) {
+                // 没在打字时提示一下：点一下就能打字
+                if !typing && !pane.dead {
+                    Label("点一下开始打字", systemImage: "keyboard")
+                        .font(.geist(11, .medium))
+                        .foregroundStyle(Color.white.opacity(0.7))
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(Capsule().fill(Color.white.opacity(0.08)))
+                        .padding(14)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                }
+            }
+            .animation(Motion.ease, value: typing)
+            .environment(\.colorScheme, .dark)
     }
 }

@@ -43,6 +43,8 @@ struct DevSettingsForm: View {
                 }
             }
 
+            TerminalPageSettings()
+
             Section {
                 LabeledContent("文件夹") {
                     HStack(spacing: 10) {
@@ -149,4 +151,81 @@ extension ScriptCommand.Mode {
         case .terminal: return L("在终端里运行")
         }
     }
+}
+
+/// “终端”页的字体、字号、行高、⌥ 键（大画面和缩略图都用这套字体）
+struct TerminalPageSettings: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var prefs = model.prefs
+        Section {
+            Picker("字体", selection: $prefs.terminalFont) {
+                Text("系统等宽字体（SF Mono）").tag("system")
+                ForEach(TerminalFontChoices.families(including: prefs.terminalFont), id: \.self) { Text(verbatim: $0).tag($0) }
+            }
+            LabeledContent("字号") {
+                HStack(spacing: 10) {
+                    // 不用 step：带 step 的滑块会画一排刻度，太密；取值时自己取整
+                    Slider(value: Binding(get: { model.prefs.terminalFontSize }, set: { model.prefs.terminalFontSize = $0.rounded() }),
+                           in: Preferences.terminalFontSizes).frame(width: 200)
+                    Text(verbatim: "\(Int(prefs.terminalFontSize)) pt").font(.geistMono(12)).foregroundStyle(Theme.ink2).frame(width: 44, alignment: .trailing)
+                }
+            }
+            LabeledContent("行高") {
+                HStack(spacing: 10) {
+                    Slider(value: Binding(get: { model.prefs.terminalLineHeight }, set: { model.prefs.terminalLineHeight = ($0 * 20).rounded() / 20 }),
+                           in: Preferences.terminalLineHeights).frame(width: 200)
+                    Text(verbatim: String(format: "%.2f", prefs.terminalLineHeight)).font(.geistMono(12)).foregroundStyle(Theme.ink2)
+                        .frame(width: 44, alignment: .trailing)
+                }
+            }
+            Toggle("⌥ 键当 Meta 键", isOn: $prefs.terminalOptionAsMeta)
+            TerminalLinesView(screen: TerminalFontChoices.preview, fontName: prefs.terminalFont, fontSize: CGFloat(prefs.terminalFontSize),
+                              lineHeight: CGFloat(prefs.terminalLineHeight))
+                .frame(height: min(220, CGFloat(prefs.terminalFontSize) * CGFloat(prefs.terminalLineHeight) * 1.35 * 5 + 16))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
+        } header: {
+            Text("终端页")
+        } footer: {
+            FooterNote(L("大画面里也能用 ⌘= / ⌘- 调字号。框线和中文按格子画，换什么字体都对得齐；字体里没有的字（中文、emoji）用系统的替补字体。⌥ 键当 Meta 键时 ⌥B、⌥F 这些按 Esc 加字母送（按单词移动光标），关着时 ⌥ 打出来什么字就送什么字。"))
+        }
+    }
+}
+
+/// 能选的终端字体：这台 Mac 上装的等宽字体（第一次打开设置时找一遍，记着）
+@MainActor
+enum TerminalFontChoices {
+    private static var cached: [String]?
+
+    static func families(including current: String) -> [String] {
+        if cached == nil {
+            let fm = NSFontManager.shared
+            var list = fm.availableFontFamilies.filter { family in
+                guard !family.hasPrefix("."), let member = fm.availableMembers(ofFontFamily: family)?.first,
+                      let name = member.first as? String, let font = NSFont(name: name, size: 12) else { return false }
+                return font.isFixedPitch
+            }
+            if PomeloFonts.available, !list.contains("Geist Mono") { list.append("Geist Mono") }
+            cached = list.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+        }
+        var out = cached ?? []
+        if current != "system", !out.contains(current) { out.insert(current, at: 0) }
+        return out
+    }
+
+    /// 预览：提示符、中文、框线（编的）
+    static let preview: TerminalScreen = {
+        let e = "\u{1B}["
+        let text = [
+            "\(e)1;38;2;183;189;248m~/code/demo-app\(e)0m \(e)32mmain\(e)0m \(e)35m❯\(e)0m git status --short",
+            " \(e)33mM\(e)0m src/app.ts   \(e)90m# " + L("中文和框线都按格子对齐") + "\(e)0m",
+            "\(e)38;5;209m╭──────────────╮\(e)0m \(e)7m " + L("反色") + " \(e)0m \(e)1m" + L("粗体") + "\(e)0m \(e)3mitalic\(e)0m",
+            // 框里那行故意用中文：演示一个中文字占两格、右边的竖线照样对齐
+            "\(e)38;5;209m│\(e)0m 中文对齐 ok  \(e)38;5;209m│\(e)0m ▁▂▃▅▆▇ ⣿⣶⣤",  // l10n:keep
+            "\(e)38;5;209m╰──────────────╯\(e)0m",
+        ].joined(separator: "\n")
+        return TerminalScreen(lines: TerminalANSI.parse(text), width: 80, height: 5)
+    }()
 }

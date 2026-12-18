@@ -7,12 +7,14 @@ import Foundation
 /// 所有状态都在自己的串行队列上；回调（新画面、结构变了）也在这个队列上调用，调用方自己切回主线程
 public final class TmuxLive: @unchecked Sendable {
     public struct Options: Sendable {
-        /// 正在看的窗格两次抓画面至少隔多久
-        public var focusedInterval: TimeInterval = 0.1
+        /// 正在看的窗格两次抓画面至少隔多久（每秒最多 60 次，和屏幕刷新一样快：打字的回显马上看得到）
+        public var focusedInterval: TimeInterval = 1.0 / 60
         /// 缩略图
         public var tileInterval: TimeInterval = 0.25
         /// 有输出后先等这么一下再抓：打字的回显和命令的输出往往前后脚到，一起抓（不然抓了回显，输出要等下一个间隔）
         public var settle: TimeInterval = 0.012
+        /// 正在看的窗格等得短一点（打字的回显要快）
+        public var focusedSettle: TimeInterval = 0.004
         /// 结构变化（窗口增减、改名）攒多久再通知
         public var structureDelay: TimeInterval = 0.15
         /// 最多同时连几个会话（再多的会话只在切到它们时更新）
@@ -44,6 +46,9 @@ public final class TmuxLive: @unchecked Sendable {
     private var active = false
     /// 连不上的会话：一会儿再试（会话刚被关掉时别一直重连）
     private var retryAfter: [String: Date] = [:]
+    /// 没有客户端时（很少见）退回跑 tmux 进程：按顺序一个个跑
+    private let fallbackQueue = DispatchQueue(label: "app.dafeiyu.terminals.live.fallback", qos: .userInitiated)
+    private var pasteCounter = 0
 
     public init(server: TmuxServer, options: Options = Options(),
                 onScreen: @escaping (String, TerminalScreen) -> Void, onStructure: @escaping () -> Void) {
@@ -73,10 +78,117 @@ public final class TmuxLive: @unchecked Sendable {
 
     /// 马上再抓一次（打完字、点了按键之后）
     public func poke(_ pane: String) {
+        queue.async { [self] in markDirty(pane) }
+    }
+
+    private func markDirty(_ pane: String) {
+        guard watched[pane] != nil else { return }
+        dirty.insert(pane)
+        pump()
+    }
+
+    // MARK: 送字、粘贴、改大小、读历史
+    // 都从控制模式客户端发（打一个字不用开一个 tmux 进程，前后顺序也不会乱）；一个客户端都没有时才跑 tmux 进程
+
+    /// 送字、送键。done：都送到了是 nil，出错了是错误信息（在内部队列上调用）
+    public func send(_ inputs: [TmuxInput], to pane: String, done: (@Sendable (String?) -> Void)? = nil) {
+        let commands = inputs.compactMap { Tmux.sendCommand(pane: pane, input: $0) }
+        let fallback = inputs.map { Tmux.sendKeysArguments(pane: pane, input: $0) }
+        guard !commands.isEmpty else { return }
+        queue.async { [self] in perform(commands, fallback: fallback, pane: pane, done: done) }
+    }
+
+    /// 原样送几个字节（鼠标滚轮）
+    public func sendBytes(_ bytes: [UInt8], to pane: String) {
+        guard let command = Tmux.sendBytesCommand(pane: pane, bytes: bytes) else { return }
+        let fallback = [Tmux.sendBytesArguments(pane: pane, bytes: bytes)]
+        queue.async { [self] in perform([command], fallback: fallback, pane: pane, done: nil) }
+    }
+
+    /// 粘贴一段字（可以多行）
+    public func paste(_ text: String, to pane: String, done: (@Sendable (String?) -> Void)? = nil) {
         queue.async { [self] in
-            guard watched[pane] != nil else { return }
-            dirty.insert(pane)
-            pump()
+            pasteCounter += 1
+            let buffer = "dfy-paste-\(pasteCounter)"
+            guard let commands = Tmux.pasteCommands(pane: pane, buffer: buffer, text: text) else { return }
+            perform(commands, fallback: Tmux.pasteArguments(pane: pane, buffer: buffer, text: text), pane: pane, done: done)
+        }
+    }
+
+    /// 把窗口改成 cols × rows（大画面的大小跟着页面走）
+    public func resize(window: String, pane: String, cols: Int, rows: Int, done: (@Sendable (String?) -> Void)? = nil) {
+        guard let args = Tmux.resizeWindowArguments(window: window, cols: cols, rows: rows) else { return }
+        queue.async { [self] in perform([args.joined(separator: " ")], fallback: [args], pane: pane, done: done) }
+    }
+
+    /// 读第 start 到第 end 行历史（tmux 的行号，负数）。前后各读一次历史有多少行，中间有新输出把历史往上推了的话这次不算（回 nil，等下次再读），
+    /// 这样回来的每一行都知道自己是从最早那行数起的第几行
+    public func history(pane: String, start: Int, end: Int, completion: @escaping @Sendable (TmuxHistoryChunk?) -> Void) {
+        queue.async { [self] in
+            guard start <= end, let c = client(for: pane), let size = Tmux.historySizeCommand(pane: pane),
+                  let capture = Tmux.captureCommand(pane: pane, start: start, end: end) else {
+                completion(nil)
+                return
+            }
+            func parse(_ ok: Bool, _ lines: [String]) -> [Int]? {
+                guard ok, let f = lines.first?.split(separator: " ").compactMap({ Int($0) }), f.count == 2 else { return nil }
+                return f
+            }
+            var before: [Int]?
+            var captured: [String]?
+            c.send(size) { ok, lines in before = parse(ok, lines) }
+            c.send(capture) { ok, lines in captured = ok ? lines : nil }
+            c.send(size) { ok, lines in
+                guard let b = before, b == parse(ok, lines), let captured else {
+                    completion(nil)
+                    return
+                }
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let h = b[0]
+                    let text = captured.isEmpty ? "" : captured.joined(separator: "\n") + "\n"
+                    let lines = TerminalANSI.parse(text)
+                    // tmux 把超出范围的行号收到历史的开头；只留历史里的行（可见部分不要）
+                    let first = h + max(start, -h)
+                    let count = max(0, min(lines.count, h - first))
+                    completion(TmuxHistoryChunk(historySize: h, width: b[1], firstRow: first, lines: Array(lines.prefix(count))))
+                }
+            }
+        }
+    }
+
+    /// 发命令用哪个客户端：这个窗格所在会话的；没有就随便一个连着的（命令里写明了窗格，哪个客户端发都一样）
+    private func client(for pane: String) -> TmuxControlClient? {
+        if let s = watched[pane], let c = clients[s], c.isRunning { return c }
+        return clients.values.first(where: \.isRunning)
+    }
+
+    /// 按顺序发几条命令，最后一条回来时告诉调用方（第一条出错的信息）。
+    /// 走客户端时不用另外再抓：程序有回显、有输出，tmux 会发 %output 叫醒我们（马上抓一次反而抓到的是还没变的画面，回显要多等一个间隔）
+    private func perform(_ commands: [String], fallback: [[String]], pane: String, done: (@Sendable (String?) -> Void)?) {
+        if let c = client(for: pane) {
+            var failure: String?
+            for (i, command) in commands.enumerated() {
+                let last = i == commands.count - 1
+                c.send(command) { ok, lines in
+                    if !ok, failure == nil { failure = lines.joined(separator: " ").trimmingCharacters(in: .whitespaces) }
+                    guard last else { return }
+                    done?(failure.map { $0.isEmpty ? "tmux" : $0 })
+                }
+            }
+            return
+        }
+        let server = server
+        fallbackQueue.async { [weak self] in
+            var failure: String?
+            for args in fallback {
+                let r = server.run(args)
+                if !r.ok {
+                    failure = Tmux.errorText(r)
+                    break
+                }
+            }
+            done?(failure)
+            self?.poke(pane)
         }
     }
 
@@ -179,8 +291,9 @@ public final class TmuxLive: @unchecked Sendable {
         let now = Date()
         var next: Date?
         for pane in dirty where !inFlight.contains(pane) {
+            let settle = pane == focused ? options.focusedSettle : options.settle
             let due = max((lastCapture[pane] ?? .distantPast).addingTimeInterval(interval(pane)),
-                          (dirtySince[pane] ?? .distantPast).addingTimeInterval(options.settle))
+                          (dirtySince[pane] ?? .distantPast).addingTimeInterval(settle))
             if due <= now {
                 capture(pane)
             } else {
@@ -252,6 +365,11 @@ public final class TmuxLive: @unchecked Sendable {
                 screen.alternate = c.alternate
                 screen.historySize = c.history
                 screen.historyLines = max(0, screen.lines.count - c.height)
+                screen.historyLimit = c.historyLimit
+                screen.mouseReporting = c.mouse
+                screen.mouseSGR = c.mouseSGR
+                screen.windowWidth = c.windowWidth
+                screen.windowHeight = c.windowHeight
                 if c.visible {
                     screen.cursorX = c.x
                     screen.cursorY = c.y

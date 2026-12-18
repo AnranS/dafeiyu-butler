@@ -678,6 +678,43 @@ extension AppModel {
                     await shot("terminals-sample-focus-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
                     terminals.focused = "%3"
                     await shot("terminals-sample-focus-narrow", view: RootView().environment(self), size: NSSize(width: 1080, height: 680))
+                    // 收起终端列表、再收起侧边栏：大画面占满；换个字号；带历史的那个有滚动条
+                    terminals.focused = "%2"
+                    prefs.terminalsListHidden = true
+                    await shot("terminals-sample-listhidden", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    prefs.sidebarHidden = true
+                    await shot("terminals-sample-fullwidth", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    terminals.focused = "%1"
+                    prefs.terminalFontSize = 17
+                    await shot("terminals-sample-font17", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    // 选字：双击点在词最后一个字的右半边、双击后往回拖、三击后往上拖、双击一行字后面的空白
+                    @MainActor func canvasIn(_ v: NSView?) -> TerminalCanvas? {
+                        guard let v else { return nil }
+                        if let c = v as? TerminalCanvas { return c }
+                        for sub in v.subviews { if let c = canvasIn(sub) { return c } }
+                        return nil
+                    }
+                    if let canvas = canvasIn(window.contentView) {
+                        let h = canvas.debugHistoryRows
+                        let word = canvas.debugClick(row: h + 6, col: 10, clicks: 2, rightHalf: true) ?? "nil"
+                        let back = canvas.debugClick(row: h + 6, col: 14, clicks: 2, dragTo: (h + 6, 9)) ?? "nil"
+                        let lines = canvas.debugClick(row: h + 6, col: 3, clicks: 3, dragTo: (h + 5, 3)) ?? "nil"
+                        let blank = canvas.debugClick(row: h + 7, col: 40, clicks: 2) ?? "nil"
+                        log("terminals-sample: select word=[\(word)] back=[\(back)] lines=[\(lines.replacingOccurrences(of: "\n", with: " | "))] blank=[\(blank)]")
+                        canvas.clearSelection(nil)
+                    } else {
+                        log("terminals-sample: no canvas")
+                    }
+                    prefs.terminalFontSize = 13
+                    prefs.sidebarHidden = false
+                    prefs.terminalsListHidden = false
+                    // 设置 › 开发 里的“终端页”那一块（只截这一块，不读别的配置）
+                    for dark in [true, false] {
+                        let view = Form { TerminalPageSettings() }.formStyle(.grouped).toggleStyle(InkToggleStyle(fill: true)).scrollDisabled(true)
+                            .environment(self).background(Theme.page).momentsAppearance(dark ? .dark : .light)
+                        await shot(dark ? "terminals-sample-settings" : "terminals-sample-settings-light", view: view,
+                                   size: NSSize(width: 760, height: 560), dark: dark)
+                    }
                     terminals.focused = nil
                     terminals.debugMissing()
                     await shot("terminals-missing", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
@@ -752,13 +789,27 @@ extension AppModel {
                             try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: Paths.join(outDir, "terminals-live.png")))
                             log("saved terminals-live.png")
                         }
-                        // 点开一个，打字
+                        // 点开一个：大画面的大小跟着页面走（tmux 的窗口改成放得下的列数、行数）
                         terminals.focused = a
+                        await wait(1.2)
+                        @MainActor func findCanvas(_ v: NSView?) -> TerminalCanvas? {
+                            guard let v else { return nil }
+                            if let c = v as? TerminalCanvas { return c }
+                            for sub in v.subviews { if let c = findCanvas(sub) { return c } }
+                            return nil
+                        }
+                        let canvas = findCanvas(window.contentView)
+                        let sized = terminals.box(a).screen
+                        log("terminals-live: canvas=\(canvas != nil) firstResponder=\(window.firstResponder === canvas) pane size \(sized?.width ?? 0)x\(sized?.height ?? 0) (was 100x28)")
+                        // 打字：字走输入法那条路（insertText），回车直接送
+                        canvas?.insertText("echo typed-from-app 中文", replacementRange: NSRange(location: NSNotFound, length: 0))
+                        if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                    windowNumber: window.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r",
+                                                    isARepeat: false, keyCode: 36) {
+                            canvas?.keyDown(with: e)
+                        }
                         await wait(0.8)
-                        terminals.input = "echo typed-from-app"
-                        terminals.sendInputLine()
-                        await wait(0.8)
-                        log("terminals-live: typed line visible=\(terminals.box(a).screen?.text.contains("typed-from-app") == true)")
+                        log("terminals-live: typed line visible=\(terminals.box(a).screen?.lines.contains { $0.text.hasPrefix("typed-from-app 中文") } == true)")
                         var focusedLatencies: [Int] = []
                         for i in 0..<5 {
                             let marker = "focus-\(i)-\(tag)"
@@ -768,33 +819,47 @@ extension AppModel {
                             focusedLatencies.append(Int(Date().timeIntervalSince(t0) * 1000))
                         }
                         log("terminals-live: focused pane send→screen latency ms \(focusedLatencies)")
-                        // 直接打字：按键变成 send-keys
-                        terminals.directTyping = true
-                        for ch in "echo keys" {
-                            if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                                        windowNumber: window.windowNumber, context: nil, characters: String(ch),
-                                                        charactersIgnoringModifiers: String(ch), isARepeat: false, keyCode: 0) {
-                                NSApp.postEvent(e, atStart: false)
+                        // 打字的延迟：按键 → 控制模式送进去 → 回显出现在画面上
+                        var typingLatencies: [Int] = []
+                        for ch in "abcde" {
+                            let t0 = Date()
+                            canvas?.insertText(String(ch), replacementRange: NSRange(location: NSNotFound, length: 0))
+                            for _ in 0..<200 where !(terminals.box(a).screen?.lines.contains { $0.text.contains("$ " + "abcde".prefix(while: { $0 != ch }) + String(ch)) } ?? false) {
+                                await wait(0.002)
+                            }
+                            typingLatencies.append(Int(Date().timeIntervalSince(t0) * 1000))
+                        }
+                        canvas?.keyDown(with: NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .control, timestamp: 0, windowNumber: window.windowNumber,
+                                                               context: nil, characters: "\u{15}", charactersIgnoringModifiers: "u", isARepeat: false, keyCode: 32)!)
+                        log("terminals-live: keystroke→echo latency ms \(typingLatencies)")
+                        // 粘贴两行：两条命令都执行
+                        terminals.paste("echo pasted-1\necho pasted-2\n", to: a)
+                        await wait(0.8)
+                        let pasted = terminals.box(a).screen?.lines.map(\.text) ?? []
+                        log("terminals-live: paste ran both=\(pasted.contains { $0.hasPrefix("pasted-1") } && pasted.contains { $0.hasPrefix("pasted-2") })")
+                        @MainActor func save(_ name: String) {
+                            guard let host = window.contentView, let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+                            host.cacheDisplay(in: host.bounds, to: rep)
+                            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: Paths.join(outDir, name + ".png")))
+                            log("saved \(name).png")
+                        }
+                        save("terminals-live-focus")
+                        // 历史：往上翻时按块去读
+                        for i in 0..<300 { try server.sendLine("echo row-\(i)", to: a) }
+                        await wait(1.2)
+                        let h = terminals.box(a).screen?.historySize ?? 0
+                        let firstRow: String = await withCheckedContinuation { cont in
+                            terminals.fetchHistory(pane: a, start: -h, end: -h + 4) { chunk in
+                                cont.resume(returning: "rows from \(chunk?.firstRow ?? -1): \(chunk?.lines.map(\.text).joined(separator: " | ") ?? "nil")")
                             }
                         }
-                        if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                                    windowNumber: window.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r",
-                                                    isARepeat: false, keyCode: 36) {
-                            NSApp.postEvent(e, atStart: false)
+                        log("terminals-live: history size=\(h) \(firstRow)")
+                        if let canvas, let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 2400, wheel2: 0, wheel3: 0),
+                           let e = NSEvent(cgEvent: cg) {
+                            canvas.scrollWheel(with: e)
                         }
-                        await wait(1)
-                        terminals.directTyping = false
-                        log("terminals-live: direct typing reached pane=\(terminals.box(a).screen?.lines.contains { $0.text.hasPrefix("keys") } == true)")
-                        for i in 0..<60 { try server.sendLine("echo row-\(i)", to: a) }
                         await wait(0.8)
-                        terminals.toggleHistory()
-                        await wait(0.8)
-                        log("terminals-live: history lines=\(terminals.box(a).screen?.historyLines ?? -1)")
-                        if let host = window.contentView, let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
-                            host.cacheDisplay(in: host.bounds, to: rep)
-                            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: Paths.join(outDir, "terminals-live-focus.png")))
-                            log("saved terminals-live-focus.png")
-                        }
+                        save("terminals-live-scrolled")
                         // 在 iTerm 里接上：只看生成的命令，不真的开窗口
                         var opened: String?
                         terminals.commandFileOpener = { opened = $0 }

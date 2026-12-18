@@ -3,7 +3,8 @@ import Observation
 import PomeloCore
 
 // “终端”页（实验）：大肥鱼管家自己的 tmux 服务器（tmux -L dafeiyu）上的终端，按 项目 → worktree 分组，
-// 一面墙的实时缩略画面，点进去看大画面、打字、发按键；随时在 iTerm 里接上。终端模拟交给 tmux，这里只管理和显示。
+// 一面墙的实时缩略画面，点进去是一个能直接打字的大画面（TerminalCanvas）；随时在 iTerm 里接上。
+// 终端模拟交给 tmux（解析程序的输出、维护画面和历史），这里只管理、显示和把按键送过去。
 //
 // 不费电：页面看不见时什么都不跑（没有控制模式客户端、没有定时器）；看得见时靠 tmux 控制模式通知（见 TmuxLive），
 // 只抓页面上露出来的窗格；所有 tmux 命令都在后台线程上跑，不卡界面。
@@ -51,16 +52,9 @@ final class TerminalsModel {
     var focused: String? {
         didSet {
             guard focused != oldValue else { return }
-            historyLines = 0
-            if focused == nil { directTyping = false }
             rewatch()
         }
     }
-    /// 大画面里带多少行更早的输出（0 = 只看现在这一屏）
-    private(set) var historyLines = 0
-    /// “直接打字”：键盘按键直接送进窗格（实验）
-    var directTyping = false { didSet { if directTyping != oldValue { updateKeyMonitor() } } }
-    var input = ""
     var notice: String?
     var noticeIsFailure = false
     var closeRequest: TmuxPane?
@@ -81,9 +75,8 @@ final class TerminalsModel {
     @ObservationIgnored private var refreshQueued = false
     /// 刷新完以后要点开的窗格（通知、链接过来时窗格列表可能还没读）
     @ObservationIgnored private var pendingFocus: String?
-    /// 按键按顺序一个个送（每个都是一次 tmux send-keys）
+    /// 在 iTerm 里接上前先切窗口、窗格（按顺序跑）
     @ObservationIgnored private let sendQueue = DispatchQueue(label: "app.dafeiyu.terminals.send", qos: .userInitiated)
-    @ObservationIgnored private var keyMonitor: Any?
     @ObservationIgnored private var matchCache: (sessions: [AgentSession], panes: [TmuxPane], result: [String: AgentSession])?
     /// 调试截图用的示例数据：不跑 tmux
     @ObservationIgnored private(set) var sample = false
@@ -105,8 +98,6 @@ final class TerminalsModel {
     func disappear() {
         visible = false
         live?.stop()
-        directTyping = false
-        removeKeyMonitor()
     }
 
     /// 主窗口被挡住、收起时也停下来
@@ -263,21 +254,10 @@ final class TerminalsModel {
     private func rewatch() {
         guard visible, !sample, let live, app.mainWindowOnScreen || debugOffscreenWindow else { return }
         if let f = focusedPane {
-            live.watch([f], focused: f.paneID, history: historyLines)
+            live.watch([f], focused: f.paneID)
         } else {
             live.watch(wallPanes, focused: nil)
         }
-    }
-
-    /// 大画面：带上 / 收起更早的输出
-    func toggleHistory() {
-        historyLines = historyLines > 0 ? 0 : 2000
-        rewatch()
-    }
-
-    func loadMoreHistory() {
-        historyLines = min(50_000, max(2000, historyLines * 3))
-        rewatch()
     }
 
     // MARK: 智能体
@@ -421,67 +401,81 @@ final class TerminalsModel {
         return (ws?.panes ?? []).compactMap { id in panes.first { $0.paneID == id } }
     }
 
-    // MARK: 输入
+    // MARK: 输入（大画面里直接打字）
 
-    /// 输入框：打一行字再回车
-    func sendInputLine() {
-        guard let pane = focused else { return }
-        let text = input
-        input = ""
-        perform(Tmux.lineInputs(text), to: pane)
+    /// 智能体的命令名（窗格里跑着它们时 ⇧回车是换行不发送）
+    static let agentCommands = Set(CodingAgent.allCases.map { $0.command.lowercased() })
+
+    /// 送字、送键（从控制模式客户端发，按顺序到）
+    func send(_ inputs: [TmuxInput], to pane: String) {
+        guard !sample, let live else { return }
+        live.send(inputs, to: pane) { [weak self] error in self?.report(error) }
     }
 
-    func sendKey(_ name: String) {
-        guard let pane = focused else { return }
-        perform([.key(name)], to: pane)
+    /// 原样的字节（鼠标滚轮的转义序列）
+    func sendBytes(_ bytes: [UInt8], to pane: String) {
+        guard !sample else { return }
+        live?.sendBytes(bytes, to: pane)
     }
 
-    private func perform(_ inputs: [TmuxInput], to pane: String) {
-        guard let server, !sample else { return }
-        let live = live
-        sendQueue.async {
-            for input in inputs {
-                do {
-                    try server.send(input, to: pane)
-                } catch {
-                    let text = (error as? TmuxError)?.description ?? error.localizedDescription
-                    DispatchQueue.main.async { MainActor.assumeIsolated { self.show(text, failure: true) } }
+    /// ⌘V：整段贴进去
+    func paste(_ text: String, to pane: String) {
+        guard !sample, let live else { return }
+        live.paste(text, to: pane) { [weak self] error in self?.report(error) }
+    }
+
+    /// 大画面放得下 cols × rows：让窗口变成这么大（窗口里拆了几个窗格时，按这个窗格差多少把整个窗口放大 / 缩小）
+    func fit(pane: String, cols: Int, rows: Int) {
+        guard !sample, let live, let p = panes.first(where: { $0.paneID == pane }) else { return }
+        let s = boxes[pane]?.screen
+        let paneWidth = s.map { $0.width > 0 ? $0.width : p.width } ?? p.width
+        let paneHeight = s.map { $0.height > 0 ? $0.height : p.height } ?? p.height
+        let windowWidth = s.map { $0.windowWidth > 0 ? $0.windowWidth : paneWidth } ?? paneWidth
+        let windowHeight = s.map { $0.windowHeight > 0 ? $0.windowHeight : paneHeight } ?? paneHeight
+        let w = max(20, windowWidth + cols - paneWidth), h = max(5, windowHeight + rows - paneHeight)
+        live.resize(window: p.windowID, pane: pane, cols: min(w, 1000), rows: min(h, 500)) { [weak self] error in self?.report(error) }
+    }
+
+    /// 大画面往上翻时读历史
+    func fetchHistory(pane: String, start: Int, end: Int, completion: @escaping (TmuxHistoryChunk?) -> Void) {
+        #if DEBUG
+        if sample {
+            let h = boxes[pane]?.screen?.historySize ?? 0
+            let first = h + max(start, -h)
+            let lines = (first..<max(first, h + end + 1)).map { TerminalSamples.historyLine($0) }
+            DispatchQueue.main.async { completion(TmuxHistoryChunk(historySize: h, width: 120, firstRow: first, lines: lines)) }
+            return
+        }
+        #endif
+        guard let live else { completion(nil); return }
+        live.history(pane: pane, start: start, end: end) { chunk in
+            DispatchQueue.main.async { completion(chunk) }
+        }
+    }
+
+    /// 全选以后复制：整段历史和画面重新读一遍（折行的接回一行），放进剪贴板
+    func copyAll(pane: String) {
+        guard !sample, let server else { return }
+        Task.detached(priority: .userInitiated) {
+            let r = server.run(["capture-pane", "-p", "-J", "-S", "-", "-E", "-", "-t", pane])
+            let text = r.stdout.split(separator: "\n", omittingEmptySubsequences: false)
+                .map { $0.replacingOccurrences(of: "\\s+$", with: "", options: .regularExpression) }
+                .joined(separator: "\n").trimmingCharacters(in: .newlines)
+            await MainActor.run {
+                guard r.ok else {
+                    self.show(Tmux.errorText(r), failure: true)
                     return
                 }
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
             }
-            live?.poke(pane)
         }
     }
 
-    /// 直接打字：主窗口在前、这一页、点开了一个窗格时，按键送进窗格（⌘ 开头的快捷键照常给 App）。
-    /// 输入法的组字（中文拼音）不经过这里：中文请用下面的输入框
-    private func updateKeyMonitor() {
-        if directTyping { installKeyMonitor() } else { removeKeyMonitor() }
-    }
-
-    private func installKeyMonitor() {
-        guard keyMonitor == nil else { return }
-        // 输入框里的光标拿走，免得字同时打进输入框
-        app.mainWindow?.makeFirstResponder(nil)
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            let consumed = MainActor.assumeIsolated { () -> Bool in
-                guard let self, self.directTyping, let pane = self.focused, self.app.section == .terminals,
-                      let w = event.window, w === self.app.mainWindow || self.debugOffscreenWindow, w.attachedSheet == nil else { return false }
-                let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-                guard let input = TerminalKeys.input(keyCode: event.keyCode, characters: event.characters,
-                                                     charactersIgnoringModifiers: event.charactersIgnoringModifiers,
-                                                     control: flags.contains(.control), option: flags.contains(.option),
-                                                     shift: flags.contains(.shift), command: flags.contains(.command)) else { return false }
-                self.perform([input], to: pane)
-                return true
-            }
-            return consumed ? nil : event
-        }
-    }
-
-    private func removeKeyMonitor() {
-        if let m = keyMonitor { NSEvent.removeMonitor(m) }
-        keyMonitor = nil
+    /// tmux 回的错误显示在页面上（在别的线程上回来，切回主线程）
+    private nonisolated func report(_ error: String?) {
+        guard let error else { return }
+        DispatchQueue.main.async { MainActor.assumeIsolated { self.show(L("tmux 出错：\(error)"), failure: true) } }
     }
 
     // MARK: 操作
@@ -491,10 +485,14 @@ final class TerminalsModel {
         guard let tmux = tmuxPath ?? server?.tmux else { return }
         let command = Tmux.attachCommand(tmux: tmux, socketPath: socketPath, socketName: server?.socketName ?? TmuxServer.defaultSocketName,
                                          session: pane.session)
-        // 先切到这个窗口和窗格，接上时看到的就是它
+        // 先切到这个窗口和窗格，接上时看到的就是它；窗口大小交回给接上的客户端（大画面改过的大小不跟着 iTerm 的窗口走）
         if let server, !sample {
-            let target = pane.paneID
-            sendQueue.async { _ = server.run(["select-window", "-t", target]); _ = server.run(["select-pane", "-t", target]) }
+            let target = pane.paneID, window = pane.windowID
+            sendQueue.async {
+                _ = server.run(["select-window", "-t", target])
+                _ = server.run(["select-pane", "-t", target])
+                if let args = Tmux.followClientSizeArguments(window: window) { _ = server.run(args) }
+            }
         }
         guard let file = try? ScriptCommands.terminalCommandFile(cwd: nil, command: command, keepOpen: false) else {
             show(L("没能写出临时脚本"), failure: true)
@@ -605,7 +603,9 @@ final class TerminalsModel {
         sampleAgents = Dictionary(uniqueKeysWithValues: table.sorted.compactMap { s in s.tmuxPane.map { ($0, s) } })
         for (id, text) in TerminalSamples.screens {
             var s = TerminalScreen(lines: TerminalANSI.parse(text), width: 120, height: 34)
-            if id == "%1" || id == "%5" { s.cursorX = 4; s.cursorY = s.lines.count - 1 }
+            if id == "%1" || id == "%5" { s.cursorY = s.lines.count - 1; s.cursorX = s.lines.last?.columns ?? 0 }  // 光标停在提示符后面
+            // 第一个终端带一段编的历史：大画面里有滚动条，往上翻得到
+            if id == "%1" { s.historySize = 240 }
             box(id).screen = s
         }
         loaded = true
@@ -699,6 +699,20 @@ enum TerminalSamples {
             "\(c("1;38;2;183;189;248"))/tmp/scratch\(reset) \(magenta)❯\(reset) ",
         ].joined(separator: "\n")
         return ["%1": shell, "%2": claude, "%3": tests, "%4": codex, "%5": scratch]
+    }
+
+    /// 编的历史：第 row 行（从最早的数起）
+    static func historyLine(_ row: Int) -> TerminalLine {
+        let reset = c("0"), green = c("32"), gray = c("90"), magenta = c("35")
+        let prompt = "\(c("1;38;2;183;189;248"))~/code/demo-app\(reset) \(green)main\(reset) \(magenta)❯\(reset) "
+        let text: String
+        switch row % 4 {
+        case 0: text = "\(prompt)npm run build -- --step \(row / 4 + 1)"
+        case 1: text = "\(gray)> demo-app@1.4.0 build\(reset)"
+        case 2: text = " \(green)✓\(reset) step \(row / 4 + 1) · " + L("编译 \(12 + row % 9) 个文件") + " \(gray)(\(40 + row % 37)ms)\(reset)"
+        default: text = ""
+        }
+        return TerminalANSI.parse(text).first ?? TerminalLine()
     }
 }
 #endif

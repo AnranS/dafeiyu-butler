@@ -89,6 +89,14 @@ public struct TerminalScreen: Hashable, Sendable {
     public var historySize = 0
     /// 这份画面里最前面有多少行是历史（显示更早的输出时）
     public var historyLines = 0
+    /// 历史最多留多少行（到了上限 tmux 会一次扔掉最早的十分之一）
+    public var historyLimit = 0
+    /// 窗格里的程序要鼠标事件（滚轮要按鼠标事件送给它）；用的是 SGR 编码
+    public var mouseReporting = false
+    public var mouseSGR = false
+    /// 窗格所在窗口的大小（窗口里拆了几个窗格时比窗格大）
+    public var windowWidth = 0
+    public var windowHeight = 0
 
     public init(lines: [TerminalLine], width: Int, height: Int, cursorX: Int? = nil, cursorY: Int? = nil) {
         self.lines = lines
@@ -250,7 +258,7 @@ public enum TerminalANSI {
                 case 0x80..<0xA0: break         // C1 控制字符
                 default:
                     current.unicodeScalars.append(c)
-                    column += 1
+                    column += TerminalWidth.of(c)
                 }
             case .escape:
                 switch c {
