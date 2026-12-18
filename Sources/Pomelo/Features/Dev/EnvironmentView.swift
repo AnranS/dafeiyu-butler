@@ -38,6 +38,7 @@ struct EnvironmentView: View {
                         }
                         let missing = m.toolchains.filter { !$0.isInstalled }
                         if !missing.isEmpty { MissingToolsCard(kinds: missing.map(\.kind)) }
+                        CodingAgentsCard()
                         RecentTasksCard()
                     }
                     .padding(.horizontal, 24)
@@ -470,6 +471,95 @@ private struct MissingToolsCard: View {
         }
         .padding(16)
         .studioCard()
+    }
+}
+
+/// 编程智能体：终端里的 claude、codex……装没装、什么版本、登录了没有
+struct CodingAgentsCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let m = model.devEnv
+        let installed = m.codingAgents.filter(\.isInstalled)
+        let missing = m.codingAgents.filter { !$0.isInstalled }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("编程智能体").font(.geist(15, .semibold))
+                Text("终端里能用的 AI 编程命令行：版本、登录状态").font(.uiCaption).foregroundStyle(Theme.ink3)
+                Spacer()
+                if m.agentsScanning {
+                    ProgressView().controlSize(.small)
+                } else if let env = m.env {
+                    Button { m.scanCodingAgents(env: env, refreshAuth: true) } label: { Image(systemName: "arrow.clockwise") }
+                        .buttonStyle(StudioButtonStyle(kind: .quiet)).help("重新检查版本和登录状态")
+                }
+            }
+            if m.codingAgents.isEmpty {
+                Text(m.agentsScanning ? L("正在检查…") : L("还没有检查")).font(.uiCaption).foregroundStyle(Theme.ink3)
+            }
+            if !installed.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(installed) { a in
+                        CodingAgentRow(agent: a)
+                        if a.id != installed.last?.id { Divider().overlay(Theme.line) }
+                    }
+                }
+                .background(Theme.overlay(0.03), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+            if !missing.isEmpty {
+                Eyebrow(text: L("没有安装"))
+                ForEach(missing) { a in
+                    HStack(spacing: 10) {
+                        Text(verbatim: a.name).font(.uiCallout).frame(minWidth: 96, alignment: .leading)
+                        if let cmd = a.installCommand {
+                            CodeChip(text: cmd, prompt: true)
+                            Button("复制") { copy(cmd) }.buttonStyle(StudioButtonStyle(kind: .quiet))
+                        } else if let note = a.installNote {
+                            Text(note).font(.uiCaption).foregroundStyle(Theme.ink3)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+            Text("只运行 --version 和工具自己的登录状态命令（claude auth status、codex login status、cursor-agent status），不读登录凭据，也不会开会话。")
+                .font(.uiCaption).foregroundStyle(Theme.ink3).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .studioCard()
+    }
+
+    private func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        model.devEnv.inform(L("已复制安装命令，粘贴到终端里运行"))
+    }
+}
+
+private struct CodingAgentRow: View {
+    let agent: CodingAgentCLI
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Circle().fill(Theme.ok).frame(width: 7, height: 7)
+            Text(verbatim: agent.name).font(.uiCallout.weight(.medium)).frame(minWidth: 96, alignment: .leading)
+            Text(verbatim: agent.version ?? "?").font(.geistMono(12)).foregroundStyle(Theme.ink2).frame(minWidth: 90, alignment: .leading)
+            authPill
+            Spacer(minLength: 8)
+            Text(verbatim: Paths.display(agent.path ?? "")).font(.geistMono(10.5)).foregroundStyle(Theme.ink4)
+                .lineLimit(1).truncationMode(.middle).frame(maxWidth: 320, alignment: .trailing)
+                .textSelection(.enabled)
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 36)
+    }
+
+    @ViewBuilder private var authPill: some View {
+        switch agent.auth {
+        case .signedIn: Pill(text: L("已登录") + (agent.authDetail.map { " · \($0)" } ?? ""), color: Theme.ok)
+        case .signedOut: Pill(text: L("未登录"), color: Theme.warn)
+        case .unknown: Pill(text: L("登录状态未知"))
+        case .unsupported: EmptyView()
+        }
     }
 }
 

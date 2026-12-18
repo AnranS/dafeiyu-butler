@@ -8,6 +8,28 @@ GitHub Release 目前只发布过 1.0.0。
 
 ### 新增
 
+- **智能体状态提醒**（设置 › 开发 › 智能体状态提醒，默认关；`dafeiyu://agents`）：Claude Code、Codex 的会话在等你批准、等你回答，
+  或者做完了一轮时发通知（带上最后一句回复，截到 120 字），菜单栏最前面多一列“智能体 / 2 等你”，菜单栏面板和“AI 用量”页最上面列出每个会话：
+  项目（认得“项目”页扫到的仓库）、在哪个终端 / 编辑器里、状态（等你批准 > 等你回答 > 进行中 > 出错了 > 做完了）、最后一句回复；点一下切到那个终端。
+  功能设计参考了开源的 T3 Code 和 Orca，代码为独立实现
+  - 这些会话不是大肥鱼管家开的，状态靠它们自己的钩子：打开开关后，在 `~/.claude/settings.json` 的 `hooks` 里（Claude Code）、
+    `~/.codex/hooks.json` 里（Codex，要它的 hooks 功能；Codex 下次启动时会请你在 `/hooks` 里确认一次）加几条钩子，
+    命令是 App 里的 `dafeiyu hook claude|codex`，前面先判断 App 还在不在，删了 App 也不会报错、不会卡住智能体。
+    关掉只拿掉自己加的那几条（命令末尾带 `# dafeiyu-agent-hook`），你自己的钩子、状态栏和其他设置一个字节都不动、顺序不变；
+    写之前先备份；文件有注释等不是标准 JSON 时不改。装过的会提示“需要更新”（App 挪了地方、智能体升级后多了能挂的事件）
+  - 钩子命令只从标准输入读几个字段（会话、事件、目录、批准框里的命令、最后的回复），往 `~/Library/Application Support/Dafeiyu/Agents/events.jsonl`
+    追加一行就退出：不联网、不打印、几毫秒，超过 1 MB 换一个文件。还顺着父进程找到它在哪个 App 里跑、智能体的进程号（进程退出就当会话结束）
+  - App 这边全是事件驱动：文件有新内容时系统叫醒、只读新加的几行；智能体进程退出由系统告诉；会话只在到期的那一刻看一眼（6 小时没动静、结束 3 分钟后拿掉）
+  - 通知的规矩：App 启动时读到的旧事件不发；每一次等待只提醒一次；同一个会话 5 秒内最多一条；“做完了”等 3 秒，这期间又开始干活就不发；
+    会话所在的终端就在最前面时不发。设置 › 通用 › 通知 里“智能体在等你”“智能体做完了”各有开关
+  - 旧版 Codex 没有钩子功能：设置里给出可以手动写进 `config.toml` 的 `notify = [...]`（只能提醒做完了，会替换原来的 notify，所以不替你写）
+  - 命令行 `dafeiyu agents`（会话和编程智能体，支持 `--json`）
+- **编程智能体**（开发环境页）：终端里的 `claude`、`codex`、`agy`（Antigravity）、`gemini`、`cursor-agent`、`opencode`、`kimi`
+  在哪、什么版本、登录了没有（Claude 订阅 / API Key / ChatGPT……，不显示邮箱和密钥），没装的给出官方安装命令可以复制。
+  只跑 `--version` 和工具自己的只读登录状态命令（`claude auth status --json`、`codex login status`、`cursor-agent status`），
+  先看 `--help` 里有没有这个子命令再跑；不读凭据文件、不登录、不开会话；每个命令最多等 3 秒、一起在后台跑；
+  版本按可执行文件的真实路径 + 大小 + 修改时间缓存，登录状态 10 分钟内不重复问。`dafeiyu env` 末尾和 MCP 的 `dev_environment`（不指定语言时）
+  也多了这一部分（`codingAgents`）
 - **笔记**（侧边栏 工具 › 笔记，⌥⌘=，`dafeiyu://notes`）：像 Notion 那样的页面和数据库，全部存在本机，不联网、不用登录
   - 页面一层层嵌套，页面树里拖动排序、挪到别的页面下面（正文里的子页面入口跟着挪）；收藏、复制一份、复制链接（`dafeiyu://notes?id=…`）、
     在访达中显示；删掉的进“最近删除”，能恢复
@@ -428,6 +450,23 @@ GitHub Release 目前只发布过 1.0.0。
 - 开机作为登录项启动后第一次打开启动器，有时拿不到键盘焦点（下一轮再确认一次）
 
 ### 开发
+
+- 单元测试 `AgentHooksTests`、`AgentHookConfigTests`、`CodingAgentsTests`：钩子输入 → 事件 → 状态（各种 notification_type、
+  Stop 的回复截短、几 MB 的工具输出只扫不解、旧版 Codex 的 notify 参数）、会话表（优先级、晚到的事件不回退、过期、进程没了）、
+  通知规则（启动时的旧事件、同一次等待只发一次、5 秒冷却、终端在最前面、“做完了”等 3 秒又开始干活就不发）、事件文件（半行、换文件不丢不重、被清空）、
+  会话记录取最后一条回复、配置文件加上再拿掉和原来一个字节都不差（两个空格 / Tab / 写在一行里的文件、空的 hooks、用户后来接在我们后面的钩子、
+  和别人混在一组里的不动、带注释的不改、符号链接写进它指向的文件、先备份）、版本和 `codex features list` 的解析、登录状态输出的解析、
+  假的 `codex` 验证探测结果按可执行文件缓存
+- `JSONSpans`（`Sources/PomeloCore/Util/JSONSpans.swift`）：只认结构、记下每个值在原文里的位置。改别的工具的配置文件时在原文里插入 / 删掉自己那几段，
+  别用 JSONSerialization 读出来再写回去（键会被重新排序、缩进全变，用户自己的钩子看起来也“被改了”）
+- 调试渲染：新增 agents-sample（会话列表、菜单栏卡片、设置里的开关、编程智能体卡片、菜单栏多出的一列，全是示例数据，不读事件文件、不碰配置、不跑命令）；
+  agents-live 是端到端检查（往事件文件里写 → 会话表、菜单栏计数跟着变，换文件不丢），只在 `DAFEIYU_AGENTS_DIR` 指向 /tmp 下的文件夹时跑
+- 环境变量 `DAFEIYU_AGENTS_DIR`：钩子命令、App、`dafeiyu agents` 都改用这个文件夹，试钩子时不碰真的事件文件
+- 坑：Codex 新加的钩子要用户在 `/hooks` 里确认（`config.toml` 的 `[hooks.state]` 里记着 `trusted_hash`），别替用户写这个；
+  钩子按“事件 + 第几组”记信任，所以我们的组总是接在最后，拿掉时不挪用户的组。
+  老版本的 `claude` 不认识 `auth` 时会把 `auth status` 当成一句话开会话：先看 `claude auth --help` 里有没有 status 再跑。
+  在 zsh 里用 `echo '{…\n…}'` 喂钩子命令做试验时，`\n` 会被 echo 换成真的换行，JSON 就不合法了（用 `printf '%s'`）
+- 钩子命令在 `main.swift` 最前面处理：后面的全局变量（用法说明要过一遍本地化）它都用不着；2 秒后 `alarm` 兜底退出，什么情况都退出 0
 
 - 官网首页“界面”一节：深浅切换和六个主题色可以点，下面两张截图跟着换（`?looks=peach-dark` 这样的链接直接打开某一组）；图在 `docs/assets/looks/`，调试渲染 `site-accents` 出图，`SITE_JPEG_WIDTH=1200 swift scripts/site_screenshots.swift` 转成 JPEG
 - 官网和 README 的截图换成星空星座背景（中英文、深浅各一套）；系统监控那页右下角都是图表，截图时不画星座（`hidesConstellation` 只在调试渲染里用）

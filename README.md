@@ -58,7 +58,7 @@ One line each — the **[user guide](https://anrans.github.io/dafeiyu-butler/gui
 **For developers**
 - **Dev environment** — every installed language version and the one in use, a PATH health check with fixes, install and switch versions.
 - **Projects · Extensions & packages · Services & ports** — your git repos at a glance, editor extensions, Homebrew, global packages, MCP configs, ports and containers.
-- **AI Usage** — Codex and Claude Code quota left, daily tokens for Claude Code, Codex and Antigravity, cost at API prices; plus desktop widgets.
+- **AI Usage** — Codex and Claude Code quota left, daily tokens for Claude Code, Codex and Antigravity, cost at API prices; opt-in alerts when a Claude Code or Codex session is waiting for you or done; plus desktop widgets.
 - **MCP server** — 24 tools that let Claude Code, Cursor, Codex and friends look at this Mac and work with your task board and notes.
 
 **Looks** — clear glass over a slowly drifting starry sky, with a constellation at the bottom right of the window (or the theme's own background); dark or light, two character themes with six accents each. Animations stop with Reduce Motion.

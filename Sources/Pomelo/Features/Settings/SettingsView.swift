@@ -212,6 +212,20 @@ private struct GeneralSettingsForm: View {
                             .font(.uiCaption).foregroundStyle(Theme.ink3)
                     }
                 }
+                Toggle(isOn: $prefs.notifyAgentWaiting) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("智能体在等你")
+                        Text("Claude Code、Codex 弹出批准框、问你问题时提醒，每次只提醒一次；会话所在的终端就在最前面时不提醒。点通知切到那个终端或编辑器。要先在 设置 › 开发 › 智能体状态提醒 里打开。")
+                            .font(.uiCaption).foregroundStyle(Theme.ink3)
+                    }
+                }
+                Toggle(isOn: $prefs.notifyAgentDone) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("智能体做完了")
+                        Text("做完一轮（或者出错停下）时提醒，带上最后一句回复；3 秒内又开始干活的不提醒。")
+                            .font(.uiCaption).foregroundStyle(Theme.ink3)
+                    }
+                }
                 TaskNotificationSettings()
                 HStack {
                     Text("没有收到通知？在系统设置里允许大肥鱼管家发通知。")

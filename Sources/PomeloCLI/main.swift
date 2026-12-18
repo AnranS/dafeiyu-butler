@@ -4,6 +4,10 @@ import PomeloCore
 // dafeiyu（大肥鱼管家的命令行工具）：预览 / 调试工具。除了 `trash` 命令外只扫描和统计，**不会删除任何文件**。
 // `trash` 只把用户明确指定的路径移到废纸篓（可恢复），并经过和 app 相同的 PathSafety 检查。
 
+// 智能体的钩子命令最先处理：每次 Claude Code / Codex 跑工具、做完一轮都会调用它，
+// 下面这些全局变量（用法说明要过一遍本地化）它都用不着，越早退出越好
+if CommandLine.arguments.count > 1 && CommandLine.arguments[1] == "hook" { HookCommand.run(CommandLine.arguments) }
+
 // --json 可以放在任意位置；其余参数按位置解析
 let jsonMode = CommandLine.arguments.dropFirst().contains("--json")
 let args = CommandLine.arguments.filter { $0 != "--json" }

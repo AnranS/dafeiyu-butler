@@ -100,6 +100,19 @@ public enum PomeloMCP {
         let shellError: String?
         let toolchains: [ToolchainOut]
         let notInstalled: [String]
+        /// 编程智能体的命令行（只在没指定 language 时给）
+        var codingAgents: [CodingAgentOut]?
+    }
+
+    struct CodingAgentOut: Encodable {
+        let name: String
+        let command: String
+        let path: String?
+        let version: String?
+        /// true / false；nil = 这个工具没有只读的登录状态命令，或者没看懂
+        let signedIn: Bool?
+        let signInMethod: String?
+        let installCommand: String?
     }
 
     static let devEnvironment = MCPTool(
@@ -108,8 +121,10 @@ public enum PomeloMCP {
         Developer toolchains on this Mac as the user's login shell resolves them (same PATH as their terminal): for Node.js, \
         Python, Rust, Go, Java, .NET, Ruby, Deno, Bun, Swift/Xcode and the Android SDK — the active version and path, every \
         installed version with its source (Homebrew, uv, rustup, nvm, fnm, pyenv, SDKMAN, system, dafeiyu, ...), plus the \
-        shell, PATH and DEVTOOLS_HOME. Use it before suggesting install/upgrade commands or when a command resolves to an \
-        unexpected version.
+        shell, PATH and DEVTOOLS_HOME. Without `language` it also lists the AI coding agent CLIs on PATH (Claude Code, Codex, \
+        Antigravity, Gemini CLI, Cursor Agent, OpenCode, Kimi) with their version and whether they are signed in (from each \
+        tool's own read-only status command; no credentials are read). Use it before suggesting install/upgrade commands or \
+        when a command resolves to an unexpected version.
         """,
         inputSchema: MCPSchema.object([
             "language": MCPSchema.string("Only this toolchain: node, python, rust, go, java, dotnet, ruby, deno, bun, swift or android (aliases such as nodejs, golang, jdk also work)."),
@@ -124,9 +139,16 @@ public enum PomeloMCP {
             kinds = [k]
         }
         let env = LoginEnvironment.current()
-        let list = ToolchainScanner(env: env).scan(kinds: kinds, sizes: args.bool("include_sizes") ?? false)
+        let allLanguages = args.string("language") == nil
+        var list: [Toolchain] = [], agents: [CodingAgentCLI] = []
+        let group = DispatchGroup()
+        DispatchQueue.global(qos: .userInitiated).async(group: group) {
+            list = ToolchainScanner(env: env).scan(kinds: kinds, sizes: args.bool("include_sizes") ?? false)
+        }
+        if allLanguages { DispatchQueue.global(qos: .userInitiated).async(group: group) { agents = CodingAgents.scan(env: env) } }
+        group.wait()
         let installed = list.filter(\.isInstalled)
-        return try .json(EnvOut(
+        var out = EnvOut(
             shell: env.shell, shellStartupMs: Int(env.startupTime * 1000), devtoolsHome: env.devtoolsHome, path: env.path,
             shellError: env.error,
             toolchains: installed.map { t in
@@ -137,7 +159,15 @@ public enum PomeloMCP {
                              },
                              details: t.details.isEmpty ? nil : Dictionary(t.details.map { ($0.title, $0.value) }, uniquingKeysWith: { a, _ in a }))
             },
-            notInstalled: list.filter { !$0.isInstalled }.map(\.kind.rawValue)))
+            notInstalled: list.filter { !$0.isInstalled }.map(\.kind.rawValue))
+        if allLanguages {
+            out.codingAgents = agents.map { a in
+                CodingAgentOut(name: a.name, command: a.command, path: a.path, version: a.version,
+                               signedIn: a.auth == .signedIn ? true : a.auth == .signedOut ? false : nil,
+                               signInMethod: a.authDetail, installCommand: a.isInstalled ? nil : a.installCommand)
+            }
+        }
+        return try .json(out)
     }
 
     // MARK: - dev_doctor

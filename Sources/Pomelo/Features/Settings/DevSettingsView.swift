@@ -70,6 +70,8 @@ struct DevSettingsForm: View {
 
             MCPIntegrationSection()
 
+            AgentHooksSection()
+
             Section {
                 LabeledContent("开发环境目录") {
                     Text(env.env == nil ? L("检测中…") : env.hasDevRoot ? Paths.display(env.devRoot) : L("没有设置 DEVTOOLS_HOME"))

@@ -95,6 +95,18 @@ SOFTWARE.
 **功能设计参考了 Tinycast（AGPL-3.0），代码为独立实现，没有使用它的代码**（大肥鱼管家保持 MIT 许可）。
 排序规则、使用分的换算、网址识别等都按大肥鱼管家自己的需求设计（`Sources/PomeloCore/Launcher/`），并有单元测试。
 
+## T3 Code 与 Orca
+
+- T3 Code：https://github.com/pingdotgg/t3code（MIT License）
+- Orca：https://github.com/stablyai/orca（MIT License）
+
+“智能体状态提醒”和开发环境页的“编程智能体”参考了这两个项目的思路（ideas adapted from T3 Code and Orca），代码为独立实现，没有使用它们的代码：
+
+- Orca：用 Claude Code / Codex 自己的钩子（hooks）拿到会话状态，以及哪些钩子事件对应“进行中 / 在等你 / 做完了 / 出错了”的对照；
+  同一个会话短时间内的通知冷却；
+- T3 Code：会话状态的优先级（等你批准 > 等你回答 > 进行中 > 出错了 > 做完了），通知的规矩（启动时的旧事件不发、每次等待只提醒一次、
+  “做完了”稍等再发），以及按可执行文件探测命令行工具版本并缓存的做法。
+
 ## 奶蛙形象
 
 “奶蛙”形象主题的头像（`Resources/Widgets/naiwa-avatar.png`、`naiwa-laugh.png`、`naiwa-angry.png`）

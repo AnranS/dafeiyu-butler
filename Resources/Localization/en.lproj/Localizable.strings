@@ -2,7 +2,7 @@
    Keep placeholders (%@, %lld, %.1f, %%) — reorder with %1$@ %2$@. Maintained with scripts/l10n.py. */
 
 "\n\n%@ 行" = "\n\n%@ rows";
-"\n  env                    开发环境：各语言当前版本、已装版本、来源、占用\n  doctor                 开发环境体检：PATH、Homebrew 顺序、被挡住的命令、JDK、Android……\n  repos [路径…]          项目（git 仓库）：分支、改动、技术栈、版本声明（默认 设置里的项目目录 / 主目录）\n  extensions             编辑器扩展（VS Code、Cursor……）、Homebrew、全局包、各 AI 工具的 MCP 服务器\n  ports                  正在监听的端口：进程、命令行、工作目录、对应的容器\n  services               Homebrew 服务、容器、后台任务（LaunchAgents）\n  mcp                    MCP 服务器（stdio）：让 Claude Code、Cursor 等 AI 工具只读地查询开发环境、项目、端口、服务、磁盘，\n                         以及列任务、记进展、读写笔记（只改大肥鱼管家自己的任务看板和笔记，不能删）\n  display                显示器列表：调节方式、亮度、对比度\n  brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）\n  ai                     AI 用量：订阅额度还剩多少（Codex、Claude Code……）、什么时候重置，今天 / 7 天 / 30 天的 token 消耗\n  statusline [-- 命令]   Claude Code 的状态栏命令：把订阅额度存给大肥鱼管家，显示一行状态；-- 后面接原来的状态栏命令\n  speedtest [disk|net] [--size 256m|1g|4g] [--path 目录] [--server nearby|apple]\n                         测速：磁盘的顺序和 4K 随机读写（默认启动盘、1 GB，测完删除测试文件）；\n                         网络的下载、上传和响应能力（macOS 自带的 networkQuality，约 20 秒）。不写 disk / net 就都测。\n                         网络默认连就近节点（上传仍交给苹果分配的节点），--server apple 全部连苹果分配的节点" = "\n  env                    Dev environment: each language's current and installed versions, sources, disk usage\n  doctor                 Dev environment health check: PATH, Homebrew order, shadowed commands, JDK, Android…\n  repos [path…]          Projects (git repos): branch, changes, tech stack, declared versions (default: project folders in Settings / home folder)\n  extensions             Editor extensions (VS Code, Cursor…), Homebrew, global packages, MCP servers configured in each AI tool\n  ports                  Listening ports: process, command line, working directory, matching container\n  services               Homebrew services, containers, background tasks (LaunchAgents)\n  mcp                    MCP server (stdio): lets Claude Code, Cursor and other AI tools query the dev environment, projects, ports, services and disk (read-only),\n                         and list tasks, log progress, and read and write notes (only changes Dafeiyu's own task board and notes; can't delete)\n  display                Displays: control method, brightness, contrast\n  brightness [value] [display]  Show / set brightness: 60 sets it to 60%, +10 / -10 adjust it relatively; display can be part of a name or a number (default: all)\n  ai                     AI usage: subscription quota left (Codex, Claude Code…) and when it resets; tokens used today / 7 days / 30 days\n  statusline [-- command]  Claude Code status line command: saves subscription limits for Dafeiyu and prints one status line; put your original status line command after --\n  speedtest [disk|net] [--size 256m|1g|4g] [--path folder] [--server nearby|apple]\n                         Speed test: disk sequential and 4K random read/write (default: startup disk, 1 GB; the test file is deleted afterwards);\n                         internet download, upload and responsiveness (macOS's built-in networkQuality, about 20 seconds). Runs both unless you pass disk or net.\n                         The internet test uses the nearby node by default (upload still goes to the Apple-assigned node); --server apple uses the Apple-assigned node for everything";
+"\n  env                    开发环境：各语言当前版本、已装版本、来源、占用\n  doctor                 开发环境体检：PATH、Homebrew 顺序、被挡住的命令、JDK、Android……\n  repos [路径…]          项目（git 仓库）：分支、改动、技术栈、版本声明（默认 设置里的项目目录 / 主目录）\n  extensions             编辑器扩展（VS Code、Cursor……）、Homebrew、全局包、各 AI 工具的 MCP 服务器\n  ports                  正在监听的端口：进程、命令行、工作目录、对应的容器\n  services               Homebrew 服务、容器、后台任务（LaunchAgents）\n  mcp                    MCP 服务器（stdio）：让 Claude Code、Cursor 等 AI 工具只读地查询开发环境、项目、端口、服务、磁盘，\n                         以及列任务、记进展、读写笔记（只改大肥鱼管家自己的任务看板和笔记，不能删）\n  display                显示器列表：调节方式、亮度、对比度\n  brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）\n  ai                     AI 用量：订阅额度还剩多少（Codex、Claude Code……）、什么时候重置，今天 / 7 天 / 30 天的 token 消耗\n  statusline [-- 命令]   Claude Code 的状态栏命令：把订阅额度存给大肥鱼管家，显示一行状态；-- 后面接原来的状态栏命令\n  agents                 编程智能体：Claude Code、Codex 等命令行的版本和登录状态，以及正在进行的会话\n                         （会话要先在 设置 › 开发 › 智能体状态提醒 里打开）\n  hook <claude|codex>    智能体的钩子命令：由 Claude Code / Codex 调用，记下会话的状态，不用手动运行\n  speedtest [disk|net] [--size 256m|1g|4g] [--path 目录] [--server nearby|apple]\n                         测速：磁盘的顺序和 4K 随机读写（默认启动盘、1 GB，测完删除测试文件）；\n                         网络的下载、上传和响应能力（macOS 自带的 networkQuality，约 20 秒）。不写 disk / net 就都测。\n                         网络默认连就近节点（上传仍交给苹果分配的节点），--server apple 全部连苹果分配的节点" = "\n  env                    Dev environment: each language's current and installed versions, sources, disk usage\n  doctor                 Dev environment health check: PATH, Homebrew order, shadowed commands, JDK, Android…\n  repos [path…]          Projects (git repos): branch, changes, tech stack, declared versions (default: project folders in Settings / home folder)\n  extensions             Editor extensions (VS Code, Cursor…), Homebrew, global packages, MCP servers configured in each AI tool\n  ports                  Listening ports: process, command line, working directory, matching container\n  services               Homebrew services, containers, background tasks (LaunchAgents)\n  mcp                    MCP server (stdio): lets Claude Code, Cursor and other AI tools query the dev environment, projects, ports, services and disk (read-only),\n                         and list tasks, log progress, and read and write notes (only changes Dafeiyu's own task board and notes; can't delete)\n  display                Displays: control method, brightness, contrast\n  brightness [value] [display]  Show / set brightness: 60 sets it to 60%, +10 / -10 adjust it relatively; display can be part of a name or a number (default: all)\n  ai                     AI usage: subscription quota left (Codex, Claude Code…) and when it resets; tokens used today / 7 days / 30 days\n  statusline [-- command]  Claude Code status line command: saves subscription limits for Dafeiyu and prints one status line; put your original status line command after --\n  agents                 Coding agents: version and sign-in state of Claude Code, Codex and other CLIs, plus the sessions in progress\n                         (sessions need Settings › Develop › Agent status alerts turned on first)\n  hook <claude|codex>    The agents' hook command: called by Claude Code / Codex to record session status; you don't run it yourself\n  speedtest [disk|net] [--size 256m|1g|4g] [--path folder] [--server nearby|apple]\n                         Speed test: disk sequential and 4K random read/write (default: startup disk, 1 GB; the test file is deleted afterwards);\n                         internet download, upload and responsiveness (macOS's built-in networkQuality, about 20 seconds). Runs both unless you pass disk or net.\n                         The internet test uses the nearby node by default (upload still goes to the Apple-assigned node); --server apple uses the Apple-assigned node for everything";
 "\n  清单" = "\n  Checklist";
 "\n  进展" = "\n  Progress";
 "\n%@ 个任务" = "\n%@ tasks";
@@ -10,9 +10,11 @@
 "\n== %@  当前 %@  %@" = "\n== %@  current %@  %@";
 "\n== Homebrew  %@ 个（%@ 个 cask），%@ 个可以升级" = "\n== Homebrew  %@ packages (%@ casks), %@ can be upgraded";
 "\n== MCP 服务器" = "\n== MCP Servers";
+"\n== 会话" = "\n== Sessions";
 "\n== 全局包" = "\n== Global Packages";
 "\n== 后台任务（~/Library/LaunchAgents）" = "\n== Background Tasks (~/Library/LaunchAgents)";
 "\n== 容器" = "\n== Containers";
+"\n== 编程智能体" = "\n== Coding agents";
 "\n共发现 %@，默认勾选 %@" = "\nFound %@ in total, %@ selected by default";
 "\n找到 %@ 个" = "\nFound %@";
 "\n没有要做的任务。用 dafeiyu tasks add \"标题\" 新建一个。" = "\nNothing to do. Create a task with dafeiyu tasks add \"title\".";
@@ -22,6 +24,7 @@
 "    修复：%@（%@ 个）" = "    Fix: %@ (%@ items)";
 "    修复：在托管的 env.sh 里打开 %@" = "    Fix: enable %@ in the managed env.sh";
 "   %@：%@" = "   %@: %@";
+"   ○ %@ 没有安装  %@" = "   ○ %@ not installed  %@";
 "  # 把目录放到 PATH 里第一个系统目录（/usr/local/bin、/usr/bin…）前面；已经在它前面就不动，重复的去掉" = "  # Move the folder ahead of the first system folder in PATH (/usr/local/bin, /usr/bin…); leave it if it's already ahead, and drop duplicates";
 "  %@ %@  %@ 天未活动  %@" = "  %@ %@  inactive for %@ days  %@";
 "  %@ %@ 个扩展  %@  命令行 %@" = "  %@ %@ extensions  %@  CLI %@";
@@ -81,11 +84,14 @@
 "%@ · 释放 %@" = "%@ · freed %@";
 "%@ × %@（HiDPI %@）" = "%@ × %@ (HiDPI %@)";
 "%@ 不是 UTF-8 编码，为了不弄坏它没有改动" = "%@ isn't UTF-8 encoded, so it was left unchanged to avoid damaging it";
+"%@ 不是标准的 JSON（可能有注释或多余的逗号），为了不弄坏它没有改动" = "%@ isn't standard JSON (it may have comments or trailing commas), so it was left unchanged to avoid breaking it";
 "%@ 个" = "%@";
 "%@ 个仓库" = "%@ repos";
+"%@ 个会话" = "%@ sessions";
 "%@ 个位置" = "%@ locations";
 "%@ 个命令装了不止一份" = "%@ commands are installed more than once";
 "%@ 个命令链接已经失效" = "%@ command links are broken";
+"%@ 个在等你" = "%@ waiting for you";
 "%@ 个子页面" = "%@ sub-pages";
 "%@ 个字符 · %@ 行" = "%@ characters · %@ lines";
 "%@ 个已被新版本替代的软件包" = "%@ packages superseded by newer versions";
@@ -114,6 +120,8 @@
 "%@ 个（%@）" = "%@ (%@)";
 "%@ 个，供模拟器使用" = "%@ images, used by emulators";
 "%@ 依赖它，Homebrew 会拒绝卸载（除非先卸载它们）。" = "It's required by %@, so Homebrew will refuse to uninstall it (unless you uninstall those first).";
+"%@ 做完了 · %@" = "%@ is done · %@";
+"%@ 出错了 · %@" = "%@ stopped on an error · %@";
 "%@ 分钟" = "%@ min";
 "%@ 分钟前" = "%@ min ago";
 "%@ 分钟后重置" = "Resets in %@ min";
@@ -123,6 +131,8 @@
 "%@ 同时用在了多个效果上，按优先级只生效一个（缩放 > 横向 > 精确 > 快速）" = "%@ is assigned to more than one effect, so only one applies, by priority (zoom > horizontal > precise > fast)";
 "%@ 后面要跟一个值" = "%@ needs a value";
 "%@ 在 PATH 里排在 /usr/bin 等系统目录之后（通常是通过 /etc/paths.d 加的，而不是 `brew shellenv`），" = "%@ comes after /usr/bin and other system folders in PATH (usually because it was added through /etc/paths.d rather than `brew shellenv`),";
+"%@ 在等你回答 · %@" = "%@ is waiting for your answer · %@";
+"%@ 在等你批准 · %@" = "%@ needs your approval · %@";
 "%@ 声道" = "%@ ch";
 "%@ 处改动" = "%@ changes";
 "%@ 天" = "%@ d";
@@ -168,14 +178,17 @@
 "%@ 的备份" = "Backup of %@";
 "%@ 的日志" = "Logs for %@";
 "%@ 的校验值" = "the checksum for %@";
+"%@ 的状态提醒" = "Status alerts for %@";
 "%@ 离线网页缓存" = "%@ offline web cache";
 "%@ 秒前" = "%@ sec ago";
 "%@ 端侧 AI 模型" = "%@ on-device AI model";
+"%@ 等你" = "%@ waiting";
 "%@ 组" = "%@ groups";
 "%@ 组，最多可释放 %@" = "%@ groups, up to %@ can be freed";
 "%@ 缓存" = "%@ cache";
 "%@ 要求 %@ %@" = "%@ requires %@ %@";
 "%@ 要求 %@ %@，本机没有符合的版本（到“开发环境”里安装）" = "%@ requires %@ %@, but no matching version is installed (install one in “Dev Environment”)";
+"%@ 里 hooks 的写法和平常不一样，为了不弄坏它没有改动，请手动编辑" = "The hooks in %@ aren't in the usual shape, so the file was left unchanged to avoid breaking it; please edit it by hand";
 "%@ 里大肥鱼管家那一段的开头、结尾标记不成对，请先手动修好（或把那一段整个删掉）再试" = "The start and end markers of the Dafeiyu section in %@ don't match. Fix them by hand (or delete that whole section) and try again";
 "%@ 里的 %@ 不是单独一段写的，没法自动修改，请手动编辑" = "%2$@ in %1$@ isn't written as a section of its own, so it can't be changed automatically. Please edit it by hand";
 "%@ 额度已重置" = "%@ quota has reset";
@@ -270,6 +283,7 @@
 "AI 额度提醒" = "AI quota alerts";
 "ANDROID_HOME 和 adb 都能找到。" = "ANDROID_HOME and adb are both available.";
 "APFS 克隆，删除几乎不释放空间" = "APFS clone, deleting frees almost no space";
+"API 出错：请求太频繁，稍后再试" = "API error: rate limited, try again later";
 "Android NDK 构建缓存" = "Android NDK build cache";
 "Android SDK 在 %@，但终端里没有 ANDROID_HOME，React Native、Flutter、Gradle 命令行构建会找不到它。" = "The Android SDK is at %@, but ANDROID_HOME isn't set in your terminal, so React Native, Flutter and command-line Gradle builds can't find it.";
 "Android SDK 组件（可删除不用的旧版本）" = "Android SDK components (old versions you don't use can be deleted)";
@@ -299,16 +313,23 @@
 "Cargo Git 依赖" = "Cargo Git dependencies";
 "Cargo 下载缓存" = "Cargo download cache";
 "Carthage 缓存" = "Carthage cache";
-"Claude Code 只把 5 小时 / 每周额度交给“状态栏命令”，不写进任何文件。把状态栏命令设成下面这条，它会把额度存下来（只存额度这一项），再显示一行“模型 · 目录 · 5h 23% · 7d 41%”。已经有状态栏命令的话，写成 dafeiyu statusline -- 原来的命令，显示的还是原来的内容。大肥鱼管家不会自己改 ~/.claude/settings.json。" = "Claude Code only passes its 5-hour / weekly limits to the “status line command” and doesn’t write them to any file. Set the status line command to the one below: it saves the limits (nothing else) and shows one line, “model · folder · 5h 23% · 7d 41%”. If you already have a status line command, use dafeiyu statusline -- your original command, and the original output is still shown. Dafeiyu never edits ~/.claude/settings.json itself.";
+"Claude Code 只把 5 小时 / 每周额度交给“状态栏命令”，不写进任何文件。把状态栏命令设成下面这条，它会把额度存下来（只存额度这一项），再显示一行“模型 · 目录 · 5h 23% · 7d 41%”。已经有状态栏命令的话，写成 dafeiyu statusline -- 原来的命令，显示的还是原来的内容。状态栏命令大肥鱼管家不会替你改。" = "Claude Code only passes its 5-hour / weekly limits to the “status line command” and doesn’t write them to any file. Set the status line command to the one below: it saves the limits (nothing else) and shows one line, “model · folder · 5h 23% · 7d 41%”. If you already have a status line command, use dafeiyu statusline -- your original command, and the original output is still shown. Dafeiyu never changes your status line command for you.";
 "Claude Code 旧版本" = "Old Claude Code versions";
 "Claude Code 状态栏" = "Claude Code status line";
 "Claude Code 用它自己的 claude mcp add-json 命令添加；其他工具直接写它们的配置文件，写之前先备份到 ~/Library/Application Support/Dafeiyu/Backups。需要改动东西（安装版本、修 PATH、清理、结束进程）时，AI 只会建议命令或让你在大肥鱼管家里操作。AI 改过的任务在看板上标着“AI”，进展记录里写着是谁记的。" = "Claude Code is connected with its own claude mcp add-json command; other tools have their config files updated directly, after a backup to ~/Library/Application Support/Dafeiyu/Backups. When something needs to change (installing versions, fixing PATH, cleaning up, stopping processes), the AI only suggests commands or asks you to do it in Dafeiyu. Tasks changed by an AI tool are marked \"AI\" on the board, and the progress log shows who wrote each entry.";
+"Claude Code 的设置里关掉了所有钩子（disableAllHooks），提醒不会生效" = "All hooks are turned off in Claude Code's settings (disableAllHooks), so alerts won't work";
+"Claude Code、Codex 在等你批准、等你回答，或者做完了一轮时发通知，菜单栏上显示有几个在等你。要在它们的配置里加几条钩子，默认不加。" = "Get a notification when Claude Code or Codex needs your approval, asks you something or finishes a turn, and see in the menu bar how many are waiting. This adds a few hooks to their config; off by default.";
+"Claude Code、Codex 在等你批准、等你回答，或者做完了一轮时，大肥鱼管家发通知（带上最后一句回复），菜单栏上显示有几个在等你，“AI 用量”页列出每个会话在做什么。打开后会在它们的配置里加几条钩子：钩子只把会话、事件、目录记到本机的一个文件里，不联网，也不会拦下或拖慢智能体。" = "When Claude Code or Codex needs your approval, asks you something or finishes a turn, Dafeiyu sends a notification (with the last reply), shows in the menu bar how many are waiting, and lists what each session is doing on the AI Usage page. Turning it on adds a few hooks to their config: the hooks only write the session, event and folder to a file on this Mac — no network, and they never block or slow down the agent.";
+"Claude Code、Codex 弹出批准框、问你问题时提醒，每次只提醒一次；会话所在的终端就在最前面时不提醒。点通知切到那个终端或编辑器。要先在 设置 › 开发 › 智能体状态提醒 里打开。" = "Alerts when Claude Code or Codex asks for approval or asks you a question — once per request, and not while the session's terminal is in front. Click the notification to switch to that terminal or editor. Turn it on first in Settings › Develop › Agent status alerts.";
+"Claude Code、Codex 现在在做什么；在等你、做完了会发通知" = "What Claude Code and Codex are doing; you get a notification when one is waiting for you or done";
 "Claude Code、Codex、Antigravity 的本地会话记录" = "Local Claude Code, Codex and Antigravity session logs";
+"Claude 订阅账号" = "Claude subscription";
 "CocoaPods 依赖" = "CocoaPods dependencies";
 "CocoaPods 索引仓库" = "CocoaPods spec repos";
 "CocoaPods 缓存" = "CocoaPods cache";
 "Codex 会话记录" = "Codex session logs";
 "Codex 用过一次就会有（会话记录里自带额度）；Claude Code 的额度要把状态栏接到大肥鱼管家，见下方。用 API Key 或第三方网关时没有订阅额度。" = "Codex has them after you use it once (its session logs include the limits). For Claude Code, connect its status line to Dafeiyu, see below. There are no subscription limits when you use an API key or a third-party gateway.";
+"Codex 的钩子功能关着：在 ~/.codex/config.toml 的 [features] 里写 hooks = true" = "Codex hooks are turned off: add hooks = true under [features] in ~/.codex/config.toml";
 "Codex、Claude Code 等订阅的 5 小时、每周额度还剩多少，什么时候重置" = "How much of the 5-hour and weekly limits of Codex, Claude Code and other subscriptions is left, and when they reset";
 "Composer 缓存" = "Composer cache";
 "Conda 包缓存" = "Conda package cache";
@@ -641,6 +662,7 @@
 "从未使用" = "Never";
 "代码" = "Code";
 "代码大全" = "Code Complete";
+"令牌（环境变量或网关）" = "Token (environment variable or gateway)";
 "以下应用正在运行，清理它们的缓存前最好先退出：" = "These apps are running, so it's best to quit them before cleaning their caches:";
 "以后忽略此位置" = "Ignore This Location";
 "以方块图展示每个文件夹的大小，逐层点进去，找到真正占空间的东西。" = "Shows the size of every folder as a treemap. Click through level by level to find what's really taking up space.";
@@ -663,6 +685,8 @@
 "会写进 %@（已有的配置都保留，写之前先备份）。" = "This writes to %@ (all existing settings are kept, and the file is backed up first).";
 "会升级 %@ 个包，可能需要几分钟。" = "This will upgrade %@ packages and may take a few minutes.";
 "会卸载 %@。" = "This will uninstall %@.";
+"会在 %@ 的 hooks 里加上大肥鱼管家的钩子（%@ 个事件，你自己的钩子和其他设置都不动，写之前先备份）。新开的 Claude Code 会话生效。" = "Adds Dafeiyu's hooks to the hooks in %@ (%@ events; your own hooks and other settings stay untouched, and the file is backed up first). Takes effect in new Claude Code sessions.";
+"会在 %@ 里加上大肥鱼管家的钩子（%@ 个事件，你自己的钩子不动，写之前先备份）。Codex 下次启动时会请你确认这些新钩子（/hooks），确认后生效。" = "Adds Dafeiyu's hooks to %@ (%@ events; your own hooks stay untouched, and the file is backed up first). Next time Codex starts it asks you to review the new hooks (/hooks); they run once you approve them.";
 "会执行下面的命令%@：" = "This will run the command below%@:";
 "会执行：" = "This will run:";
 "会把 [mcp_servers.%@] 写进 %@：已有这一段就原地更新，没有就加在末尾（先备份）。" = "This writes [mcp_servers.%@] into %@: an existing section is updated in place, otherwise it's added at the end (backed up first).";
@@ -718,6 +742,8 @@
 "偏好设置" = "Preferences";
 "偏高" = "High";
 "偏高，可能降频" = "High, may throttle";
+"做完一轮（或者出错停下）时提醒，带上最后一句回复；3 秒内又开始干活的不提醒。" = "Alerts when a turn finishes (or stops on an error), with the last reply; skipped if it gets back to work within 3 seconds.";
+"做完了" = "Done";
 "停止" = "Stop";
 "停止 %@" = "Stop %@";
 "停止 %@？" = "Stop %@?";
@@ -763,6 +789,7 @@
 "关掉" = "Turn Off";
 "关掉%@" = "Turn Off %@";
 "关掉后这段时间内再打开，还是上次的搜索和选中的条目。" = "Reopening within this time brings back the last search and selection.";
+"关掉时只拿掉大肥鱼管家自己加的那几条（命令末尾带着 # dafeiyu-agent-hook），你自己的钩子、状态栏和其他设置一个字都不动；每次写之前先备份到 ~/Library/Application Support/Dafeiyu/Backups。文件里有注释等不是标准 JSON 的写法时不改，请手动编辑。通知的开关在 设置 › 通用 › 通知。" = "Turning it off removes only the entries Dafeiyu added (their command ends in # dafeiyu-agent-hook); your own hooks, status line and other settings are left exactly as they are. Each write is backed up to ~/Library/Application Support/Dafeiyu/Backups first. Files with comments or other non-standard JSON are left alone — edit them by hand. The notification switches are in Settings › General › Notifications.";
 "关机" = "Shut Down";
 "关键词" = "Keyword";
 "关闭" = "Close";
@@ -806,12 +833,14 @@
 "出了两版草图，选第二版" = "Made two sketches; going with the second";
 "出厂时间" = "Manufactured";
 "出处" = "Source";
+"出错了" = "Failed";
 "分析" = "Analyze";
 "分析主目录" = "Analyze Home Folder";
 "分析整个磁盘" = "Analyze Entire Disk";
 "分析结果不会一直占着内存：窗口收起一会儿、或者重新扫描时就释放了。" = "Results aren’t kept in memory forever: they’re released after the window has been closed for a while, or when you rescan.";
 "分辨率" = "Resolution";
 "分隔线" = "Divider";
+"切到 %@" = "Switch to %@";
 "切换到浅色" = "Switch to light mode";
 "切换到浅色模式" = "Switch to Light Mode";
 "切换到深色" = "Switch to dark mode";
@@ -971,6 +1000,7 @@
 "只读" = "Read-Only";
 "只读卷" = "Read-only volume";
 "只读本机文件：Codex 的会话记录、Claude Code 状态栏存下的额度、Persona 汇总的额度（装了 Persona 时），以及 Claude Code、Codex、Antigravity 会话记录里的用量数字（Antigravity 还从它的会话索引里查每个会话的工作目录）。不读、也不发送任何登录凭据，不保存对话内容。额度的算法参考 Persona：同一账号按“窗口长度 + 重置时间”合并，节奏按时间均匀消耗来比。" = "Only local files are read: Codex session logs, limits saved by the Claude Code status line, limits collected by Persona (if installed), and the usage numbers in Claude Code, Codex and Antigravity session logs (for Antigravity, also each session’s working folder from its session index). No login credentials are read or sent, and no conversation content is saved. The limit logic follows Persona: windows of one account are merged by “window length + reset time”, and pace is compared with even use over time.";
+"只运行 --version 和工具自己的登录状态命令（claude auth status、codex login status、cursor-agent status），不读登录凭据，也不会开会话。" = "Only runs --version and each tool's own sign-in status command (claude auth status, codex login status, cursor-agent status); never reads credentials or starts a session.";
 "可从云端重新下载" = "Can be downloaded again from the cloud";
 "可以从废纸篓里放回原处；清空废纸篓后才会真正释放空间。" = "You can put them back from the Trash; space is only freed once the Trash is emptied.";
 "可以尝试“宽松”相似度，或添加其他文件夹。" = "Try “Loose” similarity, or add other folders.";
@@ -1078,6 +1108,7 @@
 "圣何塞" = "San Jose";
 "在 %@ 里打开" = "Open in %@";
 "在 %@ 里找到 %@ 个 git 仓库" = "Found %2$@ git repos in %1$@";
+"在 Antigravity 应用里安装 agy 命令" = "Install the agy command from the Antigravity app";
 "在 App 里" = "in the app";
 "在“%@”里新建" = "New task in \"%@\"";
 "在“系统设置 › 隐私与安全性 › 辅助功能”中允许大肥鱼管家后，按 ↩ 会直接粘贴到当前应用。" = "After you allow Dafeiyu in “System Settings › Privacy & Security › Accessibility”, pressing ↩ pastes directly into the current app.";
@@ -1329,9 +1360,11 @@
 "已复制 http://localhost:%@" = "Copied http://localhost:%@";
 "已复制命令" = "Command copied";
 "已复制命令开头，在后面接上原来的状态栏命令" = "Copied the start of the command; add your original status line command after it";
+"已复制安装命令，粘贴到终端里运行" = "Install command copied; paste it into a terminal to run it";
 "已复制路径" = "Path copied";
 "已复制，按 ⌘V 粘贴（允许“辅助功能”后可直接粘贴）" = "Copied — press ⌘V to paste (allow “Accessibility” to paste directly)";
 "已复制，粘贴到 ~/.claude/settings.json 的最外层，重新打开 Claude Code 后生效" = "Copied. Paste it at the top level of ~/.claude/settings.json; it takes effect after you reopen Claude Code";
+"已复制，粘贴到 ~/.codex/config.toml 的最上面（不要放在任何 [段] 下面）" = "Copied. Paste it at the very top of ~/.codex/config.toml (not under any [section])";
 "已安装" = "Installed";
 "已安装应用 %@ 个，完全磁盘访问权限：%@" = "Installed apps: %@, Full Disk Access: %@";
 "已安装的应用" = "Installed Apps";
@@ -1354,6 +1387,8 @@
 "已接电源" = "Plugged in";
 "已推出 %@ 个磁盘" = "Ejected %@ disks";
 "已收藏" = "Favorited";
+"已改好 %@ 的配置" = "Updated the %@ config";
+"已改好 %@ 的配置，原来的备份在 %@" = "Updated the %@ config; the previous version is backed up at %@";
 "已改成%@" = "Moved to %@";
 "已新建" = "Created";
 "已是最新版本" = "You're up to date";
@@ -1363,10 +1398,12 @@
 "已用 %@" = "Used %@";
 "已用 %@ / %@" = "%@ used of %@";
 "已用 %@%%" = "%@%% used";
+"已登录" = "Signed in";
 "已移到废纸篓  %@" = "Moved to Trash  %@";
 "已移到废纸篓：%@" = "Moved to Trash: %@";
 "已经不像构建产物了（对应的项目文件不在了），已跳过" = "No longer looks like a build artifact (its project file is gone); skipped";
 "已经安装过了：%@" = "Already installed: %@";
+"已结束" = "Ended";
 "已结束 %@" = "Stopped %@";
 "已获得完全磁盘访问权限" = "Full Disk Access granted";
 "已记下" = "Logged";
@@ -1548,6 +1585,7 @@
 "手表" = "Watch";
 "打开" = "Open";
 "打开 %@" = "Open %@";
+"打开 %@ 的状态提醒" = "Turn on status alerts for %@";
 "打开 / 关闭鼠标增强" = "Turn mouse enhancements on / off";
 "打开 :%lld" = "Open :%lld";
 "打开 AI 用量" = "Open AI Usage";
@@ -1727,6 +1765,7 @@
 "改了三处颜色，深浅两种外观都截图看过" = "Changed three colors and checked screenshots in both dark and light";
 "改于 %@" = "Edited %@";
 "改写笔记" = "Update a note";
+"改好了：列表页的分页和搜索都接上了新接口，加了 6 个单元测试，全部通过。" = "Done: the list page now uses the new API for paging and search; added 6 unit tests, all passing.";
 "放大到原图像素（双击图片也可以）" = "Zoom to actual pixels (or double-click the image)";
 "放大预览" = "View larger";
 "放大预览（点图片也可以）" = "View larger (or click the image)";
@@ -1831,6 +1870,11 @@
 "显示输出" = "Show output";
 "显示隐藏文件" = "Show Hidden Files";
 "晚于" = "after";
+"智能体" = "Agents";
+"智能体会话" = "Agent sessions";
+"智能体做完了" = "Agent finished";
+"智能体在等你" = "Agent is waiting for you";
+"智能体状态提醒" = "Agent status alerts";
 "智能清理" = "Smart Clean";
 "智能缩放" = "Smart Zoom";
 "更多操作" = "More Actions";
@@ -1883,8 +1927,10 @@
 "未完成的下载" = "Incomplete downloads";
 "未开始" = "Not started";
 "未找到" = "not found";
+"未登录" = "Signed out";
 "未知" = "Unknown";
 "未知时间" = "Unknown time";
+"未知目录" = "Unknown folder";
 "未知设备" = "Unknown device";
 "未能删除" = "Couldn't Delete";
 "未能完全删除（其中有正在使用的特殊文件或挂载点）" = "Couldn't be deleted completely (it contains special files in use or mount points)";
@@ -1987,6 +2033,7 @@
 "正在统计…" = "Collecting data…";
 "正在获取版本列表…" = "Fetching versions…";
 "正在计算：%@" = "Measuring: %@";
+"正在读取 Claude Code、Codex 的配置…" = "Reading the Claude Code and Codex config…";
 "正在读取 Homebrew…" = "Loading Homebrew…";
 "正在读取 MCP 配置…" = "Loading MCP configs…";
 "正在读取…" = "Reading…";
@@ -2068,6 +2115,7 @@
 "没有找到 %@ 的命令行工具，不能在这里安装" = "Couldn’t find the %@ command-line tool, so it can’t be installed from here";
 "没有找到 Claude Code、Cursor、Codex 等工具的配置；其他支持 MCP 的工具可以复制下面的 JSON 配置。" = "No configs found for Claude Code, Cursor, Codex or similar tools; for other tools that support MCP, copy the JSON config below.";
 "没有找到 Claude Code（~/.claude/projects）、Codex（~/.codex/sessions）或 Antigravity（~/.gemini/antigravity-cli）的会话记录。" = "No Claude Code (~/.claude/projects), Codex (~/.codex/sessions) or Antigravity (~/.gemini/antigravity-cli) session logs found.";
+"没有找到 Claude Code（~/.claude）或 Codex（~/.codex）。" = "Neither Claude Code (~/.claude) nor Codex (~/.codex) was found.";
 "没有找到 Mac Mouse Fix 的设置文件" = "Couldn't find the Mac Mouse Fix settings file";
 "没有找到 VS Code、Cursor 等编辑器的扩展目录。" = "No extension folders found for VS Code, Cursor or other editors.";
 "没有找到 git 仓库" = "No git repos found";
@@ -2089,10 +2137,12 @@
 "没有按键规则：中键和侧键保持原样。" = "No button rules: the middle and side buttons work as usual.";
 "没有收到正确的回复（退出码 %@）" = "No valid response received (exit code %@)";
 "没有收到通知？在系统设置里允许大肥鱼管家发通知。" = "Not getting notifications? Allow Dafeiyu to send them in System Settings.";
+"没有改动：%@" = "Nothing changed: %@";
 "没有权限" = "Permission denied";
 "没有权限结束这个进程（属于其他用户或系统）" = "No permission to stop this process (it belongs to another user or the system)";
 "没有检测到显示器" = "No displays detected";
 "没有正在监听的端口。" = "No listening ports.";
+"没有正在进行的会话（要先在 设置 › 开发 › 智能体状态提醒 里打开 Claude Code / Codex 的钩子）" = "No sessions in progress (turn on the Claude Code / Codex hooks first in Settings › Develop › Agent status alerts)";
 "没有用 npm、pnpm、bun、uv、pipx、cargo、go、dotnet 全局安装的包。" = "No packages installed globally with npm, pnpm, bun, uv, pipx, cargo, go or dotnet.";
 "没有登录时打开的应用" = "No apps open at login";
 "没有符合条件的进程" = "No matching processes";
@@ -2115,6 +2165,7 @@
 "没有这个分类：%@。可以写：%@" = "Unknown category: %@. Available: %@";
 "没有这个模型的价格" = "No price for this model";
 "没有这种块" = "No matching blocks";
+"没有进行中的会话。新开的 Claude Code / Codex 会话会出现在这里。" = "No sessions in progress. New Claude Code / Codex sessions show up here.";
 "没有风扇（被动散热）" = "No fans (passive cooling)";
 "没法在这块磁盘上创建测试文件（%@）。可能是只读磁盘，或者大肥鱼管家没有访问它的权限。" = "Couldn't create a test file on this disk (%@). The disk may be read-only, or Dafeiyu may not have access to it.";
 "没能停用 Mac Mouse Fix（%@）。请打开 Mac Mouse Fix，在“通用”里关闭“启用 Mac Mouse Fix”。" = "Couldn't disable Mac Mouse Fix (%@). Open Mac Mouse Fix and turn off “Enable Mac Mouse Fix” under “General”.";
@@ -2230,6 +2281,7 @@
 "点开看这个任务的输出" = "Click to see this task’s output";
 "点此录制" = "Click to Record";
 "点红色关闭按钮或 ⌘W 只隐藏窗口。开着菜单栏监控时，从程序坞退出或按 ⌘Q 也只关掉主界面，菜单栏继续运行；要彻底退出，用菜单栏面板里的“退出”或 ⌥⌘Q" = "The red close button and ⌘W only hide the window. With the menu bar monitor on, quitting from the Dock or pressing ⌘Q also just closes the main window while the menu bar keeps running; to quit completely, use “Quit” in the menu bar panel or ⌥⌘Q";
+"点这里回到会话" = "Click to go back to the session";
 "热门" = "Popular";
 "照片每组只保留最佳" = "Keep Only the Best Photo per Group";
 "照现在的速度，约 %@后用完（重置之前）" = "At this rate it runs out in about %@ (before the reset)";
@@ -2299,6 +2351,7 @@
 "登录时打开的应用、开机就运行的后台项目，可以停用和恢复" = "Apps opened at login and background items that start on their own";
 "登录时打开（隐藏）" = "Opens at login (hidden)";
 "登录时运行" = "Runs at login";
+"登录状态未知" = "Sign-in state unknown";
 "登录系统后自动在后台运行，不弹出窗口" = "Runs in the background after you log in, without opening a window";
 "登录项没读到：%@" = "Couldn't read the login items: %@";
 "登录项要通过“系统事件”读取。点“读取”时系统会问一次：是否允许大肥鱼管家控制“系统事件”。" = "Login items are read through System Events. When you click Read, macOS asks once whether Dafeiyu may control System Events.";
@@ -2381,6 +2434,8 @@
 "第 %@ 列" = "Column %@";
 "第一次读取会话记录，只统计用量数字…" = "Reading session logs for the first time (usage numbers only)…";
 "等于" = "is";
+"等你回答" = "Needs input";
+"等你批准" = "Needs approval";
 "等待授权" = "Waiting for permission";
 "等待管理员授权…" = "Waiting for administrator authorization…";
 "等待输出…" = "Waiting for output…";
@@ -2432,6 +2487,7 @@
 "终端里找不到 adb" = "Your terminal can't find adb";
 "终端里找不到 claude 命令。也可以在终端里运行：%@" = "Couldn't find the claude command in your terminal. You can also run this in a terminal: %@";
 "终端里用的" = "Used in Terminal";
+"终端里能用的 AI 编程命令行：版本、登录状态" = "AI coding CLIs available in your terminal: version and sign-in state";
 "结束" = "Stop";
 "结束 %@" = "Stop %@";
 "结束 %@（pid %@）" = "Stop %@ (pid %@)";
@@ -2453,6 +2509,7 @@
 "缓存读取" = "Cache Read";
 "缓存读取通常占大头：每次请求都会把对话上下文从缓存里再读一遍，按量计费时它比普通输入便宜得多。" = "Cache reads are usually the biggest part: every request reads the conversation context from the cache again. With pay-as-you-go pricing they cost much less than regular input.";
 "编号列表" = "Numbered list";
+"编程智能体" = "Coding agents";
 "编辑" = "Edit";
 "编辑 env.sh" = "Edit env.sh";
 "编辑…" = "Edit…";
@@ -2562,7 +2619,7 @@
 "触控板" = "Trackpad";
 "订阅余量" = "Subscription Quota";
 "订阅额度用到 80%、用完、照现在的速度会在重置前用完，以及用完后重置时发通知。只读本机记录，不联网。" = "Notifies you when a subscription window reaches 80%, runs out, is on pace to run out before it resets, and when it resets after running out. Reads local records only, with no network access.";
-"订阅额度还剩多少、什么时候重置，Claude Code、Codex、Antigravity 用了多少 token" = "How much subscription quota is left and when it resets; tokens used by Claude Code, Codex and Antigravity";
+"订阅额度还剩多少、什么时候重置，Claude Code、Codex、Antigravity 用了多少 token，智能体会话在不在等你" = "How much subscription quota is left and when it resets; tokens used by Claude Code, Codex and Antigravity; which agent sessions are waiting for you";
 "让 Claude Code、Cursor、Codex 等 AI 工具通过 MCP 查询这台 Mac：开发环境与体检、项目、端口、服务与容器、扩展与包、磁盘、系统状态和 AI 用量（10 个工具，只读，命令行和配置里的密钥会打码）；还能用你的任务看板：列任务、告诉你现在该做什么、新建任务、边做边记进展、完成任务（7 个工具，只改大肥鱼管家自己的任务看板，不能删任务）。" = "Lets Claude Code, Cursor, Codex and other AI tools query this Mac over MCP: dev environment and health check, projects, ports, services and containers, extensions and packages, disk, system status and AI usage (10 read-only tools; secrets in command lines and configs are masked). They can also use your task board: list tasks, tell you what to do next, create tasks, log progress as they work and complete tasks (7 tools that only change Dafeiyu's own task board and cannot delete tasks).";
 "记一笔" = "Quick Note";
 "记一笔进展：做到哪了、下一步、卡在哪" = "Log progress: what's done, what's next, what's in the way";
@@ -2590,6 +2647,7 @@
 "访达不再显示隐藏文件" = "Finder no longer shows hidden files";
 "访达会重新打开" = "Finder will relaunch";
 "访达已显示隐藏文件" = "Finder now shows hidden files";
+"访问令牌" = "Access token";
 "评分" = "Rating";
 "识别" = "Identify";
 "试一试" = "Try It Out";
@@ -2608,6 +2666,7 @@
 "读不到磁盘信息" = "Can’t read disk info";
 "读不到终端的环境" = "Couldn't read your terminal environment";
 "读不到音量" = "Can’t read the volume";
+"读不懂这个文件" = "Can't read this file";
 "读书清单" = "Reading List";
 "读写出错：%@" = "Read/write error: %@";
 "读取" = "Read";
@@ -2689,6 +2748,7 @@
 "近期活跃" = "Recently active";
 "返回（Esc）" = "Back (Esc)";
 "还剩 %@" = "%@ left";
+"还有 %@ 个" = "%@ more";
 "还有 %lld 个更早的任务" = "%lld earlier tasks";
 "还有 %lld 个磁盘" = "%lld more disks";
 "还有 %lld 项" = "%lld More";
@@ -2697,6 +2757,7 @@
 "还没有剪贴板记录" = "No clipboard history yet";
 "还没有完成的" = "Nothing completed yet";
 "还没有开发环境目录：先在上面点“建立开发环境目录”" = "No dev environment folder yet: use “Set Up Dev Environment Folder” above first";
+"还没有检查" = "Not checked yet";
 "还没有清理过" = "Not run yet";
 "还没有笔记" = "No notes yet";
 "还没有笔记。用 dafeiyu notes add \"标题\" 新建一个。" = "No notes yet. Create one with dafeiyu notes add \"title\".";
@@ -2712,6 +2773,7 @@
 "还没有页面" = "No pages yet";
 "还没有额度数据" = "No limit data yet";
 "还装在 %@ 里" = "Also installed in %@";
+"这一轮结束了" = "This turn is finished";
 "这一页还没有历史版本" = "This page has no history yet";
 "这一页连同下级页面和图片导出成 Markdown，别的 Markdown 编辑器能直接打开" = "Export this page with its sub-pages and images as Markdown that other Markdown editors can open";
 "这一项要管理员权限才能改，请到系统设置 › 通用 › 登录项与扩展里关" = "This item needs an administrator: turn it off in System Settings › General › Login Items & Extensions";
@@ -2722,6 +2784,7 @@
 "这个快捷键" = "This hotkey";
 "这个文件夹里的脚本会出现在启动器里（⌥空格 后输入脚本名）。在脚本开头的注释里写 @dafeiyu.title、@dafeiyu.mode（silent 只提示结果 / output 显示输出 / terminal 在终端里运行）、@dafeiyu.argument（需要参数）、@dafeiyu.confirm（运行前确认）等，示例脚本里有完整说明。" = "Scripts in this folder show up in the launcher (press ⌥Space, then type the script name). In the comments at the top of a script, add @dafeiyu.title, @dafeiyu.mode (silent shows only the result / output shows the output / terminal runs it in a terminal), @dafeiyu.argument (takes an argument), @dafeiyu.confirm (confirm before running) and more; the example script explains them all.";
 "这个标签下没有全年龄的 4K 图" = "No all-ages 4K images for this tag";
+"这个版本的 Codex 还没有钩子功能，升级后再打开；或者在 ~/.codex/config.toml 里手动写下面这行（只能提醒“做完了”，会替换原来的 notify）：" = "This version of Codex has no hooks yet; update it and turn this on again, or add the line below to ~/.codex/config.toml yourself (it can only tell you when a turn is done, and it replaces any existing notify):";
 "这个设备不支持静音" = "This device can't be muted";
 "这个设备不能在电脑上调音量" = "This device's volume can't be set from the Mac";
 "这个输出设备不能调音量" = "This output device's volume can't be set";
@@ -2822,6 +2885,7 @@
 "重新打开后生效" = "Takes effect after reopening";
 "重新打开项目需要重建索引；其中的“本地历史”也会被清除" = "Projects need reindexing when reopened; the “Local History” stored here is cleared too";
 "重新扫描" = "Rescan";
+"重新检查版本和登录状态" = "Check versions and sign-in state again";
 "重新检测" = "Check Again";
 "重新读取" = "Reload";
 "重置后重新开通" = "Reset and Grant Again";
@@ -2872,6 +2936,7 @@
 "需要在“系统设置 › 隐私与安全性 › 辅助功能”里允许大肥鱼管家" = "Allow Dafeiyu in “System Settings › Privacy & Security › Accessibility”";
 "需要时会重新下载" = "Downloaded again when needed";
 "需要时才运行" = "On demand";
+"需要更新" = "Needs update";
 "需要管理员密码，会执行：" = "Requires an administrator password. This will run:";
 "需要管理员权限，且其中有被排除的子路径，已跳过" = "Needs administrator privileges and contains excluded subpaths, so it was skipped";
 "需要输入管理员密码；部分系统日志排查问题时有用" = "Requires your administrator password; some system logs are useful for troubleshooting";

@@ -62,7 +62,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .repos: return L("本机的 git 仓库：分支、改动、技术栈，一键用编辑器 / 终端 / Claude Code 打开")
         case .extensions: return L("编辑器扩展、Homebrew、全局包、AI 工具的 MCP 服务器")
         case .services: return L("正在监听的端口、容器、Homebrew 服务、后台任务")
-        case .aiUsage: return L("订阅额度还剩多少、什么时候重置，Claude Code、Codex、Antigravity 用了多少 token")
+        case .aiUsage: return L("订阅额度还剩多少、什么时候重置，Claude Code、Codex、Antigravity 用了多少 token，智能体会话在不在等你")
         case .settings: return L("外观、权限、清理方式、启动器、开发工具")
         }
     }
@@ -221,6 +221,8 @@ final class AppModel {
     @ObservationIgnored lazy var widgets = WidgetBridge(app: self)
     /// 系统通知：AI 额度、磁盘空间不足
     @ObservationIgnored lazy var notifier = Notifier(app: self)
+    /// 智能体状态提醒：Claude Code、Codex 的会话在等你 / 做完了（钩子写的事件文件）
+    @ObservationIgnored lazy var agentSessions = AgentSessionsModel(app: self)
     /// 检查更新（GitHub 上最新发布的版本）
     @ObservationIgnored lazy var updates = UpdateChecker(app: self)
     /// 测速：磁盘读写、网速
@@ -288,6 +290,7 @@ final class AppModel {
         notifier.start()
         monitor.aiRemaining = { [weak self] in self?.aiUsage.menuBarRemaining }
         aiUsage.start()
+        agentSessions.start()
         widgets.start()
         updates.start()
         autoCleaner.start()
@@ -612,6 +615,7 @@ final class AppModel {
             "extensions": .extensions, "packages": .extensions, "mcp": .extensions,
             "services": .services, "ports": .services,
             "ai": .aiUsage, "ai-usage": .aiUsage, "usage": .aiUsage, "tokens": .aiUsage, "quota": .aiUsage,
+            "agents": .aiUsage, "agent": .aiUsage, "sessions": .aiUsage,
             "tasks": .tasks, "task": .tasks, "todo": .tasks, "board": .tasks,
             "systeminfo": .systemInfo, "system-info": .systemInfo, "sysinfo": .systemInfo, "info": .systemInfo,
             "about": .systemInfo, "hardware": .systemInfo,
@@ -870,6 +874,9 @@ final class Preferences {
     var notifyAIQuota: Bool { didSet { d.set(notifyAIQuota, forKey: "notifyAIQuota") } }
     /// 磁盘空间不足提醒
     var notifyLowDisk: Bool { didSet { d.set(notifyLowDisk, forKey: "notifyLowDisk") } }
+    /// 智能体（Claude Code、Codex）在等你批准 / 回答、做完了一轮的提醒（要先在设置 › 开发里打开它们的钩子）
+    var notifyAgentWaiting: Bool { didSet { d.set(notifyAgentWaiting, forKey: "notifyAgentWaiting") } }
+    var notifyAgentDone: Bool { didSet { d.set(notifyAgentDone, forKey: "notifyAgentDone") } }
     /// 任务提醒（任务上设的提醒时间、带具体时间的截止）
     var notifyTasks: Bool { didSet { d.set(notifyTasks, forKey: "notifyTasks") } }
     /// 每日任务摘要（默认关闭）和几点发（0 点起的分钟数，默认 9:00）
@@ -1012,6 +1019,8 @@ final class Preferences {
             "clipboardRetentionDays": 7,
             "notifyAIQuota": true,
             "notifyLowDisk": true,
+            "notifyAgentWaiting": true,
+            "notifyAgentDone": true,
             "notifyTasks": true,
             "taskDigestEnabled": false,
             "taskDigestMinutes": 540,
@@ -1063,6 +1072,8 @@ final class Preferences {
         wallpaperHideNotch = d.bool(forKey: "wallpaperHideNotch")
         notifyAIQuota = d.bool(forKey: "notifyAIQuota")
         notifyLowDisk = d.bool(forKey: "notifyLowDisk")
+        notifyAgentWaiting = d.bool(forKey: "notifyAgentWaiting")
+        notifyAgentDone = d.bool(forKey: "notifyAgentDone")
         notifyTasks = d.bool(forKey: "notifyTasks")
         taskDigestEnabled = d.bool(forKey: "taskDigestEnabled")
         taskDigestMinutes = d.integer(forKey: "taskDigestMinutes")
