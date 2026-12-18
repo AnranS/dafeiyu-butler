@@ -555,7 +555,7 @@ final class NotesDatabaseTests: XCTestCase {
         var thousands = n
         thousands.format = .thousands
         XCTAssertEqual(calc(.sum, thousands), "3,503.5")
-        XCTAssertEqual(calc(.average, n), "1167.833333")
+        XCTAssertEqual(calc(.average, n), "1167.83")   // 平均数最多两位小数
         XCTAssertEqual(calc(.median, n), "1000")
         XCTAssertEqual(calc(.min, n), "3")
         XCTAssertEqual(calc(.max, n), "2500.5")

@@ -1249,7 +1249,7 @@ final class NotesModel {
     /// 调试截图：示例数据里给一行加一张图（画廊的封面）
     func sampleAddImage(_ row: String, path: String) {
         guard sample, var page = library[row] else { return }
-        page.blocks.insert(NoteBlock(kind: .image, text: path), at: 0)
+        page.blocks.append(NoteBlock(kind: .image, text: path))
         library.upsert(page)
     }
 #endif
@@ -1479,26 +1479,6 @@ final class NotesModel {
             NoteMeta(id: id, title: title, icon: icon, parent: parent, kind: kind, created: now.addingTimeInterval(-ago * 3),
                      updated: now.addingTimeInterval(-ago), order: order)
         }
-        let status = NoteProperty(id: "st", name: L("状态"), type: .select, options: [
-            NoteSelectOption(id: "o1", name: L("想读"), color: .gray),
-            NoteSelectOption(id: "o2", name: L("在读"), color: .blue),
-            NoteSelectOption(id: "o3", name: L("读完"), color: .green),
-        ])
-        let schema = [NoteProperty(id: "title", name: L("书名"), type: .title), status,
-                      NoteProperty(id: "au", name: L("作者"), type: .text), NoteProperty(id: "sc", name: L("评分"), type: .number),
-                      NoteProperty(id: "dt", name: L("读完日期"), type: .date), NoteProperty(id: "rec", name: L("推荐"), type: .checkbox)]
-        var db = NotePage(meta: meta("books", L("读书清单"), "📚", parent: "home", kind: .database, order: 2))
-        db.meta.schema = schema
-        db.meta.views = [NoteView(id: "v1", name: L("全部"), type: .table, sorts: [NoteSort(prop: "sc", ascending: false)]),
-                         NoteView(id: "v2", name: L("看板"), type: .board, groupBy: "st")]
-        func row(_ id: String, _ title: String, _ st: String, _ au: String, _ sc: Double?, _ dt: String?, _ rec: Bool, _ order: Double) -> NotePage {
-            var props: [String: NoteValue] = ["st": .text(st), "au": .text(au), "rec": .bool(rec)]
-            if let sc { props["sc"] = .number(sc) }
-            if let dt { props["dt"] = .text(dt) }
-            var m = meta(id, title, nil, parent: "books", order: order)
-            m.props = props
-            return NotePage(meta: m)
-        }
         var home = NotePage(meta: meta("home", L("我的工作台"), "🐋", order: 1, ago: 120))
         home.blocks = [
             NoteBlock(kind: .callout, text: L("这里是大肥鱼管家的笔记：输入 / 选择块类型，**粗体**、`代码` 这些 Markdown 写法直接认。"), extra: "💡"),
@@ -1522,12 +1502,7 @@ final class NotesModel {
                              blocks: [NoteBlock(kind: .paragraph, text: L("想到一个点子：给壁纸加一个按时间换的模式"))])
         var travel = NotePage(meta: meta("travel", L("旅行计划"), "✈️", order: 3, ago: 86400))
         travel.meta.favorite = true
-        let pages = [home, db, meeting, inbox, travel,
-                     row("r1", L("三体"), "o3", L("刘慈欣"), 9.5, "2026-11-20", true, 1),
-                     row("r2", L("人类简史"), "o2", L("尤瓦尔·赫拉利"), 8.6, nil, true, 2),
-                     row("r3", L("设计心理学"), "o1", L("唐·诺曼"), nil, nil, false, 3),
-                     row("r4", L("百年孤独"), "o3", L("马尔克斯"), 9.2, "2026-10-05", true, 4),
-                     row("r5", L("代码大全"), "o2", L("史蒂夫·迈克康奈尔"), 8.9, nil, false, 5)]
+        let pages = [home, meeting, inbox, travel] + Self.sampleDatabases(now: now)
         library = NoteLibrary(pages: pages)
         expanded = ["home"]
         selection = "home"

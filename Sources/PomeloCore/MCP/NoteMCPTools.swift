@@ -185,9 +185,9 @@ public struct NoteDatabaseJSON: Encodable, Sendable {
 
     struct View: Encodable, Sendable {
         let name: String
-        /// table、board
+        /// table、board、list、gallery、calendar
         let type: String
-        /// 看板按哪一列分组
+        /// 按哪一列分组（看板是分列）
         let groupBy: String?
         let sorts: [Sort]?
         let filters: [Filter]?

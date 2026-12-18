@@ -175,11 +175,15 @@ private struct ListRow: View {
     var body: some View {
         let m = model.notes
         HStack(spacing: 10) {
-            if let icon = row.meta.icon, !icon.isEmpty {
-                Text(verbatim: icon).font(.system(size: 14))
-            } else {
-                Image(systemName: "doc.text").font(.system(size: 12)).foregroundStyle(Theme.ink3)
+            // 图标占一样宽：有没有图标，标题都对齐
+            Group {
+                if let icon = row.meta.icon, !icon.isEmpty {
+                    Text(verbatim: icon).font(.system(size: 14))
+                } else {
+                    Image(systemName: "doc.text").font(.system(size: 12)).foregroundStyle(Theme.ink3)
+                }
             }
+            .frame(width: 18)
             Text(verbatim: row.displayTitle).font(.uiCallout.weight(.medium))
                 .foregroundStyle(row.meta.title.isEmpty ? Theme.ink3 : Theme.ink).lineLimit(1)
             Spacer(minLength: 16)
@@ -265,6 +269,8 @@ private struct GalleryCard: View {
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        // 同一排的卡片一样高（按最高的那张）
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.overlay(hover ? 0.07 : 0.045)))
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))

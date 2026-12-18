@@ -138,7 +138,10 @@ public enum NoteDatabase {
         switch v {
         case .empty, .error: return nil
         case .number(let n):
-            if prop.type == .rollup, prop.rollup?.function == .percentChecked { return formatNumber(n, as: .percent) }
+            if prop.type == .rollup, let fn = prop.rollup?.function {
+                if fn == .percentChecked { return formatNumber(n, as: .percent) }
+                if fn == .average || fn == .median { return formatNumber(roundedStat(n, prop.format ?? .plain), as: prop.format ?? .plain) }
+            }
             return formatNumber(n, as: prop.format ?? .plain)
         case .bool(let b): return b ? L("是") : L("否")
         case .text(let s): return s.isEmpty ? nil : s
@@ -177,6 +180,11 @@ public enum NoteDatabase {
         case .yuan: return (n < 0 ? "-¥" : "¥") + grouped(abs(n), decimals: 2)
         case .dollar: return (n < 0 ? "-$" : "$") + grouped(abs(n), decimals: 2)
         }
+    }
+
+    /// 平均数、中位数写出来最多两位小数（8.671429 → 8.67）；百分比、金额本来就有自己的位数
+    static func roundedStat(_ n: Double, _ format: NoteNumberFormat) -> Double {
+        format == .plain || format == .thousands ? (n * 100).rounded() / 100 : n
     }
 
     /// 整数部分每三位一个逗号（decimals 是 nil：小数照 formatNumber 写）
@@ -655,11 +663,9 @@ public enum NoteDatabase {
     public static func calculate(_ calc: NoteCalculation, prop: NoteProperty, rows: [NotePage], in ctx: NoteDatabaseContext) -> String? {
         let total = rows.count
         func percent(_ k: Int) -> String { total == 0 ? "0%" : formatPercent(Double(k) / Double(total)) }
-        func number(_ n: Double) -> String {
-            if prop.type == .uniqueID { return formatNumber(n) }
-            if prop.type == .rollup, prop.rollup?.function == .percentChecked { return formatNumber(n, as: .percent) }
-            return formatNumber(n, as: prop.format ?? .plain)
-        }
+        let format: NoteNumberFormat = prop.type == .uniqueID ? .plain
+            : prop.type == .rollup && prop.rollup?.function == .percentChecked ? .percent : prop.format ?? .plain
+        func number(_ n: Double) -> String { formatNumber(n, as: format) }
         switch calc {
         case .countAll:
             return "\(total)"
@@ -683,8 +689,8 @@ public enum NoteDatabase {
             if calc == .sum { return number(ns.reduce(0, +)) }
             guard let s = numberStats(ns) else { return nil }
             switch calc {
-            case .average: return number(s.average)
-            case .median: return number(s.median)
+            case .average: return number(roundedStat(s.average, format))
+            case .median: return number(roundedStat(s.median, format))
             case .min: return number(s.min)
             case .max: return number(s.max)
             default: return number(s.max - s.min)

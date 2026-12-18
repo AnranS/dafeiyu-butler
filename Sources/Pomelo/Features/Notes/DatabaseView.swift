@@ -12,6 +12,9 @@ struct DatabaseView: View {
     @State private var showFields = false
     @State private var renamingView: String?
     @State private var viewName = ""
+    /// 工具栏有多宽、右边的按钮全显示要多宽（窄了只留图标）
+    @State private var barWidth: CGFloat = 0
+    @State private var toolsWidth: CGFloat = 0
 
     var body: some View {
         let m = model.notes
@@ -38,10 +41,11 @@ struct DatabaseView: View {
         }
     }
 
+    /// 视图标签在左、按钮在右；一行放不下时标签单独一行（可以横着滚），按钮放到下一行；再窄按钮只留图标
     private func toolbar(_ d: DatabaseLayout) -> some View {
         let m = model.notes
-        return HStack(spacing: 4) {
-            // 视图多了放不下时可以横着滚
+        let compact = toolsWidth > 0 && barWidth > 0 && barWidth < toolsWidth
+        return DatabaseToolbarLayout {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
                     ForEach(m.views(of: dbID)) { v in viewTab(v, active: v.id == d.view.id) }
@@ -56,29 +60,43 @@ struct DatabaseView: View {
                     .help(L("加一个视图"))
                 }
             }
-            Spacer(minLength: 12)
+            tools(d, compact: compact)
+                .fixedSize()
+                // 记下按钮全显示时要多宽（只留图标时不记），窄过它就只留图标
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
+                    if !compact { toolsWidth = w }
+                }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
+    }
+
+    private func tools(_ d: DatabaseLayout, compact: Bool) -> some View {
+        let m = model.notes
+        return HStack(spacing: compact ? 2 : 4) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").font(.system(size: 10.5)).foregroundStyle(Theme.ink3)
                 TextField(L("搜索"), text: Binding(get: { m.databaseSearch[dbID] ?? "" }, set: { m.databaseSearch[dbID] = $0 }))
-                    .textFieldStyle(.plain).font(.uiCallout).frame(width: 110)
+                    .textFieldStyle(.plain).font(.uiCallout).frame(width: compact ? 64 : 110)
             }
             .padding(.horizontal, 8).frame(height: 26)
             .background(Theme.overlay(0.05), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            if d.view.type.canGroup || d.view.type == .board { groupMenu(d) }
-            if d.view.type == .calendar { calendarMenu(d) }
-            toolbarButton(L("筛选"), "line.3.horizontal.decrease", count: d.view.filters.count) { showFilter = true }
+            .padding(.trailing, compact ? 2 : 0)
+            if d.view.type.canGroup || d.view.type == .board { groupMenu(d, compact: compact) }
+            if d.view.type == .calendar { calendarMenu(d, compact: compact) }
+            toolbarButton(L("筛选"), "line.3.horizontal.decrease", count: d.view.filters.count, compact: compact) { showFilter = true }
                 .popover(isPresented: $showFilter, arrowEdge: .bottom) { FilterEditor(dbID: dbID) }
-            toolbarButton(L("排序"), "arrow.up.arrow.down", count: d.view.sorts.count) { showSort = true }
+            toolbarButton(L("排序"), "arrow.up.arrow.down", count: d.view.sorts.count, compact: compact) { showSort = true }
                 .popover(isPresented: $showSort, arrowEdge: .bottom) { SortEditor(dbID: dbID) }
-            toolbarButton(L("字段"), "slider.horizontal.3", count: d.view.hidden.count) { showFields = true }
+            toolbarButton(L("字段"), "slider.horizontal.3", count: d.view.hidden.count, compact: compact) { showFields = true }
                 .popover(isPresented: $showFields, arrowEdge: .bottom) { FieldsEditor(dbID: dbID) }
             Button { m.addRow(dbID) } label: { Label(L("新建"), systemImage: "plus") }
                 .buttonStyle(StudioButtonStyle(kind: .primary))
+                .padding(.leading, compact ? 2 : 0)
         }
     }
 
     /// 分组（表格、列表、画廊；可以不分）/ 分列（看板）按哪个字段
-    private func groupMenu(_ d: DatabaseLayout) -> some View {
+    private func groupMenu(_ d: DatabaseLayout, compact: Bool) -> some View {
         let m = model.notes
         let board = d.view.type == .board
         let current = NoteDatabase.groupProperty(d.view, schema: d.schema)
@@ -92,13 +110,14 @@ struct DatabaseView: View {
             }
             .pickerStyle(.inline)
         } label: {
-            toolbarLabel(board ? L("分列") : L("分组"), "square.stack.3d.down.right", detail: current?.name)
+            toolbarLabel(board ? L("分列") : L("分组"), "square.stack.3d.down.right", detail: current?.name, compact: compact)
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+        .help(board ? L("分列") : L("分组"))
     }
 
     /// 日历按哪个日期字段排
-    private func calendarMenu(_ d: DatabaseLayout) -> some View {
+    private func calendarMenu(_ d: DatabaseLayout, compact: Bool) -> some View {
         let m = model.notes
         let current = NoteDatabase.calendarProperty(d.view, schema: d.schema)
         let choices = d.schema.filter { NoteDatabase.canCalendar($0.type) }
@@ -110,9 +129,10 @@ struct DatabaseView: View {
             }
             .pickerStyle(.inline)
         } label: {
-            toolbarLabel(L("日期"), "calendar", detail: current?.name)
+            toolbarLabel(L("日期"), "calendar", detail: current?.name, compact: compact)
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+        .help(L("日历按哪个日期排"))
     }
 
     private func viewTab(_ v: NoteView, active: Bool) -> some View {
@@ -145,21 +165,57 @@ struct DatabaseView: View {
         }
     }
 
-    private func toolbarLabel(_ title: String, _ symbol: String, detail: String? = nil, count: Int = 0) -> some View {
+    /// compact：窄的时候不写按钮名（鼠标放上去有提示），只留图标和选了什么、几个
+    private func toolbarLabel(_ title: String, _ symbol: String, detail: String? = nil, count: Int = 0, compact: Bool = false) -> some View {
         HStack(spacing: 4) {
             Image(systemName: symbol).font(.system(size: 10.5))
-            Text(verbatim: title).font(.uiCallout)
+            if !compact { Text(verbatim: title).font(.uiCallout) }
             if let detail { Text(verbatim: detail).font(.uiCallout).foregroundStyle(Theme.accent).lineLimit(1) }
             if count > 0 { Text(verbatim: "\(count)").font(.geistMono(10.5)).foregroundStyle(Theme.accent) }
         }
         .foregroundStyle(count > 0 || detail != nil ? Theme.ink : Theme.ink3)
-        .padding(.horizontal, 8).frame(height: 26)
+        .padding(.horizontal, compact ? 6 : 8).frame(height: 26)
         .contentShape(Rectangle())
     }
 
-    private func toolbarButton(_ title: String, _ symbol: String, count: Int, action: @escaping () -> Void) -> some View {
-        Button(action: action) { toolbarLabel(title, symbol, count: count) }
+    private func toolbarButton(_ title: String, _ symbol: String, count: Int, compact: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) { toolbarLabel(title, symbol, count: count, compact: compact) }
             .buttonStyle(.plain)
+            .help(title)
+    }
+}
+
+/// 数据库的工具栏：视图标签在左、按钮在右；一行放不下时标签单独一行（宽度给满，多了可以横着滚），按钮放到下一行的右边
+private struct DatabaseToolbarLayout: Layout {
+    var spacing: CGFloat = 12
+    var rowSpacing: CGFloat = 8
+    /// 一行里至少给视图标签留这么宽（标签少时按标签实际的宽）
+    var minTabs: CGFloat = 240
+
+    private func oneRow(_ width: CGFloat, _ tabs: CGSize, _ tools: CGSize) -> Bool {
+        width >= min(tabs.width, minTabs) + spacing + tools.width
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard subviews.count == 2 else { return .zero }
+        let tabs = subviews[0].sizeThatFits(.unspecified), tools = subviews[1].sizeThatFits(.unspecified)
+        let width = proposal.width ?? tabs.width + spacing + tools.width
+        if oneRow(width, tabs, tools) { return CGSize(width: width, height: max(tabs.height, tools.height)) }
+        return CGSize(width: width, height: tabs.height + rowSpacing + tools.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else { return }
+        let tabs = subviews[0].sizeThatFits(.unspecified), tools = subviews[1].sizeThatFits(.unspecified)
+        if oneRow(bounds.width, tabs, tools) {
+            subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
+                              proposal: ProposedViewSize(width: max(0, bounds.width - tools.width - spacing), height: tabs.height))
+            subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: ProposedViewSize(tools))
+        } else {
+            subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: tabs.height))
+            subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.minY + tabs.height + rowSpacing), anchor: .topTrailing,
+                              proposal: ProposedViewSize(tools))
+        }
     }
 }
 
@@ -637,13 +693,14 @@ private struct OptionCell: View {
     var body: some View {
         let ids = prop.type == .multiSelect ? (value?.list ?? []) : (value?.text.map { [$0] } ?? [])
         Button { editing = true } label: {
+            // 选项不挤扁：放不下的在格子边上截掉（和 Notion 一样）
             HStack(spacing: 4) {
                 ForEach(ids, id: \.self) { id in
-                    if let o = prop.option(id) { OptionChip(option: o, status: prop.type == .status) }
+                    if let o = prop.option(id) { OptionChip(option: o, status: prop.type == .status).fixedSize() }
                 }
                 if ids.isEmpty { Text(verbatim: compact ? "" : "—").foregroundStyle(Theme.ink4) }
-                Spacer(minLength: 0)
             }
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).clipped()
             .padding(.horizontal, 8).frame(minHeight: 28).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -682,18 +739,25 @@ private struct RelationCell: View {
     var compact = false
     @State private var picking = false
 
+    /// 一个格子里最多画几个
+    static let limit = 20
+
     var body: some View {
         let m = model.notes
         let related = ctx.related(row, prop)
+        // 连了很多行时只画前面一些（格子里本来也只看得到几个），放不下的在格子边上截掉
         HStack(spacing: 4) {
-            ForEach(related) { r in
-                Button { m.open(r.id) } label: { RelationChip(page: r) }
+            ForEach(related.prefix(Self.limit)) { r in
+                Button { m.open(r.id) } label: { RelationChip(page: r).fixedSize() }
                     .buttonStyle(.plain)
                     .help(L("打开“\(r.displayTitle)”"))
             }
+            if related.count > Self.limit {
+                Text(verbatim: "+\(related.count - Self.limit)").font(.geistMono(11)).foregroundStyle(Theme.ink3).fixedSize()
+            }
             if related.isEmpty { Text(verbatim: compact ? "" : "—").foregroundStyle(Theme.ink4) }
-            Spacer(minLength: 0)
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).clipped()
         .padding(.horizontal, 8).frame(minHeight: 28)
         .contentShape(Rectangle())
         .onTapGesture { picking = true }

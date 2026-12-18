@@ -913,6 +913,49 @@ extension AppModel {
                     notes.selection = "r1"
                     await wait(0.3)
                     await shot("notes-sample-row", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                case "notes-db-sample":
+                    // 数据库的各种视图（示例数据，只在内存里）：表格（底部的计算）、分组的表格、看板、列表、画廊、日历、
+                    // 公式编辑框、作者（关联 + 汇总）、行页面。画廊的封面是在临时文件夹里现画的几张图，截完删掉
+                    notes.loadSample()
+                    section = .notes
+                    let dir = NSTemporaryDirectory() + "dfy-render-covers-" + UUID().uuidString
+                    try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+                    let covers: [(String, NSColor, NSColor)] = [("r1", .systemTeal, .systemIndigo), ("r4", .systemOrange, .systemPurple),
+                                                                ("r6", .systemIndigo, .black), ("r9", .systemPink, .systemYellow)]
+                    for (row, from, to) in covers {
+                        let path = Paths.join(dir, row + ".png")
+                        guard Self.debugCover(from, to, path: path) else { continue }
+                        notes.sampleAddImage(row, path: path)
+                        NoteThumbnails.shared.preload(path)
+                    }
+                    let size = NSSize(width: 1600, height: 900)
+                    notes.selection = "books"
+                    for (view, name) in [("v1", "table"), ("v3", "grouped"), ("v2", "board"), ("v4", "list"), ("v5", "gallery"), ("v6", "calendar")] {
+                        notes.activeView["books"] = view
+                        await wait(0.3)
+                        await shot("notes-db-" + name, view: RootView().environment(self), size: size)
+                    }
+                    await shot("notes-db-calendar-light", view: RootView().environment(self), size: size, dark: false)
+                    await shot("notes-db-calendar-narrow", view: RootView().environment(self), size: NSSize(width: 1080, height: 700))
+                    notes.activeView["books"] = "v5"
+                    await wait(0.3)
+                    await shot("notes-db-gallery-light", view: RootView().environment(self), size: size, dark: false)
+                    notes.activeView["books"] = "v1"
+                    await wait(0.3)
+                    await shot("notes-db-table-narrow", view: RootView().environment(self), size: NSSize(width: 1080, height: 700))
+                    // 弹出框截不到（是另一个窗口）：公式编辑框单独画
+                    if let fx = notes.schema(of: "books").first(where: { $0.type == .formula }) {
+                        let editor = FormulaEditor(dbID: "books", prop: fx).environment(self)
+                            .frame(maxHeight: .infinity, alignment: .top).background(Theme.page)
+                        await shot("notes-db-formula", view: editor, size: NSSize(width: 440, height: 500))
+                    }
+                    notes.selection = "authors"
+                    await wait(0.3)
+                    await shot("notes-db-authors", view: RootView().environment(self), size: size)
+                    notes.selection = "r1"
+                    await wait(0.3)
+                    await shot("notes-db-row", view: RootView().environment(self), size: size)
+                    try? FileManager.default.removeItem(atPath: dir)
                 case "notes-bench":
                     notes.loadSample()
                     section = .notes
@@ -1086,6 +1129,25 @@ extension AppModel {
             }
         }
         return kr == KERN_SUCCESS ? Int(info.phys_footprint / 1_048_576) : -1
+    }
+
+    /// 截图用的封面：渐变加几个半透明的圆（比画廊缩略图大，顺带看缩小解图对不对）
+    static func debugCover(_ from: NSColor, _ to: NSColor, path: String) -> Bool {
+        let w = 1600, h = 1000
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4,
+                                         hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let context = NSGraphicsContext(bitmapImageRep: rep) else { return false }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        NSGradient(starting: from, ending: to)?.draw(in: NSRect(x: 0, y: 0, width: w, height: h), angle: -35)
+        for i in 0..<4 {
+            let d = CGFloat(520 - i * 90)
+            NSColor.white.withAlphaComponent(0.10 + CGFloat(i) * 0.04).setFill()
+            NSBezierPath(ovalIn: NSRect(x: CGFloat(180 + i * 330), y: CGFloat(i % 2 == 0 ? 140 : 420), width: d, height: d)).fill()
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        guard let png = rep.representation(using: .png, properties: [:]) else { return false }
+        return (try? png.write(to: URL(fileURLWithPath: path))) != nil
     }
 }
 
