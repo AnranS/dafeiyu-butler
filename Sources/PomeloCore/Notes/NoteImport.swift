@@ -85,12 +85,15 @@ public struct NoteImporter: Sendable {
         }
         let run = NoteImportRun(self, parent: parent)
         if Paths.isDirectory(input) { return try run.importFolder(input) }
-        switch (input as NSString).pathExtension.lowercased() {
+        let ext = (input as NSString).pathExtension.lowercased()
+        // Word、RTF、网页、印象笔记：先转成 Markdown（见 NoteRichImport）
+        if NoteRichImport.handles(ext) { return try NoteRichImport.importItem(input, ext: ext, importer: self, parent: parent) }
+        switch ext {
         case "zip": return try run.importZip(input)
         case "md", "markdown": return try run.importMarkdownFile(input)
         case "csv": return try run.importCSVFile(input)
         default:
-            throw NoteError.invalid(L("不支持这种文件：\(Paths.name(input))。能导入 Notion 导出的 .zip、Markdown 文件夹、.md 和 .csv"))
+            throw NoteError.invalid(L("不支持这种文件：\(Paths.name(input))。能导入 Notion 导出的 .zip、Markdown 文件夹、.md、.csv、Word、RTF、网页和印象笔记的 .enex"))
         }
     }
 }

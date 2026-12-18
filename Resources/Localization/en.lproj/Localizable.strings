@@ -34,7 +34,7 @@
 "  (需管理员)" = "  (admin required)";
 "  audio                  音频设备：输出 / 输入设备列表、默认设备、音量和静音\n  audio output|input <设备>   把默认输出 / 输入换成这个设备（写名字的一部分或列表里的编号）\n  audio volume [值]      查看 / 设置输出音量：60 设为 60%，+10 / -10 相对调节\n  audio mute|mic [on|off|toggle]   输出静音 / 麦克风静音" = "  audio                  Audio devices: output / input devices, the defaults, volume and mute\n  audio output|input <device>   Make this the default output / input device (part of its name, or its number in the list)\n  audio volume [value]   Show / set the output volume: 60 sets it to 60%, +10 / -10 adjust it relatively\n  audio mute|mic [on|off|toggle]   Mute the output / the microphone";
 "  fans                   风扇：每台的转速、最低 / 最高转速、是不是被接管了，风扇控制服务的状态和当前模式（只读，不能改转速）" = "  fans                   Fans: speed, minimum / maximum speed and whether each is taken over, plus the fan control service status and current mode (read-only, can't change speeds)";
-"  notes [list] [--parent id] [--all]\n                         笔记：页面树（子页面缩进，数据库写着有几行）；--parent 只看某个页面下面，--all 连数据库里的行也列出来\n  notes search <文字>    搜索笔记的标题、正文和数据库里的值\n  notes show <id|标题>   一个页面的内容（Markdown）；数据库列成表格\n  notes add \"标题\" [--parent id] [--content \"Markdown\"] [--icon 📄] [--template 模板]\n                         新建页面（--parent 是数据库时是往里加一行）；--content - 从标准输入读；\n                         --template 用模板新建（标题可以不写，--content 接在模板后面）\n  notes templates        有哪些模板（自带的和自己存的）\n  notes append <id> \"Markdown\"   在页面最后追加内容（写 - 从标准输入读）\n  notes import <路径…> [--parent id]\n                         导入 Notion 导出的 .zip 或文件夹（“Markdown & CSV”）、Markdown 文件或文件夹、.csv（变成数据库）；\n                         都是新建的页面，不碰已有的\n  notes export <id|标题> <文件夹>    这一页连同下级页面和图片导出成 Markdown（数据库另有 .csv）；\n                                     目标写 xxx.pdf 导出 PDF，写 xxx.html 导出一个 HTML 文件（图片嵌在里面）\n  notes export --all <文件夹>        全部页面导出成 Markdown" = "  notes [list] [--parent id] [--all]\n                         Notes: the page tree (sub-pages indented, databases show their row count); --parent shows only what's under a page, --all also lists database rows\n  notes search <text>    Search note titles, text and database values\n  notes show <id|title>  One page's content (Markdown); databases as a table\n  notes add \"title\" [--parent id] [--content \"Markdown\"] [--icon 📄] [--template template]\n                         Create a page (adds a row when --parent is a database); --content - reads from standard input;\n                         --template starts from a template (the title is optional, --content goes after the template)\n  notes templates        The templates you can use (built-in and your own)\n  notes append <id> \"Markdown\"   Append to the end of a page (- reads from standard input)\n  notes import <path…> [--parent id]\n                         Import a Notion export as a .zip or folder (\"Markdown & CSV\"), Markdown files or folders, or a .csv (becomes a database);\n                         everything becomes new pages, existing ones are left alone\n  notes export <id|title> <folder>   Export the page with its sub-pages and images as Markdown (databases also get a .csv);\n                                     give a name ending in .pdf for a PDF, or .html for one HTML file with the images inside\n  notes export --all <folder>        Export every page as Markdown";
+"  notes [list] [--parent id] [--all]\n                         笔记：页面树（子页面缩进，数据库写着有几行）；--parent 只看某个页面下面，--all 连数据库里的行也列出来\n  notes search <文字>    搜索笔记的标题、正文和数据库里的值\n  notes show <id|标题>   一个页面的内容（Markdown）；数据库列成表格\n  notes add \"标题\" [--parent id] [--content \"Markdown\"] [--icon 📄] [--template 模板]\n                         新建页面（--parent 是数据库时是往里加一行）；--content - 从标准输入读；\n                         --template 用模板新建（标题可以不写，--content 接在模板后面）\n  notes templates        有哪些模板（自带的和自己存的）\n  notes append <id> \"Markdown\"   在页面最后追加内容（写 - 从标准输入读）\n  notes import <路径…> [--parent id]\n                         导入 Notion 导出的 .zip 或文件夹（“Markdown & CSV”）、Markdown 文件或文件夹、.csv（变成数据库）、\n                         Word（.docx/.doc）、RTF、.odt、网页（.html）、印象笔记 / Evernote 导出的 .enex；都是新建的页面，不碰已有的\n  notes export <id|标题> <文件夹>    这一页连同下级页面和图片导出成 Markdown（数据库另有 .csv）；\n                                     目标写 xxx.pdf 导出 PDF，写 xxx.html 导出一个 HTML 文件（图片嵌在里面）\n  notes export --all <文件夹>        全部页面导出成 Markdown" = "  notes [list] [--parent id] [--all]\n                         Notes: the page tree (sub-pages indented, databases show their row count); --parent shows only what's under a page, --all also lists database rows\n  notes search <text>    Search note titles, text and database values\n  notes show <id|title>  One page's content (Markdown); databases as a table\n  notes add \"title\" [--parent id] [--content \"Markdown\"] [--icon 📄] [--template template]\n                         Create a page (adds a row when --parent is a database); --content - reads from standard input;\n                         --template starts from a template (the title is optional, --content goes after the template)\n  notes templates        The templates you can use (built-in and your own)\n  notes append <id> \"Markdown\"   Append to the end of a page (- reads from standard input)\n  notes import <path…> [--parent id]\n                         Import a Notion export as a .zip or folder (\"Markdown & CSV\"), Markdown files or folders, a .csv (becomes a database),\n                         Word (.docx/.doc), RTF, .odt, web pages (.html) or an Evernote export (.enex); everything becomes new pages, existing ones are left alone\n  notes export <id|title> <folder>   Export the page with its sub-pages and images as Markdown (databases also get a .csv);\n                                     give a name ending in .pdf for a PDF, or .html for one HTML file with the images inside\n  notes export --all <folder>        Export every page as Markdown";
 "  startup [--login]      开机自启项：用户和所有用户的后台项目（LaunchAgents / LaunchDaemons）、是不是被停用了、现在在不在跑；\n                         加 --login 连“登录时打开的应用”一起列（通过“系统事件”，第一次会请求“自动化”权限）\n  startup disable|enable <标签>   停用 / 启用一个用户的后台项目（~/Library/LaunchAgents，重启后仍然有效；不删文件）" = "  startup [--login]      Startup items: background items for this user and all users (LaunchAgents / LaunchDaemons), whether they are disabled and running;\n                         --login also lists the apps opened at login (through System Events; asks for Automation permission the first time)\n  startup disable|enable <label>   Disable / enable one of your background items (~/Library/LaunchAgents; survives restarts; no file is deleted)";
 "  sysinfo [--reveal] [--quick] [分类…]\n                         本机信息：硬件、系统、处理器、内存、显卡和显示器、存储、网络、电池、安全状态、蓝牙、USB、雷雳、音频、摄像头。\n                         序列号、网卡地址、IP、电脑名这些标识默认打码，--reveal 才显示；--quick 只要马上读得到的那部分；\n                         分类写英文名只看那几类：hardware software processor memory graphics storage network power security\n                         bluetooth usb thunderbolt audio camera" = "  sysinfo [--reveal] [--quick] [category…]\n                         System info: hardware, system, processor, memory, graphics and displays, storage, network, battery, security status, Bluetooth, USB, Thunderbolt, audio, camera.\n                         Identifiers such as serial numbers, MAC addresses, IPs and the computer name are masked by default; --reveal shows them. --quick returns only what can be read instantly.\n                         Name categories to see only those: hardware software processor memory graphics storage network power security\n                         bluetooth usb thunderbolt audio camera";
 "  tasks [agenda]         任务看板：现在该做什么（逾期、今天到期、进行中、接下来、卡住的）\n  tasks list [--all] [--status 状态] [--tag 标签] [--due overdue|today|week] [-q 文字]\n                         列出任务（默认没完成的 + 最近 7 天完成的；--all 全部）\n  tasks show <id>        一个任务的备注、清单、进展记录\n  tasks add \"标题\" [--due 明天] [--remind \"明天 9:00\"] [--priority high] [--tag 标签]… [--project 项目]\n                   [--notes 备注] [--check 清单项]…\n                         新建任务；时间可以写 2026-12-20、2026-12-20T15:00、今天、明天 15:00、+2h、3 天后\n  tasks note <id> \"进展\" [--progress 60] [--check 清单项]…   记一笔进展（待办的会变成进行中）\n  tasks move <id> todo|doing|blocked|done   改状态\n  tasks done <id> [\"收尾的话\"]               完成" = "  tasks [agenda]         Task board: what to do now (overdue, due today, in progress, next up, blocked)\n  tasks list [--all] [--status status] [--tag tag] [--due overdue|today|week] [-q text]\n                         List tasks (default: open ones + those completed in the last 7 days; --all for everything)\n  tasks show <id>        A task's notes, checklist and progress log\n  tasks add \"title\" [--due tomorrow] [--remind \"tomorrow 9:00\"] [--priority high] [--tag tag]… [--project project]\n                   [--notes notes] [--check item]…\n                         Create a task; times can be 2026-12-20, 2026-12-20T15:00, today, tomorrow 15:00, +2h, in 3 days\n  tasks note <id> \"progress\" [--progress 60] [--check item]…   Log progress (a todo task becomes in progress)\n  tasks move <id> todo|doing|blocked|done   Change the status\n  tasks done <id> [\"closing note\"]           Complete";
@@ -660,9 +660,11 @@
 "不存在" = "doesn't exist";
 "不提醒" = "No reminder";
 "不支持" = "Not supported";
-"不支持这种文件：%@。能导入 Notion 导出的 .zip、Markdown 文件夹、.md 和 .csv" = "This kind of file isn't supported: %@. You can import a Notion export (.zip), a Markdown folder, and .md or .csv files";
+"不支持这种文件：%@" = "Can't import this kind of file: %@";
+"不支持这种文件：%@。能导入 Notion 导出的 .zip、Markdown 文件夹、.md、.csv、Word、RTF、网页和印象笔记的 .enex" = "Can't import this kind of file: %@. You can import a Notion export (.zip), Markdown folders, .md, .csv, Word, RTF, web pages and Evernote .enex files";
 "不支持通配符，一行写一个路径" = "wildcards aren't supported; one path per line";
 "不是 git 仓库：%@" = "Not a git repository: %@";
+"不是印象笔记 / Evernote 导出的 .enex 文件" = "This isn't an Evernote export (.enex)";
 "不是文件夹：%@" = "Not a folder: %@";
 "不是有效的 tmux 目标：%@" = "Not a valid tmux target: %@";
 "不是绝对路径" = "Not an absolute path";
@@ -1322,6 +1324,7 @@
 "在终端里运行 Claude Code" = "Run Claude Code in a Terminal";
 "在编辑器中打开 worktree" = "Open Worktree in Editor";
 "在缩略图上点爱心收藏，自动换可以只在收藏里轮换" = "Tap the heart on a thumbnail to favorite it; auto-change can rotate through favorites only";
+"在网页的文件夹外面，没有导入" = "Outside the web page's folder; not imported";
 "在菜单栏显示" = "Show in menu bar";
 "在菜单栏显示系统监控" = "Show System Monitor in the menu bar";
 "在访达中显示" = "Show in Finder";
@@ -1442,6 +1445,7 @@
 "子页面" = "Sub-page";
 "字段" = "Fields";
 "字段名" = "Field name";
+"存不下来：%@" = "Couldn't save it: %@";
 "存为模板" = "Save as Template";
 "存储" = "Storage";
 "存在多个相同版本 (%@ %@) 的运行时" = "Multiple runtimes of the same version (%@ %@) are installed";
@@ -1895,6 +1899,7 @@
 "找不到引用的文件" = "Referenced file not found";
 "找不到要导入的文件：%@" = "Can't find the file to import: %@";
 "找不到这个 worktree 了（可能已经在别处移除）：%@" = "The worktree is gone (maybe removed elsewhere): %@";
+"找不到这个文件" = "File not found";
 "找出体积大、久未使用的文件" = "Find large files you haven't used in a while";
 "找出体积大的文件" = "Find large files";
 "找出内容完全相同的文件" = "Find files with identical content";
@@ -2273,6 +2278,7 @@
 "机械硬盘" = "Hard disk";
 "权限" = "Permissions";
 "来源" = "Source";
+"来源：" = "Source: ";
 "构建工具" = "Build tools";
 "架构" = "Architecture";
 "查不到 git 状态" = "git status unavailable";
@@ -3119,6 +3125,7 @@
 "读不了这个文件：%@" = "Can't read this file: %@";
 "读不了风扇：%@" = "Can't read fans: %@";
 "读不了，或者不是文本文件" = "Can't read it, or it isn't a text file";
+"读不了，或者不是文本文件：%@" = "Can't read it, or it isn't a text file: %@";
 "读不到" = "unreadable";
 "读不到 GPU" = "No GPU reading";
 "读不到 tmux 的终端列表（tmux 没有响应）" = "Couldn't read the terminal list (tmux didn't answer)";
@@ -3264,6 +3271,7 @@
 "这一页连同下级页面和图片导出成 Markdown，别的 Markdown 编辑器能直接打开" = "Export this page with its sub-pages and images as Markdown that other Markdown editors can open";
 "这一项要管理员权限才能改，请到系统设置 › 通用 › 登录项与扩展里关" = "This item needs an administrator: turn it off in System Settings › General › Login Items & Extensions";
 "这不是一个数据库：%@" = "This isn't a database: %@";
+"这个 .enex 文件里没有笔记：%@" = "There are no notes in this .enex file: %@";
 "这个 worktree 被锁定了" = "This worktree is locked";
 "这个仓库里没有这个 worktree：%@" = "No such worktree in this repository: %@";
 "这个位置已经有东西了：%@" = "Something already exists at %@";
@@ -3342,7 +3350,7 @@
 "适配器 %@" = "Adapter %@";
 "适配器送进来 %@" = "Adapter supplying %@";
 "适配器送进来 %@（额定 %@W）" = "Adapter supplying %@ (rated %@W)";
-"选 Notion 导出的压缩包或文件夹（导出时选“Markdown & CSV”）、Markdown 文件或文件夹，或者 CSV" = "Choose a Notion export as a zip or folder (pick “Markdown & CSV” when exporting), Markdown files or folders, or a CSV";
+"选 Notion 导出的压缩包或文件夹（导出时选“Markdown & CSV”）、Markdown 文件或文件夹、CSV、Word 文档、RTF、网页，或者印象笔记导出的 .enex" = "Choose a Notion export (zip or folder, exported as \"Markdown & CSV\"), Markdown files or folders, a CSV, a Word document, RTF, a web page, or an Evernote export (.enex)";
 "选一个" = "Choose…";
 "选一个仓库" = "Choose a repository";
 "选一个登录时要自动打开的应用" = "Choose an app to open at login";

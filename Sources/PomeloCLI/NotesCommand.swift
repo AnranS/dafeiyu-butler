@@ -15,8 +15,8 @@ enum NotesCommand {
       notes templates        有哪些模板（自带的和自己存的）
       notes append <id> "Markdown"   在页面最后追加内容（写 - 从标准输入读）
       notes import <路径…> [--parent id]
-                             导入 Notion 导出的 .zip 或文件夹（“Markdown & CSV”）、Markdown 文件或文件夹、.csv（变成数据库）；
-                             都是新建的页面，不碰已有的
+                             导入 Notion 导出的 .zip 或文件夹（“Markdown & CSV”）、Markdown 文件或文件夹、.csv（变成数据库）、
+                             Word（.docx/.doc）、RTF、.odt、网页（.html）、印象笔记 / Evernote 导出的 .enex；都是新建的页面，不碰已有的
       notes export <id|标题> <文件夹>    这一页连同下级页面和图片导出成 Markdown（数据库另有 .csv）；
                                          目标写 xxx.pdf 导出 PDF，写 xxx.html 导出一个 HTML 文件（图片嵌在里面）
       notes export --all <文件夹>        全部页面导出成 Markdown

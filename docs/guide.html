@@ -1067,9 +1067,9 @@
       </ul>
       <h3>导入和导出</h3>
       <ul>
-        <li>页面树上面的 <strong>+</strong> › 导入：Notion 导出的压缩包或文件夹（“Markdown &amp; CSV”格式，页面层级、图片和数据库都保留）、Markdown 文件或文件夹、CSV（变成一个数据库，按内容猜字段类型）。导入的东西放在一个新页面下面，不碰已有的页面。</li>
+        <li>页面树上面的 <strong>+</strong> › 导入：Notion 导出的压缩包或文件夹（“Markdown &amp; CSV”格式，页面层级、图片和数据库都保留）、Markdown 文件或文件夹、CSV（变成一个数据库，按内容猜字段类型）、Word 文档（.docx / .doc）、RTF、.odt、网页（.html），还有印象笔记 / Evernote 导出的 .enex（一条笔记一页，待办、图片、附件、代码块和标签都带上）。导入的东西放在一个新页面下面，不碰已有的页面。</li>
         <li>页面的“…”菜单 › 导出：Markdown（这一页连同下面的页面和图片，存成一个文件夹，链接改成相对路径，别的 Markdown 编辑器能直接打开；数据库另存一份 CSV）、PDF（A4，网上的图片写成链接，不去下载），或者一个 HTML 文件（本机的图片嵌在文件里，发给别人双击就能看；指向别的笔记的链接只留文字）。“…”菜单里的“导入到这一页下面…”把导入的东西放进这一页。</li>
-        <li>导入的东西当成不可信的：里面的符号链接不跟过去，不会读到导入的文件夹外面去，太大的文件跳过，没导入的会列出来。</li>
+        <li>导入的东西当成不可信的：里面的符号链接不跟过去，不会读到导入的文件夹外面去，太大的文件跳过，没导入的会列出来。网页和 .enex 由大肥鱼管家自己解析，不联网：网上的图片只记下地址，开头写的 DTD 也不去下载。</li>
       </ul>
       <h3>让 AI 工具一起用</h3>
       <p>接入 MCP（见 <a href="#mcp">AI 工具接入</a>）后，Claude Code、Cursor、Codex 等可以列出和搜索笔记、读某一页（数据库给出字段、视图和行）、新建页面（也可以用模板新建）、在页面后面追加内容、改标题或整段改写正文、往数据库里加一行。它们不能删任何页面；整段改写之前，原来的那一版先留进这一页的历史版本。</p>
@@ -1110,9 +1110,9 @@
       </ul>
       <h3>Import &amp; export</h3>
       <ul>
-        <li><strong>+</strong> above the page tree › Import: a Notion export as a zip or folder (the "Markdown &amp; CSV" format — page nesting, images and databases are kept), Markdown files or folders, or a CSV (it becomes a database, with field types guessed from the content). Everything lands under one new page; existing pages aren't touched.</li>
+        <li><strong>+</strong> above the page tree › Import: a Notion export as a zip or folder (the "Markdown &amp; CSV" format — page nesting, images and databases are kept), Markdown files or folders, a CSV (it becomes a database, with field types guessed from the content), Word documents (.docx / .doc), RTF, .odt, web pages (.html), or an Evernote export (.enex — one page per note, with to-dos, images, attachments, code blocks and tags). Everything lands under one new page; existing pages aren't touched.</li>
         <li>A page's "…" menu › Export: Markdown (the page, its sub-pages and images in one folder, with relative links any Markdown editor can open; databases also get a CSV), PDF (A4; web images become links and are never downloaded), or a single HTML file (images from this Mac are embedded, so you can send it to someone; links to other notes become plain text). "Import Into This Page…" in the same menu puts what you import under that page.</li>
-        <li>Imports are treated as untrusted: symbolic links inside them aren't followed, nothing outside the imported folder is read, oversized files are skipped, and anything left out is listed.</li>
+        <li>Imports are treated as untrusted: symbolic links inside them aren't followed, nothing outside the imported folder is read, oversized files are skipped, and anything left out is listed. Web pages and .enex files are parsed by Dafeiyu itself without going online: web images are kept as addresses and the DTD named at the top is never downloaded.</li>
       </ul>
       <h3>Working with AI tools</h3>
       <p>Once connected over MCP (see <a href="#mcp">AI tools</a>), Claude Code, Cursor, Codex and others can list and search notes, read a page (a database comes with its fields, views and rows), create pages (optionally from a template), append to a page, retitle it or replace its content, and add database rows. They can't delete pages, and before a page's content is replaced, the old version is kept in its history.</p>
@@ -1125,7 +1125,7 @@
 <span class="p">$ </span>dafeiyu notes templates                 <span class="c"># 有哪些模板</span>
 <span class="p">$ </span>dafeiyu notes add --template meeting     <span class="c"># 用模板新建，标题可以不写</span>
 <span class="p">$ </span>dafeiyu notes append &lt;id&gt; "- 又想到一条"   <span class="c"># 写 - 从标准输入读</span>
-<span class="p">$ </span>dafeiyu notes import ~/Downloads/Notion导出.zip   <span class="c"># 也可以是文件夹、.md、.csv；--parent 放到某页下面</span>
+<span class="p">$ </span>dafeiyu notes import ~/Downloads/Notion导出.zip   <span class="c"># 也可以是文件夹、.md、.csv、.docx、.html、.enex；--parent 放到某页下面</span>
 <span class="p">$ </span>dafeiyu notes export &lt;id&gt; ~/Desktop/导出     <span class="c"># Markdown；写 xxx.pdf 是 PDF、xxx.html 是 HTML；--all 导出全部</span></pre>
     <pre lang="en"><span class="p">$ </span>dafeiyu notes                           <span class="c"># page tree; --all includes database rows</span>
 <span class="p">$ </span>dafeiyu notes search "weekly"
@@ -1134,7 +1134,7 @@
 <span class="p">$ </span>dafeiyu notes templates                 <span class="c"># the templates you can use</span>
 <span class="p">$ </span>dafeiyu notes add --template meeting     <span class="c"># from a template; the title is optional</span>
 <span class="p">$ </span>dafeiyu notes append &lt;id&gt; "- one more"   <span class="c"># - reads from stdin</span>
-<span class="p">$ </span>dafeiyu notes import ~/Downloads/Notion-export.zip   <span class="c"># or a folder, .md, .csv; --parent puts it under a page</span>
+<span class="p">$ </span>dafeiyu notes import ~/Downloads/Notion-export.zip   <span class="c"># or a folder, .md, .csv, .docx, .html, .enex; --parent puts it under a page</span>
 <span class="p">$ </span>dafeiyu notes export &lt;id&gt; ~/Desktop/export     <span class="c"># Markdown; xxx.pdf for a PDF, xxx.html for HTML; --all for everything</span></pre>
     <div lang="zh-CN">
       <p>都支持 <code>--json</code>。<code>notes add --parent</code> 写的是数据库时，是往里加一行。导入、导出和 App 里的一样（见上面）。</p>

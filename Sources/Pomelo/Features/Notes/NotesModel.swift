@@ -1251,16 +1251,16 @@ final class NotesModel {
 
     // MARK: 导入导出
 
-    /// 选文件导入：Notion 导出的压缩包或文件夹、Markdown 文件或文件夹、CSV
+    /// 选文件导入：Notion 导出的压缩包或文件夹、Markdown 文件或文件夹、CSV、Word / RTF / 网页、印象笔记的 .enex
     func chooseImport(parent: String? = nil) {
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.zip, .folder, .commaSeparatedText, .plainText]
-            + ["md", "markdown"].compactMap { UTType(filenameExtension: $0) }
+        panel.allowedContentTypes = [.zip, .folder, .commaSeparatedText, .plainText, .rtf, .html]
+            + ["md", "markdown", "docx", "doc", "odt", "htm", "xhtml", "enex"].compactMap { UTType(filenameExtension: $0) }
         panel.prompt = L("导入")
-        panel.message = L("选 Notion 导出的压缩包或文件夹（导出时选“Markdown & CSV”）、Markdown 文件或文件夹，或者 CSV")
+        panel.message = L("选 Notion 导出的压缩包或文件夹（导出时选“Markdown & CSV”）、Markdown 文件或文件夹、CSV、Word 文档、RTF、网页，或者印象笔记导出的 .enex")
         guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
         importFiles(panel.urls.map(\.path), parent: parent)
     }
