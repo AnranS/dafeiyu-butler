@@ -20,6 +20,17 @@ public struct TaskJSON: Encodable, Sendable {
         let progress: Int?
     }
 
+    /// 交给了哪个 AI 编程工具、在哪个文件夹 / 分支里干
+    public struct AgentRun: Encodable, Sendable {
+        let agent: String
+        let repo: String
+        let worktree: String?
+        let branch: String?
+        let base: String?
+        let startedAt: String
+        let worktreeRemovedAt: String?
+    }
+
     let id: String
     let title: String
     let status: String
@@ -38,6 +49,7 @@ public struct TaskJSON: Encodable, Sendable {
     let lastNote: String?
     let updatedAt: String
     let updatedBy: String
+    let agentRun: AgentRun?
     // 下面是完整版（get_task、写入工具的返回）才有的
     let notes: String?
     let checklistItems: [ChecklistItem]?
@@ -64,6 +76,10 @@ public struct TaskJSON: Encodable, Sendable {
         lastNote = t.lastNote.map { String($0.text.prefix(full ? 2000 : 200)) }
         updatedAt = iso(t.updatedAt)
         updatedBy = t.updatedBy.rawValue
+        agentRun = t.agent.map {
+            AgentRun(agent: $0.agent, repo: $0.repo, worktree: $0.worktree, branch: $0.branch, base: $0.base,
+                     startedAt: iso($0.startedAt), worktreeRemovedAt: $0.cleanedAt.map(iso))
+        }
         if full {
             notes = t.notes.isEmpty ? nil : t.notes
             checklistItems = t.checklist.isEmpty ? nil : t.checklist.map { ChecklistItem(id: $0.id, text: $0.text, done: $0.done) }

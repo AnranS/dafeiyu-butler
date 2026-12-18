@@ -222,6 +222,8 @@ public struct TaskItem: Codable, Hashable, Identifiable, Sendable {
     public var updatedBy: TaskSource
     /// 同一列里的手动顺序（小的在上面）
     public var order: Double
+    /// 交给了哪个 AI 编程工具、在哪个 worktree 里干（见 AgentHandoff）
+    public var agent: TaskAgentRun?
     /// 文件里有、这个版本不认识的字段：原样写回
     public var extra: [String: JSONValue]
 
@@ -244,6 +246,7 @@ public struct TaskItem: Codable, Hashable, Identifiable, Sendable {
         createdBy = source
         updatedBy = source
         order = 0
+        agent = nil
         extra = [:]
     }
 
@@ -268,7 +271,7 @@ public struct TaskItem: Codable, Hashable, Identifiable, Sendable {
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case id, title, notes, status, priority, due, remindAt, tags, project, checklist, progress, log
-        case createdAt, updatedAt, completedAt, createdBy, updatedBy, order
+        case createdAt, updatedAt, completedAt, createdBy, updatedBy, order, agent
     }
 
     public init(from decoder: Decoder) throws {
@@ -291,7 +294,10 @@ public struct TaskItem: Codable, Hashable, Identifiable, Sendable {
         createdBy = (try? c.decodeIfPresent(TaskSource.self, forKey: .createdBy)) ?? .app
         updatedBy = (try? c.decodeIfPresent(TaskSource.self, forKey: .updatedBy)) ?? createdBy
         order = try c.decodeIfPresent(Double.self, forKey: .order) ?? 0
-        let known = Set(CodingKeys.allCases.map(\.rawValue))
+        // 读不懂（更新的版本换了写法）就当没有，原样留在 extra 里写回去
+        agent = try? c.decodeIfPresent(TaskAgentRun.self, forKey: .agent)
+        var known = Set(CodingKeys.allCases.map(\.rawValue))
+        if agent == nil { known.remove(CodingKeys.agent.rawValue) }
         let all = try decoder.container(keyedBy: AnyKey.self)
         var extra: [String: JSONValue] = [:]
         for key in all.allKeys where !known.contains(key.stringValue) {
@@ -325,6 +331,7 @@ public struct TaskItem: Codable, Hashable, Identifiable, Sendable {
         try put(createdBy, .createdBy)
         try put(updatedBy, .updatedBy)
         try put(order, .order)
+        try put(agent, .agent)
     }
 }
 

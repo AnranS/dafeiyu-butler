@@ -34,6 +34,12 @@ final class TaskBoardModel {
     /// 已完成那一列显示 7 天以前完成的
     var showOlderDone = false
     var editor: TaskEditorState?
+    /// “交给 AI…”的框（见 AgentHandoffSheet.swift）
+    var handoff: AgentHandoffModel?
+    /// 交给 AI 的任务：worktree 里改了多少、合没合并（打开编辑框、点“刷新”时才查，不轮询）
+    var agentStatus: [String: AgentRunStatus] = [:]
+    /// 等确认的“合并后清理”
+    var agentCleanup: AgentCleanupRequest?
     var notice: String?
     var noticeIsFailure = false
     /// 截止的颜色按它算：打开页面、看板变了、换日的时候更新，页面开着时每分钟更新一次
@@ -54,6 +60,8 @@ final class TaskBoardModel {
     init(app: AppModel) { self.app = app }
 
     var calendar: Calendar { Calendar.current }
+    /// 示例数据（截图）：不跑 git、不开终端
+    var isSample: Bool { sample }
 
     // MARK: 启动、读取
 
@@ -203,6 +211,24 @@ final class TaskBoardModel {
         let edited = draft
         change { board in board.saveEdit(original: original, edited: edited, now: now, source: .app) }
         editor = nil
+    }
+
+    /// 交给了 AI：记在任务上、移到“进行中”、进展里记一笔
+    func recordAgentRun(_ id: String, run: TaskAgentRun) {
+        let now = Date()
+        change { board in
+            guard let i = board.tasks.firstIndex(where: { $0.id == id }) else { return }
+            board.startAgentRun(i, run: run, now: now, source: .app)
+        }
+    }
+
+    /// “合并后清理”移除了 worktree
+    func recordAgentCleanup(_ id: String, branchDeleted: Bool) {
+        let now = Date()
+        change { board in
+            guard let i = board.tasks.firstIndex(where: { $0.id == id }) else { return }
+            board.markAgentWorktreeCleaned(i, now: now, source: .app, branchDeleted: branchDeleted)
+        }
     }
 
     func setStatus(_ id: String, _ status: TaskStatus) {
@@ -424,6 +450,9 @@ extension TaskBoardModel {
             ]
             $0.updatedBy = .mcp
             $0.updatedAt = ago(0.4)
+            $0.agent = TaskAgentRun(agent: .claude, repo: Paths.join(Paths.home, "code/demo-app"),
+                                    worktree: Paths.join(Paths.home, "worktrees/demo-app/upgrade-deps"), branch: "upgrade-deps",
+                                    base: "origin/main", startedAt: ago(20))
         }
         add("d5jsy", L("设计任务看板的空状态"), .doing, .medium, tags: [tag("设计", "design")]) {  // l10n:keep 示例标签
             $0.progress = 60
@@ -440,6 +469,17 @@ extension TaskBoardModel {
         add("u8cmq", L("整理照片图库"), .done, tags: [tag("生活", "personal")], created: 100) { $0.completedAt = ago(70) }  // l10n:keep 示例标签
         add("e4gzr", L("清理下载文件夹"), .done, created: 400) { $0.completedAt = ago(240) }
         board = TaskBoard(tasks: list)
+        // 交给 AI 的那个任务：worktree 里改了多少、还没合并（编的数字）
+        var w = WorktreeInfo(repo: Paths.join(Paths.home, "code/demo-app"), path: Paths.join(Paths.home, "worktrees/demo-app/upgrade-deps"))
+        w.branch = "upgrade-deps"
+        w.base = "origin/main"
+        w.merge = .notMerged
+        w.ahead = 3
+        w.changed = 2
+        w.untracked = 1
+        w.origin = .dafeiyu
+        agentStatus = ["k3f9a": AgentRunStatus(loading: false, diff: Worktrees.DiffSummary(files: 7, added: 214, removed: 96, untracked: 1, base: "origin/main"),
+                                               worktree: w, missing: false, checkedAt: now)]
     }
 }
 #endif

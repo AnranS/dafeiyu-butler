@@ -895,6 +895,8 @@ final class Preferences {
     var duplicateRoots: [String] { didSet { d.set(duplicateRoots, forKey: "duplicateRoots") } }
     var similarRoots: [String] { didSet { d.set(similarRoots, forKey: "similarRoots") } }
     var projectRoots: [String] { didSet { d.set(projectRoots, forKey: "projectRoots") } }
+    /// 新建的 worktree 放在哪（“项目”页、任务交给 AI、MCP 的 create_worktree 共用；默认 ~/worktrees）
+    var worktreeRoot: String { didSet { d.set(worktreeRoot, forKey: "worktreeRoot") } }
     var showMenuBarMonitor: Bool { didSet { d.set(showMenuBarMonitor, forKey: "showMenuBarMonitor") } }
     var menuBarItems: [String] { didSet { d.set(menuBarItems, forKey: "menuBarItems") } }
     /// 网络测速连哪里：nearby（就近节点，默认）/ apple（苹果分配的节点）
@@ -1083,6 +1085,7 @@ final class Preferences {
         similarRoots = d.stringArray(forKey: "similarRoots")
             ?? ["Pictures", "Desktop", "Downloads", "Documents"].map { Paths.join(h, $0) }
         projectRoots = d.stringArray(forKey: "projectRoots") ?? [h]
+        worktreeRoot = d.string(forKey: "worktreeRoot").flatMap { $0.isEmpty ? nil : $0 } ?? Worktrees.defaultRoot
     }
 }
 

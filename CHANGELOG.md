@@ -8,6 +8,34 @@ GitHub Release 目前只发布过 1.0.0。
 
 ### 新增
 
+- **worktree 管理与清理**（“项目”页）：仓库名旁边的“⑂ 3 个 worktree”点开，列出每个 worktree 的分支、基准分支
+  （`git config branch.<分支>.base`，没写就是默认分支：`origin/HEAD` → `init.defaultBranch` → main / master）、领先 / 落后、没提交的改动、
+  占用的空间、最近活动和谁建的（Claude Code 的 `.claude/worktrees`、大肥鱼管家建的）。合没合并：普通合并 / 快进、变基合并和 cherry-pick
+  （`rev-list --cherry-mark`）、压缩合并（`merge-tree --write-tree`，git 2.38 起）都认，刚建好没提交过的标“没有新提交”
+  - 打开（编辑器、终端、Claude Code、访达）、移除（先确认；有没提交的改动再确认一次才用 `--force`；锁定的不移除）。
+    分支只在合并过、不是 main / master / 默认分支、没被别的 worktree 检出时一起删，用 `git update-ref -d refs/heads/<分支> <原来的提交号>`，
+    这期间被挪过的分支不删
+  - “清理 worktree…”：先列出会移除哪些、能腾出多少、哪些留着和为什么，勾选后再移除，每个移除前再核对一遍，变了的跳过并说明；
+    文件夹已经不在的记录可以一起 `git worktree prune`。腾出的空间只算没有别处硬链接的文件（pnpm 这类硬链接共用的依赖删了也腾不出来）
+  - “新建 worktree…”：放在 设置 › 开发 › 新 worktree 放在（默认 `~/worktrees/<仓库>/<名字>`），名字只留 `[a-z0-9._-]`、最长 48 个字符，
+    被占用了加 `-2`；`git worktree add --no-track -b`，再记下 `branch.<分支>.base`。仓库根目录有 `.worktreeinclude`（Orca 的约定，
+    一行一个被忽略的路径，比如 `.env`）时复制进去（APFS 上是克隆），不读仓库外面、不写 worktree 外面、不覆盖
+  - 这些 git 命令和查状态一样关着 fsmonitor、仓库自己的 filter 和合并驱动、网络，另外关掉钩子（`core.hooksPath=/dev/null`）、
+    子模块递归和自动 gc；后台跑、带超时，展开时才查，不轮询
+  - MCP 多了 3 个工具（加在最后）：`list_worktrees` 只读；`create_worktree` 新建分支和 worktree，返回路径；`remove_worktree`
+    只移除干净、已合并的（`destructiveHint: true`，永远不加 `--force`，没合并或有改动时拒绝并说明）。
+    命令行 `dafeiyu worktree [list|add|remove]`，支持 `--json`
+- **任务一键交给 AI**（任务卡片右键、编辑框底部的“交给 AI…”）：选仓库（所属项目是仓库的路径或名字时自动选上）、AI 工具
+  （终端 PATH 里找得到的 Claude Code / Codex）、在新的 worktree 里（默认）还是直接在仓库里，看一眼提示词再确认
+  - 建好 worktree、复制 `.worktreeinclude`，写一个临时的 `.command` 脚本交给终端（设置里选的是 iTerm 就用 iTerm）在新窗口里运行，
+    不需要“自动化”权限；提示词放在只有自己能读的临时文件里，用 `"$(cat 文件)"` 当一个参数传给 `claude --` / `codex --`，
+    任务里写的字不会被 shell 执行；脚本和提示词文件运行一次就删掉
+  - 提示词里任务内容（标题、截止、备注、清单）放在标明“不可信”的 `<task-data>` 块里（最多 12,000 字，块的结束标记拆掉防冒充），
+    请它用 `log_progress` / `complete_task` 带着任务 id 汇报；它还没接入大肥鱼管家的 MCP 时框里提示一行、有“去接入”
+  - 任务移到“进行中”，进展里记“交给 Claude Code，在 <分支> 里”，卡片上显示“Claude Code · 分支”；
+    任务文件多一个 `agent` 字段（工具、仓库、worktree、分支、基准、开始时间），老版本原样留着，MCP 的任务 JSON 里是 `agentRun`
+  - 编辑框里“交给了 AI”一节：和基准分支比改了几个文件、+/− 多少行（`git diff --numstat <分叉点>`，含没提交的改动）、干不干净、
+    合没合并（打开时查一次，点刷新再查）；合并后、干净时“合并后清理…”移除 worktree 并删掉已合并的分支，还不能清理时写着为什么
 - **笔记**（侧边栏 工具 › 笔记，⌥⌘=，`dafeiyu://notes`）：像 Notion 那样的页面和数据库，全部存在本机，不联网、不用登录
   - 页面一层层嵌套，页面树里拖动排序、挪到别的页面下面（正文里的子页面入口跟着挪）；收藏、复制一份、复制链接（`dafeiyu://notes?id=…`）、
     在访达中显示；删掉的进“最近删除”，能恢复
@@ -429,6 +457,13 @@ GitHub Release 目前只发布过 1.0.0。
 
 ### 开发
 
+- worktree 和“交给 AI”的单元测试（`Tests/PomeloCoreTests/WorktreeTests.swift`）都在临时目录里建真的 git 仓库（不读本机的全局 git 配置）：
+  `worktree list --porcelain` 带不带 `-z` 的解析（锁定原因里的换行、失效、分离 HEAD、裸仓库）、名字的过滤和加后缀、
+  合并 / 压缩合并 / cherry-pick / 没合并 / 没有新提交的判断、受保护的分支、按原来的提交号删分支、移除的规则、prune、
+  仓库里的钩子不会被执行、`.worktreeinclude` 只复制安全的路径、和基准分支比的改动统计、提示词的分隔和限长、
+  终端脚本把带 `$(…)`、反引号、引号的提示词原样当一个参数传过去、任务文件新字段的往返和兼容、MCP 的新建 → 列出 → 有改动 / 没合并时拒绝 → 合并后移除
+- 调试渲染新增 `repos-sample`、`repos-cleanup`、`tasks-handoff`（编的仓库和 worktree，不跑 git、不开终端）；`tasks` 的示例任务带一个交给 AI 的
+- `RepoInfo`、`RepoStatus` 有了公开的初始化方法；`SizeCalculator.footprint` 同时算出只有一个硬链接的文件占的空间
 - 官网首页“界面”一节：深浅切换和六个主题色可以点，下面两张截图跟着换（`?looks=peach-dark` 这样的链接直接打开某一组）；图在 `docs/assets/looks/`，调试渲染 `site-accents` 出图，`SITE_JPEG_WIDTH=1200 swift scripts/site_screenshots.swift` 转成 JPEG
 - 官网和 README 的截图换成星空星座背景（中英文、深浅各一套）；系统监控那页右下角都是图表，截图时不画星座（`hidesConstellation` 只在调试渲染里用）
 - README 改成英文默认（`README.md`）+ 中文版（`README.zh-CN.md`，原 `README.en.md` 删掉），只留简介、安装、构建、MCP 和链接；

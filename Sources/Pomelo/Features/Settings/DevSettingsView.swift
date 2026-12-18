@@ -15,10 +15,19 @@ struct DevSettingsForm: View {
         Form {
             Section {
                 FolderListEditor(paths: $prefs.projectRoots, message: L("选择放代码的文件夹"))
+                LabeledContent("新 worktree 放在") {
+                    HStack(spacing: 10) {
+                        CodeChip(text: Paths.display(Paths.join(prefs.worktreeRoot, L("<仓库>/<名字>"))), size: 11.5)
+                        Button("选择…") { pickWorktreeRoot() }
+                        if prefs.worktreeRoot != Worktrees.defaultRoot {
+                            Button("恢复默认") { prefs.worktreeRoot = Worktrees.defaultRoot }
+                        }
+                    }
+                }
             } header: {
                 Text("项目目录")
             } footer: {
-                FooterNote(L("“项目”页和“项目清理”都在这些文件夹里找 git 仓库和构建产物，改完后到“项目”页点“重新扫描”。"))
+                FooterNote(L("“项目”页和“项目清理”都在这些文件夹里找 git 仓库和构建产物，改完后到“项目”页点“重新扫描”。新建的 worktree（“项目”页、任务交给 AI、MCP 的 create_worktree）都放在上面这个位置，一个仓库一个文件夹。"))
             }
 
             Section("编辑器与终端") {
@@ -93,6 +102,17 @@ struct DevSettingsForm: View {
             scripts = ScriptCommands.load()
             if env.env == nil { env.scanIfNeeded() }
         }
+    }
+
+    private func pickWorktreeRoot() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.message = L("选择放新 worktree 的文件夹")
+        panel.directoryURL = URL(fileURLWithPath: Paths.isDirectory(model.prefs.worktreeRoot) ? model.prefs.worktreeRoot : Paths.home)
+        if panel.runModal() == .OK, let url = panel.url { model.prefs.worktreeRoot = url.path }
     }
 
     private func openScriptsFolder() {

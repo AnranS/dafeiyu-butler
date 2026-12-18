@@ -528,11 +528,13 @@ final class TaskMCPTests: XCTestCase {
                        ["list_tasks", "get_task", "task_agenda", "create_task", "update_task", "log_progress", "complete_task"])
         XCTAssertEqual(all.prefix(10).last?.name, "ai_usage")   // 原来的顺序不变，新的加在后面
         let writes: Set<String> = ["create_task", "update_task", "log_progress", "complete_task",
-                                   "create_note", "append_to_note", "update_note", "add_database_row"]
+                                   "create_note", "append_to_note", "update_note", "add_database_row",
+                                   "create_worktree", "remove_worktree"]
         for t in all {
             let a = t.definition["annotations"] as! [String: Any]
             XCTAssertEqual(a["readOnlyHint"] as? Bool, !writes.contains(t.name), t.name)
-            XCTAssertEqual(a["destructiveHint"] as? Bool, false, t.name)
+            // 只有 remove_worktree 会删东西（只删干净、已合并的 worktree）
+            XCTAssertEqual(a["destructiveHint"] as? Bool, t.name == "remove_worktree", t.name)
             XCTAssertEqual(a["openWorldHint"] as? Bool, false, t.name)
         }
         XCTAssertTrue(PomeloMCP.instructions.contains("except the task tools"))

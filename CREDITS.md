@@ -95,6 +95,17 @@ SOFTWARE.
 **功能设计参考了 Tinycast（AGPL-3.0），代码为独立实现，没有使用它的代码**（大肥鱼管家保持 MIT 许可）。
 排序规则、使用分的换算、网址识别等都按大肥鱼管家自己的需求设计（`Sources/PomeloCore/Launcher/`），并有单元测试。
 
+## Orca · T3 Code
+
+- Orca：https://github.com/stablyai/orca （MIT License）
+- T3 Code：https://github.com/pingdotgg/t3code （MIT License）
+
+“项目”页的 worktree 管理与清理、任务“交给 AI”的设计参考了这两个项目：基准分支记在 `git config branch.<分支>.base`；
+合没合并按祖先、`rev-list --cherry-mark`、`merge-tree --write-tree` 三种方式判断；删分支时带上原来的提交号；
+估算腾出的空间时不算有别处硬链接的文件；`.worktreeinclude` 列出要复制进新 worktree 的被忽略文件；
+交给 agent 的工作项内容放进标明“不可信”的块里并限长。代码用 Swift 独立实现（`Sources/PomeloCore/Dev/Worktrees.swift`、
+`Sources/PomeloCore/Tasks/AgentHandoff.swift`），没有使用它们的代码，界面里也不出现它们的名字和标志。
+
 ## 奶蛙形象
 
 “奶蛙”形象主题的头像（`Resources/Widgets/naiwa-avatar.png`、`naiwa-laugh.png`、`naiwa-angry.png`）

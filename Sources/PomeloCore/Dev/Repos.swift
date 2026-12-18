@@ -18,6 +18,12 @@ public struct RepoInfo: Codable, Sendable, Identifiable, Hashable {
     public var stacks: [String] = []
     public var requirements: [VersionRequirement] = []
     public var isWorktree = false
+
+    public init(name: String, path: String, isWorktree: Bool = false) {
+        self.name = name
+        self.path = path
+        self.isWorktree = isWorktree
+    }
 }
 
 public struct RepoStatus: Codable, Sendable, Hashable {
@@ -28,6 +34,14 @@ public struct RepoStatus: Codable, Sendable, Hashable {
     public var behind = 0
     public var upstream: String?
     public var isClean: Bool { changed == 0 && untracked == 0 }
+
+    public init(changed: Int = 0, untracked: Int = 0, ahead: Int = 0, behind: Int = 0, upstream: String? = nil) {
+        self.changed = changed
+        self.untracked = untracked
+        self.ahead = ahead
+        self.behind = behind
+        self.upstream = upstream
+    }
 }
 
 public enum Repos {
