@@ -50,6 +50,12 @@ final class NotesModel {
     var focusedBlock: String?
     /// 斜杠菜单
     var slash: SlashState?
+    /// 提到页面的选择框（打了 [[ 或 @）
+    var mention: MentionState?
+    /// 整块选中的块（Esc、⇧↑↓、⌘A；这时没有文字框在打字，按键由 selectionKeyView 接）
+    var selectedBlocks: Set<String> = []
+    /// 要滚到看得见的块（整块选中时用方向键换了块）。滚过去以后清掉
+    var scrollTarget: String?
     /// 数据库：每个数据库正在看哪个视图
     var activeView: [String: String] = [:]
     /// 数据库的搜索词
@@ -67,6 +73,14 @@ final class NotesModel {
         var block: String
         var location: Int?
         var token = UUID()
+        /// 表格块：光标放进哪一格
+        var cell: TableCell?
+    }
+
+    /// 表格里的一格
+    struct TableCell: Hashable {
+        var row: Int
+        var column: Int
     }
 
     struct SlashState: Equatable {
@@ -76,6 +90,34 @@ final class NotesModel {
         var query: String
         var index: Int = 0
     }
+
+    struct MentionState: Equatable {
+        var block: String
+        /// 在表格的哪一格里打的
+        var cell: TableCell?
+        /// [[ 或 @ 在文字里的位置（UTF-16）
+        var anchor: Int
+        /// [[ 是 2 个字，@ 是 1 个
+        var trigger: Int
+        var query: String
+        var index: Int = 0
+        /// [[ 或 @ 那一行的左下角（在文字框里的位置）：选页面的框放在它下面
+        var caret: CGPoint = .zero
+    }
+
+    /// 整块选中：从哪一块选起、选到哪一块（都是看得见的块）
+    @ObservationIgnored var selectionAnchor: String?
+    @ObservationIgnored var selectionHead: String?
+    /// 整块选中时接按键的视图（NotePageView 里放着一个）
+    @ObservationIgnored weak var selectionKeyView: NSView?
+    /// 改过名、还没把提到它的链接换成新标题的页面：id → 改名前的标题
+    @ObservationIgnored var renamed: [String: String] = [:]
+    /// 只是提到页面的链接换了标题的页面：存的时候不改“修改时间”
+    @ObservationIgnored var quiet = Set<String>()
+    /// 提到页面的选择框：每个页面标题的搜索键（拼音、首字母），标题变了才重算
+    @ObservationIgnored var mentionKeys: [String: (title: String, keys: SearchMatcher.Keys)] = [:]
+    /// 示例数据里附件的大小（示例模式不读磁盘）
+    @ObservationIgnored var sampleFileSizes: [String: Int64] = [:]
 
     @ObservationIgnored private var dirty = Set<String>()
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -202,6 +244,8 @@ final class NotesModel {
     private func openSelected() {
         flush()
         slash = nil
+        mention = nil
+        clearBlockSelection()
         focusRequest = nil
         guard let id = selection, let page = library[id] else {
             editing = nil
@@ -249,8 +293,9 @@ final class NotesModel {
     // MARK: 存
 
     /// 正在编辑的页面改了：标脏、停一会儿再存
-    private func touched(_ page: NotePage) {
+    func touched(_ page: NotePage) {
         dirty.insert(page.id)
+        quiet.remove(page.id)
         scheduleSave()
     }
 
@@ -267,20 +312,55 @@ final class NotesModel {
     func flush() {
         saveTask?.cancel()
         saveTask = nil
+        // 改过名的页面：提到它的链接换成新标题（这些页面一起存）
+        if !renamed.isEmpty { applyRenames() }
         guard !dirty.isEmpty else { return }
-        let ids = dirty
+        let ids = dirty, quietIDs = quiet
         dirty = []
+        quiet = []
         for id in ids {
             let page: NotePage?
             if editing?.id == id { page = editing } else { page = library[id] }
             guard var page else { continue }
             // 空着的最后一块不写进文件（新页面打开时自动放的那一块）
             if page.blocks.count == 1, page.blocks[0].kind == .paragraph, page.blocks[0].text.isEmpty { page.blocks = [] }
-            write(page)
+            write(page, touch: !quietIDs.contains(id))
         }
     }
 
-    private func write(_ page: NotePage) {
+    /// 别的页面也要存（标脏、停一会儿再存）。quietly：只是提到页面的链接换了标题，不改“修改时间”
+    func markDirty(_ id: String, quietly: Bool = false) {
+        if quietly, !dirty.contains(id) { quiet.insert(id) }
+        if !quietly { quiet.remove(id) }
+        dirty.insert(id)
+        scheduleSave()
+    }
+
+    /// 页面改了名：提到它、字还是旧标题的链接换成新标题（自己改过字的不动）。只改字，不改这些页面的“修改时间”。
+    /// 只翻反向链接索引里提到它的那几页，不是整个笔记库
+    func applyRenames() {
+        let renames = renamed
+        renamed = [:]
+        for (id, old) in renames {
+            guard let new = editing?.id == id ? editing?.meta.title : library[id]?.meta.title, new != old else { continue }
+            var pages = Set(library.backlinks(to: id).map(\.id))
+            if let e = editing, NoteMentions.targets(in: e.blocks).contains(id) { pages.insert(e.id) }
+            for pid in pages {
+                if editing?.id == pid {
+                    var blocks = editing!.blocks
+                    guard NoteMentions.relabel(&blocks, id: id, from: old, to: new) > 0 else { continue }
+                    editing!.blocks = blocks
+                    markDirty(pid, quietly: true)
+                } else if var p = library[pid] {
+                    guard NoteMentions.relabel(&p.blocks, id: id, from: old, to: new) > 0 else { continue }
+                    library.upsert(p)
+                    markDirty(pid, quietly: true)
+                }
+            }
+        }
+    }
+
+    private func write(_ page: NotePage, touch: Bool = true) {
         guard !sample else {
             library.upsert(page)
             return
@@ -293,7 +373,7 @@ final class NotesModel {
                !theirs.sameContent(as: page) {
                 store.saveHistory(theirs)
             }
-            let saved = try store.save(page, titles: { lib.title($0) })
+            let saved = try store.save(page, touch: touch, titles: { lib.title($0) })
             var withIDs = saved
             if let current = editing, current.id == saved.id { withIDs.blocks = current.blocks.count == saved.blocks.count ? current.blocks : saved.blocks }
             library.upsert(withIDs)
@@ -306,6 +386,13 @@ final class NotesModel {
 
     /// 改一个页面的元数据（标题、图标、收藏……）。正在编辑的那页改 editing，别的直接改 library
     func updateMeta(_ id: String, _ change: (inout NoteMeta) -> Void) {
+        // 改名：记下原来的标题，存的时候把提到它的链接一起换掉（见 applyRenames）
+        let oldTitle = editing?.id == id ? editing?.meta.title : library[id]?.meta.title
+        defer {
+            if let oldTitle, renamed[id] == nil, (editing?.id == id ? editing?.meta.title : library[id]?.meta.title) != oldTitle {
+                renamed[id] = oldTitle
+            }
+        }
         if editing?.id == id {
             change(&editing!.meta)
             library.upsert(NotePage(meta: editing!.meta, blocks: library[id]?.blocks ?? editing!.blocks))
@@ -662,12 +749,19 @@ final class NotesModel {
         touched(editing!)
     }
 
+    /// 改一块、不留撤销（表格的一格里打字：撤销由格子的文字框自己管）
+    func updateBlock(_ id: String, _ change: (inout NoteBlock) -> Void) {
+        guard let i = index(of: id) else { return }
+        change(&editing!.blocks[i])
+        touched(editing!)
+    }
+
     func setTitle(_ title: String) {
         guard let id = editing?.id else { return }
         updateMeta(id) { $0.title = title }
     }
 
-    /// 显示出来的块：收起的折叠块里面的不显示
+    /// 显示出来的块：收起的折叠块、折叠标题里面的不显示
     var visibleBlocks: [NoteBlock] {
         guard let blocks = editing?.blocks else { return [] }
         var out: [NoteBlock] = []
@@ -678,7 +772,7 @@ final class NotesModel {
                 hideDeeperThan = nil
             }
             out.append(b)
-            if b.kind == .toggle, b.collapsed { hideDeeperThan = b.indent }
+            if b.collapsed, b.isCollapsible { hideDeeperThan = b.indent }
         }
         return out
     }
@@ -712,13 +806,9 @@ final class NotesModel {
         let loc = min(max(0, location), ns.length)
         let head = ns.substring(to: loc), tail = ns.substring(from: loc)
         var next = NoteBlock(kind: .paragraph, text: tail, indent: b.indent)
-        switch b.kind {
-        case .bullet, .numbered, .todo: next.kind = b.kind
-        case .toggle:
-            // 折叠块回车：新块放进它里面（展开着时）
-            if !b.collapsed { next.indent = b.indent + 1 }
-        default: break
-        }
+        if b.kind.isList { next.kind = b.kind }
+        // 折叠块、折叠标题回车：新块放进它里面（展开着时）
+        if b.isCollapsible, !b.collapsed { next.indent = b.indent + 1 }
         // 光标在最前面（而且这块有字）：在上面插一个空块，这一块原样往下挪
         if loc == 0, !b.text.isEmpty {
             mutateBlocks { blocks in
@@ -731,7 +821,7 @@ final class NotesModel {
             blocks[i].text = head
             var at = i + 1
             // 收起的折叠块：新块放在它的内容后面
-            if b.kind == .toggle, b.collapsed {
+            if b.isCollapsible, b.collapsed {
                 while at < blocks.count, blocks[at].indent > b.indent { at += 1 }
             }
             blocks.insert(next, at: at)
@@ -790,13 +880,17 @@ final class NotesModel {
         if kind.isText { focusRequest = FocusRequest(block: id, location: nil) }
     }
 
-    /// 换种类：extra 是各种块自己的意思（代码的语言、提示框的图标、图片的说明），换了种类不能串着用
-    static func setKind(_ b: inout NoteBlock, _ kind: NoteBlockKind) {
+    /// 换种类：extra 是各种块自己的意思（代码的语言、提示框的图标、图片的说明），换了种类不能串着用。
+    /// 颜色留着；折叠标题换成别的标题还是折叠标题，换成不是标题的就不是了
+    static func setKind(_ b: inout NoteBlock, _ kind: NoteBlockKind, toggleable: Bool? = nil) {
         let old = b.kind
         b.kind = kind
         if kind != .todo { b.checked = false }
-        if kind != .toggle { b.collapsed = false }
+        b.toggleable = kind.isHeading && (toggleable ?? b.toggleable)
+        if !b.isCollapsible { b.collapsed = false }
         if kind != old { b.extra = kind == .callout ? "💡" : "" }
+        // 表格、目录、附件的 text 不是字：换过去时清掉（表格换成一张空的 3×3）
+        if kind != old, !kind.isText { b.text = kind == .table ? NoteTable.empty().markdown : "" }
     }
 
     func indent(_ id: String) {
@@ -812,7 +906,7 @@ final class NotesModel {
             var k = i - 1
             while k >= 0, level > 0 {
                 if blocks[k].indent < level {
-                    if blocks[k].kind == .toggle { blocks[k].collapsed = false }
+                    if blocks[k].isCollapsible { blocks[k].collapsed = false }
                     level = blocks[k].indent
                 }
                 k -= 1
@@ -829,7 +923,7 @@ final class NotesModel {
     }
 
     /// 一块和它下面缩进更深的（子项）
-    private func subtree(_ i: Int) -> Range<Int> {
+    func subtree(_ i: Int) -> Range<Int> {
         guard let blocks = editing?.blocks else { return i..<i }
         var end = i + 1
         while end < blocks.count, blocks[end].indent > blocks[i].indent { end += 1 }
@@ -907,6 +1001,7 @@ final class NotesModel {
                      undoable: Bool = true) -> String {
         var block = NoteBlock(kind: kind, text: text, indent: id.flatMap { self.block($0)?.indent } ?? 0, extra: extra)
         if kind == .callout, extra.isEmpty { block.extra = "💡" }
+        if kind == .table, text.isEmpty { block.text = NoteTable.empty().markdown }
         mutateBlocks(undoable: undoable) { bs in
             if let id, let i = bs.firstIndex(where: { $0.id == id }) {
                 var at = i + 1
@@ -930,9 +1025,9 @@ final class NotesModel {
         }
     }
 
-    /// 光标去上一块 / 下一块（看得见的、有字的）
+    /// 光标去上一块 / 下一块（看得见的、有字的；表格进到第一行 / 最后一行的第一格）
     func focusNeighbor(of id: String, up: Bool, atStart: Bool? = nil) {
-        let vis = visibleBlocks.filter(\.kind.isText)
+        let vis = visibleBlocks.filter { $0.kind.isText || $0.kind == .table || $0.id == id }
         guard let i = vis.firstIndex(where: { $0.id == id }) else { return }
         let j = up ? i - 1 : i + 1
         guard vis.indices.contains(j) else { return }
@@ -943,7 +1038,9 @@ final class NotesModel {
         case .some(false): loc = nil
         case .none: loc = up ? nil : 0
         }
-        focusRequest = FocusRequest(block: target.id, location: loc)
+        var cell: TableCell?
+        if target.kind == .table { cell = TableCell(row: up ? target.table.rowCount - 1 : 0, column: 0) }
+        focusRequest = FocusRequest(block: target.id, location: loc, cell: cell)
     }
 
     /// 粘贴了好几行（Markdown）：在光标处拆开，中间插入解析出来的块
@@ -972,19 +1069,21 @@ final class NotesModel {
         }
     }
 
-    /// 插入图片（文件或粘贴的数据）：存成附件，在这一块后面加一个图片块
-    func insertImage(path: String? = nil, data: Data? = nil, name: String = "image.png", after id: String?) {
-        guard let page = editing else { return }
+    /// 插入图片（文件或粘贴的数据）：存成附件，在这一块后面加一个图片块。返回新块的 id
+    @discardableResult
+    func insertImage(path: String? = nil, data: Data? = nil, name: String = "image.png", after id: String?) -> String? {
+        guard let page = editing else { return nil }
         do {
             let link: String
             if let path {
                 link = try store.importAsset(from: path, for: page.id)
             } else if let data {
                 link = try store.importAsset(data: data, name: name, for: page.id)
-            } else { return }
-            insertBlock(after: id, kind: .image, text: link)
+            } else { return nil }
+            return insertBlock(after: id, kind: .image, text: link)
         } catch {
             message = L("图片没加进来：\(error.localizedDescription)")
+            return nil
         }
     }
 
@@ -996,10 +1095,17 @@ final class NotesModel {
         let q = s.query.lowercased()
         let all = SlashItem.all
         guard !q.isEmpty else { return all }
+        let query = SearchMatcher.Query(q)
         return all.filter { item in
-            item.title.lowercased().contains(q) || item.keywords.contains { $0.lowercased().hasPrefix(q) }
+            if item.title.lowercased().contains(q) || item.keywords.contains(where: { $0.lowercased().hasPrefix(q) }) { return true }
+            // 标题的拼音、首字母（“bg” 是表格，“zdbt” 是折叠标题）
+            if Self.slashKeys[item.title] == nil { Self.slashKeys[item.title] = SearchMatcher.indexedKeys(for: [item.title]) }
+            return (SearchMatcher.match(query, keys: Self.slashKeys[item.title]!)?.quality ?? 0) >= 3
         }
     }
+
+    /// 斜杠菜单每一项标题的搜索键（拼音、首字母）
+    private static var slashKeys: [String: SearchMatcher.Keys] = [:]
 
     func moveSlash(_ delta: Int) {
         guard var s = slash else { return }
@@ -1020,22 +1126,32 @@ final class NotesModel {
         let end = min(ns.length, s.anchor + 1 + (s.query as NSString).length)
         let cleaned = ns.replacingCharacters(in: NSRange(location: s.anchor, length: max(0, end - s.anchor)), with: "")
         switch choice.action {
-        case .block(let kind):
+        case .block(let kind), .toggleHeading(let kind):
+            let toggleable = choice.action == .toggleHeading(kind)
             // 这一块是空的：直接变成那种；有字：在后面新加一块
             let target: String
             if cleaned.isEmpty {
                 mutateBlocks { bs in
                     bs[i].text = ""
-                    Self.setKind(&bs[i], kind)
+                    Self.setKind(&bs[i], kind, toggleable: toggleable)
                 }
                 target = b.id
                 if kind.isText { focusRequest = FocusRequest(block: b.id, location: 0) }
             } else {
                 mutateBlocks { $0[i].text = cleaned }
                 target = insertBlock(after: b.id, kind: kind, undoable: false)
+                if toggleable, let k = index(of: target) { mutateBlocks(undoable: false) { $0[k].toggleable = true } }
             }
-            if kind == .divider { insertBlock(after: target, undoable: false) }
+            if kind == .divider || kind == .toc { insertBlock(after: target, undoable: false) }
             if kind == .image { pickImage(after: target) }
+            if kind == .file { pickFile(after: target) }
+            if kind == .table { focusRequest = FocusRequest(block: target, location: 0, cell: TableCell(row: 0, column: 0)) }
+        case .mention:
+            // 换成一个 @，接着弹出选页面的框
+            let at = min(s.anchor, (cleaned as NSString).length)
+            mutateBlocks { $0[i].text = (cleaned as NSString).replacingCharacters(in: NSRange(location: at, length: 0), with: "@") }
+            mention = MentionState(block: b.id, anchor: at, trigger: 1, query: "")
+            focusRequest = FocusRequest(block: b.id, location: at + 1)
         case .page, .database:
             mutateBlocks { $0[i].text = cleaned }
             insertChildPage(after: b.id, kind: choice.action == .page ? .page : .database)
@@ -1642,12 +1758,40 @@ final class NotesModel {
             NoteBlock(kind: .toggle, text: L("展开看一段代码"), collapsed: false),
             NoteBlock(kind: .code, text: "dafeiyu notes search \"周报\"", indent: 1, extra: "bash"),  // l10n:keep 示例命令
             NoteBlock(kind: .quote, text: L("把复杂的事情变简单，就是管家的本分。")),
+            NoteBlock(kind: .paragraph, text: L("表格、目录、块的颜色这些新写法，都在") + " " + NoteMentions.link(id: "editor", title: L("编辑器示例"))
+                + " " + L("里。")),
             NoteBlock(kind: .divider),
             NoteBlock(kind: .page, text: "books"),
             NoteBlock(kind: .page, text: "meeting"),
+            NoteBlock(kind: .page, text: "editor"),
         ]
         var meeting = NotePage(meta: meta("meeting", L("周会记录"), "🗓️", parent: "home", order: 3, ago: 7200))
         meeting.blocks = [NoteBlock(kind: .numbered, text: L("回顾上周")), NoteBlock(kind: .numbered, text: L("排本周的优先级"))]
+        // 编辑器示例：目录、颜色、高亮、折叠标题、表格、提到页面、附件（附件只是个名字，示例模式不碰磁盘）
+        var editor = NotePage(meta: meta("editor", L("编辑器示例"), "🧩", parent: "home", order: 5, ago: 300))
+        let features = NoteTable(rows: [
+            [L("写法"), L("快捷键"), L("效果")],
+            [L("高亮"), "⌘⇧H", L("==像这样== 的黄色底")],
+            [L("换种类"), "⌃⌘0…8", L("正文、标题、待办、列表、折叠块、代码")],
+            [L("提到页面"), "[[ / @", L("显示成页面的图标和标题，点一下打开")],
+        ])
+        let quote = "assets/editor/" + L("季度报价单") + ".pdf"
+        sampleFileSizes = [quote: 248_320]
+        editor.blocks = [
+            NoteBlock(kind: .toc),
+            NoteBlock(kind: .heading2, text: L("颜色和高亮")),
+            NoteBlock(kind: .paragraph, text: L("块可以换文字颜色，也可以加背景色；一句话里的重点用 ==高亮== 标出来。")),
+            NoteBlock(kind: .paragraph, text: L("这一段是蓝色的字。"), color: NoteBlockColor(.blue)),
+            NoteBlock(kind: .bullet, text: L("红色背景的列表项"), color: NoteBlockColor(.red, background: true)),
+            NoteBlock(kind: .callout, text: L("提示框也能换背景色，这个是黄色的。"), extra: "📌", color: NoteBlockColor(.yellow, background: true)),
+            NoteBlock(kind: .heading2, text: L("表格"), toggleable: true),
+            NoteBlock(kind: .table, text: features.markdown, indent: 1),
+            NoteBlock(kind: .heading2, text: L("折叠标题"), collapsed: true, toggleable: true),
+            NoteBlock(kind: .paragraph, text: L("标题收起来时，下面缩进的内容都藏起来。"), indent: 1),
+            NoteBlock(kind: .heading2, text: L("提到页面和附件")),
+            NoteBlock(kind: .paragraph, text: L("上周讨论的结论记在") + " " + NoteMentions.link(id: "meeting", title: L("周会记录")) + " " + L("里，报价单在下面。")),
+            NoteBlock(kind: .file, text: quote),
+        ]
         let inbox = NotePage(meta: meta("inbox", L("收件箱"), "📥", order: 2, ago: 600),
                              blocks: [NoteBlock(kind: .paragraph, text: L("想到一个点子：给壁纸加一个按时间换的模式"))])
         var travel = NotePage(meta: meta("travel", L("旅行计划"), "✈️", order: 3, ago: 86400))
@@ -1660,7 +1804,7 @@ final class NotesModel {
             NoteBlock(kind: .todo, text: L("护照、充电器"), checked: true),
             NoteBlock(kind: .todo, text: L("相机和备用电池")),
         ]
-        let pages = [home, meeting, inbox, travel] + Self.sampleDatabases(now: now)
+        let pages = [home, meeting, editor, inbox, travel] + Self.sampleDatabases(now: now)
         library = NoteLibrary(pages: pages)
         expanded = ["home"]
         recent = ["meeting", "travel", "books"]  // 只在内存里（示例数据不记进设置）
@@ -1672,6 +1816,10 @@ final class NotesModel {
 struct SlashItem: Identifiable, Equatable {
     enum Action: Equatable {
         case block(NoteBlockKind)
+        /// 折叠标题（一、二、三级）
+        case toggleHeading(NoteBlockKind)
+        /// 提到一个页面（弹出选页面的框）
+        case mention
         case page
         case database
     }
@@ -1685,10 +1833,20 @@ struct SlashItem: Identifiable, Equatable {
     static var all: [SlashItem] {
         let kinds: [NoteBlockKind] = [.paragraph, .heading1, .heading2, .heading3, .todo, .bullet, .numbered, .toggle, .quote, .callout,
                                       .code, .divider, .image]
-        return kinds.map { SlashItem(action: .block($0), title: $0.title, symbol: $0.symbol, keywords: $0.keywords) } + [
-            SlashItem(action: .page, title: L("子页面"), symbol: "doc.text", keywords: ["page", "subpage", "页面", "子页面", "yemian"]),  // l10n:keep 搜索关键词
-            SlashItem(action: .database, title: L("数据库"), symbol: "tablecells",
-                      keywords: ["database", "table", "board", "数据库", "表格", "看板", "shujuku"]),  // l10n:keep 搜索关键词
+        let toggleHeadings: [(NoteBlockKind, String, [String])] = [
+            (.heading1, L("折叠一级标题"), ["toggle heading 1", "toggleh1", "折叠一级标题", "折叠标题", "zhedie", "zdbt"]),  // l10n:keep 搜索关键词
+            (.heading2, L("折叠二级标题"), ["toggle heading 2", "toggleh2", "折叠二级标题", "折叠标题", "zhedie", "zdbt"]),  // l10n:keep 搜索关键词
+            (.heading3, L("折叠三级标题"), ["toggle heading 3", "toggleh3", "折叠三级标题", "折叠标题", "zhedie", "zdbt"]),  // l10n:keep 搜索关键词
         ]
+        return kinds.map { SlashItem(action: .block($0), title: $0.title, symbol: $0.symbol, keywords: $0.keywords) }
+            + toggleHeadings.map { SlashItem(action: .toggleHeading($0.0), title: $0.1, symbol: "chevron.right.square", keywords: $0.2) }
+            + [NoteBlockKind.table, .toc, .file].map { SlashItem(action: .block($0), title: $0.title, symbol: $0.symbol, keywords: $0.keywords) }
+            + [
+                SlashItem(action: .mention, title: L("提到页面"), symbol: "at",
+                          keywords: ["mention", "link to page", "@", "[[", "提到", "链接", "引用页面", "tidao", "lianjie"]),  // l10n:keep 搜索关键词
+                SlashItem(action: .page, title: L("子页面"), symbol: "doc.text", keywords: ["page", "subpage", "页面", "子页面", "yemian"]),  // l10n:keep 搜索关键词
+                SlashItem(action: .database, title: L("数据库"), symbol: "tablecells",
+                          keywords: ["database", "table", "board", "数据库", "表格", "看板", "shujuku"]),  // l10n:keep 搜索关键词
+            ]
     }
 }

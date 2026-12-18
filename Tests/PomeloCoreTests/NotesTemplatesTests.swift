@@ -182,7 +182,8 @@ final class NotesTemplatesTests: XCTestCase {
         XCTAssertTrue(html.contains("src=\"data:image/png;base64,"), "本机图片嵌进文件")
         XCTAssertFalse(html.contains("file://"), "不留本机路径")
         XCTAssertFalse(html.contains("notes://"))
-        XCTAssertTrue(html.contains("<span class=\"local-link\">别的页</span>"))
+        // 提到的页面：图标 + 标题，只留文字（没有图标的页面用 📄）
+        XCTAssertTrue(html.contains("<span class=\"local-link\">📄 别的页</span>"), html)
         XCTAssertTrue(html.contains("href=\"https://example.com\""))
         XCTAssertTrue(html.contains("src=\"https://example.com/r.png\""))
         XCTAssertTrue(html.contains("class=\"cover\" style=\"background:linear-gradient(135deg,#38bdf8,#1e3a8a)\""))

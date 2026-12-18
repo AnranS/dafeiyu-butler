@@ -428,7 +428,8 @@ struct NotePageMenuItems: View {
             if page.isDatabase {
                 Text(L("\(m.rows(of: page.id).count) 行"))
             } else {
-                let text = page.plainText
+                // 附件的文件名不算字
+                let text = page.blocks.filter { $0.kind != .file }.compactMap(\.plainText).joined(separator: "\n")
                 Text(L("\(NoteText.wordCount(text)) 字 · 大约 \(NoteText.readingMinutes(text)) 分钟读完"))
             }
             Text(L("建于 \(Self.dateFormatter.string(from: page.meta.created))"))
@@ -523,12 +524,15 @@ struct NotePageView: View {
                                 .padding(.top, 14)
                         } else {
                             blocks(m)
+                                .zIndex(1)  // 斜杠菜单、选页面的框盖在下面的模板建议和反向链接上
                             if m.isBlank(page) {
                                 TemplateSuggestions(pageID: page.id)
                                     .padding(.top, 18)
                             }
                             // 页面下面的空白：点一下在最后加一块（或者去最后那块空的）
-                            Color.clear.frame(height: 220).contentShape(Rectangle()).onTapGesture { m.focusEnd() }
+                            Color.clear.frame(height: 80).contentShape(Rectangle()).onTapGesture { m.focusEnd() }
+                            BacklinksSection(pageID: page.id)
+                            Color.clear.frame(height: 140).contentShape(Rectangle()).onTapGesture { m.focusEnd() }
                         }
                     }
                     .modifier(PageColumn(page: page))
@@ -538,15 +542,23 @@ struct NotePageView: View {
             .onChange(of: m.focusRequest) { _, req in
                 if let req { proxy.scrollTo(req.block) }
             }
+            // 整块选中时 ↑↓ 换了块：滚到那一块
+            .onChange(of: m.scrollTarget) { _, id in
+                guard let id else { return }
+                proxy.scrollTo(id)
+                m.scrollTarget = nil
+            }
         }
-        // 把文件拖进来：图片插成图片块
+        // 整块选中时接按键的视图
+        .background(SelectionKeyCatcher(model: m).frame(width: 0, height: 0))
+        // 把文件拖进来：图片插成图片块，别的文件变成附件块（复制进笔记的附件文件夹）
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             guard !page.isDatabase else { return false }
             for p in providers {
                 _ = p.loadObject(ofClass: URL.self) { url, _ in
-                    guard let url, let type = UTType(filenameExtension: url.pathExtension), type.conforms(to: .image) else { return }
+                    guard let url, url.isFileURL else { return }
                     DispatchQueue.main.async {
-                        MainActor.assumeIsolated { m.insertImage(path: url.path, after: m.focusedBlock ?? m.editing?.blocks.last?.id) }
+                        MainActor.assumeIsolated { m.insertFiles([url], after: m.focusedBlock ?? m.editing?.blocks.last?.id) }
                     }
                 }
             }
@@ -647,7 +659,7 @@ struct NotePageView: View {
             ForEach(m.visibleBlocks) { b in
                 BlockRow(block: b)
                     .id(b.id)
-                    .zIndex(m.slash?.block == b.id ? 10 : 0)
+                    .zIndex(m.slash?.block == b.id || m.mention?.block == b.id ? 10 : 0)
             }
         }
         .padding(.leading, -40)
@@ -839,6 +851,7 @@ private struct BlockRow: View {
 
     var body: some View {
         let m = model.notes
+        let selected = m.selectedBlocks.contains(block.id)
         HStack(alignment: .top, spacing: 0) {
             gutter(m)
                 .frame(width: 40, height: lineHeight, alignment: .trailing)
@@ -846,8 +859,16 @@ private struct BlockRow: View {
                 .opacity(hover ? 1 : 0)
             Spacer().frame(width: CGFloat(block.indent) * 26)
             content(m)
+                .background { colorBackground }
                 .padding(.top, topPadding)
                 .padding(.bottom, bottomPadding)
+                // 整块选中：淡淡的主题色底
+                .background {
+                    if selected {
+                        RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Theme.accent.opacity(0.14))
+                            .padding(.horizontal, -4).padding(.vertical, -1)
+                    }
+                }
         }
         .padding(.vertical, 1)
         .contentShape(Rectangle())
@@ -857,7 +878,8 @@ private struct BlockRow: View {
         }
         .dropDestination(for: String.self) { ids, _ in
             guard let id = ids.first, id != block.id else { return false }
-            m.moveBlock(id, before: block.id)
+            // 拖的是整块选中的块之一：选中的一起挪
+            if m.selectedBlocks.contains(id) { m.moveSelectedBlocks(before: block.id) } else { m.moveBlock(id, before: block.id) }
             return true
         } isTargeted: { dropTarget = $0 }
         .overlay(alignment: .topLeading) {
@@ -868,8 +890,20 @@ private struct BlockRow: View {
         }
     }
 
+    /// 块的背景色：比字稍大一圈的圆角色块（提示框自己有底色，换成这个颜色）
+    @ViewBuilder
+    private var colorBackground: some View {
+        if let c = block.color, c.background, block.kind != .callout {
+            RoundedRectangle(cornerRadius: 4, style: .continuous).fill(BlockColors.color(c))
+                .padding(.horizontal, -6).padding(.vertical, -2)
+        }
+    }
+
+    /// 块的文字颜色（列表的圆点、编号也用它）
+    private var textColor: Color? { block.color.flatMap { $0.background ? nil : BlockColors.color($0) } }
+
     private var lineHeight: CGFloat {
-        let f = BlockTextView.baseFont(block.kind == .divider || block.kind == .image || block.kind == .page ? .paragraph : block.kind)
+        let f = BlockTextView.baseFont(block.kind.isText ? block.kind : .paragraph)
         return NSLayoutManager().defaultLineHeight(for: f) + BlockTextView.paragraphStyle(block.kind).lineSpacing
     }
 
@@ -878,7 +912,7 @@ private struct BlockRow: View {
         case .heading1: return 18
         case .heading2: return 14
         case .heading3: return 10
-        case .callout, .code: return 4
+        case .callout, .code, .table: return 4
         default: return 2
         }
     }
@@ -886,7 +920,7 @@ private struct BlockRow: View {
     private var bottomPadding: CGFloat {
         switch block.kind {
         case .heading1, .heading2, .heading3: return 4
-        case .callout, .code: return 4
+        case .callout, .code, .table: return 4
         default: return 1
         }
     }
@@ -905,35 +939,13 @@ private struct BlockRow: View {
             }
             .buttonStyle(.plain)
             .help(L("在下面加一块"))
-            Menu { blockMenu(m) } label: {
-                Image(systemName: "circle.grid.2x3.fill").font(.system(size: 8.5)).frame(width: 16, height: 20)
-            }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            .help(L("拖动换位置，点开看更多操作"))
-            .draggable(block.id)
+            Image(systemName: "circle.grid.2x3.fill").font(.system(size: 8.5)).frame(width: 16, height: 20)
+                .contentShape(Rectangle())
+                .onTapGesture { BlockMenu.show(for: block, model: m) }
+                .help(L("拖动换位置，点开看更多操作"))
+                .draggable(block.id)
         }
         .foregroundStyle(Theme.ink4)
-    }
-
-    @ViewBuilder
-    private func blockMenu(_ m: NotesModel) -> some View {
-        Button(L("删除")) { m.delete(block.id) }
-        Button(L("复制一份")) { m.duplicateBlock(block.id) }
-        Button(L("上移")) { m.move(block.id, up: true) }
-        Button(L("下移")) { m.move(block.id, up: false) }
-        if block.kind.isText {
-            Menu(L("转换成")) {
-                ForEach([NoteBlockKind.paragraph, .heading1, .heading2, .heading3, .bullet, .numbered, .todo, .toggle, .quote, .callout, .code],
-                        id: \.self) { kind in
-                    Button { m.convert(block.id, to: kind) } label: { Label(kind.title, systemImage: kind.symbol) }
-                }
-            }
-        }
-        if block.kind == .image {
-            Button(L("在访达中显示")) {
-                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: m.store.resolve(block.text))])
-            }
-        }
     }
 
     // MARK: 内容
@@ -943,10 +955,18 @@ private struct BlockRow: View {
         switch block.kind {
         case .divider:
             Rectangle().fill(Theme.line2).frame(height: 1).frame(maxWidth: .infinity).padding(.vertical, 10)
+                .contentShape(Rectangle())
+                .onTapGesture { select(m) }
         case .image:
-            ImageBlock(block: block)
+            ImageBlock(block: block, select: { select(m) })
         case .page:
             PageLinkBlock(block: block)
+        case .table:
+            TableBlock(block: block)
+        case .toc:
+            TocBlock(block: block)
+        case .file:
+            FileBlock(block: block)
         case .code:
             text(m)
             .padding(.leading, 14).padding(.trailing, 84).padding(.vertical, 12)
@@ -976,10 +996,11 @@ private struct BlockRow: View {
                 text(m)
             }
             .padding(12)
-            .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(block.color.flatMap { $0.background ? BlockColors.color($0) : nil } ?? Theme.accent.opacity(0.08),
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         case .quote:
             HStack(alignment: .top, spacing: 12) {
-                Rectangle().fill(Theme.ink2).frame(width: 3)
+                Rectangle().fill(textColor ?? Theme.ink2).frame(width: 3)
                 text(m)
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -991,36 +1012,51 @@ private struct BlockRow: View {
         }
     }
 
+    /// 点分隔线、图片：整块选中它（⇧点：从已经选中的块选到它）
+    private func select(_ m: NotesModel) {
+        if NSEvent.modifierFlags.contains(.shift), !m.selectedBlocks.isEmpty {
+            m.extendBlockSelection(to: block.id, from: nil)
+        } else {
+            m.selectBlock(block.id)
+        }
+    }
+
     @ViewBuilder
     private func prefix(_ m: NotesModel) -> some View {
         switch block.kind {
         case .bullet:
-            Text(verbatim: ["•", "◦", "▪"][block.indent % 3]).font(.system(size: 16)).foregroundStyle(Theme.ink2).frame(width: 18)
+            Text(verbatim: ["•", "◦", "▪"][block.indent % 3]).font(.system(size: 16)).foregroundStyle(textColor ?? Theme.ink2).frame(width: 18)
         case .numbered:
-            Text(verbatim: "\(m.number(of: block.id)).").font(.geist(14.5)).monospacedDigit().foregroundStyle(Theme.ink2)
+            Text(verbatim: "\(m.number(of: block.id)).").font(.geist(14.5)).monospacedDigit().foregroundStyle(textColor ?? Theme.ink2)
                 .frame(minWidth: 18, alignment: .trailing)
         case .todo:
             Button { m.toggleChecked(block.id) } label: {
                 Image(systemName: block.checked ? "checkmark.square.fill" : "square")
-                    .font(.system(size: 15)).foregroundStyle(block.checked ? Theme.accent : Theme.ink3)
+                    .font(.system(size: 15)).foregroundStyle(block.checked ? Theme.accent : textColor ?? Theme.ink3)
             }
             .buttonStyle(.plain).frame(width: 20)
         case .toggle:
-            Button { m.toggleCollapsed(block.id) } label: {
-                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.ink2)
-                    .rotationEffect(.degrees(block.collapsed ? 0 : 90))
-                    .frame(width: 18, height: lineHeight).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            chevron(m, size: 10)
+        case .heading1, .heading2, .heading3:
+            // 折叠标题：前面一个能点的小箭头
+            if block.toggleable { chevron(m, size: block.kind == .heading1 ? 13 : block.kind == .heading2 ? 12 : 11) }
         default:
             EmptyView()
         }
     }
 
+    private func chevron(_ m: NotesModel, size: CGFloat) -> some View {
+        Button { m.toggleCollapsed(block.id) } label: {
+            Image(systemName: "chevron.right").font(.system(size: size, weight: .bold)).foregroundStyle(textColor ?? Theme.ink2)
+                .rotationEffect(.degrees(block.collapsed ? 0 : 90))
+                .frame(width: size + 8, height: lineHeight).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(block.collapsed ? L("展开") : L("收起"))
+    }
+
     private func text(_ m: NotesModel) -> some View {
-        BlockTextView(model: m, block: block,
-                      focusToken: m.focusRequest?.block == block.id ? m.focusRequest?.token : nil,
-                      placeholder: placeholder(m))
+        BlockText(block: block, placeholder: placeholder(m))
     }
 
     private func placeholder(_ m: NotesModel) -> String {
@@ -1044,6 +1080,8 @@ private struct BlockRow: View {
 private struct ImageBlock: View {
     @Environment(AppModel.self) private var model
     let block: NoteBlock
+    /// 点图片：整块选中它
+    var select: () -> Void = {}
     @State private var image: NSImage?
     @State private var missing = false
 
@@ -1063,6 +1101,7 @@ private struct ImageBlock: View {
                 Image(nsImage: image).resizable().aspectRatio(contentMode: .fit)
                     .frame(maxWidth: min(image.size.width, 720), maxHeight: 520, alignment: .leading)
                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .onTapGesture { select() }
             } else if missing {
                 Label(L("图片找不到了：\(block.text)"), systemImage: "photo.badge.exclamationmark")
                     .font(.uiCaption).foregroundStyle(Theme.ink3).padding(12)
@@ -1329,6 +1368,19 @@ struct NoteReadOnlyView: View {
         case .image: Label(b.extra.isEmpty ? L("图片") : b.extra, systemImage: "photo").font(.uiCallout).foregroundStyle(Theme.ink3)
         case .page: Label(L("子页面"), systemImage: "doc.text").font(.uiCallout).foregroundStyle(Theme.ink3)
         case .paragraph: Text(text.isEmpty ? " " : text).font(.uiBody)
+        case .table:
+            let table = b.table
+            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 4) {
+                ForEach(Array(table.rows.enumerated()), id: \.offset) { r, cells in
+                    GridRow {
+                        ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
+                            Text(verbatim: NoteInline.plain(cell)).font(.uiBody).fontWeight(table.header && r == 0 ? .semibold : .regular)
+                        }
+                    }
+                }
+            }
+        case .toc: Label(L("目录"), systemImage: "list.bullet.indent").font(.uiCallout).foregroundStyle(Theme.ink3)
+        case .file: Label(b.fileName, systemImage: "paperclip").font(.uiCallout).foregroundStyle(Theme.ink3)
         }
     }
 }

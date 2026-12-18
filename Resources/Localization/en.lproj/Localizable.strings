@@ -235,6 +235,7 @@
 "%@没有收下目标转速，已交还给 macOS" = "%@ didn't accept the target speed; handed back to macOS";
 "%@的数据格式不认识，不接管" = "%@ uses an unknown data format, so not taking over";
 "%@的最低 / 最高转速读不到或不合理，为了安全不接管" = "%@: minimum / maximum speed is missing or implausible, so not taking over for safety";
+"%@背景" = "%@ background";
 "%@设置" = "%@ Settings";
 "%@（%@ 行）" = "%@ (%@ lines)";
 "%@（%@%%）" = "%@ (%@%%)";
@@ -315,6 +316,7 @@
 "== Homebrew 服务" = "== Homebrew Services";
 "== 终端（tmux -L %@）" = "== Terminals (tmux -L %@)";
 "== 编辑器扩展" = "== Editor Extensions";
+"==像这样== 的黄色底" = "A yellow background ==like this==";
 "AI 余量" = "AI Quota";
 "AI 工具" = "AI tool";
 "AI 工具可以通过 MCP 读写这里的笔记" = "AI tools can read and write these notes over MCP";
@@ -576,6 +578,7 @@
 "“%@”上的废纸篓" = "Trash on “%@”";
 "“%@”不是数字" = "“%@” isn't a number";
 "“%@”不是数据库" = "“%@” isn't a database";
+"“%@”不是普通文件，加不进来（文件夹、App 这类不行）" = "“%@” isn't a regular file and can't be added (folders and apps aren't supported)";
 "“%@”不是有效的正则表达式" = "“%@” isn't a valid regular expression";
 "“%@”不是能搜的标签" = "“%@” isn't a searchable tag";
 "“%@”关联到" = "“%@” relates to";
@@ -639,6 +642,7 @@
 "上一首" = "Previous Track";
 "上个月" = "Previous Month";
 "上传" = "Upload";
+"上周讨论的结论记在" = "Last week's conclusions are in";
 "上次" = "Last run";
 "上次使用" = "Last Used";
 "上次使用：%@" = "Last used: %@";
@@ -1012,6 +1016,7 @@
 "写入" = "Write";
 "写入失败：%@" = "Couldn't write: %@";
 "写得没问题；加一行就能看到算出来的值" = "Looks good; add a row to see the result";
+"写法" = "Feature";
 "写点要提醒的" = "Write a callout";
 "冰雪" = "Snow & Ice";
 "准备中…" = "Preparing…";
@@ -1083,6 +1088,7 @@
 "删除模板" = "Delete Template";
 "删除模板“%@”？" = "Delete the template “%@”?";
 "删除视图" = "Delete View";
+"删除这一列" = "Delete Column";
 "删除这一行" = "Delete Row";
 "删除这条规则" = "Delete this rule";
 "删除这条记录" = "Delete This Entry";
@@ -1113,6 +1119,8 @@
 "加一个日期字段" = "Add a Date Field";
 "加一个条件" = "Add a condition";
 "加一个视图" = "Add a view";
+"加一列" = "Add Column";
+"加一行" = "Add Row";
 "加减的数太大了" = "The amount to add or subtract is too large";
 "加到 %@" = "Add to %@";
 "加到 Claude Code" = "Add to Claude Code";
@@ -1189,6 +1197,7 @@
 "双击再列出 200 个" = "Double-click to list 200 more";
 "双子座" = "Gemini";
 "双鱼座" = "Pisces";
+"反向链接 · %@" = "Backlinks · %@";
 "反转方向" = "Reverse direction";
 "反转滚动方向" = "Reverse scroll direction";
 "发布版是临时签名（ad-hoc）的，没有开发者团队 ID：macOS 不让它登记需要管理员权限的后台服务，服务也不接受没有开发者签名的连接。要用风扇控制，用自己的开发者证书在本机构建：SIGN_IDENTITY=\"Apple Development: …\" scripts/build_app.sh。" = "Release builds are ad-hoc signed with no developer Team ID: macOS won't let them register a background service that runs as administrator, and the service doesn't accept connections without a developer signature. To use fan control, build locally with your own developer certificate: SIGN_IDENTITY=\"Apple Development: …\" scripts/build_app.sh.";
@@ -1360,10 +1369,13 @@
 "在“系统设置 › 隐私与安全性 › 辅助功能”中允许大肥鱼管家后，按 ↩ 会直接粘贴到当前应用。" = "After you allow Dafeiyu in “System Settings › Privacy & Security › Accessibility”, pressing ↩ pastes directly into the current app.";
 "在“系统设置 › 隐私与安全性 › 辅助功能”中打开大肥鱼管家。如果列表里已经有大肥鱼管家并且开着，先关掉再打开一次（重新安装后系统需要重新确认）。授权后自动生效。" = "Turn on Dafeiyu in “System Settings › Privacy & Security › Accessibility”. If Dafeiyu is already listed and turned on, turn it off and on again (macOS needs to confirm again after a reinstall). It takes effect automatically once allowed.";
 "在“终端”页里打开" = "Open in Terminals page";
+"在上方插入一行" = "Insert Row Above";
 "在上面滚动试试效果：按住 ⇧ 横向滚动、按住 ⌥ 精确滚动、按住 ⌘ 缩放（这里不能缩放，可以到 Safari 或预览里试）。" = "Scroll above to try it: hold ⇧ for horizontal scrolling, ⌥ for precise scrolling, ⌘ to zoom (zooming doesn't work here; try it in Safari or Preview).";
+"在下方插入一行" = "Insert Row Below";
 "在下面加一块" = "Add a block below";
 "在任何地方按快捷键唤出搜索框：打开应用（支持拼音和首字母）、搜索文件、执行大肥鱼管家的功能和系统命令、查看剪贴板历史。需要大肥鱼管家在后台运行。" = "Press the hotkey anywhere to bring up a search box: open apps (pinyin and initials work), search files, run Dafeiyu features and system commands, and view clipboard history. Dafeiyu needs to keep running in the background.";
 "在充 %@" = "Charging at %@";
+"在右侧插入一列" = "Insert Column Right";
 "在后台按时清理默认勾选的安全项目：应用缓存、日志、临时文件、开发工具缓存。" = "Cleans the safe items that are checked by default on a schedule, in the background: app caches, logs, temporary files and developer tool caches.";
 "在后台继续" = "Continue in Background";
 "在哪个文件夹里开终端" = "Choose a folder to open a terminal in";
@@ -1371,12 +1383,15 @@
 "在哪开新终端" = "Where to open a new terminal";
 "在哪运行" = "Run in";
 "在大肥鱼管家自己的 tmux 里（tmux -L dafeiyu），不碰你自己的 tmux" = "In Dafeiyu's own tmux (tmux -L dafeiyu); your own tmux is never touched";
+"在左侧插入一列" = "Insert Column Left";
 "在所有文件中搜索“%@”" = "Search all files for “%@”";
 "在打开的“辅助功能”列表里找到大肥鱼管家，打开它右边的开关。已经开着还不生效的话，点“重置后重新开通”。" = "In the Accessibility list that just opened, find Dafeiyu and turn on its switch. If it is already on but still not working, click “Reset and Grant Again”.";
 "在搜索结果最后显示“用%@搜索 …”" = "Show “Search %@ for …” at the end of the results";
 "在放 %@" = "Discharging at %@";
 "在新的 worktree 里（不打扰仓库里正在做的事）" = "In a new worktree (leaves your work in the repository alone)";
 "在新窗口里 tmux attach 到这个会话；关掉那个窗口只是断开，终端照常在跑" = "Runs tmux attach for this session in a new window; closing that window only detaches, the terminal keeps running";
+"在最下面加一行" = "Add a Row at the Bottom";
+"在最右边加一列" = "Add a Column on the Right";
 "在标题后面输入空格和%@" = "Type a space and %@ after the title";
 "在每块屏幕正中显示它是主屏还是副屏" = "Show on each display whether it's the main or a secondary display";
 "在浏览器打开" = "Open in Browser";
@@ -1410,6 +1425,7 @@
 "地址" = "Address";
 "均衡" = "Balanced";
 "均衡曲线" = "Balanced curve";
+"块可以换文字颜色，也可以加背景色；一句话里的重点用 ==高亮== 标出来。" = "Blocks can have a text color or a background color; mark the key part of a sentence with ==highlight==.";
 "型号名称" = "Model name";
 "型号标识符" = "Model identifier";
 "型号编号" = "Model number";
@@ -1517,6 +1533,7 @@
 "存储" = "Storage";
 "存在多个相同版本 (%@ %@) 的运行时" = "Multiple runtimes of the same version (%@ %@) are installed";
 "存成模板了：%@" = "Saved as a template: %@";
+"季度报价单" = "Quarterly Quote";
 "它发来了一条 dafeiyu:// 链接。不是你自己触发的话，选“不允许”。" = "It sent a dafeiyu:// link. If you didn’t trigger this yourself, choose “Don’t Allow”.";
 "安全" = "Security";
 "安全原则" = "Safety Principles";
@@ -1922,6 +1939,7 @@
 "手表" = "Watch";
 "打不开 SMC" = "Can't open the SMC";
 "打不开 SMC，读不了风扇" = "Can't open the SMC to read the fans";
+"打字搜页面，或者新建一个" = "Type to search pages, or create one";
 "打开" = "Open";
 "打开 %@" = "Open %@";
 "打开 %@ 的状态提醒" = "Turn on status alerts for %@";
@@ -1973,6 +1991,7 @@
 "找不到基准分支，判断不了" = "no base branch found, can't tell";
 "找不到基准分支：%@" = "Base branch not found: %@";
 "找不到引用的文件" = "Referenced file not found";
+"找不到文件" = "File not found";
 "找不到要导入的文件：%@" = "Can't find the file to import: %@";
 "找不到这个 worktree 了（可能已经在别处移除）：%@" = "The worktree is gone (maybe removed elsewhere): %@";
 "找不到这个文件" = "File not found";
@@ -1998,7 +2017,11 @@
 "把所有显示器的亮度调高 %@%%" = "raise the brightness of all displays by %@%%";
 "把整份信息复制成文字；标识按页面上现在的样子，打着码的就是打着码的" = "Copy everything as text. Identifiers are copied the way the page shows them now: masked ones stay masked";
 "把要做的事记在这里：截止日期、提醒、清单和进展都在一张卡片上，拖动卡片改状态。也可以让 Claude Code、Cursor、Codex 等 AI 工具通过 MCP 帮你列任务、提醒你该做什么、边做边记进展（在 设置 › 开发 › AI 工具接入 里接入）。" = "Keep what you need to do here: due date, reminder, checklist and progress all on one card; drag a card to change its status. AI tools such as Claude Code, Cursor and Codex can also list your tasks, tell you what to do next and log progress as they work, over MCP (connect them in Settings › Develop › AI tool integration).";
+"折叠一级标题" = "Toggle Heading 1";
+"折叠三级标题" = "Toggle Heading 3";
+"折叠二级标题" = "Toggle Heading 2";
 "折叠块" = "Toggle";
+"折叠标题" = "Toggle Heading";
 "护照、充电器" = "Passport, chargers";
 "拆成几步，勾掉的比例就是进度" = "Break it into steps; the share checked off is the progress";
 "拖到这里" = "Drop here";
@@ -2056,6 +2079,7 @@
 "换回上一次设的那张（两块屏幕一起换的就一起换回）" = "Switch back to the previous wallpaper (displays changed together are switched back together)";
 "换回这一版" = "Restore This Version";
 "换形象主题或深浅外观时，跟着换上对应的主题壁纸" = "Switch to the matching theme wallpaper when the theme or light/dark appearance changes";
+"换种类" = "Turn into";
 "排下季度的优先级" = "Set priorities for next quarter";
 "排序" = "Sort";
 "排本周的优先级" = "Set this week's priorities";
@@ -2079,8 +2103,11 @@
 "推荐" = "Recommend";
 "推荐的占比" = "Percent recommended";
 "提交时会用电脑名拼出来的身份。运行 `git config --global user.name \"你的名字\"` 和 `git config --global user.email 邮箱` 设置。" = "Commits will use an identity made up from your computer name. Set them with `git config --global user.name \"Your Name\"` and `git config --global user.email you@example.com`.";
+"提到页面" = "Mention Page";
+"提到页面和附件" = "Mentions and Attachments";
 "提示" = "Info";
 "提示框" = "Callout";
+"提示框也能换背景色，这个是黄色的。" = "Callouts can have a background color too; this one is yellow.";
 "提示词" = "Prompt";
 "提示音" = "Sound";
 "提醒" = "Remind";
@@ -2136,6 +2163,7 @@
 "放大预览" = "View larger";
 "放大预览（点图片也可以）" = "View larger (or click the image)";
 "放电 %@" = "Discharging %@";
+"效果" = "Result";
 "散文" = "Essays";
 "散热%@" = "Thermal: %@";
 "散热状态正常，CPU、GPU 按满速跑" = "Thermal state is normal; CPU and GPU run at full speed";
@@ -2181,6 +2209,7 @@
 "文字" = "text";
 "文字少了结尾的引号" = "Text is missing its closing quote";
 "文字接起来" = "Join text";
+"文字颜色" = "Text Color";
 "文本" = "Text";
 "文档" = "Document";
 "新 worktree 放在" = "New worktrees go in";
@@ -2197,6 +2226,7 @@
 "新建示例脚本" = "New Example Script";
 "新建笔记" = "New Note";
 "新建页面" = "New Page";
+"新建页面「%@」" = "New page “%@”";
 "新版本" = "New version";
 "新的 UUID（每次打开都不同）" = "New UUID (different every time)";
 "新的 worktree 里已经有了" = "already in the new worktree";
@@ -2264,6 +2294,7 @@
 "显示器" = "Displays";
 "显示器 %@" = "Display %@";
 "显示器设置" = "Display settings";
+"显示成页面的图标和标题，点一下打开" = "Shows the page's icon and title; click to open";
 "显示更早的 %@ 项" = "Show %@ older";
 "显示标识" = "Show IDs";
 "显示桌面" = "Show Desktop";
@@ -2406,6 +2437,7 @@
 "标题" = "Title";
 "标题不能是空的" = "The title can't be empty";
 "标题写了两个不一样的：“%@”和“%@”" = "Two different titles were given: “%@” and “%@”";
+"标题收起来时，下面缩进的内容都藏起来。" = "When a heading is collapsed, the indented content under it is hidden.";
 "标题里的字" = "Text in the title";
 "标题：%@" = "Title: %@";
 "校验 SHA-256" = "Verifying SHA-256";
@@ -2447,6 +2479,7 @@
 "正在删除…" = "Deleting…";
 "正在加载…" = "Loading…";
 "正在加载大图…" = "Loading full image…";
+"正在加附件…" = "Adding attachment…";
 "正在卸载…" = "Uninstalling…";
 "正在导入…" = "Importing…";
 "正在导出…" = "Exporting…";
@@ -2511,6 +2544,7 @@
 "正在量占用的空间" = "Measuring disk usage";
 "正常" = "Normal";
 "正文" = "Text";
+"正文、标题、待办、列表、折叠块、代码" = "Text, headings, to-dos, lists, toggles, code";
 "每一行在这个字段上的值都会去掉。" = "Every row's value in this field will be removed.";
 "每个常用命令在 PATH 里只有一个。" = "Each common command appears only once in PATH.";
 "每个核心" = "Per core";
@@ -2783,6 +2817,7 @@
 "灰色" = "Gray";
 "点一下在 ~ 里开一个终端；点旁边的箭头选在哪个项目、文件夹里开，或者开 Claude Code、Codex" = "Click to open a terminal in ~; use the arrow to pick a project or folder, or start Claude Code or Codex";
 "点一下复制" = "Click to copy";
+"点一下打开（App、脚本、安装包这类只在访达里显示，不直接打开）" = "Click to open (apps, scripts and installers are only shown in Finder, never opened)";
 "点一下放大预览" = "Click to view larger";
 "点一下显示" = "Click to reveal";
 "点击取消" = "Click to cancel";
@@ -2894,6 +2929,7 @@
 "百分比" = "Percent";
 "百度" = "Baidu";
 "监听端口" = "Listening Ports";
+"目录" = "Table of Contents";
 "目录非空" = "Folder not empty";
 "目标位置指向 worktree 外面，不复制" = "the destination points outside the worktree; not copied";
 "目标：用一句话说清楚做成什么样" = "Goal: say in one sentence what done looks like";
@@ -2995,6 +3031,7 @@
 "第 %lld 个点" = "Point %lld";
 "第一天：到了先去海边走走" = "Day 1: arrive and take a walk by the sea";
 "第一次读取会话记录，只统计用量数字…" = "Reading session logs for the first time (usage numbers only)…";
+"第一行做标题行" = "Use First Row as Header";
 "第二天：上午爬山，晚上吃海鲜" = "Day 2: hike in the morning, seafood for dinner";
 "等了 10 秒系统还是没让出%@的控制，已交还给 macOS" = "The system didn't release %@ within 10 seconds; handed back to macOS";
 "等于" = "is";
@@ -3047,6 +3084,7 @@
 "累计释放" = "Total freed";
 "红" = "Red";
 "红色" = "Red";
+"红色背景的列表项" = "A list item with a red background";
 "约 %@ 小时 %@ 分" = "About %@ h %@ min left";
 "约 %@ 英寸" = "About %@ inches";
 "约 %@ 英寸（%@ ppi）" = "About %@ inches (%@ ppi)";
@@ -3108,6 +3146,7 @@
 "编辑器扩展" = "Editor Extensions";
 "编辑器扩展、Homebrew、全局包、AI 工具的 MCP 服务器" = "Editor extensions, Homebrew, global packages, MCP servers for AI tools";
 "编辑器的旧版扩展" = "Old editor extension versions";
+"编辑器示例" = "Editor Examples";
 "编辑脚本" = "Edit Script";
 "缩放" = "Zoom";
 "缩放发送的是和触控板双指捏合一样的手势，在 Safari、预览、地图、Figma 等应用里可以平滑缩放。横向滚动和精确 / 快速滚动可以同时按。" = "Zoom sends the same gesture as a two-finger pinch on a trackpad, so Safari, Preview, Maps, Figma and other apps zoom smoothly. Horizontal scrolling can be combined with precise / fast scrolling.";
@@ -3147,6 +3186,7 @@
 "聚合设备" = "Aggregate";
 "聚焦搜索" = "Spotlight";
 "背景" = "Background";
+"背景颜色" = "Background Color";
 "能换的只有现在这一张" = "The current wallpaper is the only one available";
 "能效核" = "E-cores";
 "能腾出约 %@（只算没有别处硬链接的文件）" = "Removing it frees about %@ (only files with no other hard links count)";
@@ -3199,6 +3239,7 @@
 "行程" = "Itinerary";
 "补全 / 切换" = "Complete / switch";
 "表格" = "Table";
+"表格、目录、块的颜色这些新写法，都在" = "Tables, tables of contents, block colors and more are all shown on the";
 "被 %@%@ 依赖" = "Required by %@%@";
 "被压缩" = "Compressed";
 "装 Python 包时用 `python3 -m pip` 或 `uv pip`，就一定装进当前的 python3。" = "Install Python packages with `python3 -m pip` or `uv pip` so they always go into the current python3.";
@@ -3383,6 +3424,7 @@
 "还不能清理：%@" = "Can't clean up yet: %@";
 "还剩 %@" = "%@ left";
 "还有 %@ 个" = "%@ more";
+"还有 %@ 个页面" = "%@ more pages";
 "还有 %@ 处没提交的改动（%@ 个改过的文件、%@ 个未跟踪的文件）" = "%@ uncommitted changes (%@ changed files, %@ untracked files)";
 "还有 %@ 行没列出来，搜一下" = "%@ more rows aren't listed; search to find them";
 "还有 %lld 个更早的任务" = "%lld earlier tasks";
@@ -3421,6 +3463,7 @@
 "还没查" = "not checked yet";
 "还能用约 %@ 小时 %@ 分" = "About %@ h %@ min left";
 "还装在 %@ 里" = "Also installed in %@";
+"这一段是蓝色的字。" = "This paragraph is blue.";
 "这一轮结束了" = "This turn is finished";
 "这一页还没有历史版本" = "This page has no history yet";
 "这一页连同下级页面和图片导出成 Markdown，别的 Markdown 编辑器能直接打开" = "Export this page with its sub-pages and images as Markdown that other Markdown editors can open";
@@ -3527,6 +3570,7 @@
 "选择按键添加" = "Choose Button to Add";
 "选择放代码的文件夹" = "Choose a folder where you keep your code";
 "选择放新 worktree 的文件夹" = "Choose a folder for new worktrees";
+"选择文件…" = "Choose a File…";
 "选择文件夹…" = "Choose Folder…";
 "选择清理时要跳过的文件夹" = "Choose folders to skip when cleaning";
 "选择要分析的文件夹" = "Choose a folder to analyze";
@@ -3560,9 +3604,11 @@
 "配置的命令：%@" = "Configured command: %@";
 "配置里的路径和现在的不同：%@" = "The configured path differs from the current one: %@";
 "释放了 %@，清理了 %@ 项缓存和日志" = "Freed %@ from %@ caches and logs";
+"里。" = "page.";
 "里程碑" = "Milestones";
 "里面正在运行的容器都会停止。" = "All containers running in it will stop.";
 "里面还在运行 %@，关掉会结束它（tmux kill-pane）。" = "%@ is still running in it; closing ends it (tmux kill-pane).";
+"里，报价单在下面。" = "— the quote is below.";
 "重启" = "Restart";
 "重启 %@" = "Restart %@";
 "重命名" = "Rename";
@@ -3603,6 +3649,8 @@
 "防火墙" = "Firewall";
 "阿姆斯特丹" = "Amsterdam";
 "附件太大，没有导入" = "Attachment too large, not imported";
+"附件找不到了：%@" = "Attachment not found: %@";
+"附件没加进来：%@" = "Couldn't add the attachment: %@";
 "陈一苇" = "Chen Yiwei";
 "降低安全性" = "Reduced Security";
 "降序" = "Descending";
@@ -3656,6 +3704,7 @@
 "页面、块编辑器、数据库，存在本机的 Markdown 文件里" = "Pages, a block editor and databases, saved as Markdown files on this Mac";
 "页面不在了" = "Page no longer exists";
 "页面可以一层层嵌套，块编辑器里输入 / 选择块类型；数据库有表格和看板两种视图。都存在本机的 Markdown 文件里。" = "Pages nest inside pages; type / in the block editor to pick a block type; databases have table and board views. Everything is saved as Markdown files on this Mac.";
+"页面里加了标题，目录就列在这里" = "Add headings to the page and they'll be listed here";
 "顶层" = "Top Level";
 "项目" = "Projects";
 "项目 node_modules 通过硬链接引用这里的文件，仍被引用的部分删除后不会释放空间；更推荐运行 pnpm store prune" = "Project node_modules folders hard-link files from here, so deleting files still in use frees no space; running pnpm store prune is the better option";
@@ -3675,7 +3724,9 @@
 "预设曲线不能改；复制成自定义曲线后可以在它的基础上调。" = "Presets can't be edited; copy one to Custom and adjust it there.";
 "领域" = "Area";
 "频率" = "Frequency";
+"颜色" = "Color";
 "颜色 · %@" = "Color · %@";
+"颜色和高亮" = "Colors and Highlights";
 "颜色描述文件" = "Color profile";
 "风光" = "Scenery";
 "风扇" = "Fans";
@@ -3713,6 +3764,7 @@
 "首尔" = "Seoul";
 "香港" = "Hong Kong";
 "高" = "High";
+"高亮" = "Highlight";
 "高级" = "Advanced";
 "鲸落之后" = "After the Whale Fall";
 "麦克风" = "Microphone";

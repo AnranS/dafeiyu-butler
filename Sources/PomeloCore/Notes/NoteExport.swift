@@ -421,10 +421,16 @@ final class NoteMarkdownExport {
                 let name = Self.linkLabel(library[target]?.displayTitle ?? L("无标题"))
                 let href = files[target].map { Self.href(Self.relative($0, from: here)) } ?? "notes://" + target
                 links.append("[" + name + "](" + href + ")")
-                blocks[i] = NoteBlock(kind: .paragraph, text: Self.placeholder(links.count - 1), indent: blocks[i].indent)
+                blocks[i] = NoteBlock(kind: .paragraph, text: Self.placeholder(links.count - 1), indent: blocks[i].indent, color: blocks[i].color)
             case .image:
                 if let path = copyAsset(blocks[i].text, for: page.id) { blocks[i].text = Self.relative(path, from: here) }
-            case .code, .divider:
+            case .file:
+                // 附件和图片一样复制过来；显示的名字照旧（复制过来的文件名可能加了编号）
+                if let path = copyAsset(blocks[i].text, for: page.id) {
+                    blocks[i].extra = blocks[i].fileName
+                    blocks[i].text = Self.relative(path, from: here)
+                }
+            case .code, .divider, .toc:
                 break
             default:
                 blocks[i].text = rewriteLinks(blocks[i].text, for: page.id, from: here)
@@ -469,21 +475,25 @@ final class NoteMarkdownExport {
         return lines.joined(separator: "\n")
     }
 
-    private static let notesLinkRE = try! NSRegularExpression(pattern: #"\]\(notes://([A-Za-z0-9_-]{1,64})\)"#)
+    private static let notesLinkRE = try! NSRegularExpression(pattern: #"\[([^\]]*)\]\(notes://([A-Za-z0-9_-]{1,64})\)"#)
     private static let assetLinkRE = try! NSRegularExpression(pattern: #"\]\((assets/[^)\s]+)\)"#)
 
-    /// 正文里的链接：指向别的笔记的（notes://id）那个页面也导出了的话换成相对路径；指向附件的把附件复制过来
+    /// 正文里的链接：提到别的笔记的（[标题](notes://id)）那个页面也导出了的话换成相对路径，没导出的只留标题；
+    /// 指向附件的把附件复制过来
     func rewriteLinks(_ text: String, for pageID: String, from here: String) -> String {
         guard text.contains("](") else { return text }
         var out = text
-        for (re, isNote) in [(Self.notesLinkRE, true), (Self.assetLinkRE, false)] {
-            let ns = out as NSString
-            for m in re.matches(in: out, range: NSRange(location: 0, length: ns.length)).reversed() {
-                let target = ns.substring(with: m.range(at: 1))
-                let path = isNote ? files[target] : copyAsset(NoteMarkdown.decodeLinkTarget(target), for: pageID)
-                guard let path else { continue }
-                out = (out as NSString).replacingCharacters(in: m.range, with: "](" + Self.href(Self.relative(path, from: here)) + ")")
-            }
+        var ns = out as NSString
+        for m in Self.notesLinkRE.matches(in: out, range: NSRange(location: 0, length: ns.length)).reversed() {
+            let label = ns.substring(with: m.range(at: 1)), target = ns.substring(with: m.range(at: 2))
+            let link = files[target].map { "[" + label + "](" + Self.href(Self.relative($0, from: here)) + ")" } ?? label
+            out = (out as NSString).replacingCharacters(in: m.range, with: link)
+        }
+        ns = out as NSString
+        for m in Self.assetLinkRE.matches(in: out, range: NSRange(location: 0, length: ns.length)).reversed() {
+            let target = ns.substring(with: m.range(at: 1))
+            guard let path = copyAsset(NoteMarkdown.decodeLinkTarget(target), for: pageID) else { continue }
+            out = (out as NSString).replacingCharacters(in: m.range, with: "](" + Self.href(Self.relative(path, from: here)) + ")")
         }
         return out
     }
@@ -596,6 +606,8 @@ struct NoteHTML {
     let library: NoteLibrary
     let store: NoteStore
     let assets: String?
+    /// 正在写的页面里的标题（页面有目录块时才有：目录列它们，标题带锚点）
+    var outline: [NoteHeading] = []
 
     init(library: NoteLibrary, store: NoteStore) {
         self.library = library
@@ -608,7 +620,7 @@ struct NoteHTML {
         var body = cover(page)
         body += "<h1>" + (page.meta.icon.map { Self.escape($0) + " " } ?? "") + Self.escape(page.displayTitle) + "</h1>\n"
         body += properties(of: page)
-        body += render(Self.tree(page.blocks))
+        body += forPage(page).render(Self.tree(page.blocks))
         if page.isDatabase { body += databaseTable(page) }
         return Self.wrap(title: page.displayTitle, body: body)
     }
@@ -638,13 +650,14 @@ struct NoteHTML {
         guard let page = library[pageID] else { return Self.wrap(title: L("无标题"), body: "") }
         var body = "<h1>" + (page.meta.icon.map { Self.escape($0) + " " } ?? "") + Self.escape(page.displayTitle) + "</h1>\n"
         body += properties(of: page)
+        let html = forPage(page)
         var counters: [Int: Int] = [:]
         for b in page.blocks {
             let depth = min(max(0, b.indent), 24)
             // 编号：同一层连着的接着数，中间隔了别的块（同一层或更浅的）重新数
             for k in counters.keys where k > depth { counters[k] = nil }
             if b.kind == .numbered { counters[depth, default: 0] += 1 } else { counters[depth] = nil }
-            body += printBlock(b, depth: depth, number: counters[depth] ?? 1)
+            body += html.printBlock(b, depth: depth, number: counters[depth] ?? 1)
         }
         if page.isDatabase { body += databaseTable(page) }
         return Self.wrap(title: page.displayTitle, body: body)
@@ -653,14 +666,31 @@ struct NoteHTML {
     func printBlock(_ b: NoteBlock, depth: Int, number: Int) -> String {
         let margin = depth * 24
         let gap = "&nbsp;&nbsp;"
+        let color = b.kind.supportsColor ? b.color : nil
+        // 背景色：整块放进一格有底色的表格（提示框直接换掉自己的底色）
+        if let color, color.background, b.kind != .callout {
+            var inner = b
+            inner.color = nil
+            return box(printBlock(inner, depth: 0, number: number), style: "background:#" + color.hex() + ";padding:2px 8px", margin: margin)
+        }
+        let textColor = color.flatMap { $0.background ? nil : ";color:#" + $0.hex() } ?? ""
         func para(_ inner: String, tag: String = "p") -> String {
-            "<\(tag) style=\"margin-left:\(margin)px\">" + inner + "</\(tag)>\n"
+            "<\(tag) style=\"margin-left:\(margin)px\(textColor)\">" + inner + "</\(tag)>\n"
         }
         switch b.kind {
         case .paragraph: return para(b.text.isEmpty ? "&nbsp;" : inline(b.text))
-        case .heading1: return para(inline(b.text), tag: "h2")
-        case .heading2: return para(inline(b.text), tag: "h3")
-        case .heading3: return para(inline(b.text), tag: "h4")
+        case .heading1, .heading2, .heading3:
+            // 折叠标题展开着打，前面一个 ▾
+            return para((b.toggleable ? "▾" + gap : "") + inline(b.text), tag: "h\(b.kind.headingLevel + 1)")
+        case .table: return printTable(b.table, margin: margin, textColor: textColor)
+        case .toc:
+            return outline.map { h in
+                "<p style=\"margin-left:\(margin + (h.level - 1) * 18)px;margin-top:2px;margin-bottom:2px\(textColor)\">" + Self.escape(h.text) + "</p>\n"
+            }.joined()
+        case .file:
+            let size = assetFile(of: b).flatMap { NoteAttachment.size($0) }
+                .map { gap + "<span style=\"color:#8b949e;font-size:13px\">" + Self.escape(NoteAttachment.formattedSize($0)) + "</span>" } ?? ""
+            return para("📎" + gap + Self.escape(b.fileName) + size)
         case .bullet: return para(["•", "◦", "▪"][depth % 3] + gap + inline(b.text))
         case .numbered: return para("\(number)." + gap + inline(b.text))
         case .todo:
@@ -668,10 +698,12 @@ struct NoteHTML {
             return para((b.checked ? "☑" : "☐") + gap + text)
         case .toggle: return para("▾" + gap + "<strong>" + inline(b.text) + "</strong>")
         case .quote:
-            return box(inline(b.text), style: "border-left:3px solid #d0d7de;padding:2px 0 2px 14px;color:#57606a", margin: margin)
+            return box(inline(b.text), style: "border-left:3px solid #d0d7de;padding:2px 0 2px 14px;color:#"
+                       + (color?.hex() ?? "57606a"), margin: margin)
         case .callout:
-            return box(Self.escape(b.extra.isEmpty ? "💡" : b.extra) + gap + inline(b.text), style: "background:#f7f6f3;padding:10px 14px",
-                       margin: margin)
+            let background = color.flatMap { $0.background ? $0.hex() : nil } ?? "f7f6f3"
+            return box(Self.escape(b.extra.isEmpty ? "💡" : b.extra) + gap + inline(b.text),
+                       style: "background:#" + background + ";padding:10px 14px" + textColor, margin: margin)
         case .code:
             return box("<pre style=\"margin:0;background:none;border:none;padding:0\"><code>" + Self.escape(b.text) + "</code></pre>",
                        style: "background:#f6f8fa;padding:10px 14px", margin: margin)
@@ -750,19 +782,34 @@ struct NoteHTML {
         } else {
             s += inline(b.text)
         }
+        if let style = colorStyle(b) { s = Self.addStyle(style, toFirstTagOf: s) }
         if !node.children.isEmpty { s += "\n" + render(node.children) }
         return s + "</li>\n"
     }
 
     func block(_ node: Node) -> String {
         let b = node.block
+        // 有颜色的块：颜色只加在这一块自己的标签上（下级的块不跟着变）
+        if !b.kind.isList, let style = colorStyle(b) {
+            var plain = node
+            plain.block.color = nil
+            return Self.addStyle(style, toFirstTagOf: block(plain))
+        }
         let nested = node.children.isEmpty ? "" : "<div class=\"indent\">\n" + render(node.children) + "</div>\n"
         switch b.kind {
         case .paragraph:
             return (b.text.isEmpty ? "<p>&nbsp;</p>\n" : "<p>" + inline(b.text) + "</p>\n") + nested
-        case .heading1: return "<h2>" + inline(b.text) + "</h2>\n" + nested
-        case .heading2: return "<h3>" + inline(b.text) + "</h3>\n" + nested
-        case .heading3: return "<h4>" + inline(b.text) + "</h4>\n" + nested
+        case .heading1, .heading2, .heading3:
+            let tag = "h\(b.kind.headingLevel + 1)"
+            // 页面里有目录时标题带上锚点
+            let anchor = outline.isEmpty ? "" : " id=\"h-" + Self.escape(b.id) + "\""
+            guard b.toggleable else { return "<" + tag + anchor + ">" + inline(b.text) + "</" + tag + ">\n" + nested }
+            // 折叠标题和折叠块一样展开着写
+            return "<" + tag + anchor + " class=\"toggle-title\">▸ " + inline(b.text) + "</" + tag + "><div class=\"toggle-body\">\n"
+                + render(node.children) + "</div>\n"
+        case .table: return simpleTable(b.table) + nested
+        case .toc: return tableOfContents() + nested
+        case .file: return file(b) + nested
         case .quote: return "<blockquote>" + inline(b.text) + "</blockquote>\n" + nested
         case .callout:
             let icon = Self.escape(b.extra.isEmpty ? "💡" : b.extra)
@@ -862,9 +909,9 @@ struct NoteHTML {
 
     // MARK: 行内
 
-    /// 行内的 Markdown（粗体、斜体、代码、删除线、链接）→ HTML，别的字都转义；换行写成 <br>
+    /// 行内的 Markdown（粗体、斜体、代码、删除线、高亮、链接、提到的页面）→ HTML，别的字都转义；换行写成 <br>
     func inline(_ text: String, depth: Int = 0) -> String {
-        guard depth < 8, text.contains(where: { "*_`~[".contains($0) }) else { return Self.plain(text) }
+        guard depth < 8, text.contains(where: { "*_`~[=".contains($0) }) else { return Self.plain(text) }
         let ns = text as NSString
         var out = ""
         var pos = 0
@@ -879,7 +926,17 @@ struct NoteHTML {
             case .bold: out += "<strong>" + inline(inner, depth: depth + 1) + "</strong>"
             case .italic: out += "<em>" + inline(inner, depth: depth + 1) + "</em>"
             case .strike: out += "<del>" + inline(inner, depth: depth + 1) + "</del>"
-            case .link: out += "<a href=\"" + Self.escape(href(span.url ?? "")) + "\">" + inline(inner, depth: depth + 1) + "</a>"
+            case .highlight: out += "<mark>" + inline(inner, depth: depth + 1) + "</mark>"
+            case .link:
+                let url = span.url ?? ""
+                if let id = Self.mentionTarget(url) {
+                    // 提到的页面：前面是那个页面的图标
+                    let target = library[id]
+                    let icon = target?.meta.icon ?? (target?.isDatabase == true ? "🗂️" : "📄")
+                    out += "<a class=\"mention\" href=\"" + Self.escape(url) + "\">" + Self.escape(icon) + " " + inline(inner, depth: depth + 1) + "</a>"
+                } else {
+                    out += "<a href=\"" + Self.escape(href(url)) + "\">" + inline(inner, depth: depth + 1) + "</a>"
+                }
             }
             pos = NSMaxRange(span.range)
         }
@@ -937,6 +994,7 @@ struct NoteHTML {
         <title>\(escape(title))</title>
         <style>
         \(css)
+        \(blockCSS)
         </style>
         </head>
         <body>

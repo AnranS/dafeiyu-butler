@@ -128,6 +128,8 @@ enum NotesSelfTest {
         }
         check("numbering", [0, 1, 2, 4].map { m.number(of: id($0)) } == [1, 1, 2, 1])
 
+        editorChecks(m) { check($0, $1, $2) }
+
         // 写出去再读回来一样
         let page = m.editing!
         let back = NoteMarkdown.parse(NoteMarkdown.render(page), fallbackID: page.id, fallbackTitle: "")
@@ -135,6 +137,163 @@ enum NotesSelfTest {
 
         print(failures.isEmpty ? "ALL PASS" : "FAILED: \(failures.joined(separator: ", "))")  // l10n:keep 调试输出
         fflush(stdout)
+    }
+
+    /// 后加的编辑功能：整块选中、表格、颜色、折叠标题、目录、提到页面、改名后链接跟着换（不碰剪贴板，不读写磁盘）
+    private static func editorChecks(_ m: NotesModel, _ report: (String, Bool, String) -> Void) {
+        func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") { report(name, ok, ok ? "" : detail()) }
+        var texts: [String] { m.editing?.blocks.map(\.text) ?? [] }
+        var kinds: [NoteBlockKind] { m.editing?.blocks.map(\.kind) ?? [] }
+        var indents: [Int] { m.editing?.blocks.map(\.indent) ?? [] }
+        func id(_ i: Int) -> String { m.editing!.blocks[i].id }
+        func block(_ i: Int) -> NoteBlock { m.editing!.blocks[i] }
+
+        // 整块选中：多选、缩进、换种类、上色、移动、复制一份、删掉（一步撤销）、复制成 Markdown
+        m.mutateBlocks { bs in bs = ["a", "b", "c", "d"].map { NoteBlock(kind: .paragraph, text: $0) } }
+        m.selectBlocks(anchor: id(1), head: id(2))
+        check("multi-select", m.selectedBlocks == [id(1), id(2)], "\(m.selectedBlocks.count)")
+        m.extendBlockSelection(up: false)
+        check("extend selection", m.selectedBlocks.count == 3, "\(m.selectedBlocks.count)")
+        m.extendBlockSelection(up: true)
+        m.indentSelectedBlocks(outdent: false)
+        check("indent selection", indents == [0, 1, 1, 0], "\(indents)")
+        m.indentSelectedBlocks(outdent: true)
+        check("outdent selection", indents == [0, 0, 0, 0], "\(indents)")
+        m.convertSelectedBlocks(to: .bullet)
+        check("convert selection", kinds == [.paragraph, .bullet, .bullet, .paragraph], "\(kinds)")
+        m.setColor(NoteBlockColor(.red), for: id(1))
+        check("color selection", block(1).color == NoteBlockColor(.red) && block(2).color == NoteBlockColor(.red) && block(0).color == nil)
+        let md = NoteMarkdown.markdown(from: m.selectedBlocksForCopy())
+        check("copy selection as markdown", md == "<!-- color: red -->\n- b\n<!-- color: red -->\n- c", md)
+        m.moveSelectedBlocks(up: true)
+        check("move selection up", texts == ["b", "c", "a", "d"], "\(texts)")
+        m.moveSelectedBlocks(up: false)
+        check("move selection down", texts == ["a", "b", "c", "d"], "\(texts)")
+        m.duplicateSelectedBlocks()
+        check("duplicate selection", texts == ["a", "b", "c", "b", "c", "d"] && m.selectedBlocks == [id(3), id(4)], "\(texts)")
+        m.deleteSelectedBlocks()
+        check("delete selection", texts == ["a", "b", "c", "d"] && m.selectedBlocks.isEmpty, "\(texts)")
+        m.undo()
+        check("delete selection is one undo step", texts == ["a", "b", "c", "b", "c", "d"], "\(texts)")
+        m.selectBlocks(anchor: id(0), head: id(0))
+        m.moveBlockSelection(up: false)
+        check("arrow moves selection", m.selectedBlocks == [id(1)])
+        m.selectAllBlocks()
+        check("select all blocks", m.selectedBlocks.count == 6)
+        m.clearBlockSelection()
+        // 收起的折叠块里藏着的子块跟着走
+        m.mutateBlocks { bs in
+            bs = [NoteBlock(kind: .toggle, text: "T", collapsed: true), NoteBlock(text: "hidden", indent: 1), NoteBlock(text: "x"), NoteBlock(text: "y")]
+        }
+        m.selectBlocks(anchor: id(0), head: id(0))
+        check("selection takes hidden children", m.selectedBlocks.count == 2, "\(m.selectedBlocks.count)")
+        m.moveSelectedBlocks(up: false)
+        check("hidden children travel", texts == ["x", "T", "hidden", "y"] && indents == [0, 0, 1, 0], "\(texts)")
+        // 拖动整块选中的块：一起挪到目标前面
+        m.mutateBlocks { bs in bs = ["p", "q", "r", "s"].map { NoteBlock(text: $0) } }
+        m.selectBlocks(anchor: id(2), head: id(3))
+        m.moveSelectedBlocks(before: id(0))
+        check("drag selection", texts == ["r", "s", "p", "q"], "\(texts)")
+        m.clearBlockSelection()
+
+        // 表格：打字、Tab 到最后一格再按加一行、加删行列、标题行（一步撤销）、从最下面出去
+        m.mutateBlocks { bs in bs = [NoteBlock(kind: .table, text: NoteTable.empty(columns: 2, rows: 2).markdown)] }
+        let tid = id(0)
+        var table: NoteTable { m.block(tid)!.table }
+        m.setCell(tid, .init(row: 0, column: 0), "名字")  // l10n:keep 调试数据
+        m.setCell(tid, .init(row: 1, column: 1), "a|b")
+        check("table cells", table[0, 0] == "名字" && table[1, 1] == "a|b", "\(table.rows)")  // l10n:keep 调试数据
+        m.moveCell(tid, from: .init(row: 0, column: 1), .next)
+        check("tab to next row", m.focusRequest?.cell == .init(row: 1, column: 0))
+        m.moveCell(tid, from: .init(row: 1, column: 1), .next)
+        check("tab at last cell adds row", table.rowCount == 3 && m.focusRequest?.cell == .init(row: 2, column: 0))
+        m.insertTableColumn(tid, at: 1)
+        check("insert column", table.columnCount == 3 && table[1, 2] == "a|b", "\(table.rows)")
+        m.removeTableRow(tid, 2)
+        m.removeTableColumn(tid, 1)
+        check("remove row and column", table.rowCount == 2 && table.columnCount == 2 && table[1, 1] == "a|b", "\(table.rows)")
+        m.toggleTableHeader(tid)
+        check("header row off", !table.header && block(0).extra == NoteTable.plainOption)
+        m.undo()
+        check("header row undo", table.header)
+        m.moveCell(tid, from: .init(row: 1, column: 0), .down)
+        check("leave table adds paragraph", kinds == [.table, .paragraph] && m.focusRequest?.block == id(1), "\(kinds)")
+        m.moveCell(tid, from: .init(row: 0, column: 0), .up)
+        check("table search text", m.editing!.plainText.contains("名字") && m.editing!.plainText.contains("a|b"))  // l10n:keep 调试数据
+
+        // 折叠标题：收起藏住下面缩进的；换别的标题还是折叠的，换成正文就不是了；斜杠菜单（首字母也能搜）
+        m.mutateBlocks { bs in bs = [NoteBlock(kind: .heading2, text: "H"), NoteBlock(text: "child", indent: 1), NoteBlock(text: "after")] }
+        m.setToggleable(id(0), true)
+        m.toggleCollapsed(id(0))
+        check("toggle heading collapses", m.visibleBlocks.map(\.text) == ["H", "after"], "\(m.visibleBlocks.map(\.text))")
+        m.split(id(0), at: 1)
+        check("enter on collapsed heading goes after children", texts == ["H", "child", "", "after"] && indents[2] == 0, "\(texts)")
+        m.convert(id(0), to: .heading3)
+        check("toggle heading keeps toggle", block(0).toggleable && block(0).collapsed)
+        m.convert(id(0), to: .paragraph)
+        check("paragraph is not a toggle", !block(0).toggleable && !block(0).collapsed && m.visibleBlocks.count == 4)
+        m.mutateBlocks { bs in bs = [NoteBlock(text: "/zdbt")] }
+        m.slash = NotesModel.SlashState(block: id(0), anchor: 0, query: "zdbt")
+        check("slash pinyin initials", m.slashItems.contains { $0.action == .toggleHeading(.heading2) }, "\(m.slashItems.map(\.title))")
+        m.chooseSlash(m.slashItems.first { $0.action == .toggleHeading(.heading2) })
+        check("slash toggle heading", kinds == [.heading2] && block(0).toggleable && texts == [""], "\(kinds) \(texts)")
+        m.setText(id(0), "/bg")
+        m.slash = NotesModel.SlashState(block: id(0), anchor: 0, query: "bg")
+        m.chooseSlash(m.slashItems.first { $0.action == .block(.table) })
+        check("slash table", kinds == [.table] && block(0).table.rowCount == 3 && m.focusRequest?.cell == .init(row: 0, column: 0), "\(kinds)")
+
+        // 颜色：换种类时留着；不能上色的块（代码）不变
+        m.mutateBlocks { bs in bs = [NoteBlock(text: "x"), NoteBlock(kind: .code, text: "y")] }
+        m.setColor(NoteBlockColor(.blue, background: true), for: id(0))
+        m.convert(id(0), to: .heading1)
+        check("color survives convert", block(0).color == NoteBlockColor(.blue, background: true))
+        m.setColor(NoteBlockColor(.green), for: id(1))
+        check("code has no color", block(1).color == nil)
+        m.setColor(nil, for: id(0))
+        check("default color", block(0).color == nil)
+
+        // 目录：列出标题；点了收起的标题下面的标题，上级展开、光标过去
+        m.mutateBlocks { bs in
+            bs = [NoteBlock(kind: .toc), NoteBlock(kind: .heading1, text: "A", collapsed: true, toggleable: true),
+                  NoteBlock(kind: .heading2, text: "**B**", indent: 1)]
+        }
+        let outline = NoteOutline.headings(m.editing!.blocks)
+        check("toc headings", outline.map(\.text) == ["A", "B"] && outline.map(\.level) == [1, 2], "\(outline)")
+        m.reveal(id(2))
+        check("toc reveal expands", !block(1).collapsed && m.focusRequest?.block == id(2))
+
+        // 提到页面：[[ 后面打拼音搜标题，选中后换成链接，光标在链接后面；最后一项新建子页面
+        m.mutateBlocks { bs in bs = [NoteBlock(text: "见 [[zhou")] }  // l10n:keep 调试数据
+        m.mention = NotesModel.MentionState(block: id(0), anchor: 2, trigger: 2, query: "zhou")
+        check("mention search by pinyin", m.mentionItems.first?.id == "meeting", "\(m.mentionItems.map(\.title))")
+        m.chooseMention()
+        let link = NoteMentions.link(id: "meeting", title: m.library["meeting"]?.meta.title ?? "")
+        check("mention inserted", texts == ["见 " + link] && m.mention == nil, "\(texts)")  // l10n:keep 调试数据
+        check("caret after mention", m.focusRequest?.location == (texts[0] as NSString).length)
+        m.mutateBlocks { bs in bs = [NoteBlock(text: "@新点子")] }  // l10n:keep 调试数据
+        m.mention = NotesModel.MentionState(block: id(0), anchor: 0, trigger: 1, query: "新点子")  // l10n:keep 调试数据
+        let newItem = m.mentionItems.last
+        check("mention offers new page", newItem?.isNew == true && newItem?.title == "新点子")  // l10n:keep 调试数据
+        m.chooseMention(newItem)
+        let created = NoteMentions.targets(in: texts[0]).first.flatMap { m.library[$0] }
+        check("mention creates sub-page", created?.meta.title == "新点子" && created?.meta.parent == m.editing?.id)  // l10n:keep 调试数据
+        check("backlink index", created.map { c in m.library.backlinks(to: c.id).isEmpty } == true)
+        m.flush()
+        check("backlink after save", created.map { c in m.library.backlinks(to: c.id).map(\.id) == [m.editing!.id] } == true)
+
+        // 改名：提到它的链接跟着换成新标题（手改过字的不动）
+        m.mutateBlocks { bs in
+            bs = [NoteBlock(text: NoteMentions.link(id: "meeting", title: m.library["meeting"]!.meta.title)),
+                  NoteBlock(text: NoteMentions.link(id: "meeting", title: "自己起的名字"))]  // l10n:keep 调试数据
+        }
+        let oldTitle = m.library["meeting"]!.meta.title
+        m.updateMeta("meeting") { $0.title = "周会" }  // l10n:keep 调试数据
+        m.flush()
+        check("rename relabels mention", texts == ["[周会](notes://meeting)", "[自己起的名字](notes://meeting)"], "\(texts)")  // l10n:keep 调试数据
+        let editorPage = m.library["editor"]?.blocks.map(\.text).joined() ?? ""
+        check("rename relabels other pages", editorPage.contains("[周会](notes://meeting)"), editorPage)  // l10n:keep 调试数据
+        m.updateMeta("meeting") { $0.title = oldTitle }
+        m.flush()
     }
 
     /// 大页面的耗时：1500 块的页面打开、每敲一个字、弹斜杠菜单、切换页面（主线程上的时间，只打印数字）

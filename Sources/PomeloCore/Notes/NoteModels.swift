@@ -15,17 +15,39 @@ public enum NoteBlockKind: String, Codable, CaseIterable, Sendable {
     case paragraph, heading1, heading2, heading3, bullet, numbered, todo, toggle, quote, callout, code, divider, image
     /// 子页面 / 数据库的入口：text 是那个页面的 id
     case page
+    /// 简单表格（不是数据库）：text 是 GitHub 的竖线表格（见 NoteTable），extra 是 “plain” 时第一行不当标题行
+    case table
+    /// 目录：列出这一页的标题
+    case toc
+    /// 附件：text 是文件的路径（assets/<页面>/<文件>），extra 是显示的名字
+    case file
 
     /// 有一行可以编辑的字
     public var isText: Bool {
         switch self {
-        case .divider, .image, .page: return false
+        case .divider, .image, .page, .table, .toc, .file: return false
         default: return true
         }
     }
 
     /// 列表（连着的几项之间不空行，按回车接着是同一种）
     public var isList: Bool { self == .bullet || self == .numbered || self == .todo }
+
+    /// 一、二、三级标题（可以做成折叠标题）
+    public var isHeading: Bool { self == .heading1 || self == .heading2 || self == .heading3 }
+
+    /// 能设颜色（字的颜色、背景色）：有字的块（代码除外）、表格、目录
+    public var supportsColor: Bool { (isText && self != .code) || self == .table || self == .toc }
+
+    /// 标题是第几级（不是标题是 0）
+    public var headingLevel: Int {
+        switch self {
+        case .heading1: return 1
+        case .heading2: return 2
+        case .heading3: return 3
+        default: return 0
+        }
+    }
 
     /// 斜杠菜单、转换菜单里的名字
     public var title: String {
@@ -44,6 +66,9 @@ public enum NoteBlockKind: String, Codable, CaseIterable, Sendable {
         case .divider: return L("分隔线")
         case .image: return L("图片")
         case .page: return L("子页面")
+        case .table: return L("表格")
+        case .toc: return L("目录")
+        case .file: return L("文件")
         }
     }
 
@@ -63,6 +88,9 @@ public enum NoteBlockKind: String, Codable, CaseIterable, Sendable {
         case .divider: return "minus"
         case .image: return "photo"
         case .page: return "doc.text"
+        case .table: return "tablecells"
+        case .toc: return "list.bullet.indent"
+        case .file: return "paperclip"
         }
     }
 
@@ -83,8 +111,32 @@ public enum NoteBlockKind: String, Codable, CaseIterable, Sendable {
         case .divider: return ["divider", "line", "hr", "分隔", "分割线", "fenge", "---"]  // l10n:keep 搜索关键词
         case .image: return ["image", "picture", "photo", "图片", "图像", "tupian"]  // l10n:keep 搜索关键词
         case .page: return ["page", "subpage", "页面", "子页面", "yemian"]  // l10n:keep 搜索关键词
+        case .table: return ["table", "grid", "表格", "biaoge", "|"]  // l10n:keep 搜索关键词
+        case .toc: return ["toc", "contents", "outline", "目录", "大纲", "mulu"]  // l10n:keep 搜索关键词
+        case .file: return ["file", "attachment", "upload", "文件", "附件", "wenjian", "fujian"]  // l10n:keep 搜索关键词
         }
     }
+}
+
+/// 块的颜色：Notion 那九种颜色，用作文字颜色或者背景颜色。写进文件时是 “red” 或 “red_background”
+public struct NoteBlockColor: Hashable, Sendable {
+    public var color: NoteColor
+    /// 背景色（不是字的颜色）
+    public var background: Bool
+
+    public init(_ color: NoteColor, background: Bool = false) {
+        self.color = color
+        self.background = background
+    }
+
+    public init?(rawValue: String) {
+        let s = rawValue.trimmingCharacters(in: .whitespaces).lowercased()
+        let bg = s.hasSuffix("_background")
+        guard let c = NoteColor(rawValue: bg ? String(s.dropLast("_background".count)) : s) else { return nil }
+        self.init(c, background: bg)
+    }
+
+    public var rawValue: String { background ? color.rawValue + "_background" : color.rawValue }
 }
 
 /// 一个块
@@ -92,20 +144,25 @@ public struct NoteBlock: Identifiable, Equatable, Sendable {
     /// 只在内存里用（编辑器认块、拖动、焦点），不写进文件
     public var id: String
     public var kind: NoteBlockKind
-    /// 文字（行内用 Markdown 写法：**粗体**、*斜体*、`代码`、~~删除线~~、[链接](网址)）；
-    /// 代码块是代码；图片是图片的路径；子页面是页面的 id
+    /// 文字（行内用 Markdown 写法：**粗体**、*斜体*、`代码`、~~删除线~~、==高亮==、[链接](网址)、[页面](notes://id)）；
+    /// 代码块是代码；图片、附件是文件的路径；子页面是页面的 id；表格是竖线表格
     public var text: String
     /// 缩进层级（0 是顶格）：列表的子项、折叠块里的内容
     public var indent: Int
     /// 待办是否勾上
     public var checked: Bool
-    /// 代码块的语言、提示框的图标、图片的说明文字
+    /// 代码块的语言、提示框的图标、图片的说明文字、附件显示的名字、表格的选项
     public var extra: String
-    /// 折叠块是否收起
+    /// 折叠块（和折叠标题）是否收起
     public var collapsed: Bool
+    /// 文字颜色或背景颜色（nil 是默认）
+    public var color: NoteBlockColor?
+    /// 标题做成了折叠标题：像折叠块一样能收起下面缩进更深的块
+    public var toggleable: Bool
 
     public init(id: String = NoteBlock.newID(), kind: NoteBlockKind = .paragraph, text: String = "", indent: Int = 0,
-                checked: Bool = false, extra: String = "", collapsed: Bool = false) {
+                checked: Bool = false, extra: String = "", collapsed: Bool = false, color: NoteBlockColor? = nil,
+                toggleable: Bool = false) {
         self.id = id
         self.kind = kind
         self.text = text
@@ -113,6 +170,8 @@ public struct NoteBlock: Identifiable, Equatable, Sendable {
         self.checked = checked
         self.extra = extra
         self.collapsed = collapsed
+        self.color = color
+        self.toggleable = toggleable
     }
 
     public static func newID() -> String { NoteID.make(length: 10) }
@@ -120,8 +179,11 @@ public struct NoteBlock: Identifiable, Equatable, Sendable {
     /// 比较内容（不比 id）：文件读出来再写回去是不是一样
     public func sameContent(as other: NoteBlock) -> Bool {
         kind == other.kind && text == other.text && indent == other.indent && checked == other.checked
-            && extra == other.extra && collapsed == other.collapsed
+            && extra == other.extra && collapsed == other.collapsed && color == other.color && toggleable == other.toggleable
     }
+
+    /// 能收起下面的块：折叠块、折叠标题
+    public var isCollapsible: Bool { kind == .toggle || (toggleable && kind.isHeading) }
 }
 
 /// 短的随机 id：小写字母和数字（文件名里用、链接里用）
@@ -835,8 +897,8 @@ public struct NotePage: Identifiable, Equatable, Sendable {
         meta == other.meta && blocks.count == other.blocks.count && zip(blocks, other.blocks).allSatisfy { $0.sameContent(as: $1) }
     }
 
-    /// 正文的纯文字（搜索、摘要用）
+    /// 正文的纯文字（搜索、摘要用）。表格是各个格子里的字，附件是文件名
     public var plainText: String {
-        blocks.filter { $0.kind.isText }.map { NoteInline.plain($0.text) }.joined(separator: "\n")
+        blocks.compactMap { $0.plainText }.joined(separator: "\n")
     }
 }

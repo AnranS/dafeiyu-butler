@@ -286,6 +286,9 @@ public struct NoteLibrary: Sendable {
     private var plain: [String: String] = [:]
     private var foldedBody: [String: String] = [:]
     private var foldedTitle: [String: String] = [:]
+    /// 反向链接：每页正文里提到了哪些页面，和反过来每页被哪些页面提到（只在那一页的正文变了时重算那一页）
+    private var linksOut: [String: Set<String>] = [:]
+    private var linksIn: [String: Set<String>] = [:]
 
     public init(pages: [NotePage]) {
         self.pages = Dictionary(pages.map { ($0.id, $0) }, uniquingKeysWith: { a, b in a.meta.updated >= b.meta.updated ? a : b })
@@ -304,6 +307,8 @@ public struct NoteLibrary: Sendable {
         plain[id] = nil
         foldedBody[id] = nil
         foldedTitle[id] = nil
+        setLinks(from: id, to: [])
+        linksOut[id] = nil
     }
 
     private mutating func index(_ page: NotePage, blocksChanged: Bool) {
@@ -311,9 +316,31 @@ public struct NoteLibrary: Sendable {
             let text = page.plainText
             plain[page.id] = text
             foldedBody[page.id] = Self.fold(text)
+            setLinks(from: page.id, to: NoteMentions.targets(in: page.blocks))
         }
         foldedTitle[page.id] = Self.fold(page.meta.title)
     }
+
+    /// 改一页提到的页面：只动多出来的、少掉的那几条
+    private mutating func setLinks(from id: String, to targets: Set<String>) {
+        let old = linksOut[id] ?? []
+        guard old != targets || linksOut[id] == nil else { return }
+        for t in old.subtracting(targets) {
+            linksIn[t]?.remove(id)
+            if linksIn[t]?.isEmpty == true { linksIn[t] = nil }
+        }
+        for t in targets.subtracting(old) { linksIn[t, default: []].insert(id) }
+        linksOut[id] = targets
+    }
+
+    /// 反向链接：正文里提到了这个页面的页面（不算它自己），最近改过的在前
+    public func backlinks(to id: String) -> [NotePage] {
+        (linksIn[id] ?? []).compactMap { $0 == id ? nil : pages[$0] }
+            .sorted { ($0.meta.updated, $1.displayTitle) > ($1.meta.updated, $0.displayTitle) }
+    }
+
+    /// 这一页正文里提到的页面 id
+    public func mentions(from id: String) -> Set<String> { linksOut[id] ?? [] }
 
     /// 搜索时用的写法：不分大小写、不管变音符号（É = e）
     static func fold(_ s: String) -> String { s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }

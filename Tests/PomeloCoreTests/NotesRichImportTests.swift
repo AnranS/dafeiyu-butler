@@ -83,6 +83,7 @@ final class NotesRichImportTests: XCTestCase {
             <pre><code class="language-swift">let x = 1
             print(x)</code></pre>
             <hr>
+            <table><tr><th>Day</th><th>Plan</th></tr><tr><td>1</td><td>Beach | <b>sun</b></td></tr></table>
             <p><img src="img/pic.png" alt="Pic"></p>
             <p><img src="../secret.png"></p>
             <p><img src="img/link.png"></p>
@@ -111,6 +112,10 @@ final class NotesRichImportTests: XCTestCase {
         XCTAssertEqual(blocks.first { $0.kind == .code }?.text, "let x = 1\nprint(x)")
         XCTAssertEqual(blocks.first { $0.kind == .code }?.extra, "swift")
         XCTAssertTrue(blocks.contains { $0.kind == .divider })
+        // 网页里的表格变成表格块
+        let table = try XCTUnwrap(blocks.first { $0.kind == .table }, "\(blocks)")
+        XCTAssertEqual(table.table.rows, [["Day", "Plan"], ["1", "Beach | **sun**"]])
+        XCTAssertTrue(table.table.header)
         let images = blocks.filter { $0.kind == .image }
         XCTAssertEqual(images.count, 3, "\(images)")
         XCTAssertEqual(images.filter { $0.text.hasPrefix("assets/\(p.id)/") }.count, 2)
