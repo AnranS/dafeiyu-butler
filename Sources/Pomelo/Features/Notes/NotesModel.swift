@@ -78,6 +78,7 @@ final class NotesModel {
     @ObservationIgnored private var firstLoad = false
     /// 读完之后要打开的页面
     @ObservationIgnored private var pendingOpen: String?
+    @ObservationIgnored private var terminateObserver: NSObjectProtocol?
 
     private static let lastPageKey = "notesLastPage"
     private static let expandedKey = "notesExpanded"
@@ -86,6 +87,11 @@ final class NotesModel {
         self.app = app
         store = NoteStore()
         expanded = Set(UserDefaults.standard.stringArray(forKey: Self.expandedKey) ?? [])
+        // 退出前把还没存的存掉：停下来 0.6 秒才存，⌘Q、关机、注销时可能还没到（退出时也不一定走到“页面看不见了”）
+        terminateObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil,
+                                                                   queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.flush() }
+        }
     }
 
     // MARK: 读
