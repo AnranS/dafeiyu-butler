@@ -8,6 +8,20 @@ GitHub Release 目前只发布过 1.0.0。
 
 ### 新增
 
+- **风扇控制**（设置 › 风扇；菜单栏面板和系统监控页的“温度与风扇”下面也有一排模式）：自动（系统）/ 静音 / 均衡 / 强力散热 / 自定义曲线 / 手动。
+  曲线按最热的 CPU / GPU 温度算转速（0% = 风扇自己的最低转速，100% = 最高转速），每 2 秒看一次，升温跟得快、降温慢慢降，3°C 以内来回不改；
+  自定义曲线可以拖点、点空白处加点、点一下输入准确数值。手动模式每台风扇一根滑杆（可以一起调），到“交还给 macOS”设的时间（15 分钟 / 30 分钟 / 1 小时 / 不自动交还）自动交还。
+  只在非自动模式下跑定时器；下次打开 App 时服务能用才接着用上次的模式。功能设计参考了 Fanito，代码没有用它的（它是 GPL-3.0），
+  SMC 的写法参考 MIT 许可的 macos-smc-fan 和 Stats（见 CREDITS.md）
+  - 改转速要写 SMC，需要管理员权限：App 里带了一个很小的后台服务（launchd 守护进程，`SMAppService` 登记），要在 系统设置 › 通用 › 登录项与扩展 里允许一次；
+    设置页里能安装、重新安装、卸载，看服务的状态。服务只接受同一个开发者团队签名的大肥鱼管家连接，App 也只认同一个团队签名的服务
+  - 临时签名（ad-hoc）的发布版没有团队 ID，系统不让登记这种服务：设置页说明原因（要用开发者证书在本机构建），菜单栏面板和监控页不放风扇控制
+  - 保护：转速永远夹在每台风扇的最低和最高转速之间，只写整数转速、写完读回核对；最热的 CPU / GPU 到 95°C 不管什么模式先拉满并通知，
+    降到 85°C 以下 30 秒后恢复；连续 30 秒读不到温度、写 SMC 出错时交还给 macOS 并通知。
+    App 退出、崩溃、连接断开、10 秒没有心跳、电脑睡眠、服务收到 SIGTERM 时，服务自己把风扇交还给 macOS（醒来后你选的模式还开着才重新接管）；
+    服务那边还有一道保险：读到 100°C 以上连续 3 秒直接交还。服务被强行结束留下的“正在接管”标记，下次启动时先交还
+- 命令行 `dafeiyu fans [--json]`：每台风扇的转速、最低 / 最高转速、是不是被接管了，风扇控制服务的状态和当前模式。只读（写 SMC 的调用直接被拒），
+  MCP 没有改风扇的工具
 - 终端页的“新终端”直接点一下就在 `~` 里开一个 Shell，不用选文件夹；点旁边的箭头才展开菜单（菜单最上面多了“在 ~ 里”，也能在 ~ 里开 Claude Code、Codex）
 - **终端**（实验；侧边栏 开发 › 终端，⌥⌘T，`dafeiyu://terminals`）：每个项目、每个 worktree 有自己的一组终端，Claude Code、Codex 在里面跑，
   一页看到所有终端的实时画面和状态，点开就能打字。终端模拟交给 tmux（要先 `brew install tmux`，没装时页面说明、命令可以复制），
@@ -499,6 +513,22 @@ GitHub Release 目前只发布过 1.0.0。
 - 开机作为登录项启动后第一次打开启动器，有时拿不到键盘焦点（下一轮再确认一次）
 
 ### 开发
+
+- 风扇控制分三块：`Sources/DafeiyuFanKit/`（App、命令行、服务共用）——`SMC.swift` / `IOKitSMCBus.swift`（AppleSMC 用户客户端的读写、
+  flt / fpe2 / sp78 编解码、只读包装 `ReadOnlySMCBus`）、`SMCFanDriver.swift`（探测风扇和模式键，Apple 芯片 `F%dmd`（M5）/ `F%dMd`（M1–M4），
+  需要时用 `Ftst` 解锁；Intel 用 `F%dMd` + `FS! `；交还时先每台模式 0、目标 0，最后 `Ftst` 0）、`FanCurve.swift`（曲线、预设、平滑、过热保护、
+  控制回路的一步）、`FanControlSession.swift`（服务端的状态：谁在控制、心跳、睡眠、交还重试、`/var/run` 里的接管标记）、
+  `FanHelperXPC.swift`（XPC 协议，请求和回复都是 JSON）、`FanSigning.swift`（签名要求）；`Sources/DafeiyuFanHelper/`（守护进程：
+  启动时读一次自己的签名、拼出客户端要求，`setCodeSigningRequirement` 校验连接；SIGTERM / SIGINT / SIGHUP、系统睡眠时交还）；
+  `Sources/Pomelo/Features/Fans/`（`FanControlModel` 模式、偏好、2 秒的控制回路，`FanHelperClient` 带超时的 XPC 客户端，被拒时每次启动最多重新登记一次；
+  设置页、曲线编辑器、`FanControlBar` / `FanManualSlider`）
+- 打包：`scripts/build_app.sh` 多构建 `DafeiyuFanHelper`，放到 `Contents/Library/HelperTools/`，plist 放到 `Contents/Library/LaunchDaemons/`
+  （`Resources/FanHelper/app.pomelo.cleaner.fanhelper.plist`，`BundleProgram` 是相对路径），用同一个签名身份、固定标识 `app.pomelo.cleaner.fanhelper`、
+  开强化运行时先签服务再签 App；`make_release.sh` 的本机路径检查也查 `HelperTools`
+- 单元测试 `FanControlTests`（37 个）全部用内存里的假 SMC（`FakeSMCBus`），不碰真的 SMC、不登记服务：编解码、探测、`Ftst` 解锁的顺序和超时、
+  整数转速和范围、读回容差、交还顺序、Intel、心跳超时、断开、睡眠、SIGTERM、服务端过热保险、残留标记、交还重试、XPC 断开（匿名监听）、
+  曲线和平滑、过热保护、手动定时、缺温、签名要求、JSON 往返、只读包装
+- 调试截图：`scripts/render_preview.sh <目录> zh settings-fans fans-manual fans-states popover`（示例数据，不连服务）
 
 - 终端的核心在 `Sources/PomeloCore/Terminals/`：`Tmux.swift`（服务器、所有 tmux 命令的参数、list-panes 的解析、会话名）、
   `TerminalANSI.swift`（capture-pane -e 的 SGR → 带样式的行）、`TmuxControl.swift`（控制模式的消息切分和客户端进程）、

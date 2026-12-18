@@ -61,6 +61,7 @@
     <a href="#projects"><span lang="zh-CN">项目清理</span><span lang="en">Project Cleanup</span></a>
     <a href="#safety"><span lang="zh-CN">安全设计</span><span lang="en">Safety design</span></a>
     <a href="#monitor"><span lang="zh-CN">系统监控与菜单栏</span><span lang="en">Monitor &amp; menu bar</span></a>
+    <a href="#fans"><span lang="zh-CN">风扇控制</span><span lang="en">Fan control</span></a>
     <a href="#background"><span lang="zh-CN">后台、退出与开机自启</span><span lang="en">Background, quit &amp; login</span></a>
     <a href="#notify"><span lang="zh-CN">通知、更新与定时清理</span><span lang="en">Notifications &amp; updates</span></a>
     <a href="#appearance"><span lang="zh-CN">外观与背景</span><span lang="en">Appearance &amp; background</span></a>
@@ -597,6 +598,34 @@
       <p>Each sample takes under 1 ms. The process list is only sampled while the panel or monitor page is open; purgeable space is slow to compute and refreshes every 30 seconds; temperatures are read every 4 seconds (every 15 when nothing shows them). When the main window is covered, minimized, on another desktop or the display is asleep, continuous animations, monitor sampling and the page's own timers all stop.</p>
     </div>
 
+    <span id="fans"></span>
+    <div lang="zh-CN">
+      <h3>风扇控制</h3>
+      <p>设置 › <strong>风扇</strong>（<code>dafeiyu://settings?tab=fans</code>）；菜单栏面板和系统监控页“温度与风扇”下面也有一排模式。没有风扇的 Mac 上不出现。</p>
+      <ul>
+        <li><strong>模式</strong>：<strong>自动</strong>（macOS 自己管，大肥鱼管家什么都不跑）、<strong>静音</strong>（60°C 以前贴着最低转速）、<strong>均衡</strong>、<strong>强力散热</strong>（一开始就转得比较快，72°C 拉满）、<strong>自定义</strong>（自己画的曲线）、<strong>手动</strong>（每台风扇一个固定转速）。曲线按最热的 CPU / GPU 温度算转速，0% 是这台风扇自己的最低转速、100% 是最高转速；每 2 秒看一次温度，升温时跟得快、降温时慢慢降，3°C 以内来回不改转速。</li>
+        <li><strong>曲线编辑</strong>：拖动点改位置，点空白处加点（最多 8 个），点一下某个点输入准确的温度和百分比或删掉它；预设曲线不能改，可以“复制成自定义”再改。图上的竖虚线是现在最热的温度，红色虚线是 95°C 的过热保护线。</li>
+        <li><strong>手动</strong>：每台风扇一根滑杆（勾上“所有风扇一起调”就一起动），松手才生效。“交还给 macOS”选 15 分钟 / 30 分钟 / 1 小时 / 不自动交还，到时间自动回到自动模式并通知；只对手动模式计时，曲线模式一直跟着温度走。</li>
+        <li><strong>风扇控制服务</strong>：改转速要写 SMC，需要管理员权限，所以 App 里带了一个很小的后台服务（launchd 守护进程）专门做这件事。在设置页点“安装”，macOS 会提示“已添加后台项目”，再到 系统设置 › 通用 › 登录项与扩展 里允许一次。服务平时不运行，选了非自动模式才启动，没人连它 10 分钟后自己退出；只接受同一个开发者团队签名的大肥鱼管家连接。更新 App 后连不上时点“重新安装”；“卸载”后风扇回到系统控制。</li>
+        <li><strong>发布版用不了</strong>：GitHub 上的发布版是临时签名（ad-hoc）的，没有开发者团队 ID，macOS 不让它登记这种服务。要用风扇控制，用自己的 Apple 开发者证书在本机构建：<code>SIGN_IDENTITY="Apple Development: …" scripts/build_app.sh</code>（<code>scripts/install_local.sh</code> 会自动找钥匙串里的证书）。这时菜单栏面板和监控页不放风扇控制，设置页说明原因。</li>
+        <li><strong>保护</strong>：转速永远夹在每台风扇的最低和最高转速之间，只写整数转速、写完读回核对，读不到范围就不接管；最热的 CPU / GPU 到 95°C 时不管什么模式先拉满并通知，降到 85°C 以下 30 秒后恢复；连续 30 秒读不到温度、写 SMC 出错，交还给 macOS 并通知。App 退出、崩溃、连接断开、10 秒没有心跳、电脑睡眠、服务被停止时，服务自己把风扇交还给 macOS（醒来后你选的模式还开着才重新接管）；服务那边还有一道保险：读到 100°C 以上连续 3 秒直接交还。</li>
+        <li>命令行 <code>dafeiyu fans</code>（加 <code>--json</code>）只读地看每台风扇的转速、范围、是不是被接管了，以及服务状态和当前模式；MCP 没有改风扇的工具。</li>
+      </ul>
+    </div>
+    <div lang="en">
+      <h3>Fan control</h3>
+      <p>Settings › <strong>Fans</strong> (风扇, <code>dafeiyu://settings?tab=fans</code>); the menu bar panel and the Monitor page also have a row of modes under "Temperature &amp; Fans". It doesn't appear on Macs without fans.</p>
+      <ul>
+        <li><strong>Modes</strong>: <strong>Auto</strong> (macOS is in charge and Dafeiyu runs nothing), <strong>Quiet</strong> (minimum speed until 60°C), <strong>Balanced</strong>, <strong>Max Cooling</strong> (fairly fast from the start, full speed at 72°C), <strong>Custom</strong> (your own curve) and <strong>Manual</strong> (a fixed speed per fan). Curves map the hottest CPU / GPU temperature to a speed where 0% is the fan's own minimum and 100% its maximum; the temperature is checked every 2 seconds, speeds rise quickly and ease down slowly, and swings within 3°C don't change anything.</li>
+        <li><strong>Curve editor</strong>: drag points to move them, click empty space to add one (up to 8), click a point to type an exact temperature and percentage or delete it. Presets can't be edited, but "Copy to Custom" gives you a copy to change. The dashed line marks the current hottest temperature, the red one the 95°C overheat line.</li>
+        <li><strong>Manual</strong>: one slider per fan ("Adjust all fans together" moves them as one), applied when you let go. "Hand back to macOS" offers 15 min / 30 min / 1 hour / Never; when time is up the fans return to Auto and you get a notification. Only manual mode is timed — curve modes keep following the temperature.</li>
+        <li><strong>Fan control service</strong>: changing speeds means writing to the SMC, which needs administrator rights, so the app carries a tiny background service (a launchd daemon) that does only that. Click "Install" in Settings; macOS shows "Background Items Added", then allow it once in System Settings › General › Login Items &amp; Extensions. The service doesn't normally run: it starts when you pick a non-Auto mode and exits after 10 minutes without a connection, and it only accepts connections from Dafeiyu signed by the same developer team. Use "Reinstall" if it can't be reached after an update; "Uninstall" returns the fans to the system.</li>
+        <li><strong>Not in release builds</strong>: the GitHub releases are ad-hoc signed with no developer Team ID, and macOS won't register such a service for them. To use fan control, build locally with your own Apple developer certificate: <code>SIGN_IDENTITY="Apple Development: …" scripts/build_app.sh</code> (<code>scripts/install_local.sh</code> picks a certificate from your keychain automatically). Ad-hoc builds leave fan control out of the menu bar panel and Monitor page; Settings explains why.</li>
+        <li><strong>Safeguards</strong>: speeds always stay between each fan's minimum and maximum, only whole-number speeds are written and read back to confirm, and nothing is taken over if the range can't be read. When the hottest CPU / GPU reaches 95°C the fans go to full speed in any mode and you're notified; your setting returns 30 seconds after it drops below 85°C. No temperature for 30 seconds or an SMC write error hands the fans back to macOS with a notification. If the app quits or crashes, the connection drops, there's no heartbeat for 10 seconds, the Mac sleeps or the service is stopped, the service hands the fans back to macOS by itself (after waking it only takes over again if your mode is still on); the service also hands back on its own after 3 seconds above 100°C.</li>
+        <li><code>dafeiyu fans</code> (add <code>--json</code>) shows each fan's speed and range, whether it's taken over, the service status and the current mode, read-only; MCP has no tools that change fans.</li>
+      </ul>
+    </div>
+
     <!-- 12 后台运行、退出与开机自启 -->
     <h2 id="background"><span class="num">12</span><span lang="zh-CN">后台运行、退出与开机自启</span><span lang="en">Background, quitting &amp; launch at login</span></h2>
     <div lang="zh-CN">
@@ -747,24 +776,26 @@
     <!-- 15 设置一览 -->
     <h2 id="settings"><span class="num">15</span><span lang="zh-CN">设置一览</span><span lang="en">Settings reference</span></h2>
     <div lang="zh-CN">
-      <p>设置分为五页，在页面右上角切换（也可以用 <code>dafeiyu://settings?tab=dev</code> 直接打开某一页）。</p>
+      <p>设置分为六页，在页面右上角切换（也可以用 <code>dafeiyu://settings?tab=dev</code> 直接打开某一页）。</p>
       <table>
         <tr><th style="white-space:nowrap">分页</th><th>选项</th><th>默认</th></tr>
         <tr><td style="white-space:nowrap">通用</td><td><strong>外观</strong>：形象主题、外观（跟随系统 / 深色 / 浅色）、主题色、背景与星座（见 <a href="#appearance">外观与背景</a>）、界面语言（跟随系统 / 简体中文 / English，重新打开后生效）；<strong>启动与后台</strong>：开机自启、关闭窗口后常驻后台；<strong>权限</strong>：完全磁盘访问权限状态；<strong>菜单栏监控</strong>：是否显示、显示哪些指标、形象图标、收起数字只显示头像、刷新间隔；<strong>通知</strong>：AI 额度提醒、磁盘空间不足提醒、智能体在等你、智能体做完了、任务提醒、每日任务摘要和几点发（见 <a href="#notify">通知</a>）；<strong>链接</strong>：选过“始终允许”的来源，可以移除</td><td>大肥鱼、深色、海蓝、星空星座（自动轮换）、跟随系统语言；都开启；网速 + 内存、显示头像、2 秒；五项提醒开启、每日摘要关闭（9:00）</td></tr>
         <tr><td style="white-space:nowrap">清理</td><td>个人数据移到废纸篓（推荐）、清理前自动退出相关应用（仅对智能清理生效）；定时自动清理（频率、上次的结果、现在清理一次）；忽略列表（也可在结果里右键“以后忽略此位置”添加）；清理记录（累计释放、最近 15 条、清空）</td><td>都开启；定时清理关闭（打开后每周一次）；忽略列表为空</td></tr>
         <tr><td style="white-space:nowrap">启动器</td><td>启用、快捷键、是否同时搜索文件；打开时切到英文输入法；关掉后多久内再打开保留上次的搜索；快捷链接；剪贴板历史（是否记录、保留天数、单独的快捷键、辅助功能权限、清空）</td><td>开启、<kbd>⌥空格</kbd>、搜索文件；切到 ABC；不保留；记录 7 天</td></tr>
+        <tr><td style="white-space:nowrap">风扇</td><td>风扇控制服务（状态、安装、重新安装、卸载）；模式；曲线（看三个预设、编辑自定义曲线）；手动转速和“交还给 macOS”的时间；有哪些保护（见 <a href="#fans">风扇控制</a>）</td><td>服务不装；自动；交还时间 30 分钟</td></tr>
         <tr><td style="white-space:nowrap">开发</td><td>项目目录（“项目”和“项目清理”共用）；打开项目用的编辑器和终端；脚本命令文件夹、新建示例；AI 工具接入（MCP）；智能体状态提醒（Claude Code、Codex 的钩子，见 <a href="#agents">智能体状态提醒</a>）；开发环境目录和下载源</td><td>主目录；第一个找到的编辑器、“终端”；智能体的钩子不装；官方或国内镜像（按地区）</td></tr>
         <tr><td style="white-space:nowrap">关于</td><td>版本号、检查更新、自动检查更新、命令行工具的位置、官网、使用指南和源代码</td><td>自动检查更新开启</td></tr>
       </table>
       <p>大文件、重复文件、相似照片的扫描位置和阈值在各自页面里设置；鼠标增强、显示器、壁纸（自动换、刘海屏）的选项在各自页面里；测速的“测速节点”在测速页的网络卡片上选，选过会记住。</p>
     </div>
     <div lang="en">
-      <p>Settings has five tabs, switched at the top right (or open one directly with <code>dafeiyu://settings?tab=dev</code>).</p>
+      <p>Settings has six tabs, switched at the top right (or open one directly with <code>dafeiyu://settings?tab=dev</code>).</p>
       <table>
         <tr><th style="white-space:nowrap">Tab</th><th>Options</th><th>Default</th></tr>
         <tr><td style="white-space:nowrap">General (通用)</td><td><strong>Appearance</strong>: character theme, appearance (system / dark / light), accent color, background and constellation (see <a href="#appearance">Appearance &amp; background</a>), interface language (system / 简体中文 / English, applies after reopening). <strong>Launch &amp; Background</strong>: launch at login, keep running after closing the window. <strong>Permissions</strong>: Full Disk Access status. <strong>Menu Bar Monitor</strong>: show or hide, metrics, mascot icon, collapse to the avatar, refresh interval. <strong>Notifications</strong>: AI quota alerts, low disk space alerts, agent is waiting for you, agent finished, task reminders, daily task digest and its time (see <a href="#notify">Notifications</a>). <strong>Links</strong>: sources you chose to always allow, removable</td><td>Dafeiyu, dark, Sea Blue, stars &amp; constellations (rotating), system language; both on; network + memory, avatar on, 2 s; the five alerts on, daily digest off (9:00)</td></tr>
         <tr><td style="white-space:nowrap">Cleaning (清理)</td><td>Move personal data to Trash (recommended), quit related apps before cleaning (Smart Clean only); scheduled cleanup (frequency, last result, Clean Now); ignore list (also added via "Ignore this location" in results); history (total freed, latest 15 entries, clear)</td><td>Both on; scheduled cleanup off (weekly once on); empty ignore list</td></tr>
         <tr><td style="white-space:nowrap">Launcher (启动器)</td><td>Enable, hotkey, also search files; switch to an English input source when it opens; keep the last search when reopened within a while; quicklinks; clipboard history (record or not, retention, its own hotkey, Accessibility status, clear)</td><td>On, <kbd>⌥Space</kbd>, files on; ABC; don't keep; 7 days</td></tr>
+        <tr><td style="white-space:nowrap">Fans (风扇)</td><td>Fan control service (status, install, reinstall, uninstall); mode; curves (view the three presets, edit the custom curve); manual speeds and the "Hand back to macOS" time; the safeguards (see <a href="#fans">Fan control</a>)</td><td>Service not installed; Auto; hand back after 30 min</td></tr>
         <tr><td style="white-space:nowrap">Develop (开发)</td><td>Project folders (shared by Projects and Project Cleanup); editor and terminal for opening projects; script commands folder and example; AI tools (MCP); Agent status alerts (hooks for Claude Code and Codex, see <a href="#agents">Agent status alerts</a>); dev-environment folder and download source</td><td>Home folder; first editor found, Terminal; agent hooks not installed; official or China mirrors (by region)</td></tr>
         <tr><td style="white-space:nowrap">About (关于)</td><td>Version, Check for Updates, check for updates automatically, location of the command-line tool, website, guide and source code</td><td>Automatic update check on</td></tr>
       </table>
@@ -1766,6 +1797,7 @@ docker compose restart "$1"</pre>
       <tr><td><code>repos [path…]</code></td><td><span lang="zh-CN">项目（git 仓库）和状态</span><span lang="en">Projects (git repos) with status</span></td></tr>
       <tr><td><code>worktree [list] [repo]</code> · <code>worktree add &lt;repo&gt; &lt;branch&gt; [--base …]</code> · <code>worktree remove &lt;path&gt; [--keep-branch]</code></td><td><span lang="zh-CN">git worktree：列出（分支、基准、领先落后、改动、合没合并、大小）；新建到 worktree 位置；移除干净、已合并的那个并删掉已合并的分支（见 <a href="#worktrees">worktree</a>）</span><span lang="en">Git worktrees: list them (branch, base, ahead / behind, changes, merged or not, size); create one in the worktree location; remove a clean, merged one along with its merged branch (see <a href="#worktrees">Worktrees</a>)</span></td></tr>
       <tr><td><code>extensions</code> · <code>ports</code> · <code>services</code></td><td><span lang="zh-CN">扩展与包；监听端口；Homebrew 服务、容器、LaunchAgents</span><span lang="en">Extensions &amp; packages; listening ports; Homebrew services, containers, LaunchAgents</span></td></tr>
+      <tr><td><code>fans</code></td><td><span lang="zh-CN">风扇的转速、范围、是不是被接管了，风扇控制服务的状态和当前模式（只读，见 <a href="#fans">风扇控制</a>）</span><span lang="en">Fan speeds and ranges, whether they're taken over, the fan control service status and current mode (read-only, see <a href="#fans">Fan control</a>)</span></td></tr>
       <tr><td><code>display</code> · <code>brightness [value] [display]</code></td><td><span lang="zh-CN">显示器列表；查看 / 设置亮度（<code>60</code>、<code>+10</code>、<code>-10</code>）</span><span lang="en">Displays; read / set brightness (<code>60</code>, <code>+10</code>, <code>-10</code>)</span></td></tr>
       <tr><td><code>ai</code> · <code>statusline [-- …]</code></td><td><span lang="zh-CN">AI 用量；给 Claude Code 当状态栏命令（见 <a href="#ai">AI 用量</a>）</span><span lang="en">AI usage; the Claude Code status line command (see <a href="#ai">AI usage</a>)</span></td></tr>
       <tr><td><code>agents</code> · <code>hook &lt;claude|codex&gt;</code></td><td><span lang="zh-CN">智能体会话和编程智能体的版本、登录状态；Claude Code / Codex 调用的钩子命令，不用手动运行（见 <a href="#agents">智能体状态提醒</a>）</span><span lang="en">Agent sessions plus the coding agents' versions and sign-in state; the hook command Claude Code / Codex call, not meant to be run by hand (see <a href="#agents">Agent status alerts</a>)</span></td></tr>
@@ -1856,6 +1888,8 @@ docker compose restart "$1"</pre>
   Sky/                       星空背景的星座数据（星表坐标、连线、日期）
 Sources/DafeiyuWidgetUI/     App 和桌面小组件共用：大肥鱼配色（Palette.swift）、小组件界面、快照格式
 Sources/DafeiyuWidgets/      桌面小组件扩展（WidgetKit，沙盒）
+Sources/DafeiyuFanKit/       风扇控制的核心（App、命令行、服务共用，可单测）：SMC 读写、各芯片切手动和交还、曲线、服务端状态、XPC 协议
+Sources/DafeiyuFanHelper/    风扇控制服务（launchd 守护进程，打包在 Contents/Library/HelperTools/）
 Sources/Pomelo/              SwiftUI App（每个模块一个 ViewModel + View；Features/Launcher 是启动器，Features/Mouse 是鼠标增强）
 Sources/PomeloCLI/           命令行工具（随 App 打包，--json 供脚本使用）
 Tests/PomeloCoreTests/       单元测试
@@ -1884,6 +1918,8 @@ Resources/                   Info.plist、图标（Icon/dafeiyu.png 是原图）
   Sky/                       constellation data for the star-sky background (catalog positions, lines, dates)
 Sources/DafeiyuWidgetUI/     shared by the app and the widgets: Dafeiyu palette (Palette.swift), widget views, snapshot format
 Sources/DafeiyuWidgets/      desktop widget extension (WidgetKit, sandboxed)
+Sources/DafeiyuFanKit/       fan control core shared by the app, CLI and service (unit-testable): SMC access, per-chip manual / hand-back, curves, service state, XPC protocol
+Sources/DafeiyuFanHelper/    fan control service (launchd daemon, bundled in Contents/Library/HelperTools/)
 Sources/Pomelo/              SwiftUI app (one ViewModel + View per module; Features/Launcher, Features/Mouse…)
 Sources/PomeloCLI/           command-line tool (bundled with the app; --json for scripts)
 Tests/PomeloCoreTests/       unit tests

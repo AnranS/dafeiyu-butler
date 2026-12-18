@@ -65,7 +65,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .extensions: return L("编辑器扩展、Homebrew、全局包、AI 工具的 MCP 服务器")
         case .services: return L("正在监听的端口、容器、Homebrew 服务、后台任务")
         case .aiUsage: return L("订阅额度还剩多少、什么时候重置，Claude Code、Codex、Antigravity 用了多少 token，智能体会话在不在等你")
-        case .settings: return L("外观、权限、清理方式、启动器、开发工具")
+        case .settings: return L("外观、权限、清理方式、启动器、风扇、开发工具")
         }
     }
 
@@ -241,6 +241,8 @@ final class AppModel {
     @ObservationIgnored lazy var controls = ControlsModel(app: self)
     @ObservationIgnored lazy var startup = StartupModel(app: self)
     @ObservationIgnored lazy var notes = NotesModel(app: self)
+    /// 风扇控制：模式、曲线、手动转速，和特权服务的连接（自动模式下什么都不跑）
+    @ObservationIgnored lazy var fanControl = FanControlModel(app: self)
     /// 定时自动清理（默认关闭）
     @ObservationIgnored lazy var autoCleaner = AutoCleaner(app: self)
 
@@ -294,6 +296,7 @@ final class AppModel {
         display.start()
         mouse.start()
         notifier.start()
+        fanControl.start()
         monitor.aiRemaining = { [weak self] in self?.aiUsage.menuBarRemaining }
         aiUsage.start()
         agentSessions.start()
