@@ -103,6 +103,8 @@ struct LeafTabs<Value: Hashable>: View {
     let options: [(Value, String)]
     @Binding var selection: Value
     var itemWidth: CGFloat? = nil
+    /// 选中的那块用主题色实心填充（菜单栏面板里和旁边的主题色小胶囊一致）；默认是玻璃叶片
+    var accentThumb = false
     @Namespace private var ns
 
     var body: some View {
@@ -115,14 +117,21 @@ struct LeafTabs<Value: Hashable>: View {
                 } label: {
                     Text(option.1)
                         .font(.geist(12, selected ? .semibold : .medium))
-                        .foregroundStyle(selected ? Theme.ink : Theme.ink3)
+                        .foregroundStyle(selected ? (accentThumb ? Theme.onAccent : Theme.ink) : Theme.ink3)
                         // 字重直接换，只有底下的滑块做过渡（见 snapsFontWeight）
                         .snapsFontWeight(on: selected)
                         .padding(.horizontal, itemWidth == nil ? 11 : 0)
                         .frame(width: itemWidth, height: 24)
                         .background {
                             if selected {
-                                LeafThumb().matchedGeometryEffect(id: "leaf", in: ns)
+                                Group {
+                                    if accentThumb {
+                                        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.accent)
+                                    } else {
+                                        LeafThumb()
+                                    }
+                                }
+                                .matchedGeometryEffect(id: "leaf", in: ns)
                             }
                         }
                         .contentShape(Rectangle())

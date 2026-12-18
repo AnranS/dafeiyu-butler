@@ -24,7 +24,8 @@ struct FanControlBar: View {
                     let modes = fans.availableModes
                     LeafTabs(options: modes.map { ($0, compact ? $0.shortTitle : $0.title) },
                              selection: Binding(get: { fans.mode }, set: { fans.setMode($0) }),
-                             itemWidth: floor((geo.size.width - 5) / CGFloat(max(1, modes.count))))
+                             itemWidth: floor((geo.size.width - 5) / CGFloat(max(1, modes.count))),
+                             accentThumb: true)
                 }
                 .frame(height: 29)
                 .disabled(!fans.isAvailable)
