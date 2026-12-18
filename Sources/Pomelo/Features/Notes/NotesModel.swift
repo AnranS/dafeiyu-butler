@@ -50,6 +50,14 @@ final class NotesModel {
     var activeView: [String: String] = [:]
     /// 数据库的搜索词
     var databaseSearch: [String: String] = [:]
+    /// 数据库：收起来的组（“视图 id/组 id”）
+    var collapsedGroups: Set<String> = []
+    /// 日历视图在看哪个月（视图 id → 那个月里的一天）
+    var calendarMonth: [String: Date] = [:]
+    /// 行很多时每组先显示一部分（“视图 id/组 id” → 显示几行）
+    var rowLimits: [String: Int] = [:]
+    /// 刚加的关联、汇总、公式字段：表头马上打开它的设置
+    var pendingConfig: String?
 
     struct FocusRequest: Equatable {
         var block: String
@@ -924,6 +932,24 @@ final class NotesModel {
 
     func rows(of db: String) -> [NotePage] { library.rows(of: db) }
 
+    /// 算关联的标题、汇总、公式用的。页面一改就要换新的，所以每次渲染建一个（同一次渲染里算过的不再算）
+    func databaseContext() -> NoteDatabaseContext { NoteDatabaseContext(library: library) }
+
+    /// 所有数据库（关联字段选“关联到哪个数据库”时列出来）
+    var databases: [NotePage] {
+        library.pages.values.filter(\.isDatabase).sorted { $0.displayTitle.localizedStandardCompare($1.displayTitle) == .orderedAscending }
+    }
+
+    /// 画廊的封面：这一行正文里第一张图在磁盘上的路径。网上的图不下载；示例数据只认完整路径（不去笔记文件夹里找）
+    func coverPath(_ row: NotePage) -> String? {
+        guard let link = row.blocks.first(where: { $0.kind == .image && !$0.text.isEmpty })?.text, !link.contains("://") else { return nil }
+        if sample { return link.hasPrefix("/") ? link : nil }
+        return store.resolve(link)
+    }
+
+    /// 这个数据库现有的行，连同最近删除里的（编号不再用删掉的号）
+    private func rowsIncludingTrash(of db: String) -> [NotePage] { rows(of: db) + trash.filter { $0.meta.parent == db } }
+
     /// 改数据库自己（字段、视图）
     func updateDatabase(_ db: String, _ change: (inout NoteMeta) -> Void) {
         updateMeta(db) { meta in
@@ -942,13 +968,34 @@ final class NotesModel {
         }
     }
 
+    /// 改一个字段的设置（关联到哪、汇总怎么算、公式、编号前缀、数字格式……）
+    func updateProperty(_ db: String, _ prop: String, _ change: (inout NoteProperty) -> Void) {
+        updateDatabase(db) { meta in
+            meta.schema = NoteDatabase.normalized(meta.schema).map { p in
+                guard p.id == prop else { return p }
+                var q = p
+                change(&q)
+                return q
+            }
+        }
+    }
+
     @discardableResult
     func addRow(_ db: String, values: [String: NoteValue] = [:], open: Bool = false) -> NotePage? {
-        // 当前视图有“是某个选项”这种筛选：新行直接带上，不然一加就被筛掉看不见
+        let schema = self.schema(of: db)
         var props = values
-        for f in currentView(of: db).filters where f.op == .equals {
-            if let p = schema(of: db).first(where: { $0.id == f.prop }), p.type == .select, props[p.id] == nil { props[p.id] = .text(f.value) }
+        // 当前视图有“是某个选项”“已勾选”这种筛选：新行直接带上，不然一加就被筛掉看不见
+        for f in currentView(of: db).filters {
+            guard let p = schema.first(where: { $0.id == f.prop }), props[p.id] == nil else { continue }
+            switch (p.type, f.op) {
+            case (.select, .equals), (.status, .equals): if p.option(f.value) != nil { props[p.id] = .text(f.value) }
+            case (.multiSelect, .contains): if p.option(f.value) != nil { props[p.id] = .list([f.value]) }
+            case (.checkbox, .checked): props[p.id] = .bool(true)
+            default: break
+            }
         }
+        // 编号：接着现有的最大号往下编
+        NoteDatabase.assignUniqueIDs(&props, schema: schema, existing: rowsIncludingTrash(of: db))
         let row: NotePage
         if sample {
             let order = (rows(of: db).map(\.meta.order).max() ?? 0) + 1
@@ -969,6 +1016,7 @@ final class NotesModel {
     }
 
     func setValue(_ value: NoteValue?, row: String, prop: NoteProperty) {
+        guard !prop.type.isReadOnly else { return }
         updateMeta(row) { meta in
             var page = NotePage(meta: meta)
             NoteDatabase.setValue(value, for: prop, in: &page)
@@ -976,68 +1024,148 @@ final class NotesModel {
         }
     }
 
-    func addProperty(_ db: String, type: NotePropertyType) {
+    /// 加一个字段，返回它的 id。状态带上三组默认的选项；编号给现有的行按创建的先后编上号；
+    /// 关联、汇总、公式加好以后马上打开设置（要选关联到哪、写表达式）
+    @discardableResult
+    func addProperty(_ db: String, type: NotePropertyType) -> String {
         let existing = schema(of: db).map(\.name)
         var name = type.title
         var n = 2
         while existing.contains(name) { name = "\(type.title) \(n)"; n += 1 }
-        updateDatabase(db) { $0.schema = NoteDatabase.normalized($0.schema) + [NoteProperty(name: name, type: type)] }
+        var prop = NoteProperty(name: name, type: type)
+        if type == .status { prop.options = NoteDatabase.defaultStatusOptions() }
+        updateDatabase(db) { $0.schema = NoteDatabase.normalized($0.schema) + [prop] }
+        if type == .uniqueID { numberRows(db, prop: prop.id) }
+        if type == .relation || type == .rollup || type == .formula { pendingConfig = prop.id }
+        return prop.id
+    }
+
+    /// 给现有的行编号：按创建的先后从 1 开始
+    private func numberRows(_ db: String, prop: String) {
+        for (id, n) in NoteDatabase.numbered(rows(of: db)) {
+            updateMeta(id) { meta in
+                var props = meta.props ?? [:]
+                props[prop] = .number(Double(n))
+                meta.props = props
+            }
+        }
+        flush()
     }
 
     func renameProperty(_ db: String, _ prop: String, to name: String) {
         let n = name.trimmingCharacters(in: .whitespaces)
         guard !n.isEmpty else { return }
-        updateDatabase(db) { meta in
-            meta.schema = NoteDatabase.normalized(meta.schema).map { var p = $0; if p.id == prop { p.name = n }; return p }
-        }
+        updateProperty(db, prop) { $0.name = n }
     }
 
-    /// 改字段的类型。数据尽量留着：单选 ⇄ 多选互转，文字变单选时把出现过的值变成选项
+    /// 改字段的类型。数据尽量留着：单选、多选、状态之间互转留着选项；别的变成选项时把出现过的值变成选项；
+    /// 公式、汇总、关联这些改成能填的类型时，把显示出来的写进去；改成自动算的（公式、编号……）就清掉存着的值
     func changeType(_ db: String, _ prop: String, to type: NotePropertyType) {
-        guard type != .title else { return }
+        guard type != .title, let old = schema(of: db).first(where: { $0.id == prop }), old.type != .title, old.type != type else { return }
         let rows = self.rows(of: db)
+        let ctx = databaseContext()
+        let keepOptions = old.type.hasOptions && type.hasOptions
+        // 每一行显示出来的文字（算出来的也算）
+        var shown: [String: String] = [:]
+        for r in rows { shown[r.id] = NoteDatabase.display(r, old, in: ctx) }
         var newOptions: [NoteSelectOption] = []
         var mapping: [String: String] = [:]
-        if let old = schema(of: db).first(where: { $0.id == prop }) {
-            if (type == .select || type == .multiSelect) && !(old.type == .select || old.type == .multiSelect) {
-                for r in rows {
-                    guard let v = NoteDatabase.value(r, old), let s = NoteDatabase.display(v, old) else { continue }
-                    for part in (type == .multiSelect ? s.components(separatedBy: ", ") : [s]) where mapping[part] == nil {
-                        let o = NoteSelectOption(name: part, color: NoteColor.next(after: newOptions.map(\.color)))
-                        newOptions.append(o)
-                        mapping[part] = o.id
-                    }
+        if type.hasOptions && !keepOptions {
+            for r in rows {
+                guard let s = shown[r.id] else { continue }
+                for part in (type == .multiSelect ? s.components(separatedBy: ", ") : [s]) where mapping[part] == nil {
+                    let o = NoteSelectOption(name: part, color: NoteColor.next(after: newOptions.map(\.color)),
+                                             group: type == .status ? Self.guessStatusGroup(part) : nil)
+                    newOptions.append(o)
+                    mapping[part] = o.id
                 }
             }
-            // 每一行的值换成新类型的写法
+        }
+        // 新的字段
+        var updated = old
+        updated.type = type
+        if keepOptions {
+            updated.options = old.options.map { o in
+                var o = o
+                o.group = type == .status ? (o.group ?? Self.guessStatusGroup(o.name)) : nil
+                return o
+            }
+        } else {
+            updated.options = type.hasOptions ? newOptions : []
+        }
+        if type != .relation { updated.target = nil }
+        if type != .rollup { updated.rollup = nil }
+        if type != .formula { updated.formula = nil }
+        if type != .uniqueID { updated.prefix = nil }
+        if !(type == .number || type == .formula || type == .rollup) { updated.format = nil }
+        // 每一行的值换成新类型的写法
+        if type != .uniqueID {
             for r in rows {
-                guard let v = r.meta.props?[prop] else { continue }
+                let v = r.meta.props?[prop]
+                let s = shown[r.id]
                 var nv: NoteValue?
-                switch (old.type, type) {
-                case (.select, .multiSelect): nv = v.text.map { .list([$0]) }
-                case (.multiSelect, .select): nv = v.list?.first.map { .text($0) }
-                case (_, .select): nv = NoteDatabase.display(v, old).flatMap { mapping[$0] }.map { .text($0) }
-                case (_, .multiSelect):
-                    nv = NoteDatabase.display(v, old).map { .list($0.components(separatedBy: ", ").compactMap { mapping[$0] }) }
-                case (_, .number): nv = NoteDatabase.display(v, old).flatMap { Double($0) }.map { .number($0) }
-                case (_, .checkbox): nv = .bool(v.bool ?? ["true", "yes", "1", "是"].contains((v.text ?? "").lowercased()))  // l10n:keep 识别的写法
-                case (_, .date): nv = NoteDatabase.display(v, old).flatMap { NoteDatabase.parseDate($0) }.map { .text(NoteDatabase.formatDate($0)) }
-                default: nv = NoteDatabase.display(v, old).map { .text($0) }
+                if type.isReadOnly || type == .relation {
+                    nv = nil
+                } else {
+                    switch (old.type, type) {
+                    case (.select, .multiSelect), (.status, .multiSelect): nv = v?.text.map { .list([$0]) }
+                    case (.multiSelect, .select), (.multiSelect, .status): nv = v?.list?.first.map { .text($0) }
+                    case (.select, .status), (.status, .select): nv = v
+                    case (_, .select), (_, .status): nv = s.flatMap { mapping[$0] }.map { .text($0) }
+                    case (_, .multiSelect):
+                        nv = s.map { .list($0.components(separatedBy: ", ").compactMap { mapping[$0] }) }
+                    case (_, .number): nv = (v?.number ?? s.flatMap(NoteDatabase.parseNumber)).map { .number($0) }
+                    case (_, .checkbox): nv = .bool(v.map(NoteDatabase.isChecked) ?? s.flatMap(NoteCSV.bool) ?? false)
+                    case (_, .date):
+                        let t = s.map { $0.replacingOccurrences(of: " ", with: "T") }
+                        nv = t.flatMap { t in NoteDatabase.parseDate(t).map { .text(NoteDatabase.formatDate($0, withTime: t.count == 16)) } }
+                    default: nv = s.map { .text($0) }
+                    }
                 }
-                updateMeta(r.id) { meta in meta.props?[prop] = nv }
+                if nv?.isEmpty == true { nv = nil }
+                guard nv != v else { continue }
+                updateMeta(r.id) { meta in
+                    var props = meta.props ?? [:]
+                    props[prop] = nv
+                    meta.props = props.isEmpty ? nil : props
+                }
             }
         }
         updateDatabase(db) { meta in
-            meta.schema = NoteDatabase.normalized(meta.schema).map { p in
-                guard p.id == prop else { return p }
-                var q = p
-                q.type = type
-                if type == .select || type == .multiSelect {
-                    if !(p.type == .select || p.type == .multiSelect) { q.options = newOptions }
-                } else {
-                    q.options = []
-                }
-                return q
+            meta.schema = NoteDatabase.normalized(meta.schema).map { $0.id == prop ? updated : $0 }
+            // 视图里用到它的：新类型用不了的去掉（分组、日历、筛选的比较方式、底部的计算）
+            meta.views = meta.views?.map { v in
+                var v = v
+                if v.groupBy == prop, !NoteDatabase.canGroup(by: type, board: v.type == .board) { v.groupBy = nil }
+                if v.calendarBy == prop, !NoteDatabase.canCalendar(type) { v.calendarBy = nil }
+                v.filters.removeAll { $0.prop == prop && !NoteDatabase.ops(for: updated).contains($0.op) }
+                if let c = v.calculations[prop], !NoteDatabase.calculations(for: updated).contains(c) { v.calculations[prop] = nil }
+                return v
+            }
+        }
+        if type == .uniqueID { numberRows(db, prop: prop) }
+        if type == .relation || type == .rollup || type == .formula { pendingConfig = prop }
+        flush()
+    }
+
+    /// 选项名看着像哪一组（单选改成状态时用）：完成、done 之类的放进“已完成”，进行中、doing 放进“进行中”
+    static func guessStatusGroup(_ name: String) -> NoteStatusGroup {
+        let n = name.lowercased()
+        let complete = ["完成", "读完", "结束", "关闭", "done", "complete", "finish", "closed", "shipped"]  // l10n:keep 识别的写法
+        let doing = ["进行", "在读", "在做", "处理中", "doing", "progress", "started", "review", "wip"]  // l10n:keep 识别的写法
+        if complete.contains(where: { n.contains($0) }) { return .complete }
+        if doing.contains(where: { n.contains($0) }) { return .inProgress }
+        return .todo
+    }
+
+    /// 关联字段换一个数据库：原来连着的行都不对了，清掉
+    func setRelationTarget(_ db: String, _ prop: String, to target: String) {
+        guard let old = schema(of: db).first(where: { $0.id == prop }), old.target != target else { return }
+        updateProperty(db, prop) { $0.target = target }
+        for r in rows(of: db) where r.meta.props?[prop] != nil {
+            updateMeta(r.id) { meta in
+                meta.props?[prop] = nil
+                if meta.props?.isEmpty == true { meta.props = nil }
             }
         }
         flush()
@@ -1053,35 +1181,44 @@ final class NotesModel {
                 v.filters.removeAll { $0.prop == prop }
                 v.hidden.removeAll { $0 == prop }
                 if v.groupBy == prop { v.groupBy = nil }
+                if v.calendarBy == prop { v.calendarBy = nil }
+                v.calculations[prop] = nil
                 return v
             }
         }
-        for r in rows(of: db) where r.meta.props?[prop] != nil { updateMeta(r.id) { $0.props?[prop] = nil } }
+        for r in rows(of: db) where r.meta.props?[prop] != nil {
+            updateMeta(r.id) { meta in
+                meta.props?[prop] = nil
+                if meta.props?.isEmpty == true { meta.props = nil }
+            }
+        }
         flush()
     }
 
-    /// 单选 / 多选加一个选项，返回它的 id
+    /// 单选 / 多选 / 状态加一个选项，返回它的 id（状态的新选项放进 group，没给就是“未开始”）
     @discardableResult
-    func addOption(_ db: String, _ prop: String, name: String) -> String? {
+    func addOption(_ db: String, _ prop: String, name: String, group: NoteStatusGroup? = nil) -> String? {
         let n = name.trimmingCharacters(in: .whitespaces)
-        guard !n.isEmpty else { return nil }
-        if let existing = schema(of: db).first(where: { $0.id == prop })?.options.first(where: { $0.name == n }) { return existing.id }
-        let color = NoteColor.next(after: schema(of: db).first { $0.id == prop }?.options.map(\.color) ?? [])
-        let option = NoteSelectOption(name: n, color: color)
-        updateDatabase(db) { meta in
-            meta.schema = NoteDatabase.normalized(meta.schema).map { p in
-                guard p.id == prop else { return p }
-                var q = p
-                q.options.append(option)
-                return q
-            }
-        }
+        guard !n.isEmpty, let p = schema(of: db).first(where: { $0.id == prop }) else { return nil }
+        if let existing = p.options.first(where: { $0.name == n }) { return existing.id }
+        let option = NoteSelectOption(name: n, color: NoteColor.next(after: p.options.map(\.color)),
+                                      group: p.type == .status ? (group ?? .todo) : nil)
+        updateProperty(db, prop) { $0.options.append(option) }
         return option.id
     }
 
+    /// 改一个选项（颜色、状态的组）
+    func updateOption(_ db: String, _ prop: String, _ option: String, _ change: (inout NoteSelectOption) -> Void) {
+        updateProperty(db, prop) { p in
+            if let i = p.options.firstIndex(where: { $0.id == option }) { change(&p.options[i]) }
+        }
+    }
+
     func addView(_ db: String, type: NoteViewType) {
-        let groupBy = type == .board ? schema(of: db).first(where: { $0.type == .select })?.id : nil
-        let view = NoteView(name: type.title, type: type, groupBy: groupBy)
+        let schema = self.schema(of: db)
+        var view = NoteView(name: type.title, type: type)
+        if type == .board { view.groupBy = schema.first(where: { $0.type == .select || $0.type == .status })?.id }
+        if type == .calendar { view.calendarBy = NoteDatabase.calendarProperty(view, schema: schema)?.id }
         let existing = views(of: db)
         updateDatabase(db) { meta in meta.views = (meta.views?.isEmpty == false ? meta.views! : existing) + [view] }
         activeView[db] = view.id
@@ -1100,6 +1237,22 @@ final class NotesModel {
             meta.views = meta.views?.map { var v = $0; if v.id == view { v.name = n }; return v }
         }
     }
+
+    /// 日历：把一行挪到另一天（"2026-12-17"），时分不变
+    func moveRow(_ row: String, to day: String, prop: NoteProperty) {
+        guard prop.type == .date, let page = library[row] else { return }
+        setValue(.text(NoteDatabase.moving(page.meta.props?[prop.id]?.text, to: day)), row: row, prop: prop)
+        flush()
+    }
+
+#if DEBUG
+    /// 调试截图：示例数据里给一行加一张图（画廊的封面）
+    func sampleAddImage(_ row: String, path: String) {
+        guard sample, var page = library[row] else { return }
+        page.blocks.insert(NoteBlock(kind: .image, text: path), at: 0)
+        library.upsert(page)
+    }
+#endif
 
     // MARK: 导入导出
 

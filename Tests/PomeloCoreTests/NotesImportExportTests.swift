@@ -223,7 +223,7 @@ final class NotesImportExportTests: XCTestCase {
         XCTAssertEqual(rows.map(\.meta.title), ["Write draft", "Review", "Ship"], line: line)
         func shown(_ row: NotePage, _ name: String) -> String? {
             guard let p = schema.first(where: { $0.name == name }) else { return nil }
-            return NoteDatabase.value(row, p).flatMap { NoteDatabase.display($0, p) }
+            return NoteDatabase.stored(row, p).flatMap { NoteDatabase.display($0, p) }
         }
         XCTAssertEqual(rows.map { shown($0, "Status") }, ["Done", "In progress", "Done"], line: line)
         XCTAssertEqual(rows.map { shown($0, "Tags") }, ["Docs, Urgent", "Docs", "Urgent, Docs"], line: line)
@@ -587,7 +587,7 @@ final class NotesImportExportTests: XCTestCase {
         XCTAssertEqual(schema2.map(\.type), schema1.map(\.type))
         XCTAssertEqual(blocks(db2, after), blocks(before[db.id], before))
         func values(_ rows: [NotePage], _ schema: [NoteProperty]) -> [[String]] {
-            rows.map { row in schema.map { p in NoteDatabase.value(row, p).flatMap { NoteDatabase.display($0, p) } ?? "" } }
+            rows.map { row in schema.map { p in NoteDatabase.stored(row, p).flatMap { NoteDatabase.display($0, p) } ?? "" } }
         }
         XCTAssertEqual(values(after.rows(of: db2.id), schema2), values(before.rows(of: db.id), schema1))
         XCTAssertEqual(after.rows(of: db2.id).map { $0.blocks.map(\.text) }, [["先写大纲"], [], []])

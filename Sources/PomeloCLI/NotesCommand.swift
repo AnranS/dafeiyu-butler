@@ -205,8 +205,9 @@ enum NotesCommand {
         // 数据库里的一行：各列的值
         if lib.isRow(page), let db = page.meta.parent.flatMap({ lib[$0] }) {
             let schema = NoteDatabase.normalized(db.meta.schema)
+            let ctx = NoteDatabaseContext(library: lib)
             let values = schema.filter { $0.type != .title }.compactMap { p in
-                NoteDatabase.value(page, p).flatMap { NoteDatabase.display($0, p) }.map { L("- \(p.name)：\($0)") }
+                NoteDatabase.display(page, p, in: ctx).map { L("- \(p.name)：\($0)") }
             }
             if !values.isEmpty { print("\n" + values.joined(separator: "\n")) }
         }
@@ -226,7 +227,8 @@ enum NotesCommand {
     static func table(_ db: NotePage, in lib: NoteLibrary) -> String {
         let schema = NoteDatabase.normalized(db.meta.schema)
         let order = NoteView(name: "", type: .table, sorts: db.meta.views?.first?.sorts ?? [])
-        let rows = NoteDatabase.query(lib.rows(of: db.id), schema: schema, view: order)
+        let ctx = NoteDatabaseContext(library: lib)
+        let rows = NoteDatabase.query(lib.rows(of: db.id), schema: schema, view: order, in: ctx)
         guard !rows.isEmpty else { return L("（还没有行）") }
         func cell(_ s: String) -> String {
             var t = s.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "|", with: "\\|")
@@ -235,7 +237,7 @@ enum NotesCommand {
         }
         let header = schema.map { cell($0.name) }
         let body = rows.map { row in
-            schema.map { p in cell(p.type == .title ? row.displayTitle : NoteDatabase.value(row, p).flatMap { NoteDatabase.display($0, p) } ?? "") }
+            schema.map { p in cell(p.type == .title ? row.displayTitle : NoteDatabase.display(row, p, in: ctx) ?? "") }
         }
         let widths = header.indices.map { i in max(3, ([header[i]] + body.map { $0[i] }).map(width).max() ?? 3) }
         func line(_ cells: [String]) -> String { "| " + cells.enumerated().map { pad($1, widths[$0]) }.joined(separator: " | ") + " |" }
