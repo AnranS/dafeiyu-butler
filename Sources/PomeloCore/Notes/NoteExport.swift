@@ -49,14 +49,6 @@ public enum NoteExporter {
     public static func writePDF(html: String, to path: String) throws {
         let failed = NoteError.invalid(L("生成 PDF 失败"))
         let url = URL(fileURLWithPath: Paths.expand(path))
-        let options: [NSAttributedString.DocumentReadingOptionKey: Any] = [
-            .documentType: NSAttributedString.DocumentType.html,
-            .characterEncoding: String.Encoding.utf8.rawValue,
-            // 转换时只读 baseURL 这个文件夹下面的本机图片（不给就一张都不读，只剩问号）：给图片共同的上级文件夹
-            .baseURL: imageFolder(in: html) ?? url.deletingLastPathComponent(),
-        ]
-        guard let data = remoteImagesAsLinks(html).data(using: .utf8),
-              let text = try? NSMutableAttributedString(data: data, options: options, documentAttributes: nil) else { throw failed }
         let info = NSPrintInfo(dictionary: [.jobSavingURL: url])
         info.jobDisposition = .save
         info.paperSize = NSSize(width: 595.28, height: 841.89)  // A4
@@ -69,11 +61,7 @@ public enum NoteExporter {
         info.isHorizontallyCentered = false
         info.isVerticallyCentered = false
         let page = info.paperSize.width - info.leftMargin - info.rightMargin
-        preferCJKFont(in: text)
-        indentFirstLines(in: text)
-        // 列很多的表格排宽一点，打印时整体缩到一页宽（.fit）
-        let width = balanceTables(in: text, width: page)
-        shrinkImages(in: text, to: width)
+        guard let (text, width) = printableText(html: html, width: page, baseURL: url.deletingLastPathComponent()) else { throw failed }
 
         let view = NSTextView(frame: NSRect(x: 0, y: 0, width: width, height: 10))
         view.appearance = NSAppearance(named: .aqua)  // 深色模式下也按浅色排
@@ -98,6 +86,86 @@ public enum NoteExporter {
         guard (size?.intValue ?? 0) > 0 else { throw failed }
     }
 
+    /// 排版前的准备：HTML 转成带格式的文字，换中文字体、补第一行的缩进、重新分表格的列宽、放进图片。
+    /// 返回文字和排版用的宽度（列多的表格排得比版心宽，打印时整体缩到一页宽）
+    @MainActor
+    static func printableText(html: String, width page: CGFloat, baseURL: URL) -> (text: NSMutableAttributedString, width: CGFloat)? {
+        // 本机的图片不交给 HTML 转换器去读：不同版本的 macOS 上读不读得到、读出来是什么样的附件都不一样
+        // （有的只剩一个问号，有的干脆没有）。先换成占位的记号，排好再换成这里自己读进来的图
+        let (marked, images) = localImagesAsMarkers(remoteImagesAsLinks(html))
+        let options: [NSAttributedString.DocumentReadingOptionKey: Any] = [
+            .documentType: NSAttributedString.DocumentType.html,
+            .characterEncoding: String.Encoding.utf8.rawValue,
+            .baseURL: baseURL,
+        ]
+        guard let data = marked.data(using: .utf8),
+              let text = try? NSMutableAttributedString(data: data, options: options, documentAttributes: nil) else { return nil }
+        preferCJKFont(in: text)
+        indentFirstLines(in: text)
+        // 列很多的表格排宽一点，打印时整体缩到一页宽（.fit）
+        let width = balanceTables(in: text, width: page)
+        insertImages(images, in: text, width: width)
+        return (text, width)
+    }
+
+    /// <img src="file://…"> 换成一段占位的记号（排好版再换成图，见 insertImages）。记号里带一个随机串，不会和正文撞上
+    static func localImagesAsMarkers(_ html: String) -> (html: String, images: [(marker: String, file: String?)]) {
+        let ns = html as NSString
+        let nonce = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        var out = "", last = 0
+        var images: [(marker: String, file: String?)] = []
+        for m in localImageRE.matches(in: html, range: NSRange(location: 0, length: ns.length)) {
+            out += ns.substring(with: NSRange(location: last, length: m.range.location - last))
+            let marker = "dfyimg\(nonce)n\(images.count)z"
+            let src = URL(string: NoteHTML.unescape(ns.substring(with: m.range(at: 1))))
+            images.append((marker, src?.isFileURL == true ? src?.path : nil))
+            out += marker
+            last = m.range.location + m.range.length
+        }
+        return (out + ns.substring(from: last), images)
+    }
+
+    /// 占位的记号换成图片：比剩下的宽度还宽的缩到一行那么宽（缩进、引用和提示框的框占掉的宽度不算）。
+    /// 读不出来的写成 “（图片：文件名）”
+    @MainActor
+    static func insertImages(_ images: [(marker: String, file: String?)], in text: NSMutableAttributedString, width: CGFloat) {
+        for (marker, file) in images {
+            let range = (text.string as NSString).range(of: marker)
+            guard range.location != NSNotFound else { continue }
+            let attributes = text.attributes(at: range.location, effectiveRange: nil)
+            let style = attributes[.paragraphStyle] as? NSParagraphStyle
+            let replacement: NSMutableAttributedString
+            if let file, let image = loadImage(file) {
+                var room = width - (style?.headIndent ?? 0) + min(style?.tailIndent ?? 0, 0)
+                for block in style?.textBlocks ?? [] {
+                    room -= [NSRectEdge.minX, .maxX].reduce(0) {
+                        $0 + block.width(for: .padding, edge: $1) + block.width(for: .border, edge: $1) + block.width(for: .margin, edge: $1)
+                    }
+                }
+                room = max(room, 40)
+                if image.size.width > room {
+                    image.size = NSSize(width: room, height: image.size.height * room / image.size.width)
+                }
+                let attachment = NSTextAttachment()
+                attachment.attachmentCell = NSTextAttachmentCell(imageCell: image)
+                replacement = NSMutableAttributedString(attachment: attachment)
+            } else {
+                replacement = NSMutableAttributedString(string: L("（图片：\(Paths.name(file ?? ""))）"))
+                if let font = attributes[.font] { replacement.addAttribute(.font, value: font, range: NSRange(location: 0, length: replacement.length)) }
+            }
+            if let style { replacement.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: replacement.length)) }
+            text.replaceCharacters(in: range, with: replacement)
+        }
+    }
+
+    /// 读一张本机图片：只读普通文件（符号链接不跟），太大的不读
+    static func loadImage(_ path: String) -> NSImage? {
+        var st = stat()
+        guard lstat(path, &st) == 0, st.st_mode & S_IFMT == S_IFREG, st.st_size <= 64 << 20,
+              let image = NSImage(contentsOfFile: path), image.isValid, image.size.width > 0, image.size.height > 0 else { return nil }
+        return image
+    }
+
     /// <img src="http(s)://…"> 换成写着地址的链接：HTML 转换时不会去下载网上的图片，留着只剩一个问号
     static func remoteImagesAsLinks(_ html: String) -> String {
         let ns = html as NSString
@@ -113,20 +181,6 @@ public enum NoteExporter {
 
     static let remoteImageRE = try! NSRegularExpression(pattern: #"<img\b[^>]*?\bsrc\s*=\s*"(https?://[^"]*)"[^>]*>"#,
                                                          options: [.caseInsensitive])
-
-    /// HTML 里本机图片（file://）共同的上级文件夹（笔记的图片都在附件文件夹里）；没有或者只剩根目录就是 nil
-    static func imageFolder(in html: String) -> URL? {
-        let ns = html as NSString
-        var common: [String]?
-        for m in localImageRE.matches(in: html, range: NSRange(location: 0, length: ns.length)) {
-            guard let src = URL(string: NoteHTML.unescape(ns.substring(with: m.range(at: 1)))), src.isFileURL else { continue }
-            let parts = src.deletingLastPathComponent().pathComponents
-            guard !parts.contains(".."), !parts.contains(".") else { continue }
-            common = common.map { Array(zip($0, parts).prefix { $0.0 == $0.1 }.map(\.0)) } ?? parts
-        }
-        guard let common, common.count > 1 else { return nil }
-        return URL(fileURLWithPath: NSString.path(withComponents: common), isDirectory: true)
-    }
 
     static let localImageRE = try! NSRegularExpression(pattern: #"<img\b[^>]*?\bsrc\s*=\s*"(file://[^"]*)"[^>]*>"#,
                                                         options: [.caseInsensitive])
@@ -224,27 +278,6 @@ public enum NoteExporter {
             }
         }
         return layout
-    }
-
-    /// 转换出来的图片附件只带着数据、没有文件名，认不出是图片，画出来是个问号：换成显示这张图的格子。
-    /// 比一页还宽的图片缩到一页宽
-    @MainActor
-    static func shrinkImages(in text: NSMutableAttributedString, to width: CGFloat) {
-        text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: text.length)) { value, _, _ in
-            guard let attachment = value as? NSTextAttachment else { return }
-            if let data = attachment.fileWrapper?.regularFileContents, let image = NSImage(data: data),
-               image.size.width > 0, image.size.height > 0 {
-                attachment.attachmentCell = NSTextAttachmentCell(imageCell: image)
-            }
-            if let cell = attachment.attachmentCell as? NSTextAttachmentCell, let image = cell.image, image.size.width > width {
-                image.size = NSSize(width: width, height: image.size.height * width / image.size.width)
-            } else if attachment.bounds.width > width {
-                let b = attachment.bounds
-                attachment.bounds = NSRect(x: 0, y: b.minY, width: width, height: b.height * width / b.width)
-            } else if attachment.bounds.width == 0, let image = attachment.image, image.size.width > width {
-                attachment.bounds = NSRect(x: 0, y: 0, width: width, height: image.size.height * width / image.size.width)
-            }
-        }
     }
 
     /// 数据库的行按第一个视图的排序排（不筛选：导出全部的行）
@@ -579,8 +612,15 @@ struct NoteHTML {
                        style: "background:#f6f8fa;padding:10px 14px", margin: margin)
         case .divider:
             return box("&nbsp;", style: "border-top:1px solid #d0d7de;padding:0;font-size:3px;line-height:3px", margin: margin)
-        case .image: return image(b)
-        case .page: return pageLink(b)
+        case .image:
+            // figure 的边距转换器不认：图放进带缩进的段落，说明文字另起一段
+            guard let src = imageSource(b.text) else {
+                return para("<span style=\"color:#8b949e\">" + Self.escape(L("（图片：\(Paths.name(b.text))）")) + "</span>")
+            }
+            let caption = b.extra.isEmpty ? ""
+                : "<p style=\"margin-left:\(margin)px;margin-top:4px;color:#6e7781;font-size:13px\">" + Self.escape(b.extra) + "</p>\n"
+            return para("<img src=\"" + Self.escape(src) + "\" alt=\"" + Self.escape(b.extra) + "\">") + caption
+        case .page: return pageLink(b, margin: margin)
         }
     }
 
@@ -695,12 +735,14 @@ struct NoteHTML {
         return NoteExporter.assetFile(link, store: store, assets: assets).map { URL(fileURLWithPath: $0).absoluteString }
     }
 
-    func pageLink(_ b: NoteBlock) -> String {
+    /// 子页面的入口。margin：打印用的写法里按层数缩进
+    func pageLink(_ b: NoteBlock, margin: Int = 0) -> String {
         let target = library[b.text]
         let icon = target?.meta.icon ?? (target?.isDatabase == true ? "🗂️" : "📄")
         let title = target?.displayTitle ?? L("无标题")
-        return "<p class=\"subpage\">" + Self.escape(icon) + " <a href=\"notes://" + Self.escape(b.text) + "\">" + Self.escape(title)
-            + "</a></p>\n"
+        let style = margin > 0 ? " style=\"margin-left:\(margin)px\"" : ""
+        return "<p class=\"subpage\"\(style)>" + Self.escape(icon) + " <a href=\"notes://" + Self.escape(b.text) + "\">"
+            + Self.escape(title) + "</a></p>\n"
     }
 
     // MARK: 数据库

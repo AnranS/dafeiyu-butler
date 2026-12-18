@@ -684,10 +684,31 @@ final class NotesImportExportTests: XCTestCase {
         page.blocks = [NoteBlock(kind: .image, text: asset, extra: "宽图")]
         try store.save(page)
         let html = NoteExporter.html(for: root.id, library: library(), store: store)
-        // 转换时只放开图片所在的附件文件夹
+        // 本机图片换成占位的记号再交给 HTML 转换器（转换器不读本机文件），记下的是附件文件夹里的那个文件
         let assets = try XCTUnwrap(Paths.realpath(store.directory + "/assets/" + root.id))
-        XCTAssertEqual(NoteExporter.imageFolder(in: html)?.path, assets)
-        XCTAssertNil(NoteExporter.imageFolder(in: "<p>没有图</p>"))
+        let (marked, images) = NoteExporter.localImagesAsMarkers(html)
+        XCTAssertEqual(images.count, 1)
+        let file = try XCTUnwrap(images.first?.file)
+        XCTAssertEqual((file as NSString).deletingLastPathComponent, assets)
+        XCTAssertFalse(marked.contains("file://"))
+        XCTAssertTrue(marked.contains(images[0].marker))
+        XCTAssertEqual(NoteExporter.localImagesAsMarkers("<p>没有图</p>").images.count, 0)
+
+        // 排版前：记号换成了图，缩到版心宽（A4 595 - 2 × 56）
+        let (text, width) = try XCTUnwrap(NoteExporter.printableText(html: html, width: 483.28, baseURL: URL(fileURLWithPath: tmp)))
+        XCTAssertFalse(text.string.contains("dfyimg"))
+        var cells: [NSTextAttachmentCell] = []
+        text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: text.length)) { value, _, _ in
+            if let cell = (value as? NSTextAttachment)?.attachmentCell as? NSTextAttachmentCell { cells.append(cell) }
+        }
+        XCTAssertEqual(cells.count, 1)
+        XCTAssertEqual(cells.first?.image?.size.width ?? 0, width, accuracy: 1)
+        XCTAssertEqual(cells.first?.image?.size.height ?? 0, width / 2, accuracy: 1)
+        // 文件读不出来的：写成 “（图片：文件名）”
+        let missing = URL(fileURLWithPath: tmp + "/不在了.png").absoluteString
+        let gone = NoteExporter.printableText(html: "<figure><img src=\"\(missing)\" alt=\"\"></figure>", width: 483.28,
+                                               baseURL: URL(fileURLWithPath: tmp))
+        XCTAssertEqual(gone?.text.string.trimmingCharacters(in: .whitespacesAndNewlines), "（图片：不在了.png）")
 
         let (pdf, _) = try pdfText(html, name: "image")
         XCTAssertEqual(pdf.pageCount, 1)
@@ -761,8 +782,21 @@ final class NotesImportExportTests: XCTestCase {
             NoteBlock(kind: .divider),
             NoteBlock(kind: .callout, text: "提示", extra: "🔥"),
         ])
+        // 缩进的图片和子页面入口也按层数缩进（figure 的边距转换器不认）
+        try FileManager.default.createDirectory(atPath: store.directory + "/src", withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: store.directory + "/src/a.png", contents: Data([0x89, 0x50, 0x4E, 0x47]))
+        let asset = try store.importAsset(from: store.directory + "/src/a.png", for: page.id)
+        let child = try store.create(title: "下级", parent: page.id)
+        var withImage = try XCTUnwrap(store.load(page.id))
+        withImage.blocks += [NoteBlock(kind: .image, text: asset, indent: 1, extra: "图注"),
+                             NoteBlock(kind: .page, text: child.id, indent: 2)]
+        try store.save(withImage)
         let lib = NoteLibrary(pages: store.loadAll())
         let html = NoteHTML(library: lib, store: store).printDocument(for: page.id)
+        XCTAssertTrue(html.contains("<p style=\"margin-left:24px\"><img src=\"file://"), html)
+        XCTAssertTrue(html.contains("<p style=\"margin-left:24px;margin-top:4px;color:#6e7781;font-size:13px\">图注</p>"))
+        XCTAssertTrue(html.contains("<p class=\"subpage\" style=\"margin-left:48px\">📄 <a href=\"notes://\(child.id)\">下级</a></p>"), html)
+        XCTAssertFalse(html.contains("<figure"))
         XCTAssertFalse(html.contains("<ul") || html.contains("<ol") || html.contains("<hr"))
         XCTAssertTrue(html.contains("☑&nbsp;&nbsp;<span style=\"color:#8b949e;text-decoration:line-through\">做完的</span>"))
         XCTAssertTrue(html.contains("<p style=\"margin-left:24px\">☐&nbsp;&nbsp;下面没做完的</p>"))
