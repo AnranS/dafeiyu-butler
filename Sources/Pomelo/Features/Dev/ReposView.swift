@@ -47,6 +47,23 @@ final class ReposModel {
         didSet { UserDefaults.standard.set(preferredTerminal, forKey: "preferredTerminal") }
     }
 
+    // worktree（见 WorktreesView.swift）
+    /// 仓库里登记了几个 worktree（数 .git/worktrees，不跑 git）；只有大于 0 的
+    var worktreeCounts: [String: Int] = [:]
+    /// worktree 那一行 → 它的主仓库（主仓库也在列表里时，worktree 不单独占一行，收在主仓库下面）
+    var worktreeParents: [String: String] = [:]
+    /// 展开了 worktree 的仓库
+    var expandedWorktrees: Set<String> = []
+    /// 查到的 worktree：仓库路径 → 状态（展开时才查，不轮询）
+    var worktreeStates: [String: RepoWorktreesState] = [:]
+    var worktreeRemoval: WorktreeRemovalRequest?
+    var newWorktreeRequest: NewWorktreeRequest?
+    var worktreeCleanup: WorktreeCleanupModel?
+    var worktreeNotice: String?
+    var worktreeNoticeIsFailure = false
+    /// 调试截图用的示例数据：不跑 git、不读写磁盘
+    @ObservationIgnored var sample = false
+
     @ObservationIgnored unowned let app: AppModel
     @ObservationIgnored private var opened: [String: Double] = (UserDefaults.standard.dictionary(forKey: "repoOpened") as? [String: Double]) ?? [:]
     @ObservationIgnored private var statusQueue: [String] = []
@@ -69,7 +86,8 @@ final class ReposModel {
     // MARK: 扫描
 
     func scanIfNeeded() {
-        if lastScan == nil || Date().timeIntervalSince(lastScan!) > 600 { scan() }
+        guard !sample else { return }
+        if lastScan == nil || Date().timeIntervalSince(lastScan!) > 600 { scan() } else if worktreeCounts.isEmpty { refreshWorktreeIndex() }
     }
 
     func scan() {
@@ -85,13 +103,14 @@ final class ReposModel {
                 self.lastScan = Date()
                 // 已经查过状态的仓库重新查一次
                 self.requested.removeAll()
+                self.refreshWorktreeIndex()
             }
         }
     }
 
     /// 行出现在屏幕上时再查它的 git 状态（最多同时 4 个）
     func requestStatus(_ path: String) {
-        guard requested.insert(path).inserted else { return }
+        guard !sample, requested.insert(path).inserted else { return }
         statusQueue.append(path)
         pump()
     }
@@ -116,7 +135,8 @@ final class ReposModel {
 
     var visible: [RepoInfo] {
         let q = search.trimmingCharacters(in: .whitespaces).lowercased()
-        let filtered = q.isEmpty ? repos : repos.filter {
+        // 不搜索时，主仓库也在列表里的 worktree 收在主仓库下面（展开看），不单独占一行
+        let filtered = q.isEmpty ? repos.filter { worktreeParents[$0.path] == nil } : repos.filter {
             $0.name.lowercased().contains(q) || $0.path.lowercased().contains(q) || $0.stacks.contains { $0.lowercased().contains(q) }
                 || ($0.branch ?? "").lowercased().contains(q)
         }
@@ -167,6 +187,12 @@ final class ReposModel {
     /// 在终端里运行一条命令（终端 / iTerm 能直接运行 .command；其他终端交给系统的“终端”）
     func runInTerminal(_ command: String, cwd: String?) {
         guard let file = try? ScriptCommands.terminalCommandFile(cwd: cwd, command: command) else { return }
+        openCommandFile(file)
+        if let cwd { markOpened(cwd) }
+    }
+
+    /// 用终端打开一个 .command 文件（新窗口里运行它）。设置里选的是终端 / iTerm 就用它，别的终端交给系统的“终端”
+    func openCommandFile(_ file: String) {
         let runner = terminals.first { $0.id == preferredTerminal && ["com.apple.Terminal", "com.googlecode.iterm2"].contains($0.id) }
             ?? terminals.first { $0.id == "com.apple.Terminal" }
         if let runner {
@@ -174,7 +200,6 @@ final class ReposModel {
         } else {
             NSWorkspace.shared.open(URL(fileURLWithPath: file))
         }
-        if let cwd { markOpened(cwd) }
     }
 
     func openClaude(_ path: String) { runInTerminal("claude", cwd: path) }
@@ -262,6 +287,12 @@ struct ReposView: View {
                 }
             } else {
                 ScrollView {
+                    // 有 worktree 的仓库：一行汇总和“清理 worktree…”（不放在顶上那一排：窗口窄的时候那里已经很挤了）
+                    if !m.worktreeCounts.isEmpty {
+                        WorktreeSummaryBar()
+                            .padding(.horizontal, 24)
+                            .padding(.top, 20)
+                    }
                     LazyVStack(spacing: 0) {
                         ForEach(m.visible) { repo in
                             RepoRow(repo: repo)
@@ -270,9 +301,19 @@ struct ReposView: View {
                     }
                     .padding(.vertical, 4)
                     .studioCard()
-                    .padding(24)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, m.worktreeCounts.isEmpty ? 24 : 12)
+                    .padding(.bottom, m.worktreeCounts.isEmpty ? 0 : 12)
                 }
             }
+        }
+        .pinnedNotice(m.worktreeNotice, kind: m.worktreeNoticeIsFailure ? .failure : .info) { m.worktreeNotice = nil }
+        .worktreeRemovalDialogs(m)
+        .sheet(item: $m.worktreeCleanup) { cleanup in
+            WorktreeCleanupSheet(cleanup: cleanup)
+                .background(GlassBackdrop(dim: 0.55, glows: false))
+                .momentsAppearance(model.prefs.appearanceMode.colorScheme)
+                .environment(model)
         }
         .onAppear {
             m.scanIfNeeded()
@@ -288,8 +329,18 @@ private struct RepoRow: View {
 
     var body: some View {
         let m = model.repos
+        VStack(alignment: .leading, spacing: 0) {
+            row(m)
+            if m.expandedWorktrees.contains(repo.path) {
+                RepoWorktreeList(repo: repo.path)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    private func row(_ m: ReposModel) -> some View {
         let status = m.statuses[repo.path]
-        HStack(spacing: 14) {
+        return HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Text(repo.name).font(.geist(14, .semibold))
@@ -304,6 +355,9 @@ private struct RepoRow: View {
                         if s.behind > 0 { Pill(text: "↓\(s.behind)", color: Theme.sky) }
                     }
                     if repo.isWorktree { Pill(text: L("工作树")) }
+                    if let n = m.worktreeCounts[repo.path] {
+                        WorktreeToggle(count: n, expanded: m.expandedWorktrees.contains(repo.path)) { m.toggleWorktrees(repo.path) }
+                    }
                 }
                 HStack(spacing: 6) {
                     Text(Paths.display(repo.path)).font(.geistMono(10.5)).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle)
@@ -338,6 +392,12 @@ private struct RepoRow: View {
                         Button("git fetch") { m.git(repo.path, ["fetch", "--prune"], title: L("\(repo.name)：git fetch")) }
                         Button("git pull --ff-only") { m.git(repo.path, ["pull", "--ff-only"], title: L("\(repo.name)：git pull")) }
                     }
+                    Section("worktree") {
+                        Button("新建 worktree…") { m.newWorktreeRequest = NewWorktreeRequest(repo: repo.path, name: repo.name) }
+                        if m.worktreeCounts[repo.path] != nil {
+                            Button("清理已合并的 worktree…") { m.startCleanup(repos: [repo.path]) }
+                        }
+                    }
                     Button("清理构建产物…") { model.section = .projects }
                 } label: { Image(systemName: "ellipsis") }
                     .menuStyle(.borderlessButton).fixedSize()
@@ -352,3 +412,31 @@ private struct RepoRow: View {
         .onAppear { m.requestStatus(repo.path) }
     }
 }
+
+#if DEBUG
+extension ReposModel {
+    /// 截图用的示例项目和 worktree（名字、路径都是编的，不跑 git、不读写缓存）
+    func loadSample() {
+        sample = true
+        let now = Date()
+        let code = Paths.join(Paths.home, "code")
+        func repo(_ name: String, _ branch: String, _ stacks: [String], hours: Double) -> RepoInfo {
+            var r = RepoInfo(name: name, path: Paths.join(code, name))
+            r.branch = branch
+            r.stacks = stacks
+            r.lastActivity = now.addingTimeInterval(-hours * 3600)
+            return r
+        }
+        let demo = repo("demo-app", "main", ["Node", "Docker"], hours: 0.2)
+        repos = [demo, repo("notes-api", "feat/search", ["Go"], hours: 5), repo("design-tokens", "main", ["Node"], hours: 30),
+                 repo("infra-scripts", "main", ["Python"], hours: 200)]
+        statuses = [demo.path: RepoStatus(changed: 0, untracked: 0, ahead: 1, behind: 0, upstream: "origin/main"),
+                    repos[1].path: RepoStatus(changed: 3, untracked: 1, ahead: 0, behind: 2, upstream: "origin/feat/search")]
+        lastScan = now
+        let wt = Self.sampleWorktrees(repo: demo.path, now: now)
+        worktreeCounts = [demo.path: wt.worktrees.count, repos[1].path: 1]
+        worktreeStates = [demo.path: RepoWorktreesState(loading: false, result: wt, error: nil)]
+        expandedWorktrees = [demo.path]
+    }
+}
+#endif

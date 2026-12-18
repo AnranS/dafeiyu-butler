@@ -72,4 +72,42 @@ public final class SizeCalculator {
         }
         return result
     }
+
+    /// 占用的空间，以及其中“只有一个硬链接”的文件占的部分——删掉这个目录真正能腾出来的大概就是后者。
+    /// pnpm 这类工具把同一份依赖用硬链接分给好几个项目，删掉其中一处，文件在别处还有链接，一个字节都腾不出来。
+    /// （APFS 克隆出来的文件和原文件共用数据块，这里也算不出来，所以只是估计）
+    public func footprint(of path: String, cancel: CancelToken? = nil) -> (bytes: Int64, unshared: Int64) {
+        var st = stat()
+        guard lstat(path, &st) == 0 else { return (0, 0) }
+        let fmt = st.st_mode & S_IFMT
+        if fmt == S_IFREG {
+            let bytes = Int64(st.st_blocks) * 512
+            return (bytes, st.st_nlink <= 1 ? bytes : 0)
+        }
+        if fmt != S_IFDIR { return (0, 0) }
+        var bytes: Int64 = 0, unshared: Int64 = 0
+        var seenInodes = Set<UInt64>()
+        var stack: [String] = [path]
+        var visited = 0
+        while let dir = stack.popLast() {
+            visited += 1
+            if visited & 63 == 0, cancel?.isCancelled == true { break }
+            reader.forEach(dir) { e in
+                switch e.kind {
+                case .directory:
+                    if !e.isMountPoint { stack.append(Paths.join(dir, e.name)) }
+                case .file:
+                    if e.linkCount > 1 {
+                        if !seenInodes.insert(e.fileID).inserted { return }
+                    } else {
+                        unshared += e.allocatedSize
+                    }
+                    bytes += e.allocatedSize
+                default:
+                    break
+                }
+            }
+        }
+        return (bytes, unshared)
+    }
 }

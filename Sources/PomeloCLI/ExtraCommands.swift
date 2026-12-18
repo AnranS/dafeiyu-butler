@@ -27,7 +27,7 @@ enum ExtraCommands {
                              网络的下载、上传和响应能力（macOS 自带的 networkQuality，约 20 秒）。不写 disk / net 就都测。
                              网络默认连就近节点（上传仍交给苹果分配的节点），--server apple 全部连苹果分配的节点
     """) + "\n" + AudioCommand.usage + "\n" + StartupCommand.usage + "\n" + SysInfoCommand.usage + "\n" + TasksCommand.usage
-        + "\n" + NotesCommand.usage
+        + "\n" + NotesCommand.usage + "\n" + WorktreeCommand.usage
 
     /// 处理了返回 true
     static func handle(_ cmd: String, _ args: [String], json: Bool) -> Bool {
@@ -60,6 +60,8 @@ enum ExtraCommands {
             TasksCommand.run(Array(args.dropFirst(2)), json: json)
         case "notes", "note":
             NotesCommand.run(Array(args.dropFirst(2)), json: json)
+        case "worktree", "worktrees", "wt":
+            WorktreeCommand.run(Array(args.dropFirst(2)), json: json)
         case "sysinfo", "info":
             SysInfoCommand.run(Array(args.dropFirst(2)), json: json)
         case "startup", "login-items":

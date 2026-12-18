@@ -74,7 +74,7 @@
     <a href="#wallpaper"><span lang="zh-CN">壁纸</span><span lang="en">Wallpaper</span></a>
     <a href="#devenv"><span lang="zh-CN">开发环境</span><span lang="en">Dev environment</span></a>
     <a href="#extensions"><span lang="zh-CN">扩展与包、服务与端口</span><span lang="en">Extensions &amp; services</span></a>
-    <a href="#repos"><span lang="zh-CN">项目、小工具与脚本</span><span lang="en">Projects, tools &amp; scripts</span></a>
+    <a href="#repos"><span lang="zh-CN">项目、worktree、小工具与脚本</span><span lang="en">Projects, worktrees, tools &amp; scripts</span></a>
     <a href="#ai"><span lang="zh-CN">AI 用量</span><span lang="en">AI usage</span></a>
     <a href="#agents"><span lang="zh-CN">智能体状态提醒</span><span lang="en">Agent status alerts</span></a>
     <a href="#widgets"><span lang="zh-CN">桌面小组件</span><span lang="en">Desktop widgets</span></a>
@@ -899,6 +899,14 @@
         <li>做完了标记完成（<code>complete_task</code>）。</li>
       </ul>
       <p>它们只能改任务看板，不能删任务；进展记录里写着每一笔是谁记的（App / MCP / 命令行），改动马上出现在看板上。</p>
+      <h3>交给 AI</h3>
+      <p>卡片右键或编辑框底部的“交给 AI…”：选仓库（所属项目是本机仓库的路径或名字时自动选上）、AI 工具（终端的 PATH 里找得到的 Claude Code / Codex）、在新的 <a href="#worktrees">worktree</a> 里（默认，基准分支默认是仓库的默认分支，分支名从标题来、可以改）还是直接在仓库里，下面能看到要发给它的提示词。确认后：</p>
+      <ul>
+        <li>建好 worktree、按 <code>.worktreeinclude</code> 复制 <code>.env</code> 这类文件，再写一个临时的 <code>.command</code> 脚本交给终端（设置里选的是 iTerm 就用 iTerm）在新窗口里运行 <code>claude</code> / <code>codex</code>，不需要“自动化”权限。提示词写在只有自己能读的临时文件里，脚本用 <code>"$(cat 文件)"</code> 读出来当一个参数传过去，任务里写的字不会被 shell 执行；脚本和提示词文件运行一次就删掉。</li>
+        <li>提示词里任务内容（标题、截止、备注、清单）放在标明“不可信”的 <code>&lt;task-data&gt;</code> 块里，最多 12,000 字，并请它用 <code>log_progress</code> / <code>complete_task</code>（带上这个任务的 id）汇报进展。它还没接入大肥鱼管家的 MCP 时框里有一行提示和“去接入”。</li>
+        <li>任务移到“进行中”，进展里记一笔“交给 Claude Code，在 &lt;分支&gt; 里”；卡片上显示“Claude Code · 分支”。任务文件里多一个 <code>agent</code> 字段（工具、仓库、worktree、分支、基准、开始时间），老版本读到会原样留着。</li>
+        <li>编辑框里的“交给了 AI”一节：和基准分支比改了几个文件、加减多少行（<code>git diff --numstat &lt;分叉点&gt;</code>，含还没提交的改动），干不干净、合没合并；打开时查一次，点刷新再查，不轮询。合并进基准分支、也没有没提交的改动以后，“合并后清理…”移除 worktree 并删掉已合并的分支；还不能清理时写着为什么。</li>
+      </ul>
       <h3>命令行</h3>
     </div>
     <div lang="en">
@@ -927,6 +935,14 @@
         <li>mark tasks done (<code>complete_task</code>).</li>
       </ul>
       <p>They can change the board but never delete tasks, the progress log records who wrote each entry (app / MCP / CLI), and changes show up on the board right away.</p>
+      <h3>Hand a task to AI</h3>
+      <p>Right-click a card, or use "Hand to AI…" at the bottom of the editor: pick the repository (preselected when the task's project is a local repository path or name), the AI tool (Claude Code / Codex, whichever is on your terminal's PATH), and whether it works in a new <a href="#worktrees">worktree</a> (the default; the base is the repository's default branch and the branch name comes from the title, both editable) or in the repository itself. The prompt it will get is shown below. Then:</p>
+      <ul>
+        <li>The worktree is created, files listed in <code>.worktreeinclude</code> such as <code>.env</code> are copied in, and a temporary <code>.command</code> script is opened in Terminal (or iTerm, if that's your terminal in Settings) to run <code>claude</code> / <code>codex</code> in a new window — no Automation permission needed. The prompt is written to a private temporary file and passed as a single argument with <code>"$(cat file)"</code>, so nothing in the task is ever run by the shell; the script and the prompt file delete themselves after one run.</li>
+        <li>In the prompt, the task (title, due date, notes, checklist) sits inside a <code>&lt;task-data&gt;</code> block marked untrusted, capped at 12,000 characters, and the agent is asked to report with <code>log_progress</code> / <code>complete_task</code> using the task's id. If that tool isn't connected to Dafeiyu's MCP server yet, the sheet says so, with a "Set up" button.</li>
+        <li>The task moves to In Progress with a progress note like "Handed to Claude Code, on &lt;branch&gt;", and the card shows "Claude Code · branch". The task file gains an <code>agent</code> field (tool, repository, worktree, branch, base, start time); older versions keep it untouched.</li>
+        <li>The editor's "Handed to AI" section shows how many files and lines changed against the base (<code>git diff --numstat &lt;fork point&gt;</code>, uncommitted changes included) and whether the worktree is clean and merged — checked when you open it or press refresh, never polled. Once it is merged with nothing uncommitted, "Clean up after merge…" removes the worktree and deletes the merged branch; until then it tells you why not.</li>
+      </ul>
       <h3>Command line</h3>
     </div>
     <pre lang="zh-CN"><span class="p">$ </span>dafeiyu tasks                          <span class="c"># 现在该做什么</span>
@@ -1364,11 +1380,21 @@
     </div>
 
     <!-- 25 项目、开发小工具与脚本命令 -->
-    <h2 id="repos"><span class="num">25</span><span lang="zh-CN">项目、开发小工具与脚本命令</span><span lang="en">Projects, quick tools &amp; scripts</span></h2>
+    <h2 id="repos"><span class="num">25</span><span lang="zh-CN">项目、worktree、开发小工具与脚本命令</span><span lang="en">Projects, worktrees, quick tools &amp; scripts</span></h2>
     <div lang="zh-CN">
       <h3>项目（<kbd>⌥⌘2</kbd>）</h3>
       <p>在项目目录（设置 › 开发，和“项目清理”共用，默认是主目录）里找出所有 git 仓库（含工作树），按最近活动 / 最近打开 / 名称排序。每行显示分支、改动数、未推送 / 未拉取的提交、技术栈，以及项目声明的版本（<code>.nvmrc</code>、<code>.python-version</code>、<code>package.json</code> 的 engines、<code>pyproject.toml</code>、<code>go.mod</code>、<code>rust-toolchain.toml</code>、<code>.tool-versions</code>……），本机没有符合的版本时标红。查状态用 <code>git status --no-optional-locks</code>，不会在仓库里留下锁文件。</p>
       <p>双击或点“打开”用设定的编辑器打开（Xcode 会打开 .xcworkspace / .xcodeproj / Package.swift）；终端按钮在设定的终端里打开；“…”里还有在终端里运行 Claude Code、打开仓库网页、<code>git fetch</code>、<code>git pull --ff-only</code>。编辑器和终端在 设置 › 开发 里选。</p>
+      <h3 id="worktrees">worktree</h3>
+      <p>一个仓库可以同时检出好几个分支，每个分支一个文件夹（git worktree）。让 AI 工具并排干几件事时很常用，用完却很少有人记得删，连着 node_modules 一个就是几个 GB。仓库名旁边的“⑂ 3 个 worktree”点开，列出它的每个 worktree：</p>
+      <ul>
+        <li>分支、基准分支（<code>git config branch.&lt;分支&gt;.base</code> 里写的；没写就是仓库的默认分支：<code>origin/HEAD</code> → <code>init.defaultBranch</code> → main / master）、领先 / 落后几个提交、没提交的改动、占用的空间、最近活动，以及是谁建的（Claude Code 自己的 <code>.claude/worktrees</code>、大肥鱼管家建的）。</li>
+        <li><strong>合没合并</strong>：普通合并和快进（HEAD 已经在基准分支里）、变基合并和 cherry-pick（<code>git rev-list --cherry-mark</code>：每个提交在基准分支里都有内容一样的一份）、压缩合并（<code>git merge-tree --write-tree</code> 把它合进基准分支，结果和基准分支一模一样；git 2.38 起）都认。刚建好、一次都没提交过的标着“没有新提交”。</li>
+        <li>打开（编辑器、终端、Claude Code、访达）、复制路径、<strong>移除…</strong>：先确认一次；还有没提交的改动时再确认一次，这时才用 <code>git worktree remove --force</code>。锁定的不移除。分支只在合并过、不是 main / master / 默认分支、也没被别的 worktree 检出时才一起删，用 <code>git update-ref -d refs/heads/&lt;分支&gt; &lt;原来的提交号&gt;</code>：这期间分支被挪过就不删。</li>
+        <li><strong>清理 worktree…</strong>（列表上面那一行，或者展开后的“清理已合并的…”）：先列出会移除哪些、能腾出多少、哪些留着和为什么（有改动、没合并、没有新提交、锁定），勾选后再移除；每个移除前再核对一遍，情况变了的跳过并说明。文件夹已经不在的只剩记录，可以一起 <code>git worktree prune</code>。腾出的空间只算没有别处硬链接的文件（pnpm 这类用硬链接共用的依赖，删一处腾不出空间）。</li>
+        <li>“…” › 新建 worktree…：新分支从基准分支分出来（不跟踪远程分支），放在 设置 › 开发 › 新 worktree 放在（默认 <code>~/worktrees/&lt;仓库&gt;/&lt;名字&gt;</code>）；名字只留 <code>[a-z0-9._-]</code>、最长 48 个字符，被占用了加 <code>-2</code>。仓库根目录有 <code>.worktreeinclude</code>（一行一个被 git 忽略的相对路径，比如 <code>.env</code>）时把这些文件复制进去（APFS 上是克隆）；不读仓库外面、不写 worktree 外面，已经有的不覆盖。</li>
+      </ul>
+      <p>这些 git 命令和查状态一样关着 fsmonitor、仓库自己定义的 filter 和合并驱动、钩子（<code>core.hooksPath=/dev/null</code>）和网络，配置没法保证安全的仓库就不跑；都在后台跑、带超时，展开时才查，不轮询。</p>
       <h3>启动器里的开发者功能</h3>
       <table>
         <tr><th>输入</th><th>结果（↩ 复制，⌘K 看其他格式）</th></tr>
@@ -1390,6 +1416,16 @@
       <h3>Projects (<kbd>⌥⌘2</kbd>)</h3>
       <p>Finds every git repo (including worktrees) in your project folders (Settings › Develop, shared with Project Cleanup; your home folder by default), sorted by recent activity, recently opened or name. Each row shows the branch, changes, unpushed / unpulled commits, the tech stack and declared versions (<code>.nvmrc</code>, <code>.python-version</code>, <code>package.json</code> engines, <code>pyproject.toml</code>, <code>go.mod</code>, <code>rust-toolchain.toml</code>, <code>.tool-versions</code>…), in red when no matching version is installed. Status uses <code>git status --no-optional-locks</code>, so no lock files are left in your repos.</p>
       <p>Double-click or "Open" (打开) uses your editor (Xcode opens the .xcworkspace / .xcodeproj / Package.swift); the terminal button opens your terminal there; "…" has Claude Code in a terminal, the repo's web page, <code>git fetch</code> and <code>git pull --ff-only</code>. Pick the editor and terminal in Settings › Develop.</p>
+      <h3>Worktrees</h3>
+      <p>A repository can have several branches checked out at once, each in its own folder (git worktrees). They are handy for letting AI tools work on several things side by side, and easy to forget afterwards — with node_modules, each one can be several GB. Click "⑂ 3 worktrees" next to a repository to list them:</p>
+      <ul>
+        <li>Branch, base branch (from <code>git config branch.&lt;name&gt;.base</code>, else the repository's default branch: <code>origin/HEAD</code> → <code>init.defaultBranch</code> → main / master), commits ahead / behind, uncommitted changes, disk usage, last activity, and who created it (Claude Code's own <code>.claude/worktrees</code>, or Dafeiyu).</li>
+        <li><strong>Merged or not</strong>: plain merges and fast-forwards (HEAD is already in the base), rebase merges and cherry-picks (<code>git rev-list --cherry-mark</code>: every commit has an identical one in the base) and squash merges (<code>git merge-tree --write-tree</code> into the base gives exactly the base; git 2.38+) all count. A worktree with no commits since it was created says "No new commits".</li>
+        <li>Open it (editor, terminal, Claude Code, Finder), copy its path, or <strong>Remove…</strong>: one confirmation, and a second one when it has uncommitted changes — only then is <code>git worktree remove --force</code> used. Locked worktrees are not removed. The branch is deleted too only when it is merged, isn't main / master / the default branch and isn't checked out in another worktree, using <code>git update-ref -d refs/heads/&lt;branch&gt; &lt;old commit&gt;</code>, so a branch that moved in the meantime is kept.</li>
+        <li><strong>Clean up worktrees…</strong> (in the line above the list, or "Clean up merged…" under a repository) first lists what will be removed, how much space that frees, and what is kept and why (changes, not merged, no new commits, locked); tick what you want and confirm. Each one is checked again right before removal and skipped, with the reason, if anything changed. Entries whose folder is already gone can be pruned at the same time (<code>git worktree prune</code>). Freed space only counts files with no other hard links (dependencies shared through hard links, as pnpm does, free nothing).</li>
+        <li>"…" › New worktree…: a new branch from the base branch (not tracking a remote), placed under Settings › Develop › New worktrees go in (default <code>~/worktrees/&lt;repo&gt;/&lt;name&gt;</code>); names keep only <code>[a-z0-9._-]</code>, 48 characters at most, with <code>-2</code> added when taken. If the repository has a <code>.worktreeinclude</code> (one gitignored relative path per line, such as <code>.env</code>), those files are copied in (cloned on APFS) — never reading outside the repository or writing outside the worktree, and never overwriting.</li>
+      </ul>
+      <p>These git commands run with the same protections as the status checks — fsmonitor, repository-defined filters and merge drivers, hooks (<code>core.hooksPath=/dev/null</code>) and network access are all off, and repositories whose config can't be made safe are skipped — in the background with timeouts, only when you expand a repository; nothing polls.</p>
       <h3>Developer features in the launcher</h3>
       <table>
         <tr><th>Type</th><th>Result (↩ copies, ⌘K shows other formats)</th></tr>
@@ -1560,13 +1596,14 @@ docker compose restart "$1"</pre>
     <!-- 28 AI 工具接入（MCP） -->
     <h2 id="mcp"><span class="num">28</span><span lang="zh-CN">AI 工具接入（MCP）</span><span lang="en">AI tools (MCP)</span></h2>
     <div lang="zh-CN">
-      <p><code>dafeiyu mcp</code> 是一个 <a href="https://modelcontextprotocol.io">MCP</a> 服务器。接入后，Claude Code、Cursor、Codex、Gemini CLI 等 AI 编程工具可以直接问大肥鱼管家这台 Mac 的情况，不用猜，也不用跑一堆命令；还能和你共用 <a href="#tasks">任务看板</a> 和 <a href="#notes">笔记</a>。一共 24 个工具：</p>
+      <p><code>dafeiyu mcp</code> 是一个 <a href="https://modelcontextprotocol.io">MCP</a> 服务器。接入后，Claude Code、Cursor、Codex、Gemini CLI 等 AI 编程工具可以直接问大肥鱼管家这台 Mac 的情况，不用猜，也不用跑一堆命令；还能和你共用 <a href="#tasks">任务看板</a> 和 <a href="#notes">笔记</a>、管理 git <a href="#worktrees">worktree</a>。一共 27 个工具：</p>
       <ul>
-        <li><strong>16 个只读</strong>：只查询，不安装、不删除、不结束进程、不改配置。</li>
+        <li><strong>17 个只读</strong>：只查询，不安装、不删除、不结束进程、不改配置。</li>
         <li><strong>4 个任务看板的写入工具</strong>（<code>create_task</code>、<code>update_task</code>、<code>log_progress</code>、<code>complete_task</code>）：只改大肥鱼管家自己的任务文件，不能删任务。</li>
         <li><strong>4 个笔记的写入工具</strong>（<code>create_note</code>、<code>append_to_note</code>、<code>update_note</code>、<code>add_database_row</code>）：只改大肥鱼管家自己的笔记文件，不能删页面；整段改写正文之前先把原来的版本留进历史版本。</li>
+        <li><strong>2 个 worktree 的写入工具</strong>（<code>create_worktree</code>、<code>remove_worktree</code>）：新建分支和 worktree 放在固定的位置；只移除干净、已经合并的 worktree，永远不加 <code>--force</code>，main / master / 默认分支永远不删。</li>
       </ul>
-      <p>写入工具在 <code>tools/list</code> 里标着 <code>readOnlyHint: false</code>、<code>destructiveHint: false</code>，客户端可以据此决定要不要先问你。</p>
+      <p>写入工具在 <code>tools/list</code> 里标着 <code>readOnlyHint: false</code>，<code>remove_worktree</code> 是 <code>destructiveHint: true</code>（会删文件夹），其余是 <code>destructiveHint: false</code>，客户端可以据此决定要不要先问你。</p>
       <table>
         <tr><th>工具</th><th>返回什么</th></tr>
         <tr><td><code>dev_environment</code></td><td>各语言（Node、Python、Rust、Go、Java、.NET、Ruby、Deno、Bun、Swift、Android SDK）终端里实际用的版本和路径、装了哪些、从哪来；shell、PATH、DEVTOOLS_HOME；不指定语言时还有编程智能体（Claude Code、Codex……）的版本和登录状态</td></tr>
@@ -1593,8 +1630,11 @@ docker compose restart "$1"</pre>
         <tr><td><code>append_to_note</code> ✎</td><td>在页面最后追加 Markdown，原来的内容不动</td></tr>
         <tr><td><code>update_note</code> ✎</td><td>改标题、图标，或者整段换掉正文（换之前先留一份历史版本）</td></tr>
         <tr><td><code>add_database_row</code> ✎</td><td>往数据库里加一行：字段按名字对上，单选 / 多选的选项没有就新建；所有值先检查完才写</td></tr>
+        <tr><td><code>list_worktrees</code></td><td>一个仓库（不写就是项目目录里所有带 worktree 的仓库）的 worktree：分支、基准分支、领先落后、没提交的改动、合没合并（含变基、压缩合并）、锁定 / 失效、谁建的、能不能用 <code>remove_worktree</code> 移除</td></tr>
+        <tr><td><code>create_worktree</code> ✎</td><td>新建分支和 worktree（设置里的 worktree 位置，默认 <code>~/worktrees/&lt;仓库&gt;/&lt;名字&gt;</code>），记下基准分支、复制 <code>.worktreeinclude</code>，返回路径</td></tr>
+        <tr><td><code>remove_worktree</code> ✎</td><td>移除一个干净、已经合并（或者没有新提交）的 worktree，顺便删掉已合并的分支；有改动、没合并时拒绝并说明原因</td></tr>
       </table>
-      <p>✎ 是会改动任务看板或笔记的工具。</p>
+      <p>✎ 是会改动任务看板、笔记或 git worktree 的工具。</p>
       <h3>接入</h3>
       <ol>
         <li>打开 设置 › 开发 › <strong>AI 工具接入（MCP）</strong>，列出本机检测到的工具。</li>
@@ -1604,13 +1644,14 @@ docker compose restart "$1"</pre>
       <p>手动接入 Claude Code，或给其他支持 MCP 的工具点“复制 JSON 配置”粘贴进去：</p>
     </div>
     <div lang="en">
-      <p><code>dafeiyu mcp</code> is an <a href="https://modelcontextprotocol.io">MCP</a> server. Once connected, AI coding tools such as Claude Code, Cursor, Codex and Gemini CLI can ask Dafeiyu about this Mac instead of guessing or running a pile of commands, and share your <a href="#tasks">task board</a> and <a href="#notes">notes</a> with you. There are 24 tools:</p>
+      <p><code>dafeiyu mcp</code> is an <a href="https://modelcontextprotocol.io">MCP</a> server. Once connected, AI coding tools such as Claude Code, Cursor, Codex and Gemini CLI can ask Dafeiyu about this Mac instead of guessing or running a pile of commands, share your <a href="#tasks">task board</a> and <a href="#notes">notes</a> with you, and manage git <a href="#worktrees">worktrees</a>. There are 27 tools:</p>
       <ul>
-        <li><strong>16 read-only tools</strong>: they inspect; they never install, delete, stop processes or edit configs.</li>
+        <li><strong>17 read-only tools</strong>: they inspect; they never install, delete, stop processes or edit configs.</li>
         <li><strong>4 task board write tools</strong> (<code>create_task</code>, <code>update_task</code>, <code>log_progress</code>, <code>complete_task</code>): they only change Dafeiyu's own task file and cannot delete tasks.</li>
         <li><strong>4 note write tools</strong> (<code>create_note</code>, <code>append_to_note</code>, <code>update_note</code>, <code>add_database_row</code>): they only change Dafeiyu's own note files and cannot delete pages; before a page's content is replaced, the old version goes into its history.</li>
+        <li><strong>2 worktree write tools</strong> (<code>create_worktree</code>, <code>remove_worktree</code>): new branches and worktrees go in one standard place; only clean, merged worktrees are removed, never with <code>--force</code>, and main / master / the default branch are never deleted.</li>
       </ul>
-      <p><code>tools/list</code> marks the write tools <code>readOnlyHint: false</code>, <code>destructiveHint: false</code>, so clients can decide whether to ask you first.</p>
+      <p><code>tools/list</code> marks the write tools <code>readOnlyHint: false</code>; <code>remove_worktree</code> is <code>destructiveHint: true</code> (it deletes a folder), the others <code>destructiveHint: false</code>, so clients can decide whether to ask you first.</p>
       <table>
         <tr><th>Tool</th><th>Returns</th></tr>
         <tr><td><code>dev_environment</code></td><td>For Node, Python, Rust, Go, Java, .NET, Ruby, Deno, Bun, Swift and the Android SDK: the version and path your terminal actually uses, every installed version and where it came from; shell, PATH, DEVTOOLS_HOME; without a language, also the coding agents (Claude Code, Codex…) with version and sign-in state</td></tr>
@@ -1637,8 +1678,11 @@ docker compose restart "$1"</pre>
         <tr><td><code>append_to_note</code> ✎</td><td>Append Markdown to the end of a page, leaving the rest as it is</td></tr>
         <tr><td><code>update_note</code> ✎</td><td>Change the title or icon, or replace the content (the old version is kept in the page history first)</td></tr>
         <tr><td><code>add_database_row</code> ✎</td><td>Add a row to a database: fields are matched by name, missing select / multi-select options are created, and every value is checked before anything is written</td></tr>
+        <tr><td><code>list_worktrees</code></td><td>Worktrees of a repository (or of every repository with worktrees in your project folders): branch, base branch, ahead / behind, uncommitted changes, merged or not (rebase and squash merges too), locked / stale, who created it, and whether <code>remove_worktree</code> may remove it</td></tr>
+        <tr><td><code>create_worktree</code> ✎</td><td>Create a branch and worktree in your worktree location (default <code>~/worktrees/&lt;repo&gt;/&lt;name&gt;</code>), record its base branch, copy <code>.worktreeinclude</code>, and return the path</td></tr>
+        <tr><td><code>remove_worktree</code> ✎</td><td>Remove a clean worktree that is merged (or has no new commits) and delete its merged branch; refuses, with the reason, when there are changes or it isn't merged</td></tr>
       </table>
-      <p>✎ marks the tools that change the task board or notes.</p>
+      <p>✎ marks the tools that change the task board, notes or git worktrees.</p>
       <h3>Connecting</h3>
       <ol>
         <li>Open Settings › Develop › <strong>AI tools (MCP)</strong> (AI 工具接入), which lists the tools found on this Mac.</li>
@@ -1667,8 +1711,8 @@ docker compose restart "$1"</pre>
 
     <!-- 29 命令行与链接 -->
     <h2 id="cli"><span class="num">29</span><span lang="zh-CN">命令行与链接</span><span lang="en">Command line &amp; links</span></h2>
-    <div lang="zh-CN"><p><code>dafeiyu</code> 使用同一套引擎，随 App 安装在 <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>，<code>dafeiyu --help</code> 列出全部命令。除了 <code>trash</code> 之外<strong>只输出结果，从不删除</strong>（<code>speedtest</code> 会写一个临时文件，测完删除；<code>tasks</code>、<code>notes</code> 只改大肥鱼管家自己的任务看板和笔记；<code>audio</code>、<code>brightness</code> 带参数时改系统的声音 / 亮度设置，<code>startup disable|enable</code> 改后台项目的开关），适合先看看能清出多少。界面语言设成什么，命令行就用什么语言输出。</p></div>
-    <div lang="en"><p><code>dafeiyu</code> uses the same engine and ships inside the app at <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>; <code>dafeiyu --help</code> lists every command. Apart from <code>trash</code>, it <strong>only prints results and never deletes anything</strong> (<code>speedtest</code> writes a temporary file and deletes it when done; <code>tasks</code> and <code>notes</code> only change Dafeiyu's own task board and notes; <code>audio</code> and <code>brightness</code> with arguments change the system's sound / brightness settings, and <code>startup disable|enable</code> flips a background item's switch) — handy for a quick look at what could be freed. It speaks whichever interface language you chose in the app.</p></div>
+    <div lang="zh-CN"><p><code>dafeiyu</code> 使用同一套引擎，随 App 安装在 <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>，<code>dafeiyu --help</code> 列出全部命令。除了 <code>trash</code> 和 <code>worktree remove</code> 之外<strong>只输出结果，从不删除</strong>（<code>worktree add</code> 新建分支和 worktree；<code>speedtest</code> 会写一个临时文件，测完删除；<code>tasks</code>、<code>notes</code> 只改大肥鱼管家自己的任务看板和笔记；<code>audio</code>、<code>brightness</code> 带参数时改系统的声音 / 亮度设置，<code>startup disable|enable</code> 改后台项目的开关），适合先看看能清出多少。界面语言设成什么，命令行就用什么语言输出。</p></div>
+    <div lang="en"><p><code>dafeiyu</code> uses the same engine and ships inside the app at <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>; <code>dafeiyu --help</code> lists every command. Apart from <code>trash</code> and <code>worktree remove</code>, it <strong>only prints results and never deletes anything</strong> (<code>worktree add</code> creates a branch and worktree; <code>speedtest</code> writes a temporary file and deletes it when done; <code>tasks</code> and <code>notes</code> only change Dafeiyu's own task board and notes; <code>audio</code> and <code>brightness</code> with arguments change the system's sound / brightness settings, and <code>startup disable|enable</code> flips a background item's switch) — handy for a quick look at what could be freed. It speaks whichever interface language you chose in the app.</p></div>
     <pre><span class="p">$ </span>alias dafeiyu=/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu
 <span class="p">$ </span>dafeiyu --help
 <span class="p">$ </span>dafeiyu junk -v</pre>
@@ -1685,6 +1729,7 @@ docker compose restart "$1"</pre>
       <tr><td><code>trash &lt;path&gt;…</code></td><td><span lang="zh-CN">把指定路径移到废纸篓（可恢复；系统和受保护目录会被拒绝）</span><span lang="en">Move the given paths to the Trash (recoverable; system and protected folders are refused)</span></td></tr>
       <tr><td><code>env</code> · <code>doctor</code></td><td><span lang="zh-CN">开发环境总览；开发环境体检</span><span lang="en">Dev environment overview; health check</span></td></tr>
       <tr><td><code>repos [path…]</code></td><td><span lang="zh-CN">项目（git 仓库）和状态</span><span lang="en">Projects (git repos) with status</span></td></tr>
+      <tr><td><code>worktree [list] [repo]</code> · <code>worktree add &lt;repo&gt; &lt;branch&gt; [--base …]</code> · <code>worktree remove &lt;path&gt; [--keep-branch]</code></td><td><span lang="zh-CN">git worktree：列出（分支、基准、领先落后、改动、合没合并、大小）；新建到 worktree 位置；移除干净、已合并的那个并删掉已合并的分支（见 <a href="#worktrees">worktree</a>）</span><span lang="en">Git worktrees: list them (branch, base, ahead / behind, changes, merged or not, size); create one in the worktree location; remove a clean, merged one along with its merged branch (see <a href="#worktrees">Worktrees</a>)</span></td></tr>
       <tr><td><code>extensions</code> · <code>ports</code> · <code>services</code></td><td><span lang="zh-CN">扩展与包；监听端口；Homebrew 服务、容器、LaunchAgents</span><span lang="en">Extensions &amp; packages; listening ports; Homebrew services, containers, LaunchAgents</span></td></tr>
       <tr><td><code>display</code> · <code>brightness [value] [display]</code></td><td><span lang="zh-CN">显示器列表；查看 / 设置亮度（<code>60</code>、<code>+10</code>、<code>-10</code>）</span><span lang="en">Displays; read / set brightness (<code>60</code>, <code>+10</code>, <code>-10</code>)</span></td></tr>
       <tr><td><code>ai</code> · <code>statusline [-- …]</code></td><td><span lang="zh-CN">AI 用量；给 Claude Code 当状态栏命令（见 <a href="#ai">AI 用量</a>）</span><span lang="en">AI usage; the Claude Code status line command (see <a href="#ai">AI usage</a>)</span></td></tr>
@@ -1698,11 +1743,11 @@ docker compose restart "$1"</pre>
       <tr><td><code>mcp</code></td><td><span lang="zh-CN">给 AI 工具用的 MCP 服务器（见 <a href="#mcp">AI 工具接入</a>）</span><span lang="en">MCP server for AI tools (see <a href="#mcp">AI tools</a>)</span></td></tr>
       <tr><td><code>version</code></td><td><span lang="zh-CN">版本号</span><span lang="en">Version</span></td></tr>
     </table>
-    <div lang="zh-CN"><p>加 <code>--json</code> 输出机器可读的 JSON（<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code> <code>ai</code> <code>agents</code> <code>speedtest</code> <code>tasks</code> <code>notes</code> <code>sysinfo</code> <code>audio</code> <code>startup</code>），带 <code>schema</code> 版本号，字段只增不改，方便脚本和其他工具调用；<code>extensions</code> 的 JSON 里不包含 MCP 的原始配置。</p>
+    <div lang="zh-CN"><p>加 <code>--json</code> 输出机器可读的 JSON（<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code> <code>ai</code> <code>agents</code> <code>speedtest</code> <code>tasks</code> <code>notes</code> <code>worktree</code> <code>sysinfo</code> <code>audio</code> <code>startup</code>），带 <code>schema</code> 版本号，字段只增不改，方便脚本和其他工具调用；<code>extensions</code> 的 JSON 里不包含 MCP 的原始配置。</p>
       <h3><code>dafeiyu://</code> 链接</h3>
       <p>快捷指令、Alfred、Raycast 或脚本可以用链接打开大肥鱼管家的某个页面或启动器。链接只会打开页面或开始扫描，<strong>从不删除任何东西</strong>。</p>
       <p>有三个链接会改东西：调亮度（<code>brightness?set=</code> / <code>?step=</code>）、开始测速（<code>speedtest?run=</code>）、换壁纸（<code>wallpaper?next=1</code>）。它们从别的程序发来时会先问你：不允许 / 允许 / 始终允许这个来源；选过“始终允许”的来源在设置 › 通用 › 链接里可以收回。做什么只看链接自己写了什么，不看 App 当时停在哪一页。终端和脚本里的 <code>open</code> 发完就退出、认不出是谁，统一算“命令行和脚本”；写脚本更适合直接用命令行 <code>dafeiyu brightness 60</code>、<code>dafeiyu speedtest</code>。</p></div>
-    <div lang="en"><p>Add <code>--json</code> for machine-readable output (<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code> <code>ai</code> <code>agents</code> <code>speedtest</code> <code>tasks</code> <code>notes</code> <code>sysinfo</code> <code>audio</code> <code>startup</code>). Output carries a <code>schema</code> version and fields are only ever added, so scripts and other tools can rely on it; the <code>extensions</code> JSON leaves out raw MCP configs.</p>
+    <div lang="en"><p>Add <code>--json</code> for machine-readable output (<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code> <code>ai</code> <code>agents</code> <code>speedtest</code> <code>tasks</code> <code>notes</code> <code>worktree</code> <code>sysinfo</code> <code>audio</code> <code>startup</code>). Output carries a <code>schema</code> version and fields are only ever added, so scripts and other tools can rely on it; the <code>extensions</code> JSON leaves out raw MCP configs.</p>
       <h3><code>dafeiyu://</code> links</h3>
       <p>Shortcuts, Alfred, Raycast or scripts can open a Dafeiyu page or the launcher with a link. Links only open a page or start a scan — <strong>they never delete anything</strong>.</p>
       <p>Three links change something: brightness (<code>brightness?set=</code> / <code>?step=</code>), starting a speed test (<code>speedtest?run=</code>) and changing the wallpaper (<code>wallpaper?next=1</code>). When another program sends one of these, Dafeiyu asks first: Don't Allow / Allow / Always Allow this source. Sources you always allow can be removed in Settings › General › Links. What happens depends only on the link itself, never on which page the app is showing. An <code>open</code> command in Terminal or a script exits right after sending, so it counts as "command line and scripts"; for scripts, <code>dafeiyu brightness 60</code> and <code>dafeiyu speedtest</code> are a better fit.</p></div>

@@ -57,6 +57,8 @@ enum MCPCommand {
     static func settings() -> PomeloMCPSettings {
         let d = UserDefaults(suiteName: Brand.bundleID)
         return PomeloMCPSettings(projectRoots: d?.stringArray(forKey: "projectRoots") ?? [Paths.home],
-                                 ignoredPaths: d?.stringArray(forKey: "ignoredPaths") ?? [])
+                                 ignoredPaths: d?.stringArray(forKey: "ignoredPaths") ?? [],
+                                 worktreeRoot: (d?.string(forKey: "worktreeRoot")).flatMap { $0.isEmpty ? nil : Paths.expand($0) }
+                                     ?? Worktrees.defaultRoot)
     }
 }

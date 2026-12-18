@@ -100,12 +100,16 @@ SOFTWARE.
 - T3 Code：https://github.com/pingdotgg/t3code（MIT License）
 - Orca：https://github.com/stablyai/orca（MIT License）
 
-“智能体状态提醒”和开发环境页的“编程智能体”参考了这两个项目的思路（ideas adapted from T3 Code and Orca），代码为独立实现，没有使用它们的代码：
+下面这些功能参考了这两个项目的思路（ideas adapted from T3 Code and Orca），代码用 Swift 独立实现，没有使用它们的代码，界面里也不出现它们的名字和标志：
 
-- Orca：用 Claude Code / Codex 自己的钩子（hooks）拿到会话状态，以及哪些钩子事件对应“进行中 / 在等你 / 做完了 / 出错了”的对照；
-  同一个会话短时间内的通知冷却；
-- T3 Code：会话状态的优先级（等你批准 > 等你回答 > 进行中 > 出错了 > 做完了），通知的规矩（启动时的旧事件不发、每次等待只提醒一次、
-  “做完了”稍等再发），以及按可执行文件探测命令行工具版本并缓存的做法。
+- 智能体状态提醒：用 Claude Code / Codex 自己的钩子（hooks）拿到会话状态，以及哪些钩子事件对应“进行中 / 在等你 / 做完了 / 出错了”（Orca）；
+  同一个会话短时间内的通知冷却（Orca）；会话状态的优先级（等你批准 > 等你回答 > 进行中 > 出错了 > 做完了）和通知的规矩
+  （启动时的旧事件不发、每次等待只提醒一次、“做完了”稍等再发）（T3 Code）
+- 开发环境页的“编程智能体”：按可执行文件探测命令行工具版本并缓存的做法（T3 Code）
+- “项目”页的 worktree 管理与清理、任务“交给 AI”：基准分支记在 `git config branch.<分支>.base`；合没合并按祖先、`rev-list --cherry-mark`、
+  `merge-tree --write-tree` 三种方式判断；删分支时带上原来的提交号；估算腾出的空间时不算有别处硬链接的文件；
+  `.worktreeinclude` 列出要复制进新 worktree 的被忽略文件；交给 agent 的工作项内容放进标明“不可信”的块里并限长
+  （`Sources/PomeloCore/Dev/Worktrees.swift`、`Sources/PomeloCore/Tasks/AgentHandoff.swift`）
 
 ## 奶蛙形象
 

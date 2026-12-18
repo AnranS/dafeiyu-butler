@@ -37,6 +37,9 @@ struct TaskEditorSheet: View {
                         .padding(.vertical, 8)
                         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
                     fields
+                    if let run = (state.original.flatMap { m.board.task($0.id) } ?? draft).agent {
+                        AgentRunSection(task: draft, run: run)
+                    }
                     notesSection
                     checklistSection
                     logSection
@@ -322,11 +325,32 @@ struct TaskEditorSheet: View {
 
     // MARK: 底部
 
+    /// 框里现在的样子（还没按回车的清单项、进展也算上）
+    private var currentState: TaskEditorState {
+        var d = draft
+        let pendingItem = newItem.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !pendingItem.isEmpty {
+            d.checklist.append(TaskChecklistItem(id: TaskIDs.make(length: 3, avoiding: Set(d.checklist.map(\.id))), text: pendingItem))
+        }
+        let pendingNote = newNote.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !pendingNote.isEmpty { d.log.append(TaskLogEntry(date: Date(), text: pendingNote, source: .app)) }
+        d.tags = TaskBoard.splitTags(tagsText)
+        var s = state
+        s.draft = d
+        return s
+    }
+
     private func footer(_ m: TaskBoardModel) -> some View {
         HStack(spacing: 10) {
             if !state.isNew {
                 Button(role: .destructive) { confirmDelete = true } label: { Label(L("删除"), systemImage: "trash") }
                     .buttonStyle(StudioButtonStyle(kind: .quiet))
+                if draft.agent?.hasLiveWorktree != true && draft.status != .done {
+                    Button { m.startHandoffFromEditor(currentState) } label: { Label(L("交给 AI…"), systemImage: "sparkles") }
+                        .buttonStyle(StudioButtonStyle(kind: .quiet))
+                        .help(L("新建一个 worktree，在终端里让 Claude Code / Codex 带着这个任务开工（会先保存框里的改动）"))
+                        .disabled(draft.title.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
             }
             Spacer()
             if draft.title.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -334,20 +358,7 @@ struct TaskEditorSheet: View {
             }
             Button(L("取消")) { m.editor = nil }
                 .keyboardShortcut(.cancelAction)
-            Button(state.isNew ? L("添加") : L("保存")) {
-                var d = draft
-                // 还没按回车的清单项、进展也算上
-                let pendingItem = newItem.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !pendingItem.isEmpty {
-                    d.checklist.append(TaskChecklistItem(id: TaskIDs.make(length: 3, avoiding: Set(d.checklist.map(\.id))), text: pendingItem))
-                }
-                let pendingNote = newNote.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !pendingNote.isEmpty { d.log.append(TaskLogEntry(date: Date(), text: pendingNote, source: .app)) }
-                d.tags = TaskBoard.splitTags(tagsText)
-                var s = state
-                s.draft = d
-                m.save(s)
-            }
+            Button(state.isNew ? L("添加") : L("保存")) { m.save(currentState) }
             .buttonStyle(StudioButtonStyle(kind: .primary))
             .keyboardShortcut(.return, modifiers: .command)
             .disabled(draft.title.trimmingCharacters(in: .whitespaces).isEmpty)

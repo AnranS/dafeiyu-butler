@@ -608,6 +608,61 @@ extension AppModel {
                     await shot("tasks-editor-new", view: TaskEditorSheet(state: TaskEditorState(original: nil, draft: fresh))
                         .environment(self).background(GlassBackdrop(dim: 0.55, glows: false)).momentsAppearance(.dark),
                                size: NSSize(width: 600, height: 620))
+                case "tasks-handoff":
+                    // “交给 AI…”的框（编的仓库和工具路径，不跑 git、不开终端）；深色带“还没接入 MCP”的提示，浅色不带
+                    guard let t = taskBoard.board.task("k3f9a") else { continue }
+                    var task = t
+                    task.agent = nil
+                    task.title = "Fix the login timeout redirect"
+                    task.project = "demo-app"
+                    let code = Paths.join(Paths.home, "code")
+                    let sampleRepos = ["demo-app", "notes-api", "design-tokens"].map { name -> RepoInfo in
+                        var r = RepoInfo(name: name, path: Paths.join(code, name))
+                        r.branch = "main"
+                        return r
+                    }
+                    for dark in [true, false] {
+                        let h = AgentHandoffModel(task: task, repos: sampleRepos, worktreeRoot: Paths.join(Paths.home, "worktrees"))
+                        h.loaded(agents: [.claude: "/usr/local/bin/claude", .codex: "/usr/local/bin/codex"], mcpReady: dark ? [] : [.claude, .codex])
+                        h.loaded(defaultBase: "origin/main", for: Paths.join(code, "demo-app"))
+                        let view = AgentHandoffSheet(handoff: h).environment(self)
+                            .background(GlassBackdrop(dim: 0.55, glows: false))
+                            .momentsAppearance(dark ? .dark : .light)
+                        await shot(dark ? "tasks-handoff" : "tasks-handoff-light", view: view, size: NSSize(width: 600, height: 700), dark: dark)
+                    }
+                case "repos-sample":
+                    // 项目页的 worktree：示例仓库，demo-app 展开着（编的数据，不跑 git）
+                    repos.loadSample()
+                    section = .repos
+                    await shot("repos-sample", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot("repos-sample-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                    await shot("repos-sample-narrow", view: RootView().environment(self), size: NSSize(width: 1080, height: 680))
+                case "repos-cleanup":
+                    // “清理 worktree…”的预览和结果（直接渲染框本身）
+                    repos.loadSample()
+                    let demo = Paths.join(Paths.home, "code/demo-app")
+                    let plan = Worktrees.cleanupPlan([ReposModel.sampleWorktrees(repo: demo, now: Date())])
+                    for dark in [true, false] {
+                        let c = WorktreeCleanupModel(repos: [demo], scopeName: nil)
+                        c.ready(plan, failedRepos: [])
+                        let view = WorktreeCleanupSheet(cleanup: c).environment(self)
+                            .background(GlassBackdrop(dim: 0.55, glows: false))
+                            .momentsAppearance(dark ? .dark : .light)
+                        await shot(dark ? "repos-cleanup" : "repos-cleanup-light", view: view, size: NSSize(width: 660, height: 560), dark: dark)
+                    }
+                    let done = WorktreeCleanupModel(repos: [demo], scopeName: nil)
+                    done.ready(plan, failedRepos: [])
+                    done.begin(total: 2)
+                    for w in plan.remove {
+                        var r = WorktreeRemoval(path: w.path, repo: w.repo, branch: w.branch)
+                        r.branchDeleted = true
+                        r.freedBytes = w.reclaimableBytes ?? 0
+                        done.removed.append(r)
+                    }
+                    done.finish()
+                    await shot("repos-cleanup-done", view: WorktreeCleanupSheet(cleanup: done).environment(self)
+                        .background(GlassBackdrop(dim: 0.55, glows: false)).momentsAppearance(.dark),
+                               size: NSSize(width: 660, height: 560))
                 case "tasks-live":
                     // 端到端：别的进程（MCP、命令行）改了任务文件，看板跟着变；App 里改的写进文件。
                     // 只在 DAFEIYU_TASKS_FILE 指向临时目录时跑，不碰本机真的任务

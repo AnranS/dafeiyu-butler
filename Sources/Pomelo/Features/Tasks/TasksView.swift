@@ -39,6 +39,7 @@ struct TasksView: View {
                 .momentsAppearance(model.prefs.appearanceMode.colorScheme)
                 .environment(model)
         }
+        .agentHandoffPresentation(m, model: model)
         .whileOnScreen { visible in m.visibilityChanged(visible) }
     }
 }
@@ -258,6 +259,7 @@ struct TaskCard: View {
                         Label(Paths.name(p), systemImage: "folder").labelStyle(TightLabel())
                             .font(.geist(10.5)).foregroundStyle(Theme.ink3).lineLimit(1)
                     }
+                    if let run = task.agent { AgentRunChip(run: run) }
                 }
             }
             if !done && (task.percent > 0 || !task.checklist.isEmpty) {
@@ -306,6 +308,14 @@ struct TaskCard: View {
                 }
             }
             Divider()
+            if let run = task.agent, run.hasLiveWorktree {
+                Button(L("在编辑器中打开 worktree")) { m.openAgentWorktree(task, terminal: false) }
+                Button(L("在终端中打开 worktree")) { m.openAgentWorktree(task, terminal: true) }
+                Button(L("合并后清理…")) { m.requestAgentCleanup(task) }
+            } else if task.status != .done {
+                Button(L("交给 AI…")) { m.startHandoff(task) }
+            }
+            Divider()
             Button(L("复制 id")) {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(task.id, forType: .string)
@@ -325,7 +335,7 @@ struct TaskCard: View {
     }
 
     private var hasMeta: Bool {
-        task.due != nil || task.checklistText != nil || !task.tags.isEmpty || task.project != nil
+        task.due != nil || task.checklistText != nil || !task.tags.isEmpty || task.project != nil || task.agent != nil
             || (task.remindAt.map { $0 > model.taskBoard.now } == true && task.status != .done)
     }
 }

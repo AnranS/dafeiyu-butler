@@ -340,9 +340,10 @@ final class NotesMCPTests: XCTestCase {
     func testAnnotationsAndRegistration() {
         let all = PomeloMCP.tools { PomeloMCPSettings(projectRoots: [], tasksFile: "/nonexistent/tasks.json", notesDirectory: "/nonexistent/notes") }
         let names = ["list_notes", "search_notes", "get_note", "create_note", "append_to_note", "update_note", "add_database_row"]
-        XCTAssertEqual(all.suffix(7).map(\.name), names)   // 加在最后，前面的顺序不变
+        // 接在任务的工具后面（10 + 7），前面的顺序不变；worktree 的工具再往后
+        XCTAssertEqual(all.dropFirst(17).prefix(7).map(\.name), names)
         let writes: Set<String> = ["create_note", "append_to_note", "update_note", "add_database_row"]
-        for t in all.suffix(7) {
+        for t in all.dropFirst(17).prefix(7) {
             let a = t.definition["annotations"] as! [String: Any]
             XCTAssertEqual(a["readOnlyHint"] as? Bool, !writes.contains(t.name), t.name)
             XCTAssertEqual(a["destructiveHint"] as? Bool, false, t.name)

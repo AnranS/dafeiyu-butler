@@ -26,7 +26,7 @@ func timed<T>(_ label: String, _ body: () -> T) -> T {
 }
 
 let usage = L("""
-用法：dafeiyu <命令> [参数]      （除 trash 外不会删除任何文件；tasks、notes 只改大肥鱼管家自己的任务看板和笔记）
+用法：dafeiyu <命令> [参数]      （除 trash、worktree remove 外不会删除任何文件；tasks、notes 只改大肥鱼管家自己的任务看板和笔记）
 
   junk [-v]              智能清理预览：列出所有可清理项目（-v 显示每个位置）
   tree [路径]            空间分析：列出目录下最大的子项（默认主目录）
