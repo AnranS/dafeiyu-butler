@@ -4,7 +4,7 @@ import PomeloCore
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, startup, projects, monitor, systemInfo, tasks, notes, controls, mouse, display, speedTest, wallpaper, environment, repos, extensions, services, aiUsage, settings
+    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, startup, projects, monitor, systemInfo, tasks, notes, controls, mouse, display, speedTest, wallpaper, environment, repos, terminals, extensions, services, aiUsage, settings
 
     var id: String { rawValue }
 
@@ -30,6 +30,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .wallpaper: return LKey("壁纸")
         case .environment: return LKey("开发环境")
         case .repos: return LKey("项目")
+        case .terminals: return LKey("终端")
         case .extensions: return LKey("扩展与包")
         case .services: return LKey("服务与端口")
         case .aiUsage: return LKey("AI 用量")
@@ -60,6 +61,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .wallpaper: return L("4K 二次元插画、必应历年的每日一图、维基精选摄影和主题壁纸，按分类和横竖屏挑，一键设为桌面、定时自动换")
         case .environment: return L("各语言的版本、PATH 体检，安装和切换默认版本")
         case .repos: return L("本机的 git 仓库：分支、改动、技术栈，一键用编辑器 / 终端 / Claude Code 打开")
+        case .terminals: return L("每个项目、worktree 的终端放在一起：实时画面、智能体在不在等你，点开就能打字（实验，用 tmux）")
         case .extensions: return L("编辑器扩展、Homebrew、全局包、AI 工具的 MCP 服务器")
         case .services: return L("正在监听的端口、容器、Homebrew 服务、后台任务")
         case .aiUsage: return L("订阅额度还剩多少、什么时候重置，Claude Code、Codex、Antigravity 用了多少 token，智能体会话在不在等你")
@@ -88,6 +90,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .wallpaper: return "photo.on.rectangle.angled"
         case .environment: return "terminal"
         case .repos: return "folder.badge.gearshape"
+        case .terminals: return "rectangle.split.2x2"
         case .extensions: return "puzzlepiece.extension"
         case .services: return "network"
         case .aiUsage: return "chart.bar.xaxis"
@@ -98,7 +101,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     /// ⌘1…⌘0 给原来的模块，开发工具用 ⌥⌘1…
     var shortcutModifiers: EventModifiers {
         switch self {
-        case .environment, .repos, .extensions, .services, .aiUsage, .speedTest, .wallpaper, .tasks, .systemInfo, .controls, .startup, .notes: return [.command, .option]
+        case .environment, .repos, .terminals, .extensions, .services, .aiUsage, .speedTest, .wallpaper, .tasks, .systemInfo, .controls, .startup, .notes: return [.command, .option]
         default: return .command
         }
     }
@@ -127,6 +130,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .controls: return "0"
         case .startup: return "-"
         case .notes: return "="
+        case .terminals: return "t"
         case .settings: return ","
         }
     }
@@ -210,6 +214,8 @@ final class AppModel {
     @ObservationIgnored lazy var devEnv = EnvironmentModel(app: self)
     /// 项目（git 仓库）
     @ObservationIgnored lazy var repos = ReposModel(app: self)
+    /// 终端（实验）：大肥鱼管家自己的 tmux 服务器上的终端
+    @ObservationIgnored lazy var terminals = TerminalsModel(app: self)
     @ObservationIgnored lazy var mcpIntegration = MCPIntegrationModel(app: self)
     /// 扩展与包
     @ObservationIgnored lazy var extensions = ExtensionsModel(app: self)
@@ -396,6 +402,7 @@ final class AppModel {
         case .monitor, .mouse, .display, .settings, .speedTest, .wallpaper, .tasks, .systemInfo, .controls, .startup, .notes: break
         case .environment: devEnv.scan()
         case .repos: repos.scan()
+        case .terminals: terminals.refresh()
         case .extensions: extensions.reloadAll()
         case .services: services.refresh()
         case .aiUsage: aiUsage.refresh(force: true)
@@ -612,6 +619,7 @@ final class AppModel {
             "display": .display, "displays": .display,
             "env": .environment, "environment": .environment, "doctor": .environment,
             "repos": .repos, "projects-list": .repos, "git": .repos,
+            "terminals": .terminals, "terminal": .terminals, "tmux": .terminals,
             "extensions": .extensions, "packages": .extensions, "mcp": .extensions,
             "services": .services, "ports": .services,
             "ai": .aiUsage, "ai-usage": .aiUsage, "usage": .aiUsage, "tokens": .aiUsage, "quota": .aiUsage,
@@ -660,6 +668,8 @@ final class AppModel {
         }
         // dafeiyu://notes?id=<页面 id>（笔记里“复制链接”复制的就是这个）
         if section == .notes, let id = query["id"], NoteID.isValid(id) { notes.open(id) }
+        // dafeiyu://terminals?pane=%257（智能体的通知点进来）：打开那个终端
+        if section == .terminals, let pane = query["pane"], Tmux.isPaneID(pane) { terminals.reveal(pane: pane) }
         // dafeiyu://speedtest?run=disk|net|all、dafeiyu://wallpaper?next=1
         if let action { perform(action) }
         defer {
@@ -736,6 +746,7 @@ final class AppModel {
             return uninstaller.tab == .orphans ? !uninstaller.loadingOrphans : !uninstaller.reloading
         case .environment: return devEnv.phase != .scanning
         case .repos: return !repos.scanning
+        case .terminals: return terminals.availability == .ready
         case .display, .wallpaper, .extensions, .services, .aiUsage, .tasks: return true
         case .systemInfo: return !systemInfo.loading
         case .startup: return !startup.loading
@@ -763,6 +774,7 @@ final class AppModel {
             wallpaper.retry()   // 列表上次没拉下来的话再拉一次
         case .environment: devEnv.scan()
         case .repos: repos.scan()
+        case .terminals: terminals.refresh()
         case .extensions: extensions.reloadAll()
         case .services: services.refresh()
         case .aiUsage: aiUsage.refresh(force: true)

@@ -625,10 +625,173 @@ extension AppModel {
                         let h = AgentHandoffModel(task: task, repos: sampleRepos, worktreeRoot: Paths.join(Paths.home, "worktrees"))
                         h.loaded(agents: [.claude: "/usr/local/bin/claude", .codex: "/usr/local/bin/codex"], mcpReady: dark ? [] : [.claude, .codex])
                         h.loaded(defaultBase: "origin/main", for: Paths.join(code, "demo-app"))
+                        h.loaded(tmux: dark)   // 深色：装了 tmux，多一行“在哪运行”
                         let view = AgentHandoffSheet(handoff: h).environment(self)
                             .background(GlassBackdrop(dim: 0.55, glows: false))
                             .momentsAppearance(dark ? .dark : .light)
                         await shot(dark ? "tasks-handoff" : "tasks-handoff-light", view: view, size: NSSize(width: 600, height: 700), dark: dark)
+                    }
+                case "terminals-sample":
+                    // 终端页：编的终端和画面（不跑 tmux，不显示任何真的终端内容）
+                    terminals.loadSample()
+                    section = .terminals
+                    await shot("terminals-sample", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot("terminals-sample-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                    await shot("terminals-sample-narrow", view: RootView().environment(self), size: NSSize(width: 1080, height: 680))
+                    if let ws = terminals.projects.first?.workspaces.last {
+                        terminals.filter = .workspace(ws.path)
+                        await shot("terminals-sample-workspace", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                        terminals.filter = .all
+                    }
+                    terminals.focused = "%2"
+                    await shot("terminals-sample-focus", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot("terminals-sample-focus-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                    terminals.focused = "%3"
+                    await shot("terminals-sample-focus-narrow", view: RootView().environment(self), size: NSSize(width: 1080, height: 680))
+                    terminals.focused = nil
+                    terminals.debugMissing()
+                    await shot("terminals-missing", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot("terminals-missing-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                case "terminals-live":
+                    // 端到端：真的 tmux，但在一次性的 socket 上（socket、配置、主目录都在 /tmp 下面的临时目录里，跑完关掉、删掉），
+                    // 不碰正式的 dafeiyu 服务器和你自己的 tmux。窗格里只跑编的命令（printf），不显示任何真的终端内容。
+                    // 只在 DFY_TERMINALS_LIVE=1 时跑
+                    guard ProcessInfo.processInfo.environment["DFY_TERMINALS_LIVE"] == "1" else { log("terminals-live: set DFY_TERMINALS_LIVE=1"); continue }
+                    guard let tmux = ["/opt/homebrew/bin/tmux", "/usr/local/bin/tmux"].first(where: FileManager.default.isExecutableFile) else {
+                        log("terminals-live: no tmux"); continue
+                    }
+                    let tag = UUID().uuidString.prefix(8)
+                    let dir = "/private/tmp/dfy-render-\(tag)"
+                    try? FileManager.default.createDirectory(atPath: Paths.join(dir, "home/demo-app"), withIntermediateDirectories: true)
+                    try? FileManager.default.createDirectory(atPath: Paths.join(dir, "home/scratch"), withIntermediateDirectories: true)
+                    let conf = (try? Tmux.writeConfig(to: Paths.join(dir, "tmux.conf"))) ?? ""
+                    let env = ["PATH": "/usr/bin:/bin", "HOME": Paths.join(dir, "home"), "SHELL": "/bin/sh", "TMUX_TMPDIR": dir,
+                               "LANG": "en_US.UTF-8", "ENV": "", "HISTFILE": "/dev/null", "PS1": "$ "]
+                    let server = TmuxServer(tmux: tmux, socketName: "dfy-render-\(tag)", configFile: conf, environment: env)
+                    defer {
+                        server.killServer()
+                        try? FileManager.default.removeItem(atPath: dir)
+                    }
+                    func cpuSeconds() -> Double {
+                        var u = Darwin.rusage()
+                        getrusage(RUSAGE_SELF, &u)
+                        return Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6
+                    }
+                    do {
+                        // 不是登录 shell：不读 /etc/profile（那里的提示符会带上主机名和用户名），提示符就是 PS1 的“$ ”
+                        let a = try server.newSession(name: "dfy-demo-app", directory: Paths.join(dir, "home/demo-app"), width: 100, height: 28, command: ["/bin/sh"])
+                        try server.setSessionOption("dfy-demo-app", "@dfy_dir", Paths.join(dir, "home/demo-app"))
+                        let b = try server.newWindow(session: "dfy-demo-app", directory: Paths.join(dir, "home/demo-app"),
+                                                     command: ["/bin/sh", "-c", "printf '\\033[1;32m✓\\033[0m build ok\\n\\033[33mwarning\\033[0m: 2 unused imports\\n'; exec /bin/sh"])
+                        let c = try server.newSession(name: "dfy-scratch", directory: Paths.join(dir, "home/scratch"), width: 100, height: 28, command: ["/bin/sh"])
+                        try server.setSessionOption("dfy-scratch", "@dfy_dir", Paths.join(dir, "home/scratch"))
+                        try server.sendLine("printf '\\033[38;2;122;162;247mtruecolor\\033[0m \\033[7minverse\\033[0m \\033[38;5;208m256\\033[0m\\n'", to: a)
+                        try server.sendLine("echo scratch pane", to: c)
+                        _ = b
+                        terminals.debugOffscreenWindow = true
+                        terminals.debugUse(server, socketPath: server.socketPath())
+                        section = .terminals
+                        await wait(1)
+                        log("terminals-live: panes=\(terminals.panes.count) groups=\(terminals.projects.map(\.name))")
+                        // 先放好页面再等画面（每次截图都会重建页面）
+                        window.appearance = NSAppearance(named: .darkAqua)
+                        prefs.appearance = "dark"
+                        window.setContentSize(NSSize(width: 1240, height: 900))
+                        window.contentView = NSHostingView(rootView: RootView().environment(self).frame(width: 1240, height: 900))
+                        window.orderFrontRegardless()
+                        await wait(1.5)
+                        log("terminals-live: control clients=\(terminals.debugClientCount) screens=\(terminals.panes.filter { terminals.box($0.paneID).screen != nil }.count)/\(terminals.panes.count)")
+                        // 延迟：送一行字到“看到它出现在画面上”
+                        var latencies: [Int] = []
+                        for i in 0..<5 {
+                            let marker = "marker-\(i)-\(tag)"
+                            let t0 = Date()
+                            try server.sendLine("echo \(marker)", to: c)
+                            for _ in 0..<200 where !(terminals.box(c).screen?.text.contains(marker + "\n") ?? false) && !(terminals.box(c).screen?.lines.contains { $0.text.hasPrefix(marker) } ?? false) {
+                                await wait(0.005)
+                            }
+                            latencies.append(Int(Date().timeIntervalSince(t0) * 1000))
+                        }
+                        log("terminals-live: send→screen latency ms \(latencies)")
+                        // 空闲时的 CPU（整个调试 App，页面开着、终端没有输出）
+                        let cpu0 = cpuSeconds(), w0 = Date()
+                        await wait(5)
+                        log(String(format: "terminals-live: idle CPU with page visible %.2f%%", (cpuSeconds() - cpu0) / Date().timeIntervalSince(w0) * 100))
+                        if let host = window.contentView, let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                            host.cacheDisplay(in: host.bounds, to: rep)
+                            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: Paths.join(outDir, "terminals-live.png")))
+                            log("saved terminals-live.png")
+                        }
+                        // 点开一个，打字
+                        terminals.focused = a
+                        await wait(0.8)
+                        terminals.input = "echo typed-from-app"
+                        terminals.sendInputLine()
+                        await wait(0.8)
+                        log("terminals-live: typed line visible=\(terminals.box(a).screen?.text.contains("typed-from-app") == true)")
+                        var focusedLatencies: [Int] = []
+                        for i in 0..<5 {
+                            let marker = "focus-\(i)-\(tag)"
+                            let t0 = Date()
+                            try server.sendLine("echo \(marker)", to: a)
+                            for _ in 0..<200 where !(terminals.box(a).screen?.lines.contains { $0.text.hasPrefix(marker) } ?? false) { await wait(0.005) }
+                            focusedLatencies.append(Int(Date().timeIntervalSince(t0) * 1000))
+                        }
+                        log("terminals-live: focused pane send→screen latency ms \(focusedLatencies)")
+                        // 直接打字：按键变成 send-keys
+                        terminals.directTyping = true
+                        for ch in "echo keys" {
+                            if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                        windowNumber: window.windowNumber, context: nil, characters: String(ch),
+                                                        charactersIgnoringModifiers: String(ch), isARepeat: false, keyCode: 0) {
+                                NSApp.postEvent(e, atStart: false)
+                            }
+                        }
+                        if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                    windowNumber: window.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r",
+                                                    isARepeat: false, keyCode: 36) {
+                            NSApp.postEvent(e, atStart: false)
+                        }
+                        await wait(1)
+                        terminals.directTyping = false
+                        log("terminals-live: direct typing reached pane=\(terminals.box(a).screen?.lines.contains { $0.text.hasPrefix("keys") } == true)")
+                        for i in 0..<60 { try server.sendLine("echo row-\(i)", to: a) }
+                        await wait(0.8)
+                        terminals.toggleHistory()
+                        await wait(0.8)
+                        log("terminals-live: history lines=\(terminals.box(a).screen?.historyLines ?? -1)")
+                        if let host = window.contentView, let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                            host.cacheDisplay(in: host.bounds, to: rep)
+                            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: Paths.join(outDir, "terminals-live-focus.png")))
+                            log("saved terminals-live-focus.png")
+                        }
+                        // 在 iTerm 里接上：只看生成的命令，不真的开窗口
+                        var opened: String?
+                        terminals.commandFileOpener = { opened = $0 }
+                        if let p = terminals.focusedPane { terminals.attachInTerminal(p) }
+                        log("terminals-live: attach script \(opened.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }?.split(separator: "\n").last ?? "-")")
+                        if let opened { try? FileManager.default.removeItem(atPath: opened) }
+                        terminals.commandFileOpener = nil
+                        // 换到别的页：客户端全部断开，CPU 回到空闲
+                        section = .settings
+                        window.contentView = NSHostingView(rootView: RootView().environment(self).frame(width: 1240, height: 900))
+                        await wait(1.5)
+                        log("terminals-live: after leaving page control clients=\(terminals.debugClientCount)")
+                        let cpu1 = cpuSeconds(), w1 = Date()
+                        await wait(5)
+                        log(String(format: "terminals-live: idle CPU on another page %.2f%%", (cpuSeconds() - cpu1) / Date().timeIntervalSince(w1) * 100))
+                        section = .terminals
+                        window.contentView = NSHostingView(rootView: RootView().environment(self).frame(width: 1240, height: 900))
+                        await wait(1)
+                        terminals.focused = nil
+                        await wait(0.5)
+                        // 关掉一个
+                        if let p = terminals.panes.first(where: { $0.paneID == b }) { terminals.close(p) }
+                        await wait(1)
+                        log("terminals-live: after close panes=\(terminals.panes.count)")
+                        window.contentView = nil
+                    } catch {
+                        log("terminals-live failed: \(error)")
                     }
                 case "repos-sample":
                     // 项目页的 worktree：示例仓库，demo-app 展开着（编的数据，不跑 git）

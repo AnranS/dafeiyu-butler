@@ -4,7 +4,8 @@ import PomeloCore
 import SwiftUI
 
 // 任务一键交给 AI：选仓库、选 AI 工具（终端里找得到的 Claude Code / Codex）、在新的 worktree 里还是直接在仓库里，
-// 确认后建好 worktree、复制 .worktreeinclude，再写一个临时的 .command 脚本交给终端运行（不需要“自动化”权限）。
+// 确认后建好 worktree、复制 .worktreeinclude，再写一个临时的 .command 脚本：装了 tmux 时默认在大肥鱼管家的“终端”页里
+// （自己的 tmux 服务器）跑它，否则交给终端在新窗口里运行（不需要“自动化”权限）。
 // 任务卡片上显示“Claude Code · 分支”；编辑框里看 worktree 改了多少、合没合并，合并以后一键清理。
 
 /// 交给 AI 的任务的 worktree 现在怎么样（按需查）
@@ -42,6 +43,9 @@ final class AgentHandoffModel: Identifiable {
     private(set) var mcpReady: Set<CodingAgent> = []
     private(set) var mcpLoaded = false
     var inWorktree = true
+    /// 在大肥鱼管家的终端（tmux）里跑，还是在终端的新窗口里。装了 tmux 时默认前者
+    var inTmux = false
+    private(set) var tmuxAvailable = false
     var base = ""
     /// 仓库的默认分支（基准分支留空时用它）
     private(set) var defaultBase: String?
@@ -99,6 +103,14 @@ final class AgentHandoffModel: Identifiable {
         if agents[agent] == nil, let first = available.first { agent = first }
     }
 
+    func loaded(tmux available: Bool) {
+        tmuxAvailable = available
+        inTmux = available
+    }
+
+    /// 这次真的在 tmux 里跑
+    var usesTmux: Bool { inTmux && tmuxAvailable }
+
     func loaded(defaultBase: String?, for repo: String) {
         guard repo == self.repo else { return }
         self.defaultBase = defaultBase
@@ -120,10 +132,14 @@ extension TaskBoardModel {
             let env = cached ?? LoginEnvironment.current()
             var found: [CodingAgent: String] = [:]
             for a in CodingAgent.allCases { if let p = env.which(a.command) { found[a] = p } }
+            let tmux = env.which("tmux") ?? Shell.which("tmux")
             let entries = MCPConfigs.scan()
             let ready = Set(CodingAgent.allCases.filter { $0.hasDafeiyuMCP(entries) })
             let agents = found
-            await MainActor.run { h.loaded(agents: agents, mcpReady: ready) }
+            await MainActor.run {
+                h.loaded(agents: agents, mcpReady: ready)
+                h.loaded(tmux: tmux != nil)
+            }
         }
         if let repo = h.repo { loadDefaultBase(h, repo: repo) }
     }
@@ -161,7 +177,7 @@ extension TaskBoardModel {
         h.error = nil
         let taskID = h.task.id
         let task = board.task(taskID) ?? h.task
-        let agent = h.agent, inWorktree = h.inWorktree, branch = h.branch
+        let agent = h.agent, inWorktree = h.inWorktree, branch = h.branch, useTmux = h.usesTmux
         let base = h.base.trimmingCharacters(in: .whitespaces)
         let currentBranch = h.repoInfo?.branch
         let root = app.prefs.worktreeRoot
@@ -183,14 +199,33 @@ extension TaskBoardModel {
                 let prompt = AgentPrompt.build(task: task, workdir: workdir, inWorktree: inWorktree, branch: branchName, base: baseName)
                 let script = try AgentLauncher.prepare(executable: exe, workdir: workdir, prompt: prompt)
                 let run = TaskAgentRun(agent: agent, repo: repo, worktree: worktree, branch: branchName, base: baseName, startedAt: Date())
-                let copiedFiles = copied, shownBranch = branchName
+                let copiedFiles = copied, shownBranch = branchName, dir = workdir
                 await MainActor.run {
-                    open(script)
-                    self.recordAgentRun(taskID, run: run)
-                    self.handoff = nil
                     var text = L("已交给 \(agent.title)") + (shownBranch.map { L("，在 \($0) 里") } ?? "")
                     if !copiedFiles.isEmpty { text += L("；按 .worktreeinclude 复制了 \(copiedFiles.joined(separator: L("、")))") }
-                    self.showNotice(text)
+                    guard useTmux else {
+                        open(script)
+                        self.recordAgentRun(taskID, run: run)
+                        self.handoff = nil
+                        self.showNotice(text)
+                        return
+                    }
+                    // 在大肥鱼管家的终端里：这个文件夹的 tmux 会话里新开一个窗口跑脚本，然后切到“终端”页看它
+                    self.app.terminals.launchScript(script, in: dir, agent: agent) { result in
+                        switch result {
+                        case .success:
+                            self.recordAgentRun(taskID, run: run)
+                            self.handoff = nil
+                            self.showNotice(text + L("，在“终端”页里"))
+                            self.app.section = .terminals
+                        case .failure(let e):
+                            // 没跑起来：脚本和提示词文件删掉（不然要等一天才清）
+                            try? FileManager.default.removeItem(atPath: script)
+                            try? FileManager.default.removeItem(atPath: (script as NSString).deletingPathExtension + ".prompt")
+                            h.busy = false
+                            h.error = (e as? TmuxError)?.description ?? e.localizedDescription
+                        }
+                    }
                 }
             } catch {
                 let message = (error as? WorktreeError)?.description ?? error.localizedDescription
@@ -333,7 +368,8 @@ struct AgentHandoffSheet: View {
             }
             Divider().overlay(Theme.line)
             HStack(spacing: 10) {
-                Text("会在终端的新窗口里运行，不需要“自动化”权限").font(.uiCaption).foregroundStyle(Theme.ink3)
+                Text(h.usesTmux ? L("会在“终端”页的 tmux 会话里运行，随时可以在 iTerm 里接上") : L("会在终端的新窗口里运行，不需要“自动化”权限"))
+                    .font(.uiCaption).foregroundStyle(Theme.ink3)
                 Spacer()
                 Button("取消") { m.handoff = nil }.keyboardShortcut(.cancelAction)
                 Button(h.busy ? L("正在准备…") : L("交给 \(h.agent.title)")) { m.performHandoff(h) }
@@ -380,6 +416,12 @@ struct AgentHandoffSheet: View {
                     Text("终端里找不到 claude 或 codex 命令。装好以后重新打开这个框。").font(.uiCallout).foregroundStyle(Theme.warn)
                 } else {
                     LeafTabs(options: h.available.map { ($0, $0.title) }, selection: $handoff.agent)
+                }
+            }
+            if h.tmuxAvailable {
+                GridRow {
+                    label(L("在哪运行"))
+                    LeafTabs(options: [(true, L("大肥鱼管家的终端（tmux）")), (false, L("新的终端窗口"))], selection: $handoff.inTmux)
                 }
             }
             GridRow {

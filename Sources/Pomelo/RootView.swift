@@ -50,6 +50,7 @@ struct RootView: View {
         case .wallpaper: WallpaperView()
         case .environment: EnvironmentView()
         case .repos: ReposView()
+        case .terminals: TerminalsView()
         case .extensions: ExtensionsView()
         case .services: ServicesView()
         case .aiUsage: AIUsageView()
@@ -67,7 +68,7 @@ struct SidebarView: View {
         ("Clean", [.junk]),
         ("Analyze", [.spaceLens, .largeFiles, .duplicates, .similarPhotos]),
         ("Apps", [.uninstaller, .startup]),
-        ("Develop", [.environment, .repos, .extensions, .services, .aiUsage, .projects]),
+        ("Develop", [.environment, .repos, .terminals, .extensions, .services, .aiUsage, .projects]),
         ("Tools", [.notes, .tasks, .controls, .mouse, .display, .speedTest, .wallpaper]),
         ("Monitor", [.monitor, .systemInfo]),
     ]

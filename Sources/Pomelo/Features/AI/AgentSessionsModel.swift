@@ -175,9 +175,21 @@ final class AgentSessionsModel {
     }
 
     private func post(_ s: AgentSession) {
+        // 在大肥鱼管家的终端（tmux -L dafeiyu）里跑的：点通知直接打开那个终端
+        let pane = app.terminals.ownsPane(s)
         app.notifier.postAgent(id: "agent-\(s.id)-\(s.status.rawValue)-\(s.turn)-\(s.waitSeq)",
                                title: AgentSessionText.title(s, project: project(s)),
-                               body: AgentSessionText.body(s), activate: s.app)
+                               body: AgentSessionText.body(s), activate: pane == nil ? s.app : nil,
+                               url: pane.map(Self.terminalLink) ?? "dafeiyu://agents")
+    }
+
+    /// dafeiyu://terminals?pane=%257
+    static func terminalLink(_ pane: String) -> String {
+        var c = URLComponents()
+        c.scheme = Brand.urlScheme
+        c.host = "terminals"
+        c.queryItems = [URLQueryItem(name: "pane", value: pane)]
+        return c.url?.absoluteString ?? "dafeiyu://terminals"
     }
 
     /// 智能体进程退出时系统叫醒我们（不用定时去看）
@@ -258,8 +270,12 @@ final class AgentSessionsModel {
         }
     }
 
-    /// 点一个会话：切到它所在的 App（终端、编辑器）；不知道在哪就打开“AI 用量”
+    /// 点一个会话：在大肥鱼管家的终端里的，打开那个终端；否则切到它所在的 App（终端、编辑器）；不知道在哪就打开“AI 用量”
     func reveal(_ s: AgentSession) {
+        if let pane = app.terminals.ownsPane(s) {
+            app.terminals.reveal(pane: pane)
+            return
+        }
         if let id = s.app, let running = NSRunningApplication.runningApplications(withBundleIdentifier: id).first {
             running.activate()
             return

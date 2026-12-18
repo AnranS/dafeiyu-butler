@@ -8,6 +8,26 @@ GitHub Release 目前只发布过 1.0.0。
 
 ### 新增
 
+- **终端**（实验；侧边栏 开发 › 终端，⌥⌘T，`dafeiyu://terminals`）：每个项目、每个 worktree 有自己的一组终端，Claude Code、Codex 在里面跑，
+  一页看到所有终端的实时画面和状态，点开就能打字。终端模拟交给 tmux（要先 `brew install tmux`，没装时页面说明、命令可以复制），
+  大肥鱼管家只做管理和显示，不内嵌终端模拟器、不加第三方库。功能设计参考了开源的 Orca，代码为独立实现
+  - 只用自己的 tmux 服务器：所有命令都是 `tmux -L dafeiyu -f <自己的配置>`、按 argv 传参、带超时，你自己的 tmux 服务器和会话一概不碰；
+    配置在 `~/Library/Application Support/Dafeiyu/Terminals/tmux.conf`（5 万行历史、鼠标、`tmux-256color`，系统没有这个终端类型时用 `screen-256color`）
+  - 左边按 项目 → worktree 分组（认得“项目”页扫到的仓库，其余放进“其他”），每个终端一个状态点；右边一面墙的缩略画面（带颜色，16 色 / 256 色 / 真彩、
+    粗体、斜体、下划线、反色），标着智能体在等你批准 / 进行中 / 做完了，等你时画面上面一行写着等的是什么
+  - 点开一个：大画面、光标，“更早的输出”连同历史一起看（最多 5 万行）；输入框打一行回车发送，回车 / Esc / Ctrl-C / ↑ / ↓ / Tab 几个键；
+    “直接打字（实验）”开着时按键直接送进终端（⌘ 开头的快捷键照常给 App；输入法组字不经过这里）。在 iTerm（或“终端”）里接上、改名、关闭（还在跑程序时先问）
+  - 新终端：选中的工作区、最近的项目或任意文件夹里开 Shell，或直接开 Claude Code / Codex（终端里找得到的才列）；同一个文件夹的终端在一个会话里
+    （`dfy-<仓库>-<worktree>`），每个终端一个窗口；智能体的窗格退出后画面留着、回到 shell
+  - 画面更新不轮询：页面看不见时什么都不跑；看得见时每个要看的会话连一个 tmux 控制模式客户端（`tmux -C attach -f ignore-size`，不改变窗口大小），
+    有输出时 tmux 通知、攒十几毫秒再 `capture-pane`（正在看的每秒最多 10 次，缩略图 4 次），只抓页面上露出来的终端。
+    实测页面开着、终端没输出时整个 App 约 0.2% CPU；打一行字到画面上出现约 40 ms（连续输出时受上面的频率限制）
+  - “项目”页仓库和 worktree 的菜单里多了“在‘终端’页里打开”（已经有终端就点开它）
+  - 任务“交给 AI…”多一项“在哪运行”：装了 tmux 时默认“大肥鱼管家的终端（tmux）”，也可以选“新的终端窗口”（原来的做法）；
+    提示词照样放在只有自己能读的文件里、用 `"$(cat 文件)"` 传过去，脚本交给 tmux 按 argv 运行，任务里写的字不经过任何 shell 或 tmux 的解析；交出去后切到“终端”页
+  - 智能体状态提醒：钩子多记两项（`$TMUX_PANE` 和 `$TMUX` 里的 socket，事件文件里是 `xp` / `xs`，老的行照常读），在大肥鱼管家的终端里跑的会话
+    状态标在对应的终端上，点通知、点会话列表直接打开那个终端（`dafeiyu://terminals?pane=%257`）
+  - 命令行 `dafeiyu terminals`（支持 `--json`）；MCP 多一个只读工具 `list_terminals`（加在最后）：终端在哪、在跑什么、里面的智能体在不在等你，只给元数据、不给画面内容
 - **智能体状态提醒**（设置 › 开发 › 智能体状态提醒，默认关；`dafeiyu://agents`）：Claude Code、Codex 的会话在等你批准、等你回答，
   或者做完了一轮时发通知（带上最后一句回复，截到 120 字），菜单栏最前面多一列“智能体 / 2 等你”，菜单栏面板和“AI 用量”页最上面列出每个会话：
   项目（认得“项目”页扫到的仓库）、在哪个终端 / 编辑器里、状态（等你批准 > 等你回答 > 进行中 > 出错了 > 做完了）、最后一句回复；点一下切到那个终端。
@@ -478,6 +498,20 @@ GitHub Release 目前只发布过 1.0.0。
 - 开机作为登录项启动后第一次打开启动器，有时拿不到键盘焦点（下一轮再确认一次）
 
 ### 开发
+
+- 终端的核心在 `Sources/PomeloCore/Terminals/`：`Tmux.swift`（服务器、所有 tmux 命令的参数、list-panes 的解析、会话名）、
+  `TerminalANSI.swift`（capture-pane -e 的 SGR → 带样式的行）、`TmuxControl.swift`（控制模式的消息切分和客户端进程）、
+  `TmuxLive.swift`（按会话连客户端、攒一下再抓画面）、`TerminalWorkspaces.swift`（分组、窗格和智能体会话对上、按键映射）
+- 单元测试 `TerminalsTests`：SGR（16 / 256 / 真彩、分号和冒号两种写法、反色、各种重置、半截转义、私有标记、跨行保留样式）、list-panes 的解析
+  （分隔符用 0x1F，标题里有分隔符也不错位）、控制模式的切分（一行被切两半、回复里像 %end 的行、%error、flags 为 0 的不是我们的）、会话名、
+  send-keys 的参数（以 `;` 结尾的参数要转义成 `\;`，以 `-` 开头的字放在 `--` 后面）、按键映射、钩子记下的窗格怎么对上、分组；
+  `TmuxIntegrationTests` 用真的 tmux（找不到就跳过），socket 放在 /tmp 下自己的临时目录（`TMUX_TMPDIR`），窗格里是 `/bin/sh`、主目录是临时的，
+  跑完 kill-server 并删干净：建会话、抓画面、send-keys、控制模式通知和抓历史、`list_terminals`、交给 AI 的脚本在窗格里运行时提示词原样传到
+- 调试渲染：terminals-sample（编的终端和画面，不跑 tmux）；terminals-live 是端到端检查，只在 `DFY_TERMINALS_LIVE=1` 时跑，
+  用一次性的 socket（`dfy-render-…`，放在 /tmp 下的临时目录，跑完关掉删掉），量打字到画面的延迟、页面开着 / 离开后的 CPU、控制模式客户端有没有断开
+- 坑：`%output` 只报控制模式客户端连着的那个会话（别的会话只有 `%unlinked-window-*`），所以按会话各连一个；连上时有一对 flags 为 0 的 `%begin`/`%end`；
+  控制模式客户端不加 `-f ignore-size` 会把窗口缩成 80×24；`set-option -t` 按窗格目标解析，精确匹配会话要写 `=名字:`（`=名字` 会说找不到会话）；
+  `tmux kill-server` 之后窗格里的 shell 还可能往临时目录写一下，测试里删目录要等一等再删
 
 - 单元测试 `AgentHooksTests`、`AgentHookConfigTests`、`CodingAgentsTests`：钩子输入 → 事件 → 状态（各种 notification_type、
   Stop 的回复截短、几 MB 的工具输出只扫不解、旧版 Codex 的 notify 参数）、会话表（优先级、晚到的事件不回退、过期、进程没了）、

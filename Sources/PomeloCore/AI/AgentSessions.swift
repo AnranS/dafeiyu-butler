@@ -20,6 +20,9 @@ public struct AgentSession: Identifiable, Equatable, Sendable {
     public var appName: String?
     public var pid: Int32?
     public var pidStart: Double?
+    /// 在 tmux 的哪个窗格里（钩子记下的 $TMUX_PANE）、哪个 tmux 服务器（socket 路径）
+    public var tmuxPane: String?
+    public var tmuxSocket: String?
     /// 第几轮（用户每发一次消息加一）：“做完了”延迟几秒再发通知时，核对还是不是同一轮
     public var turn = 0
     /// 第几次等你：同一次等待只提醒一次
@@ -87,6 +90,10 @@ public struct AgentSessionTable: Sendable {
         if let pid = e.pid {
             s.pid = pid
             s.pidStart = e.pidStart
+        }
+        if let pane = e.tmuxPane, !pane.isEmpty {
+            s.tmuxPane = pane
+            s.tmuxSocket = e.tmuxSocket
         }
         if !stale {
             s.updated = max(s.updated, date)

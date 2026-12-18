@@ -110,6 +110,8 @@ SOFTWARE.
   `merge-tree --write-tree` 三种方式判断；删分支时带上原来的提交号；估算腾出的空间时不算有别处硬链接的文件；
   `.worktreeinclude` 列出要复制进新 worktree 的被忽略文件；交给 agent 的工作项内容放进标明“不可信”的块里并限长
   （`Sources/PomeloCore/Dev/Worktrees.swift`、`Sources/PomeloCore/Tasks/AgentHandoff.swift`）
+- “终端”页：每个 worktree / 任务有自己的终端、几个智能体的终端并排看、标着进行中 / 在等你 / 做完了、点一下跳过去（Orca）；
+  终端模拟交给 tmux，大肥鱼管家只做管理（`Sources/PomeloCore/Terminals/`）
 
 ## 奶蛙形象
 

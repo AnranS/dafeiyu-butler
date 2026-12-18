@@ -2,7 +2,7 @@
    Keep placeholders (%@, %lld, %.1f, %%) — reorder with %1$@ %2$@. Maintained with scripts/l10n.py. */
 
 "\n\n%@ 行" = "\n\n%@ rows";
-"\n  env                    开发环境：各语言当前版本、已装版本、来源、占用\n  doctor                 开发环境体检：PATH、Homebrew 顺序、被挡住的命令、JDK、Android……\n  repos [路径…]          项目（git 仓库）：分支、改动、技术栈、版本声明（默认 设置里的项目目录 / 主目录）\n  extensions             编辑器扩展（VS Code、Cursor……）、Homebrew、全局包、各 AI 工具的 MCP 服务器\n  ports                  正在监听的端口：进程、命令行、工作目录、对应的容器\n  services               Homebrew 服务、容器、后台任务（LaunchAgents）\n  mcp                    MCP 服务器（stdio）：让 Claude Code、Cursor 等 AI 工具只读地查询开发环境、项目、端口、服务、磁盘，\n                         以及列任务、记进展、读写笔记（只改大肥鱼管家自己的任务看板和笔记，不能删）\n  display                显示器列表：调节方式、亮度、对比度\n  brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）\n  ai                     AI 用量：订阅额度还剩多少（Codex、Claude Code……）、什么时候重置，今天 / 7 天 / 30 天的 token 消耗\n  statusline [-- 命令]   Claude Code 的状态栏命令：把订阅额度存给大肥鱼管家，显示一行状态；-- 后面接原来的状态栏命令\n  agents                 编程智能体：Claude Code、Codex 等命令行的版本和登录状态，以及正在进行的会话\n                         （会话要先在 设置 › 开发 › 智能体状态提醒 里打开）\n  hook <claude|codex>    智能体的钩子命令：由 Claude Code / Codex 调用，记下会话的状态，不用手动运行\n  speedtest [disk|net] [--size 256m|1g|4g] [--path 目录] [--server nearby|apple]\n                         测速：磁盘的顺序和 4K 随机读写（默认启动盘、1 GB，测完删除测试文件）；\n                         网络的下载、上传和响应能力（macOS 自带的 networkQuality，约 20 秒）。不写 disk / net 就都测。\n                         网络默认连就近节点（上传仍交给苹果分配的节点），--server apple 全部连苹果分配的节点" = "\n  env                    Dev environment: each language's current and installed versions, sources, disk usage\n  doctor                 Dev environment health check: PATH, Homebrew order, shadowed commands, JDK, Android…\n  repos [path…]          Projects (git repos): branch, changes, tech stack, declared versions (default: project folders in Settings / home folder)\n  extensions             Editor extensions (VS Code, Cursor…), Homebrew, global packages, MCP servers configured in each AI tool\n  ports                  Listening ports: process, command line, working directory, matching container\n  services               Homebrew services, containers, background tasks (LaunchAgents)\n  mcp                    MCP server (stdio): lets Claude Code, Cursor and other AI tools query the dev environment, projects, ports, services and disk (read-only),\n                         and list tasks, log progress, and read and write notes (only changes Dafeiyu's own task board and notes; can't delete)\n  display                Displays: control method, brightness, contrast\n  brightness [value] [display]  Show / set brightness: 60 sets it to 60%, +10 / -10 adjust it relatively; display can be part of a name or a number (default: all)\n  ai                     AI usage: subscription quota left (Codex, Claude Code…) and when it resets; tokens used today / 7 days / 30 days\n  statusline [-- command]  Claude Code status line command: saves subscription limits for Dafeiyu and prints one status line; put your original status line command after --\n  agents                 Coding agents: version and sign-in state of Claude Code, Codex and other CLIs, plus the sessions in progress\n                         (sessions need Settings › Develop › Agent status alerts turned on first)\n  hook <claude|codex>    The agents' hook command: called by Claude Code / Codex to record session status; you don't run it yourself\n  speedtest [disk|net] [--size 256m|1g|4g] [--path folder] [--server nearby|apple]\n                         Speed test: disk sequential and 4K random read/write (default: startup disk, 1 GB; the test file is deleted afterwards);\n                         internet download, upload and responsiveness (macOS's built-in networkQuality, about 20 seconds). Runs both unless you pass disk or net.\n                         The internet test uses the nearby node by default (upload still goes to the Apple-assigned node); --server apple uses the Apple-assigned node for everything";
+"\n  env                    开发环境：各语言当前版本、已装版本、来源、占用\n  doctor                 开发环境体检：PATH、Homebrew 顺序、被挡住的命令、JDK、Android……\n  repos [路径…]          项目（git 仓库）：分支、改动、技术栈、版本声明（默认 设置里的项目目录 / 主目录）\n  extensions             编辑器扩展（VS Code、Cursor……）、Homebrew、全局包、各 AI 工具的 MCP 服务器\n  ports                  正在监听的端口：进程、命令行、工作目录、对应的容器\n  services               Homebrew 服务、容器、后台任务（LaunchAgents）\n  mcp                    MCP 服务器（stdio）：让 Claude Code、Cursor 等 AI 工具只读地查询开发环境、项目、端口、服务、磁盘，\n                         以及列任务、记进展、读写笔记（只改大肥鱼管家自己的任务看板和笔记，不能删）\n  display                显示器列表：调节方式、亮度、对比度\n  brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）\n  ai                     AI 用量：订阅额度还剩多少（Codex、Claude Code……）、什么时候重置，今天 / 7 天 / 30 天的 token 消耗\n  statusline [-- 命令]   Claude Code 的状态栏命令：把订阅额度存给大肥鱼管家，显示一行状态；-- 后面接原来的状态栏命令\n  agents                 编程智能体：Claude Code、Codex 等命令行的版本和登录状态，以及正在进行的会话\n                         （会话要先在 设置 › 开发 › 智能体状态提醒 里打开）\n  hook <claude|codex>    智能体的钩子命令：由 Claude Code / Codex 调用，记下会话的状态，不用手动运行\n  terminals              “终端”页的终端（大肥鱼管家自己的 tmux 服务器）：目录、在跑什么、里面的智能体在不在等你（不显示画面内容）\n  speedtest [disk|net] [--size 256m|1g|4g] [--path 目录] [--server nearby|apple]\n                         测速：磁盘的顺序和 4K 随机读写（默认启动盘、1 GB，测完删除测试文件）；\n                         网络的下载、上传和响应能力（macOS 自带的 networkQuality，约 20 秒）。不写 disk / net 就都测。\n                         网络默认连就近节点（上传仍交给苹果分配的节点），--server apple 全部连苹果分配的节点" = "\n  env                    Dev environment: each language's current and installed versions, sources, disk usage\n  doctor                 Dev environment health check: PATH, Homebrew order, shadowed commands, JDK, Android…\n  repos [path…]          Projects (git repos): branch, changes, tech stack, declared versions (default: project folders in Settings / home folder)\n  extensions             Editor extensions (VS Code, Cursor…), Homebrew, global packages, MCP servers configured in each AI tool\n  ports                  Listening ports: process, command line, working directory, matching container\n  services               Homebrew services, containers, background tasks (LaunchAgents)\n  mcp                    MCP server (stdio): lets Claude Code, Cursor and other AI tools query the dev environment, projects, ports, services and disk (read-only),\n                         and list tasks, log progress, and read and write notes (only changes Dafeiyu's own task board and notes; can't delete)\n  display                Displays: control method, brightness, contrast\n  brightness [value] [display]  Show / set brightness: 60 sets it to 60%, +10 / -10 adjust it relatively; display can be part of a name or a number (default: all)\n  ai                     AI usage: subscription quota left (Codex, Claude Code…) and when it resets; tokens used today / 7 days / 30 days\n  statusline [-- command]  Claude Code status line command: saves subscription limits for Dafeiyu and prints one status line; put your original status line command after --\n  agents                 Coding agents: version and sign-in state of Claude Code, Codex and other CLIs, plus the sessions in progress\n                         (sessions need Settings › Develop › Agent status alerts turned on first)\n  hook <claude|codex>    The agents' hook command: called by Claude Code / Codex to record session status; you don't run it yourself\n  terminals              Terminals on the Terminals page (Dafeiyu's own tmux server): folder, what is running, whether an agent in it is waiting for you (no screen contents)\n  speedtest [disk|net] [--size 256m|1g|4g] [--path folder] [--server nearby|apple]\n                         Speed test: disk sequential and 4K random read/write (default: startup disk, 1 GB; the test file is deleted afterwards);\n                         internet download, upload and responsiveness (macOS's built-in networkQuality, about 20 seconds). Runs both unless you pass disk or net.\n                         The internet test uses the nearby node by default (upload still goes to the Apple-assigned node); --server apple uses the Apple-assigned node for everything";
 "\n  清单" = "\n  Checklist";
 "\n  进展" = "\n  Progress";
 "\n%@ 个任务" = "\n%@ tasks";
@@ -16,6 +16,7 @@
 "\n== 容器" = "\n== Containers";
 "\n== 编程智能体" = "\n== Coding agents";
 "\n共发现 %@，默认勾选 %@" = "\nFound %@ in total, %@ selected by default";
+"\n在 iTerm 里接上：tmux -L %@ attach -t <会话>" = "\nAttach in iTerm: tmux -L %@ attach -t <session>";
 "\n找到 %@ 个" = "\nFound %@";
 "\n没有要做的任务。用 dafeiyu tasks add \"标题\" 新建一个。" = "\nNothing to do. Create a task with dafeiyu tasks add \"title\".";
 "        … 还有 %@ 个位置" = "        … %@ more locations";
@@ -113,6 +114,7 @@
 "%@ 个目录" = "%@ folders";
 "%@ 个目录。" = "%@ folders.";
 "%@ 个目录在扫描后有变化，已跳过。" = "%@ folders changed after the scan and were skipped.";
+"%@ 个终端，在大肥鱼管家自己的 tmux 里（tmux -L dafeiyu）" = "%@ terminals, in Dafeiyu's own tmux (tmux -L dafeiyu)";
 "%@ 个运行中 / 共 %@ 个" = "%@ running / %@ total";
 "%@ 个附件" = "%@ attachments";
 "%@ 个需要处理" = "%@ to fix";
@@ -196,8 +198,8 @@
 "%@ 缓存" = "%@ cache";
 "%@ 要求 %@ %@" = "%@ requires %@ %@";
 "%@ 要求 %@ %@，本机没有符合的版本（到“开发环境”里安装）" = "%@ requires %@ %@, but no matching version is installed (install one in “Dev Environment”)";
-"%@ 里 hooks 的写法和平常不一样，为了不弄坏它没有改动，请手动编辑" = "The hooks in %@ aren't in the usual shape, so the file was left unchanged to avoid breaking it; please edit it by hand";
 "%@ 还没接入大肥鱼管家的 MCP，AI 没法自己在任务上记进展。" = "%@ isn't connected to Dafeiyu's MCP server yet, so the AI can't log progress on the task by itself.";
+"%@ 里 hooks 的写法和平常不一样，为了不弄坏它没有改动，请手动编辑" = "The hooks in %@ aren't in the usual shape, so the file was left unchanged to avoid breaking it; please edit it by hand";
 "%@ 里大肥鱼管家那一段的开头、结尾标记不成对，请先手动修好（或把那一段整个删掉）再试" = "The start and end markers of the Dafeiyu section in %@ don't match. Fix them by hand (or delete that whole section) and try again";
 "%@ 里的 %@ 不是单独一段写的，没法自动修改，请手动编辑" = "%2$@ in %1$@ isn't written as a section of its own, so it can't be changed automatically. Please edit it by hand";
 "%@ 额度已重置" = "%@ quota has reset";
@@ -281,6 +283,7 @@
 "90 秒" = "90 s";
 "<仓库>/<名字>" = "<repo>/<name>";
 "== Homebrew 服务" = "== Homebrew Services";
+"== 终端（tmux -L %@）" = "== Terminals (tmux -L %@)";
 "== 编辑器扩展" = "== Editor Extensions";
 "AI 余量" = "AI Quota";
 "AI 工具" = "AI tool";
@@ -360,6 +363,7 @@
 "Docker 没有在运行" = "Docker isn't running";
 "Elixir 依赖" = "Elixir dependencies";
 "Elixir 构建产物" = "Elixir build artifacts";
+"Esc（取消、退出当前的选择）" = "Esc (cancel, leave the current choice)";
 "Firefox 缓存" = "Firefox cache";
 "Flutter 构建产物" = "Flutter build artifacts";
 "GPU 使用率" = "GPU Usage";
@@ -493,6 +497,9 @@
 "pnpm 全局存储" = "pnpm global store";
 "rustup 下载缓存" = "rustup download cache";
 "shell %@（启动 %@ ms）  开发环境目录 %@" = "Shell: %@ (startup %@ ms)  Dev environment folder: %@";
+"tmux 出错：%@" = "tmux error: %@";
+"tmux 没有返回新窗格的编号" = "tmux didn't return the new pane's id";
+"tmux 超过时间没有响应" = "tmux didn't answer in time";
 "tox 环境" = "tox environments";
 "uv 管理（安装目录：%@）" = "Managed by uv (install folder: %@)";
 "uv 缓存" = "uv Cache";
@@ -515,6 +522,7 @@
 "~/Library/Logs 以及应用数据目录中的日志" = "~/Library/Logs and logs in app data folders";
 "· iCloud 云盘、钥匙串、照片图库、邮件数据库、聊天记录数据库永远不会被触碰。" = "· iCloud Drive, Keychain, the Photos library, mail databases and chat history databases are never touched.";
 "· 只默认勾选可自动重新生成的缓存和日志；网站数据、聊天图片、模拟器、依赖缓存等需要你手动确认。" = "· Only caches and logs that regenerate automatically are selected by default; site data, chat images, simulators, dependency caches and the like need your manual confirmation.";
+"· 大肥鱼管家的终端" = "· Dafeiyu terminal";
 "· 聊天文件、安装包、设备备份等个人数据默认移到废纸篓，可以恢复。" = "· Personal data such as chat files, installers and device backups is moved to the Trash by default and can be restored.";
 "“%@”上的废纸篓" = "Trash on “%@”";
 "“%@”不是数据库" = "“%@” isn't a database";
@@ -532,6 +540,7 @@
 "“%@”还有没提交的改动" = "“%@” has uncommitted changes";
 "“%@”这一组所有副本都被勾选了，请至少保留一个" = "All copies in the “%@” group are selected — keep at least one";
 "“确定”= 按 bundle id 精确匹配；“很可能”= 按名称匹配；“可能”= 与同开发者其他应用共享" = "“Certain” = exact bundle ID match; “Likely” = name match; “Possible” = shared with other apps from the same developer";
+"“终端”页用 tmux 跑终端，只开大肥鱼管家自己的 tmux 服务器，不碰你自己的 tmux 和会话。终端里找不到 tmux 命令：装好以后点“重新检测”。" = "The Terminals page runs its terminals in tmux, using only Dafeiyu's own tmux server; your own tmux and its sessions are never touched. The tmux command wasn't found in your shell: install it, then click \"Check Again\".";
 "“需要时才运行”的项目只是登记在那儿，平时不占资源" = "“On demand” items are only registered and use nothing until they're needed";
 "“项目”页和“项目清理”都在这些文件夹里找 git 仓库和构建产物，改完后到“项目”页点“重新扫描”。新建的 worktree（“项目”页、任务交给 AI、MCP 的 create_worktree）都放在上面这个位置，一个仓库一个文件夹。" = "“Projects” and “Project Cleanup” look for git repos and build artifacts in these folders. After changing them, click “Rescan” on the “Projects” page. New worktrees (from Projects, handing a task to AI, or MCP's create_worktree) go in the location above, one folder per repository.";
 "“项目”页里所有带 worktree 的仓库（%@ 个）" = "Every repository with worktrees on the Projects page (%@)";
@@ -559,6 +568,7 @@
 "一级标题" = "Heading 1";
 "三体" = "The Three-Body Problem";
 "三级标题" = "Heading 3";
+"上" = "Up";
 "上一张" = "Previous";
 "上一张（←）" = "Previous (←)";
 "上一首" = "Previous Track";
@@ -572,6 +582,7 @@
 "上次扫描可清理 %@" = "Last scan found %@ to clean up";
 "上海" = "Shanghai";
 "上移" = "Move Up";
+"下" = "Down";
 "下一张（→）" = "Next (→)";
 "下一首" = "Next Track";
 "下次 flutter pub get 会重新下载" = "The next flutter pub get will download them again";
@@ -613,6 +624,7 @@
 "不支持通配符，一行写一个路径" = "wildcards aren't supported; one path per line";
 "不是 git 仓库：%@" = "Not a git repository: %@";
 "不是文件夹：%@" = "Not a folder: %@";
+"不是有效的 tmux 目标：%@" = "Not a valid tmux target: %@";
 "不是绝对路径" = "Not an absolute path";
 "不显示隐藏文件" = "Hide Hidden Files";
 "不用" = "None";
@@ -641,6 +653,7 @@
 "个端口在监听" = "ports listening";
 "个项目没提交" = "projects uncommitted";
 "中" = "Medium";
+"中断正在运行的程序" = "Interrupt the running program";
 "中键" = "Middle";
 "中键点按" = "Middle Click";
 "中间文件与索引，下次编译时自动重建" = "Intermediate files and indexes, rebuilt automatically on the next build";
@@ -730,6 +743,7 @@
 "会卸载 %@。" = "This will uninstall %@.";
 "会在 %@ 的 hooks 里加上大肥鱼管家的钩子（%@ 个事件，你自己的钩子和其他设置都不动，写之前先备份）。新开的 Claude Code 会话生效。" = "Adds Dafeiyu's hooks to the hooks in %@ (%@ events; your own hooks and other settings stay untouched, and the file is backed up first). Takes effect in new Claude Code sessions.";
 "会在 %@ 里加上大肥鱼管家的钩子（%@ 个事件，你自己的钩子不动，写之前先备份）。Codex 下次启动时会请你确认这些新钩子（/hooks），确认后生效。" = "Adds Dafeiyu's hooks to %@ (%@ events; your own hooks stay untouched, and the file is backed up first). Next time Codex starts it asks you to review the new hooks (/hooks); they run once you approve them.";
+"会在“终端”页的 tmux 会话里运行，随时可以在 iTerm 里接上" = "Runs in a tmux session on the Terminals page; you can attach in iTerm any time";
 "会在终端的新窗口里运行，不需要“自动化”权限" = "Runs in a new Terminal window; no Automation permission needed";
 "会建在" = "Location";
 "会建在 %@" = "Will be created at %@";
@@ -822,6 +836,7 @@
 "全部升级" = "Upgrade All";
 "全部导出为 Markdown…" = "Export All as Markdown…";
 "全部类型" = "All Kinds";
+"全部终端" = "All Terminals";
 "全部退出" = "Quit All";
 "全部页面导出成 Markdown：每个页面一个 .md，下级页面和图片在旁边同名的文件夹里" = "Export every page as Markdown: one .md per page, with sub-pages and images in a folder of the same name next to it";
 "共 %@" = "%@ total";
@@ -838,12 +853,14 @@
 "关于" = "About";
 "关掉" = "Turn Off";
 "关掉%@" = "Turn Off %@";
+"关掉“%@”？" = "Close \"%@\"?";
 "关掉后这段时间内再打开，还是上次的搜索和选中的条目。" = "Reopening within this time brings back the last search and selection.";
 "关掉时只拿掉大肥鱼管家自己加的那几条（命令末尾带着 # dafeiyu-agent-hook），你自己的钩子、状态栏和其他设置一个字都不动；每次写之前先备份到 ~/Library/Application Support/Dafeiyu/Backups。文件里有注释等不是标准 JSON 的写法时不改，请手动编辑。通知的开关在 设置 › 通用 › 通知。" = "Turning it off removes only the entries Dafeiyu added (their command ends in # dafeiyu-agent-hook); your own hooks, status line and other settings are left exactly as they are. Each write is backed up to ~/Library/Application Support/Dafeiyu/Backups first. Files with comments or other non-standard JSON are left alone — edit them by hand. The notification switches are in Settings › General › Notifications.";
 "关机" = "Shut Down";
 "关键词" = "Keyword";
 "关闭" = "Close";
 "关闭 PATH 自动去重" = "Turn Off PATH Deduplication";
+"关闭…" = "Close…";
 "关闭显示器" = "Turn Off Display";
 "关闭状态" = "Off state";
 "关闭窗口后常驻后台" = "Keep running after closing the window";
@@ -868,6 +885,7 @@
 "内置" = "Internal";
 "内置硬盘" = "Internal drive";
 "再列出 200 个文件" = "List 200 More Files";
+"再往前看" = "Show Earlier";
 "再次连接对应系统版本的设备时，Xcode 会重新准备（需要几分钟）" = "When you connect a device running that OS version again, Xcode prepares it again (takes a few minutes)";
 "再点一下取消" = "Click again to cancel";
 "再试一次" = "Try Again";
@@ -1040,6 +1058,7 @@
 "反转方向" = "Reverse direction";
 "反转滚动方向" = "Reverse scroll direction";
 "发来这条 dafeiyu:// 链接的程序已经退出了，一般是终端或脚本里的 open 命令。不是你自己运行的话，选“不允许”。" = "The program that sent this dafeiyu:// link has already exited — usually an open command in Terminal or a script. If you didn’t run it yourself, choose “Don’t Allow”.";
+"发送" = "Send";
 "发送速率" = "Tx rate";
 "取不到版本列表：%@" = "Couldn't fetch versions: %@";
 "取消" = "Cancel";
@@ -1061,6 +1080,7 @@
 "只留下 %@" = "Keep only %@";
 "只看%@的任务" = "Show only tasks that are %@";
 "只看会自己运行的" = "Only items that start on their own";
+"只看当前" = "Current Screen";
 "只看最近 7 天" = "Last 7 days only";
 "只能写仓库里的相对路径" = "only relative paths inside the repository";
 "只自动勾选照片、视频、文档等；勾选的文件会移到废纸篓，每组至少保留一份" = "Only photos, videos, documents and the like are selected automatically; selected files are moved to the Trash, and at least one copy in each group is kept";
@@ -1159,6 +1179,8 @@
 "和其他应用（比如豆包、输入法、Raycast）用了同一个快捷键时，先给大肥鱼管家：按键刚进系统就被认出来，别的应用收不到这一下。需要“辅助功能”权限；关掉就是谁先注册谁拿到。" = "When another app (Doubao, an input method, Raycast…) uses the same shortcut, Dafeiyu gets it first: the keystroke is recognized as it enters the system, so the other app never sees it. Needs Accessibility permission; when off, whichever app registered first gets the shortcut.";
 "响应能力" = "Responsiveness";
 "唐·诺曼" = "Don Norman";
+"回车" = "Return";
+"回车（确认批准框里选中的那一项）" = "Return (confirms the selected option in an approval prompt)";
 "回顾上周" = "Review last week";
 "固件版本" = "Firmware version";
 "固态硬盘" = "SSD";
@@ -1180,28 +1202,37 @@
 "圆环按指标上色，上行 / 下行箭头分开上色；CPU、温度、内存高了，磁盘、AI 余量少了，数字变黄、变红" = "Rings are colored per metric and the upload / download arrows get their own colors; numbers turn yellow, then red, when CPU, temperature or memory run high or disk space or AI quota runs low";
 "圆环：CPU、GPU、内存、磁盘剩余百分比、AI 余量画成一个个小圆环，数字在环里；网速、温度这些还是小字" = "Rings: CPU, GPU, memory, remaining disk percentage and AI quota are drawn as small rings with the number inside; network speed, temperature and the rest stay as text";
 "圣何塞" = "San Jose";
+"在 %@ 里" = "In %@";
+"在 %@ 里开一个" = "Open one in %@";
 "在 %@ 里打开" = "Open in %@";
 "在 %@ 里找到 %@ 个 git 仓库" = "Found %2$@ git repos in %1$@";
+"在 %@ 里接上" = "Attach in %@";
 "在 Antigravity 应用里安装 agy 命令" = "Install the agy command from the Antigravity app";
 "在 App 里" = "in the app";
 "在“%@”里新建" = "New task in \"%@\"";
 "在“系统设置 › 隐私与安全性 › 辅助功能”中允许大肥鱼管家后，按 ↩ 会直接粘贴到当前应用。" = "After you allow Dafeiyu in “System Settings › Privacy & Security › Accessibility”, pressing ↩ pastes directly into the current app.";
 "在“系统设置 › 隐私与安全性 › 辅助功能”中打开大肥鱼管家。如果列表里已经有大肥鱼管家并且开着，先关掉再打开一次（重新安装后系统需要重新确认）。授权后自动生效。" = "Turn on Dafeiyu in “System Settings › Privacy & Security › Accessibility”. If Dafeiyu is already listed and turned on, turn it off and on again (macOS needs to confirm again after a reinstall). It takes effect automatically once allowed.";
+"在“终端”页里打开" = "Open in Terminals page";
 "在上面滚动试试效果：按住 ⇧ 横向滚动、按住 ⌥ 精确滚动、按住 ⌘ 缩放（这里不能缩放，可以到 Safari 或预览里试）。" = "Scroll above to try it: hold ⇧ for horizontal scrolling, ⌥ for precise scrolling, ⌘ to zoom (zooming doesn't work here; try it in Safari or Preview).";
 "在下面加一块" = "Add a block below";
 "在任何地方按快捷键唤出搜索框：打开应用（支持拼音和首字母）、搜索文件、执行大肥鱼管家的功能和系统命令、查看剪贴板历史。需要大肥鱼管家在后台运行。" = "Press the hotkey anywhere to bring up a search box: open apps (pinyin and initials work), search files, run Dafeiyu features and system commands, and view clipboard history. Dafeiyu needs to keep running in the background.";
 "在后台按时清理默认勾选的安全项目：应用缓存、日志、临时文件、开发工具缓存。" = "Cleans the safe items that are checked by default on a schedule, in the background: app caches, logs, temporary files and developer tool caches.";
 "在后台继续" = "Continue in Background";
+"在哪个文件夹里开终端" = "Choose a folder to open a terminal in";
 "在哪干" = "Where";
+"在哪运行" = "Run in";
+"在大肥鱼管家自己的 tmux 里（tmux -L dafeiyu），不碰你自己的 tmux" = "In Dafeiyu's own tmux (tmux -L dafeiyu); your own tmux is never touched";
 "在所有文件中搜索“%@”" = "Search all files for “%@”";
 "在打开的“辅助功能”列表里找到大肥鱼管家，打开它右边的开关。已经开着还不生效的话，点“重置后重新开通”。" = "In the Accessibility list that just opened, find Dafeiyu and turn on its switch. If it is already on but still not working, click “Reset and Grant Again”.";
 "在搜索结果最后显示“用%@搜索 …”" = "Show “Search %@ for …” at the end of the results";
 "在新的 worktree 里（不打扰仓库里正在做的事）" = "In a new worktree (leaves your work in the repository alone)";
+"在新窗口里 tmux attach 到这个会话；关掉那个窗口只是断开，终端照常在跑" = "Runs tmux attach for this session in a new window; closing that window only detaches, the terminal keeps running";
 "在标题后面输入空格和%@" = "Type a space and %@ after the title";
 "在每块屏幕正中显示它是主屏还是副屏" = "Show on each display whether it's the main or a secondary display";
 "在浏览器打开" = "Open in Browser";
 "在浏览器打开 http://localhost:%lld" = "Open http://localhost:%lld in your browser";
 "在浏览器打开“%@”" = "Open “%@” in Browser";
+"在登录 shell 的 PATH 里找" = "Searching your login shell's PATH";
 "在终端中打开 worktree" = "Open Worktree in Terminal";
 "在终端的 PATH 里找…" = "Looking in your terminal's PATH…";
 "在终端里运行" = "Run in terminal";
@@ -1255,6 +1286,7 @@
 "复制标签" = "Copy Label";
 "复制的文字、图片和文件会出现在这里，只保存在本机" = "Text, images and files you copy appear here, stored only on this Mac";
 "复制的文字、图片和文件只保存在本机。密码管理器标记为敏感的内容、从钥匙串和密码管理器里复制的内容不会被记录。" = "Copied text, images and files are stored only on this Mac. Content marked as sensitive by password managers, and anything copied from Keychain or a password manager, is never recorded.";
+"复制目录" = "Copy Folder Path";
 "复制网址" = "Copy URL";
 "复制设置" = "Copy Setting";
 "复制路径" = "Copy Path";
@@ -1290,6 +1322,8 @@
 "大肥鱼管家开发环境（工具链、默认版本）" = "Dafeiyu dev environment (toolchains, default versions)";
 "大肥鱼管家托管" = "Managed by Dafeiyu";
 "大肥鱼管家现在在隔离的临时位置运行，请先把它拖进“应用程序”文件夹再接入。" = "Dafeiyu is running from an isolated temporary location. Drag it into the “Applications” folder first, then connect.";
+"大肥鱼管家的终端用的 tmux 配置（只影响 tmux -L dafeiyu 这一个服务器，不影响你自己的 tmux）。每次打开“终端”页时重写" = "tmux config for Dafeiyu's terminals (only affects the tmux -L dafeiyu server, not your own tmux). Rewritten each time the Terminals page opens";
+"大肥鱼管家的终端（tmux）" = "Dafeiyu terminal (tmux)";
 "大肥鱼管家装的 Node.js、Go 等放在 %@，默认版本写进其中的 env.sh，并在 shell 配置文件里 source 它。不需要管理员权限，随时可以删掉。" = "Node.js, Go and other tools Dafeiyu installs go in %@. Default versions are written to the env.sh inside it, which your shell config files source. No administrator privileges needed, and you can delete it anytime.";
 "大肥鱼管家要%@" = "Dafeiyu wants to make changes: %@";
 "大肥鱼管家需要管理员权限来清理系统级文件。" = "Dafeiyu needs administrator privileges to clean system-level files.";
@@ -1514,7 +1548,9 @@
 "已运行 %@" = "Uptime %@";
 "已连接" = "Connected";
 "已追加 %@ 块" = "Appended %@ blocks";
+"已退出" = "Exited";
 "已退出 %@" = "%@ has quit";
+"已退出（%@）" = "Exited (%@)";
 "已选择 %lld 项" = "%lld selected";
 "已逾期" = "Overdue";
 "已逾期 %@ · 今天到期 %@ · 进行中 %@ · 卡住 %@ · 本周完成 %@" = "Overdue %@ · Due today %@ · In progress %@ · Blocked %@ · Done this week %@";
@@ -1597,6 +1633,7 @@
 "开机时间" = "Booted at";
 "开机自启" = "Launch at login";
 "开机自启项" = "Startup Items";
+"开着时键盘按键直接送进这个终端（⌘ 开头的快捷键照常给大肥鱼管家）。中文输入法的组字不经过这里，打中文请用上面的输入框" = "While on, keystrokes go straight to this terminal (⌘ shortcuts still go to Dafeiyu). Input method composition (e.g. Chinese) doesn't pass through here; use the input field above for that";
 "开通以后马上生效，不用重启大肥鱼管家。" = "Takes effect as soon as it is granted, no restart needed.";
 "引用" = "Quote";
 "强制结束" = "Force Stop";
@@ -1875,7 +1912,10 @@
 "改了三处颜色，深浅两种外观都截图看过" = "Changed three colors and checked screenshots in both dark and light";
 "改于 %@" = "Edited %@";
 "改写笔记" = "Update a note";
+"改名" = "Rename";
+"改名…" = "Rename…";
 "改好了：列表页的分页和搜索都接上了新接口，加了 6 个单元测试，全部通过。" = "Done: the list page now uses the new API for paging and search; added 6 unit tests, all passing.";
+"改的是 tmux 的窗口名，在 iTerm 里接上时也看得到" = "This renames the tmux window, so you'll see it when you attach in iTerm too";
 "放大到原图像素（双击图片也可以）" = "Zoom to actual pixels (or double-click the image)";
 "放大预览" = "View larger";
 "放大预览（点图片也可以）" = "View larger (or click the image)";
@@ -1932,6 +1972,8 @@
 "新版本" = "New version";
 "新的 UUID（每次打开都不同）" = "New UUID (different every time)";
 "新的 worktree 里已经有了" = "already in the new worktree";
+"新的终端窗口" = "New terminal window";
+"新终端" = "New Terminal";
 "旅行计划" = "Travel Plans";
 "旋转" = "Rotation";
 "无" = "no";
@@ -2004,6 +2046,7 @@
 "更新全部工具链（rustup update）" = "Update All Toolchains (rustup update)";
 "更新变更说明" = "Update the changelog";
 "更早" = "Earlier";
+"更早的输出" = "Earlier Output";
 "最亮" = "Maximum Brightness";
 "最大容量" = "Maximum capacity";
 "最小" = "Min";
@@ -2130,10 +2173,12 @@
 "正在导入…" = "Importing…";
 "正在导出…" = "Exporting…";
 "正在工作" = "Running";
+"正在开…" = "Opening…";
 "正在执行 · 还有 %@ 个排队" = "Running · %@ more queued";
 "正在执行…" = "Running…";
 "正在扫描可清理的文件…" = "Scanning for files to clean…";
 "正在找 git 仓库…" = "Looking for git repos…";
+"正在找 tmux…" = "Looking for tmux…";
 "正在换壁纸…" = "Changing wallpaper…";
 "正在搜索…" = "Searching…";
 "正在查 worktree 的改动和合并情况…" = "Checking the worktrees' changes and merge state…";
@@ -2191,6 +2236,8 @@
 "每个核心" = "Per core";
 "每个核心的使用率" = "Usage per core";
 "每个核心的使用率（青色：%@，蓝色：%@）" = "Usage per core (cyan: %@, blue: %@)";
+"每个项目、worktree 的终端放在一起：实时画面、智能体在不在等你，点开就能打字（实验，用 tmux）" = "Terminals for each project and worktree in one place: live screens, whether agents are waiting, type into any of them (experimental, uses tmux)";
+"每个项目、每个 worktree 有自己的一组终端：Claude Code、Codex 在里面跑，这里一眼看到它们在做什么、在不在等你。" = "Every project and worktree gets its own terminals: run Claude Code or Codex in them and see at a glance what they're doing and whether they're waiting for you.";
 "每周" = "Weekly";
 "每天" = "Daily";
 "每天在这个时间说一声今天到期几项、逾期几项；那天没有到期和逾期的任务就不发。" = "Every day at this time, tells you how many tasks are due today and how many are overdue; skipped on days with nothing due or overdue.";
@@ -2255,6 +2302,8 @@
 "没有找到 Mac Mouse Fix 的设置文件" = "Couldn't find the Mac Mouse Fix settings file";
 "没有找到 VS Code、Cursor 等编辑器的扩展目录。" = "No extension folders found for VS Code, Cursor or other editors.";
 "没有找到 git 仓库" = "No git repos found";
+"没有找到 tmux：先在终端里运行 brew install tmux" = "tmux not found: run brew install tmux in a terminal first";
+"没有找到 tmux：先运行 brew install tmux（“终端”页用 tmux 跑终端）" = "tmux not found: run brew install tmux first (the Terminals page runs its terminals in tmux)";
 "没有找到 worktree（新建：dafeiyu worktree add <仓库> <分支名>）" = "No worktrees found (create one: dafeiyu worktree add <repo> <branch>)";
 "没有找到“%@”" = "No results for “%@”";
 "没有找到叫“%@”的设备，或者有好几个都对得上；先用 dafeiyu audio 看看列表" = "No device matches “%@”, or more than one does; run dafeiyu audio to see the list";
@@ -2309,6 +2358,7 @@
 "没法安全地运行 git（没有装命令行开发者工具，或者这个仓库的配置里有没法关掉的命令）" = "git can't run safely (the Command Line Tools aren't installed, or this repository's config has commands that can't be disabled)";
 "没法安全地运行 git：没装命令行开发者工具，或者这个仓库的配置里有没法关掉的命令" = "git can't run safely here: the Command Line Tools are missing, or this repository's config has commands that can't be disabled";
 "没能停用 Mac Mouse Fix（%@）。请打开 Mac Mouse Fix，在“通用”里关闭“启用 Mac Mouse Fix”。" = "Couldn't disable Mac Mouse Fix (%@). Open Mac Mouse Fix and turn off “Enable Mac Mouse Fix” under “General”.";
+"没能写出临时脚本" = "Couldn't write the temporary script";
 "没能写进任务文件：%@" = "Couldn't write the task file: %@";
 "没能切换到“%@”" = "Couldn't switch to “%@”";
 "没能切换麦克风（没有找到输入设备，或设备不支持）" = "Couldn’t toggle the microphone (no input device, or the device doesn’t support it)";
@@ -2432,6 +2482,7 @@
 "点击取消" = "Click to cancel";
 "点击后按下新的快捷键" = "Click, then press a new hotkey";
 "点击后按下要发送的快捷键" = "Click, then press the shortcut to send";
+"点开看大画面、打字" = "Click to see the full screen and type";
 "点开看这个任务的输出" = "Click to see this task’s output";
 "点此录制" = "Click to Record";
 "点红色关闭按钮或 ⌘W 只隐藏窗口。开着菜单栏监控时，从程序坞退出或按 ⌘Q 也只关掉主界面，菜单栏继续运行；要彻底退出，用菜单栏面板里的“退出”或 ⌥⌘Q" = "The red close button and ⌘W only hide the window. With the menu bar monitor on, quitting from the Dock or pressing ⌘Q also just closes the main window while the menu bar keeps running; to quit completely, use “Quit” in the menu bar panel or ⌥⌘Q";
@@ -2525,6 +2576,8 @@
 "直接删除…" = "Delete Permanently…";
 "直接删除，不可恢复" = "Delete Permanently (Can't Be Undone)";
 "直接在仓库里（当前分支）" = "In the repository itself (current branch)";
+"直接打字开着：按键都送进终端" = "Type directly is on: keystrokes go to the terminal";
+"直接打字（实验）" = "Type directly (experimental)";
 "相似" = "Similar";
 "相似照片" = "Similar Photos";
 "相关文件" = "Related Files";
@@ -2651,9 +2704,11 @@
 "纯文本" = "Plain Text";
 "终端" = "Terminal";
 "终端会用 PATH 里排在前面的那个。如果版本不是你想要的，可以在下面切换默认版本，或卸载不用的那份。" = "Your terminal uses whichever comes first in PATH. If that's not the version you want, switch the default version below or uninstall the copy you don't use.";
+"终端列表" = "Terminals";
 "终端启动 %@ ms" = "Terminal starts in %@ ms";
 "终端启动偏慢（%@ ms）" = "Terminal startup is a bit slow (%@ ms)";
 "终端启动很慢（%@ ms）" = "Terminal startup is very slow (%@ ms)";
+"终端里找不到 %@ 命令" = "The %@ command wasn't found in your shell";
 "终端里找不到 adb" = "Your terminal can't find adb";
 "终端里找不到 claude 命令。也可以在终端里运行：%@" = "Couldn't find the claude command in your terminal. You can also run this in a terminal: %@";
 "终端里找不到 claude 或 codex 命令。装好以后重新打开这个框。" = "Neither claude nor codex was found in your terminal's PATH. Install one, then open this again.";
@@ -2666,6 +2721,7 @@
 "结束进程" = "Stop Process";
 "结果" = "Results";
 "给新同事写入门文档" = "Write an onboarding guide for the new teammate";
+"给终端改名" = "Rename Terminal";
 "给项目补上单元测试" = "Add unit tests to the project";
 "继续按住以确认" = "Keep holding to confirm";
 "继续退出" = "Quit Anyway";
@@ -2766,6 +2822,7 @@
 "虚拟设备" = "Virtual";
 "蛙眼绿" = "Frog-eye Green";
 "蜂窝网络" = "Cellular";
+"补全 / 切换" = "Complete / switch";
 "表格" = "Table";
 "被 %@%@ 依赖" = "Required by %@%@";
 "被压缩" = "Compressed";
@@ -2834,6 +2891,7 @@
 "读不了这个文件：%@" = "Can't read this file: %@";
 "读不了，或者不是文本文件" = "Can't read it, or it isn't a text file";
 "读不到" = "unreadable";
+"读不到 tmux 的终端列表（tmux 没有响应）" = "Couldn't read the terminal list (tmux didn't answer)";
 "读不到亮度" = "Can't read brightness";
 "读不到磁盘信息" = "Can’t read disk info";
 "读不到终端的环境" = "Couldn't read your terminal environment";
@@ -2898,6 +2956,7 @@
 "输入 / 选择块类型，或者直接写" = "Type / for blocks, or just start writing";
 "输入“%@ %@”后回车" = "Type “%@ %@”, then press ↩";
 "输入“%@ 关键词”直接搜索" = "Type “%@ keywords” to search directly";
+"输入一行，回车发送" = "Type a line, press Return to send";
 "输入文件名…" = "Type a file name…";
 "输入至少 %@ 个字符或 %@ 个汉字搜索文件" = "Type at least %@ characters (or %@ Chinese characters) to search files";
 "输入要搜索的内容" = "Type a Search Term";
@@ -2935,13 +2994,16 @@
 "还没有合并到 %@" = "Not merged into %@ yet";
 "还没有完成的" = "Nothing completed yet";
 "还没有开发环境目录：先在上面点“建立开发环境目录”" = "No dev environment folder yet: use “Set Up Dev Environment Folder” above first";
-"还没有检查" = "Not checked yet";
 "还没有新提交" = "no new commits yet";
 "还没有新提交（可能刚建好）" = "no new commits yet (may have just been created)";
+"还没有检查" = "Not checked yet";
 "还没有清理过" = "Not run yet";
 "还没有笔记" = "No notes yet";
 "还没有笔记。用 dafeiyu notes add \"标题\" 新建一个。" = "No notes yet. Create one with dafeiyu notes add \"title\".";
 "还没有筛选条件" = "No filters yet";
+"还没有终端" = "No terminals yet";
+"还没有终端。点右上角的“新终端”，或者在“项目”页的仓库、worktree 菜单里选“在终端页里打开”。" = "No terminals yet. Click \"New Terminal\" at the top right, or choose \"Open in Terminals page\" from a repository or worktree menu on the Projects page.";
+"还没有终端：在大肥鱼管家的“终端”页里新建（dafeiyu://terminals）" = "No terminals yet: create one on Dafeiyu's Terminals page (dafeiyu://terminals)";
 "还没有统计" = "No stats yet";
 "还没有脚本" = "No scripts yet";
 "还没有记录。改状态、记进展都会留在这里。" = "Nothing logged yet. Status changes and progress notes show up here.";
@@ -2990,6 +3052,7 @@
 "这段时间没有用过。" = "Not used in this period.";
 "这组数字写下的时间。Codex 只在用的时候更新，没在用时数字停在最后一次。" = "When these numbers were recorded. Codex only updates them while in use; when idle they stay at the last values.";
 "这里是大肥鱼管家的笔记：输入 / 选择块类型，**粗体**、`代码` 这些 Markdown 写法直接认。" = "These are Dafeiyu's notes: type / to pick a block type, and Markdown like **bold** and `code` just works.";
+"这里没有终端" = "No terminals here";
 "这里的 %@ 张都是横屏的，切到“横屏”看" = "All %@ here are landscape — switch to “Landscape” to see them";
 "这里的 %@ 张都是竖屏的，切到“竖屏”看" = "All %@ here are portrait — switch to “Portrait” to see them";
 "进展" = "Progress";
@@ -3000,6 +3063,7 @@
 "进程" = "Processes";
 "进程号 %@ 现在是另一个进程了，请刷新列表后再试" = "PID %@ now belongs to a different process. Refresh the list and try again";
 "进行中" = "In Progress";
+"连同上面的历史一起显示（最多 50000 行）" = "Also show the scrollback above (up to 50,000 lines)";
 "连同它下面的页面和附件一起删掉，不能恢复。" = "Its sub-pages and attachments are deleted too. This can't be undone.";
 "连拍、重复保存的相似图片" = "Similar images from bursts and repeated saves";
 "连接方式" = "Connection";
@@ -3066,6 +3130,7 @@
 "配置里的路径和现在的不同：%@" = "The configured path differs from the current one: %@";
 "释放了 %@，清理了 %@ 项缓存和日志" = "Freed %@ from %@ caches and logs";
 "里面正在运行的容器都会停止。" = "All containers running in it will stop.";
+"里面还在运行 %@，关掉会结束它（tmux kill-pane）。" = "%@ is still running in it; closing ends it (tmux kill-pane).";
 "重启" = "Restart";
 "重启 %@" = "Restart %@";
 "重命名" = "Rename";
@@ -3076,10 +3141,11 @@
 "重新打开后生效" = "Takes effect after reopening";
 "重新打开项目需要重建索引；其中的“本地历史”也会被清除" = "Projects need reindexing when reopened; the “Local History” stored here is cleared too";
 "重新扫描" = "Rescan";
-"重新检查版本和登录状态" = "Check versions and sign-in state again";
 "重新查一遍" = "Check again";
 "重新查一遍改动和合并情况" = "Check changes and merge state again";
+"重新检查版本和登录状态" = "Check versions and sign-in state again";
 "重新检测" = "Check Again";
+"重新读一遍终端列表" = "Reload the terminal list";
 "重新读取" = "Reload";
 "重置后重新开通" = "Reset and Grant Again";
 "重试" = "Retry";
@@ -3120,6 +3186,7 @@
 "雷雳 5" = "Thunderbolt 5";
 "雷雳设备" = "Thunderbolt device";
 "需管理员" = "Needs admin";
+"需要 tmux" = "tmux is needed";
 "需要“辅助功能”权限" = "Needs “Accessibility” permission";
 "需要先安装 uv（brew install uv）" = "Install uv first (brew install uv)";
 "需要参数：%@" = "Argument Required: %@";
@@ -3233,6 +3300,7 @@
 "，列了前 %@ 个（--limit 改）" = ", showing the first %@ (change with --limit)";
 "，删掉了分支 %@" = ", branch %@ deleted";
 "，在 %@ 里" = ", on %@";
+"，在“终端”页里" = ", on the Terminals page";
 "，当前分支 %@" = ", current branch %@";
 "，腾出约 %@" = ", about %@ freed";
 "：%@" = ": %@";

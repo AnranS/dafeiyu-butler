@@ -37,7 +37,9 @@ struct AgentSessionRow: View {
                 VStack(alignment: .leading, spacing: compact ? 2 : 4) {
                     HStack(spacing: 6) {
                         Text(verbatim: m.project(s)).font(compact ? .uiCallout.weight(.semibold) : .geist(13.5, .semibold)).lineLimit(1)
-                        if !compact, let app = s.appName {
+                        if !compact, model.terminals.ownsPane(s) != nil {
+                            Text("· 大肥鱼管家的终端").font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1)
+                        } else if !compact, let app = s.appName {
                             Text(verbatim: "· \(app)").font(.uiCaption).foregroundStyle(Theme.ink3).lineLimit(1)
                         }
                         Spacer(minLength: 6)
@@ -55,7 +57,7 @@ struct AgentSessionRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(s.appName.map { L("切到 \($0)") } ?? L("打开“AI 用量”"))
+        .help(model.terminals.ownsPane(s) != nil ? L("在“终端”页里打开") : (s.appName.map { L("切到 \($0)") } ?? L("打开“AI 用量”")))
         .accessibilityElement(children: .combine)
     }
 }
