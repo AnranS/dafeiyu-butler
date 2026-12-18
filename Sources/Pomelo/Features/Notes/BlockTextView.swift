@@ -78,12 +78,14 @@ struct BlockTextView: NSViewRepresentable {
         // 表格的格子存进去时前后的空格会去掉：正在打的“你好 ”和存着的“你好”算一样（不然打不了空格）
         let shown = cell == nil ? tv.string : tv.string.trimmingCharacters(in: .whitespaces)
         if !tv.hasMarkedText(), shown != text {
-            // 文字被别处改了（分块、合并、撤销……）：换掉，光标尽量留在原处
+            // 文字被别处改了（分块、合并、撤销……）：换掉，光标尽量留在原处（换的时候光标跳动不算用户挪了光标）
             let sel = tv.selectedRange()
+            tv.syncing = true
             tv.string = text
             tv.blockUndo.removeAllActions()
             let len = (text as NSString).length
             tv.setSelectedRange(NSRange(location: min(sel.location, len), length: 0))
+            tv.syncing = false
             context.coordinator.restyle(tv)
         } else if styleChanged {
             context.coordinator.restyle(tv)
@@ -269,7 +271,7 @@ struct BlockTextView: NSViewRepresentable {
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
-            guard let tv = notification.object as? BlockNSTextView else { return }
+            guard let tv = notification.object as? BlockNSTextView, !tv.syncing else { return }
             let caret = tv.selectedRange().location
             if let s = model.slash, s.block == tv.blockID, tv.cell == nil, caret <= s.anchor { model.slash = nil }
             if let s = model.mention, s.block == tv.blockID, s.cell == tv.cell, caret < s.anchor + s.trigger { model.mention = nil }
@@ -679,6 +681,8 @@ final class BlockNSTextView: NSTextView {
     var bold = false
     var placeholder = ""
     let blockUndo = UndoManager()
+    /// 正在把模型里的字换进来（不是用户在打字、挪光标）
+    var syncing = false
 
     /// 字里提到的页面
     struct Mention {

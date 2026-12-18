@@ -70,6 +70,7 @@ extension NotesModel {
         let j = up ? ih - 1 : ih + 1
         guard vis.indices.contains(j) else { return }
         selectBlocks(anchor: a, head: vis[j])
+        scrollTarget = vis[j]
     }
 
     /// ↑ / ↓：只选上一块 / 下一块
@@ -80,6 +81,7 @@ extension NotesModel {
         let j = up ? edge - 1 : edge + 1
         let target = vis.indices.contains(j) ? vis[j] : vis[edge]
         selectBlocks(anchor: target, head: target)
+        scrollTarget = target
     }
 
     /// ⇧ 点另一块：从现在的块（或已经选中的起点）选到这一块

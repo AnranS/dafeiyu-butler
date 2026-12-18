@@ -448,8 +448,10 @@ struct NotePageView: View {
                 if let req { proxy.scrollTo(req.block) }
             }
             // 整块选中时 ↑↓ 换了块：滚到那一块
-            .onChange(of: m.selectedBlocks) { _, _ in
-                if let head = m.selectionHead { proxy.scrollTo(head) }
+            .onChange(of: m.scrollTarget) { _, id in
+                guard let id else { return }
+                proxy.scrollTo(id)
+                m.scrollTarget = nil
             }
         }
         // 整块选中时接按键的视图

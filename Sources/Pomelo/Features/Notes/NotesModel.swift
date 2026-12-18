@@ -50,6 +50,8 @@ final class NotesModel {
     var mention: MentionState?
     /// 整块选中的块（Esc、⇧↑↓、⌘A；这时没有文字框在打字，按键由 selectionKeyView 接）
     var selectedBlocks: Set<String> = []
+    /// 要滚到看得见的块（整块选中时用方向键换了块）。滚过去以后清掉
+    var scrollTarget: String?
     /// 数据库：每个数据库正在看哪个视图
     var activeView: [String: String] = [:]
     /// 数据库的搜索词
