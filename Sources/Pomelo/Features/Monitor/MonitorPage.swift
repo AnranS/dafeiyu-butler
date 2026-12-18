@@ -241,6 +241,11 @@ struct MonitorPage: View {
                 }
             }
             .font(.uiCaption)
+            // 风扇控制（FanControlBar.swift；没有风扇、装不了服务的构建上不显示）
+            if model.fanControl.showsControls {
+                Divider()
+                FanControlBar(fans: model.fanControl) { model.settingsTab = .fans; model.section = .settings }
+            }
         }
     }
 

@@ -15,6 +15,7 @@ fi
 swift build -c release --product DafeiyuApp ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"}
 swift build -c release --product dafeiyu ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"}
 swift build -c release --product DafeiyuWidgets ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"}
+swift build -c release --product DafeiyuFanHelper ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"}
 BIN_DIR=$(swift build -c release --product DafeiyuApp ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} --show-bin-path)
 
 if [[ ! -f Resources/AppIcon.icns ]]; then
@@ -37,6 +38,13 @@ printf 'APPL????' > "$APP/Contents/PkgInfo"
 # 大肥鱼头像和干饭图（桌面小组件、小组件预览用）
 cp Resources/Widgets/*.png "$APP/Contents/Resources/"
 
+# 风扇控制服务（launchd 守护进程，以 root 运行，只做读写 SMC 这一件事）：App 用 SMAppService 登记，
+# 需要用户在 系统设置 › 通用 › 登录项与扩展 里允许。plist 里的 BundleProgram 是相对 App 包的路径。
+# 临时签名（ad-hoc）的 App 没有团队 ID，系统不让登记，服务也不接受没有团队签名的连接（见 FanSigning.swift）
+mkdir -p "$APP/Contents/Library/LaunchDaemons" "$APP/Contents/Library/HelperTools"
+cp "$BIN_DIR/DafeiyuFanHelper" "$APP/Contents/Library/HelperTools/DafeiyuFanHelper"
+cp Resources/FanHelper/app.pomelo.cleaner.fanhelper.plist "$APP/Contents/Library/LaunchDaemons/"
+
 # 桌面小组件（WidgetKit 扩展）：在沙盒里运行，只能读 App 写的快照目录（权限见 Resources/Widgets/DafeiyuWidgets.entitlements）
 APPEX="$APP/Contents/PlugIns/DafeiyuWidgets.appex"
 mkdir -p "$APPEX/Contents/MacOS" "$APPEX/Contents/Resources"
@@ -54,6 +62,9 @@ cp Resources/Widgets/*.png "$APPEX/Contents/Resources/"
 # 先签里面的（小组件扩展带沙盒权限），最后签 App
 codesign --force --sign "${SIGN_IDENTITY:--}" --timestamp=none --entitlements Resources/Widgets/DafeiyuWidgets.entitlements "$APPEX"
 codesign --force --sign "${SIGN_IDENTITY:--}" --timestamp=none "$APP/Contents/Helpers/dafeiyu"
+# 风扇控制服务：标识固定成 app.pomelo.cleaner.fanhelper（App 按这个标识 + 同一个团队 ID 检查它），开启强化运行时
+codesign --force --sign "${SIGN_IDENTITY:--}" --timestamp=none --options runtime \
+  --identifier app.pomelo.cleaner.fanhelper "$APP/Contents/Library/HelperTools/DafeiyuFanHelper"
 codesign --force --sign "${SIGN_IDENTITY:--}" --timestamp=none "$APP"
 
 echo "✅ 已生成 ${APP}（$(lipo -archs "${APP}/Contents/MacOS/Dafeiyu")）"

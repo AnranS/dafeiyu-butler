@@ -123,6 +123,10 @@ struct MonitorPopover: View {
                 sensorsCard(s)
             }
             .fixedSize(horizontal: false, vertical: true)
+            // 风扇控制（FanControlBar.swift；没有风扇、装不了服务的构建上不显示）
+            if model.fanControl.showsControls {
+                card { FanControlBar(fans: model.fanControl, compact: true) { model.settingsTab = .fans; openMain(.settings) } }
+            }
             networkCard(s)
             if !model.aiUsage.accounts.isEmpty || model.aiUsage.tokens?.tools.isEmpty == false { aiCard }
             processCard(s)

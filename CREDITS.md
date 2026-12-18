@@ -113,6 +113,74 @@ SOFTWARE.
 - “终端”页：每个 worktree / 任务有自己的终端、几个智能体的终端并排看、标着进行中 / 在等你 / 做完了、点一下跳过去（Orca）；
   终端模拟交给 tmux，大肥鱼管家只做管理（`Sources/PomeloCore/Terminals/`）
 
+## 风扇控制：macos-smc-fan、Stats，以及 Fanito
+
+风扇控制（`Sources/DafeiyuFanKit/`、`Sources/DafeiyuFanHelper/`、`Sources/Pomelo/Features/Fans/`）的代码是独立实现的。
+写 SMC 的做法参考了下面两个 MIT 许可的项目整理的事实（键名、数据格式、各芯片切手动和交还的顺序），相关文件开头有注明：
+
+- macos-smc-fan：https://github.com/agoodkind/macos-smc-fan（MIT License）
+  —— Apple 芯片的模式键大小写（M5 `F%dmd`、M1–M4 `F%dMd`）运行时探测，`Ftst` 解锁（写 1、等 0.5 秒、每 0.1 秒重试、最多 10 秒），
+  交还的顺序（每台模式 0、目标 0，最后 `Ftst` 0），`F%dTg` 回 0x87 时值其实已经生效，flt 是小端
+- Stats：https://github.com/exelban/stats（MIT License）
+  —— AppleSMC 用户客户端的调用方式和 80 字节参数结构，Intel 的 `F%dMd` + `FS! ` 强制位、fpe2 目标，
+  CPU / GPU 温度传感器的键（Apple 芯片 `Tp*` / `Te*` / `Tg*`，Intel `TC*` / `TG*`）
+
+功能和界面的设计（几种模式、曲线编辑、定时交还、“只写整数转速、读回核对、启动时读一次自己的签名、连接被拒时每次启动重新登记一次”这些经验）
+参考了 Fanito（https://github.com/Seaony/Fanito）。Fanito 是 GPL-3.0 许可的，**大肥鱼管家没有使用它的任何代码和文字**，
+只读了它公开的说明和经验总结，实现全部是自己写的。
+
+macos-smc-fan 的 MIT 许可：
+
+```
+MIT License
+
+Copyright (c) 2026 Alexander Goodkind <alex@goodkind.io>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+Stats 的 MIT 许可：
+
+```
+MIT License
+
+Copyright (c) 2019 Serhiy Mytrovtsiy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## 奶蛙形象
 
 “奶蛙”形象主题的头像（`Resources/Widgets/naiwa-avatar.png`、`naiwa-laugh.png`、`naiwa-angry.png`）

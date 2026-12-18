@@ -4,13 +4,14 @@ import SwiftUI
 
 /// 设置页的分页
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case general, cleaning, launcher, dev, about
+    case general, cleaning, launcher, fans, dev, about
     var id: String { rawValue }
     var title: String {
         switch self {
         case .general: return L("通用")
         case .cleaning: return L("清理")
         case .launcher: return L("启动器")
+        case .fans: return L("风扇")
         case .dev: return L("开发")
         case .about: return L("关于")
         }
@@ -19,7 +20,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     /// dafeiyu://settings?tab=dev 用的名字
     init?(name: String) {
         let aliases: [String: SettingsTab] = ["general": .general, "clean": .cleaning, "cleaning": .cleaning,
-                                              "launcher": .launcher, "clipboard": .launcher, "dev": .dev, "develop": .dev,
+                                              "launcher": .launcher, "clipboard": .launcher, "fans": .fans, "fan": .fans, "dev": .dev, "develop": .dev,
                                               "mcp": .dev, "scripts": .dev, "about": .about]
         guard let t = aliases[name.lowercased()] else { return nil }
         self = t
@@ -40,6 +41,7 @@ struct SettingsView: View {
                 case .general: GeneralSettingsForm()
                 case .cleaning: CleaningSettingsForm()
                 case .launcher: Form { LauncherSettingsSections() }
+                case .fans: FanSettingsForm()
                 case .dev: DevSettingsForm()
                 case .about: AboutSettingsForm()
                 }
