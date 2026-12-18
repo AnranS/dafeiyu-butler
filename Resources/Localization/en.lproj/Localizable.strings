@@ -2178,7 +2178,7 @@
 "智能缩放" = "Smart Zoom";
 "曲线" = "Curve";
 "更多操作" = "More Actions";
-"更换封面" = "Change cover";
+"更换封面" = "Change Cover";
 "更推荐运行 conda clean --all" = "Running conda clean --all is the better option";
 "更新" = "Update";
 "更新 App 后连不上服务时用：先卸载再重新登记" = "Use this if the service can't be reached after an app update: unregisters and registers it again";
@@ -2573,7 +2573,7 @@
 "添加一项，回车" = "Add an item, press Return";
 "添加图标" = "Add Icon";
 "添加失败：%@" = "Couldn't add: %@";
-"添加封面" = "Add cover";
+"添加封面" = "Add Cover";
 "添加应用" = "Add App";
 "添加应用…" = "Add App…";
 "添加快捷链接" = "Add Quicklink";
