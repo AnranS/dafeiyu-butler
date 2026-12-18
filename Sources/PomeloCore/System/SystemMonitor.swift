@@ -124,17 +124,26 @@ public struct MonitorSnapshot: Sendable {
     public var topMemory: [ProcessStat] = []
     /// 最耗电的几个应用（只在采样进程时有）
     public var topEnergy: [AppEnergy] = []
+    /// 按应用归并后的 CPU、内存排行（只在采样进程时有，“CPU 占用排行”用）
+    public var appsByCPU = AppShare()
+    public var appsByMemory = AppShare()
     /// 当前用户可读取的进程（按内存排序，最多 300 个；只在打开详情时采样）
     public var processes: [ProcessStat] = []
     public var loadAverage: [Double] = []
     public var uptime: TimeInterval = 0
     public var gpu: GPUStat?
     public var sensors = SensorStat()
+    /// 温度和风扇是哪一刻读的（开机以来的秒数）。温度不是每次采样都读，历史曲线只在读到新的一次时记一个点
+    public var sensorsTime: Double = 0
+    /// 电源（只在有界面显示电源、或菜单栏显示整机功耗时读）
+    public var power: PowerStat?
     public var cpuInfo = CPUInfo.current
     public var thermalState: ProcessInfo.ThermalState = .nominal
 
-    public var thermalTitle: String {
-        switch thermalState {
+    public var thermalTitle: String { Self.thermalTitle(thermalState) }
+
+    public static func thermalTitle(_ state: ProcessInfo.ThermalState) -> String {
+        switch state {
         case .nominal: return L("正常")
         case .fair: return L("略高")
         case .serious: return L("偏高，可能降频")
@@ -158,6 +167,7 @@ public final class SystemSampler: @unchecked Sendable {
     private var purgeable: Int64 = 0
     private var purgeableTime: Double = -1000
     private let smc = SMCReader()
+    private let powerReader = PowerReader()
     private var lastSensors = SensorStat()
     private var sensorTime: Double = -1000
 
@@ -169,7 +179,8 @@ public final class SystemSampler: @unchecked Sendable {
 
     /// - Parameter sensorInterval: 温度和风扇最多多久读一次。读一遍要几十次 SMC 调用（约 7 ms），
     ///   没有界面在看、菜单栏也不显示温度的时候可以放慢
-    public func sample(includeProcesses: Bool, sensorInterval: Double = 3.9) -> MonitorSnapshot {
+    /// - Parameter includePower: 读电源（适配器、电池的功率）。只在有界面显示、或菜单栏上显示整机功耗时读
+    public func sample(includeProcesses: Bool, sensorInterval: Double = 3.9, includePower: Bool = false) -> MonitorSnapshot {
         let now = ProcessInfo.processInfo.systemUptime
         // “可清除空间”计算较慢（约 8 ms，还会唤醒系统的 cache_delete 服务），2 分钟刷新一次
         let refreshPurgeable = now - purgeableTime > 120
@@ -191,8 +202,10 @@ public final class SystemSampler: @unchecked Sendable {
             sensorTime = now
         }
         s.sensors = lastSensors
+        s.sensorsTime = sensorTime
         // 台式机上也有 TB 开头的温度传感器，但那不是电池：没装电池就不报电池温度
         if s.battery == nil { s.sensors.battery = nil }
+        if includePower { s.power = powerReader.read(smcSystem: s.sensors.systemPower, now: now) }
         s.thermalState = ProcessInfo.processInfo.thermalState
         var load = [Double](repeating: 0, count: 3)
         if getloadavg(&load, 3) == 3 { s.loadAverage = load }
@@ -203,6 +216,8 @@ public final class SystemSampler: @unchecked Sendable {
             s.topCPU = Array(procs.sorted { $0.cpu > $1.cpu }.prefix(6))
             s.topMemory = Array(byMemory.prefix(6))
             s.topEnergy = AppEnergy.rank(procs)
+            s.appsByCPU = AppShare.byCPU(procs, logicalCores: s.cpuInfo.logicalCores)
+            s.appsByMemory = AppShare.byMemory(procs)
             s.processes = Array(byMemory.prefix(300))
         } else {
             // 面板关闭期间不采样进程；清空基线，避免下次打开时算出一个很长区间的平均值

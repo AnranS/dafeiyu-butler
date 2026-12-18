@@ -91,11 +91,39 @@ extension AppModel {
                         let view = MonitorPopover().environment(self).background(Theme.page)
                             .momentsAppearance(dark ? .dark : .light)
                         // 和菜单栏窗口一样按面板的理想高度渲染（面板自己限高，中间的卡片可以滚动）；再滚到底部拍一张
-                        let size = NSSize(width: 380, height: NSHostingView(rootView: view).fittingSize.height)
+                        let size = NSSize(width: MonitorPopover.width, height: NSHostingView(rootView: view).fittingSize.height)
                         log("popover height \(Int(size.height))")
                         await shot(dark ? "popover" : "popover-light", view: view, size: size, dark: dark)
                         await shot(dark ? "popover-bottom" : "popover-light-bottom", view: view, size: size, dark: dark, scrollTo: 1)
                     }
+                case "popover-sample", "popover-sample-hot":
+                    // 菜单栏面板 + 示例数据（编出来的应用、风扇、一小时的温度曲线、电源；不列本机的进程、外接盘和显示器，音频设备也是编的）。
+                    // -hot：散热状态“偏高，可能降频”（降频小圆点泛波纹）
+                    display.hideForSample()
+                    monitor.loadSample(thermal: page.hasSuffix("-hot") ? .serious : .nominal)
+                    fanControl.loadSample(mode: page.hasSuffix("-hot") ? .performance : .balanced)
+                    controls.loadSample()
+                    controls.stopAwake()
+                    for dark in [true, false] {
+                        let view = MonitorPopover().environment(self).background(Theme.page)
+                            .momentsAppearance(dark ? .dark : .light)
+                        let size = NSSize(width: MonitorPopover.width, height: NSHostingView(rootView: view).fittingSize.height)
+                        log("\(page) height \(Int(size.height))")
+                        let name = page + (dark ? "" : "-light")
+                        await shot(name, view: view, size: size, dark: dark)
+                        await shot(name + "-middle", view: view, size: size, dark: dark, scrollTo: 0.5)
+                        await shot(name + "-bottom", view: view, size: size, dark: dark, scrollTo: 1)
+                    }
+                case "monitor-sample":
+                    // 系统监控页 + 示例数据
+                    monitor.loadSample()
+                    fanControl.loadSample()
+                    section = .monitor
+                    await shot("monitor-sample", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot("monitor-sample-middle", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), scrollTo: 0.45)
+                    await shot("monitor-sample-bottom", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), scrollTo: 0.8)
+                    await shot("monitor-sample-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false, scrollTo: 0.45)
+                    await shot("monitor-sample-tall", view: RootView().environment(self), size: NSSize(width: 1240, height: 2900))
                 case "site":
                     // 官网 / README 截图：1240×930 窗口（侧栏能完整显示）的智能清理和系统监控，深浅各一张；
                     // 圆角、红绿灯和缩小到 1800 宽由 scripts/site_screenshots.swift 处理

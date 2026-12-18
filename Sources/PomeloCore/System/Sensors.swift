@@ -23,6 +23,8 @@ public struct FanStat: Sendable, Identifiable {
     public var rpm: Double
     public var minRPM: Double
     public var maxRPM: Double
+    /// 系统定的目标转速（SMC 的 FxTg，只读）；读不到是 nil
+    public var targetRPM: Double? = nil
     /// 0...1：在最低到最高转速之间的位置
     public var level: Double { maxRPM > minRPM ? max(0, min(1, (rpm - minRPM) / (maxRPM - minRPM))) : 0 }
 }
@@ -34,6 +36,8 @@ public struct SensorStat: Sendable {
     /// 能效核平均温度
     public var efficiencyCores: Double?
     public var gpu: Double?
+    /// 固态硬盘（NAND）温度：SMC 里 TH 开头的传感器
+    public var ssd: Double?
     public var battery: Double?
     public var fans: [FanStat] = []
     /// 整机功耗（瓦）：SMC 的 PSTR 传感器。苹果没有公开这个传感器，读不到的机器上是 nil
@@ -230,6 +234,7 @@ public extension SensorStat {
             rows.append(TemperatureRow("CPU", cpu, max: cpuMax))
         }
         rows.append(TemperatureRow("GPU", gpu))
+        if let ssd { rows.append(TemperatureRow("SSD", ssd)) }
         if hasBattery { rows.append(TemperatureRow(L("电池"), battery)) }
         return rows
     }
@@ -289,7 +294,7 @@ public final class SMCReader: @unchecked Sendable {
     private var connection: io_connect_t = 0
     private var groups: [String: [Key]] = [:]
     private var powerKey: Key?
-    private var fanKeys: [(actual: Key, min: Key?, max: Key?)] = []
+    private var fanKeys: [(actual: Key, min: Key?, max: Key?, target: Key?)] = []
     private var fanLimits: [Int: (Double, Double)] = [:]
     private var prepared = false
 
@@ -384,6 +389,7 @@ public final class SMCReader: @unchecked Sendable {
             case "Te": group = "e"
             case "Tg": group = "g"
             case "TB": group = "b"
+            case "TH": group = "s"   // 固态硬盘（NAND）
             case "TC": group = "p"   // Intel CPU
             case "TG": group = "g"   // Intel GPU
             default: continue
@@ -399,7 +405,7 @@ public final class SMCReader: @unchecked Sendable {
         if let k = key("PSTR"), let w = read(k), SMCReader.plausiblePower(w) { powerKey = k }
         if let n = key("FNum").flatMap(read) {
             for i in 0..<Int(n) {
-                if let a = key("F\(i)Ac") { fanKeys.append((a, key("F\(i)Mn"), key("F\(i)Mx"))) }
+                if let a = key("F\(i)Ac") { fanKeys.append((a, key("F\(i)Mn"), key("F\(i)Mx"), key("F\(i)Tg"))) }
             }
         }
     }
@@ -419,6 +425,7 @@ public final class SMCReader: @unchecked Sendable {
         }
         s.gpu = avg("g")?.0
         s.battery = avg("b")?.0
+        s.ssd = avg("s")?.0
         if let k = powerKey, let w = read(k), SMCReader.plausiblePower(w) { s.systemPower = w }
         for (i, f) in fanKeys.enumerated() {
             if let rpm = read(f.actual) {
@@ -430,7 +437,8 @@ public final class SMCReader: @unchecked Sendable {
                     limits = (f.min.flatMap(read) ?? 0, f.max.flatMap(read) ?? 0)
                     if limits.1 > 0 { fanLimits[i] = limits }
                 }
-                s.fans.append(FanStat(index: i, rpm: rpm, minRPM: limits.0, maxRPM: limits.1))
+                let target = f.target.flatMap(read).flatMap { $0.isFinite && $0 >= 0 && $0 < 100_000 ? $0 : nil }
+                s.fans.append(FanStat(index: i, rpm: rpm, minRPM: limits.0, maxRPM: limits.1, targetRPM: target))
             }
         }
         return s

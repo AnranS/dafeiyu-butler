@@ -520,20 +520,34 @@
     <div lang="zh-CN">
       <h3>菜单栏</h3>
       <ul>
-        <li>默认开启，显示网速和内存。在 设置 › 通用 › 菜单栏监控 里可勾选要显示的指标：网速、CPU、GPU、内存、温度、磁盘可用空间、磁盘剩余百分比、AI 余量、AI 输出速度（见 <a href="#ai">AI 用量</a>）；刷新间隔 1 / 2 / 5 秒（默认 2 秒）。</li>
+        <li>默认开启，显示网速和内存。在 设置 › 通用 › 菜单栏监控 里可勾选要显示的指标：网速、CPU、GPU、内存、温度、风扇转速（有几个风扇时选最快 / 平均 / 最慢的那个）、磁盘可用空间、磁盘剩余百分比、AI 余量、AI 输出速度（见 <a href="#ai">AI 用量</a>）；刷新间隔 1 / 2 / 5 秒（默认 2 秒）。温度可以显示成摄氏或华氏（设置 › 通用 › 外观 › 温度单位）。</li>
         <li>数字左边是形象主题的彩色小头像（大肥鱼或奶蛙，可以在设置里关掉；一项数字都没选时仍保留头像），字的颜色跟着菜单栏的深浅自己换。</li>
         <li><strong>样式</strong>（设置 › 通用 › 菜单栏监控）：“两行小字”或“圆环”——圆环样式把 CPU、GPU、内存、磁盘剩余百分比、AI 余量画成一个个小圆环，数字在环里、名字在环下面。打开“彩色”（默认开）后，圆环按指标上色，上行 / 下行箭头分开上色，CPU、温度、内存高了或者磁盘、AI 余量少了，数字变黄、变红。圆环和配色的思路借鉴自 <a href="https://github.com/lingyired/status-trio">Status Trio</a>。还可以勾“整机功耗”一列（报得出这个数的机型才显示）。</li>
         <li><strong>收起</strong>：右键点菜单栏上的图标（或按住 Control 点），数字收起来、只留头像，再右键一次展开；面板标题栏的 » 按钮、设置里的“收起数字，只显示头像”也能切换。</li>
-        <li>点菜单栏图标打开监控面板：磁盘可用空间与读写速度（外置硬盘、网络共享接着列出还剩多少）、<strong>智能清理</strong> 按钮（直接打开主窗口开始扫描）、CPU（每个核心）、GPU、内存压力、温度与风扇、网络、占用最高的 5 个进程、电池，以及 AI 余量和亮度卡片；顶部可以快速开关鼠标增强。面板太长时中间的卡片区域可以滚动。</li>
-        <li>面板顶部有 <strong>设置</strong>（齿轮）和 <strong>打开主窗口</strong>，有新版本时也在顶部提示；底部的 <strong>退出</strong> 会彻底退出大肥鱼管家。</li>
+        <li>点菜单栏图标打开监控面板，一列到底、各段之间一条细线（版式参考了开源的 <a href="https://github.com/Seaony/Fanito">Fanito</a> 的下拉面板，代码和素材都是自己的）：
+          <ul>
+            <li><strong>风扇</strong>：左右两个风扇的转速、最低 / 系统目标 / 最高转速和一条转速条，图标按转速快慢转；下面一排是风扇控制的模式和一句说明（见 <a href="#fans">风扇控制</a>；接管时卡片上的目标转速是它下发的；装不了风扇控制服务的构建上只写“自动”）。没有风扇的机型不显示。</li>
+            <li><strong>温度</strong>：最近 10 分 / 30 分 / 1 时的 CPU、GPU、SSD、电池温度曲线，下面一条小方块是风扇转速；鼠标停在曲线上看那一刻的读数。标题旁的小圆点是降频状态：绿色未降频，黄色略热，红色降频中（会向外泛波纹）。</li>
+            <li><strong>六个小块</strong>：CPU（每个核心一根小条）、内存（点阵）、网络（下载、上传两排小点，越亮越快）、GPU 和存储（小曲线）、电源（适配器 → 整机 → 电池的电流向，鼠标停上去看电池最大容量和循环次数）；下面是可用空间和 <strong>智能清理</strong> 按钮（直接打开主窗口开始扫描），外置硬盘、网络共享接着列出还剩多少。</li>
+            <li><strong>CPU 占用排行</strong>：一条分段的胶囊条，按应用合计（Helper 算在主应用头上），鼠标停在一段上看是谁；展开看前 5 名，普通应用可以直接退出（先确认；大肥鱼管家自己、访达、安全软件不给退出）。也能切到按内存排。</li>
+            <li>再往下是亮度、控制、AI 余量。面板太长时中间部分可以滚动。</li>
+          </ul>
+        </li>
+        <li>面板标题栏：收起数字、鼠标增强两个小按钮，右边的版本号和箭头打开主窗口，有新版本时也在这里提示。底部是开机多久，右边 <strong>设置</strong>（齿轮）和 <strong>退出</strong>（电源图标，彻底退出大肥鱼管家）。</li>
       </ul>
       <h3>系统监控页</h3>
       <ul>
         <li>顶部可开关菜单栏显示、切换刷新间隔。</li>
-        <li>六张图表：CPU（含每个核心和负载）、GPU（渲染器 / Tiler、显存）、内存（构成和交换）、温度与风扇、网络、磁盘读写。</li>
+        <li>图表：CPU（含每个核心和负载）、GPU（渲染器 / Tiler、显存）、<strong>温度与风扇</strong>（一小时的温度曲线、风扇卡片、各个传感器的读数和最高值）、内存（构成和交换）、<strong>电源</strong>（电的流向，整机、适配器、电池的瓦数，电池最大容量和循环次数）、网络、磁盘读写，以及 <strong>应用占用</strong>（同上面的占用排行，直接展开）。</li>
+        <li>温度曲线每分钟存一次、退出时也存（<code>~/Library/Application Support/Dafeiyu/Monitor/thermal-history.json</code>，只存一小时），重开后接着画。</li>
         <li>每个核心的小条按分组排、分两种颜色：芯片怎么分就怎么叫——M5 Pro / Max / Ultra 是“超级核 + 性能核”，其余 Apple 芯片是“性能核 + 能效核”。分组看的是系统给每个核心标的类型，不按编号猜（M5 Pro / Max / Ultra 上两组核心的编号是交错的）。</li>
         <li>进程表可搜索进程名或 PID，按进程 / CPU / 内存 / PID 排序；右键可“在访达中显示所属应用”。只能看到当前用户的进程，不提供结束进程。</li>
         <li>进程列表只在面板或监控页打开时采样，窗口隐藏后暂停，平时开销很小。</li>
+      </ul>
+      <h3>过热和负载提醒</h3>
+      <ul>
+        <li><strong>过热降频提醒</strong>（设置 › 通用 › 通知，默认开）：Mac 热到系统开始降低 CPU、GPU 频率时提醒一次，降下来 5 分钟以后再热起来才会再提醒。听的是系统的散热状态变化，不用开着菜单栏监控。</li>
+        <li><strong>系统负载提醒</strong>（同一处，默认都关）：CPU 占用、CPU 温度、内存、启动盘用了多少，各自设上限；连续 30 秒超过才提醒，回落一会儿才会再提醒。可选提示音、一直高着就每 5 分钟再提醒。开着任何一项时，菜单栏监控关着也会在后台采样（15 秒读一次温度，很省电）。</li>
       </ul>
       <h3>本机信息页</h3>
       <p>侧边栏 监控 › <strong>本机信息</strong>（<kbd>⌥⌘9</kbd>，<code>dafeiyu://systemInfo</code>）把这台电脑和系统的详细信息放在一页里，相当于“关于本机”加上“系统信息”里常看的那些：</p>
@@ -554,26 +568,40 @@
         <li>菜单栏面板里多了一张“控制”卡片（保持唤醒的两个开关和时长、换输出设备、音量）；启动器里可以搜“屏幕常亮”“不睡眠”“声音输出到 …”；菜单栏监控可以勾“整机功耗”（读不到的机型不显示这一列）。</li>
       </ul>
       <h3>数据来源与开销</h3>
-      <p>全部是系统公开接口，只读：CPU 来自 mach 的 <code>host_processor_info</code>，内存来自 <code>host_statistics64</code>（口径与“活动监视器”一致），网络来自 <code>sysctl NET_RT_IFLIST2</code>（只统计物理网卡，不重复计算 VPN 隧道），磁盘读写来自 IOKit 的 <code>IOBlockStorageDriver</code>，GPU 来自 IOKit <code>IOAccelerator</code> 的性能统计，温度与风扇来自 AppleSMC（只读），进程来自 libproc（只能看到当前用户的进程）。</p>
+      <p>全部是系统公开接口，只读：CPU 来自 mach 的 <code>host_processor_info</code>，内存来自 <code>host_statistics64</code>（口径与“活动监视器”一致），网络来自 <code>sysctl NET_RT_IFLIST2</code>（只统计物理网卡，不重复计算 VPN 隧道），磁盘读写来自 IOKit 的 <code>IOBlockStorageDriver</code>，GPU 来自 IOKit <code>IOAccelerator</code> 的性能统计，温度与风扇来自 AppleSMC（只读，SSD 温度和风扇目标转速的键名参考了 <a href="https://github.com/exelban/stats">Stats</a>），电源来自 IORegistry 里的 AppleSmartBattery（笔记本；台式机读 SMC 的整机功耗），降频状态来自系统的 <code>ProcessInfo.thermalState</code>，进程来自 libproc（只能看到当前用户的进程）。</p>
       <p>每次采样不到 1 毫秒；进程列表只在面板或监控页打开时才采样；“可清除空间”计算较慢，30 秒刷新一次；温度 4 秒读一次（没有界面显示时放慢到 15 秒）。主窗口被挡住、最小化、在别的桌面或屏幕睡着时，持续动画、监控采样和页面自己的定时刷新都会停下。</p>
     </div>
     <div lang="en">
       <h3>Menu bar</h3>
       <ul>
-        <li>On by default, showing network speed and memory. Choose metrics under Settings › General › Menu bar monitor (菜单栏监控): network, CPU, GPU, memory, temperature, free disk space, remaining disk percentage, AI quota left and AI output speed (see <a href="#ai">AI usage</a>); refresh every 1 / 2 / 5 seconds (default 2).</li>
+        <li>On by default, showing network speed and memory. Choose metrics under Settings › General › Menu bar monitor (菜单栏监控): network, CPU, GPU, memory, temperature, fan speed (with several fans, the fastest / average / slowest), free disk space, remaining disk percentage, AI quota left and AI output speed (see <a href="#ai">AI usage</a>); refresh every 1 / 2 / 5 seconds (default 2). Temperatures can be shown in Celsius or Fahrenheit (Settings › General › Appearance › Temperature unit).</li>
         <li>The character theme's colored avatar (Dafeiyu or Milk Frog) sits to the left of the numbers — you can turn it off in Settings, and it stays when no metric is selected. The text color follows the menu bar's light or dark look.</li>
         <li><strong>Style</strong> (Settings › General › Menu bar monitor): "Two-line text" or "Rings" — rings draw CPU, GPU, memory, remaining disk percentage and AI quota as small rings with the number inside and the name underneath. With "Colors" on (the default), rings are colored per metric, the upload / download arrows get their own colors, and numbers turn yellow, then red, when CPU, temperature or memory run high or disk space or AI quota runs low. The rings and color scheme are inspired by <a href="https://github.com/lingyired/status-trio">Status Trio</a>. A "System power" column is available on Macs that report it.</li>
         <li><strong>Collapse</strong>: right-click the menu bar icon (or Control-click it) to fold the numbers away and keep just the avatar; right-click again to expand. The » button in the panel's title bar and "Collapse the numbers, show only the avatar" in Settings do the same.</li>
-        <li>Click it for the monitor panel: free space and disk read/write (plus how much is left on external drives and network shares), a <strong>Smart Clean</strong> button (opens the main window and starts a scan), CPU per core, GPU, memory pressure, temperatures and fans, network, the top 5 processes, battery, and the AI quota and brightness cards; the mouse features can be toggled at the top. When the panel gets long, the cards in the middle scroll.</li>
-        <li>The panel has <strong>Settings</strong> (gear) and <strong>Open main window</strong> (打开主窗口) at the top, where a new version is announced as well; <strong>Quit</strong> (退出) at the bottom quits Dafeiyu completely.</li>
+        <li>Click it for the monitor panel — one column with a hairline between sections (the layout is inspired by the dropdown of the open-source <a href="https://github.com/Seaony/Fanito">Fanito</a>; the code and artwork are our own):
+          <ul>
+            <li><strong>Fans</strong>: speed of the left and right fans, their min / system target / max and a speed bar, with an icon that spins faster as the fan does; below it the fan control modes and a one-line status (see <a href="#fans">Fan control</a>; while it's in control, the card's target is the speed it set; builds that can't install the fan service just say "Auto"). Hidden on Macs without fans.</li>
+            <li><strong>Temperature</strong>: CPU, GPU, SSD and battery temperatures for the last 10 min / 30 min / 1 h, with fan speed as a strip of small blocks underneath; hover the chart for the readings at that moment. The dot next to the title is the throttling state: green not throttling, yellow warm, red throttling (with a ripple).</li>
+            <li><strong>Six blocks</strong>: CPU (a bar per core), memory (dot matrix), network (download and upload as two rows of dots, brighter is faster), GPU and storage (small charts), and power (adapter → system → battery flow; hover for the battery's maximum capacity and cycle count); below them free space and the <strong>Smart Clean</strong> button (opens the main window and starts a scan), plus how much is left on external drives and network shares.</li>
+            <li><strong>Top CPU</strong>: a segmented bar per app (helpers count toward their app); hover a segment to see who it is. Expand for the top 5, where regular apps can be quit after a confirmation (Dafeiyu itself, Finder and security software can't). It can rank by memory too.</li>
+            <li>Brightness, Controls and AI quota follow. When the panel gets long, the middle scrolls.</li>
+          </ul>
+        </li>
+        <li>The title bar has the collapse and mouse buttons; the version number and arrow on the right open the main window, and a new version is announced there too. The bottom shows uptime, with <strong>Settings</strong> (gear) and <strong>Quit</strong> (power icon, quits Dafeiyu completely) on the right.</li>
       </ul>
       <h3>System Monitor page</h3>
       <ul>
         <li>The header toggles the menu bar item and sets the refresh interval.</li>
-        <li>Six charts: CPU (per core and load average), GPU (renderer / tiler, VRAM), memory (breakdown and swap), temperatures and fans, network, and disk I/O.</li>
+        <li>Charts: CPU (per core and load average), GPU (renderer / tiler, VRAM), <strong>temperatures and fans</strong> (an hour of temperatures, fan cards, every sensor with its peak), memory (breakdown and swap), <strong>power</strong> (where the power flows; system, adapter and battery watts; battery maximum capacity and cycle count), network, disk I/O, and <strong>app usage</strong> (the same ranking as above, already expanded).</li>
+        <li>The temperature history is saved every minute and on quit (<code>~/Library/Application Support/Dafeiyu/Monitor/thermal-history.json</code>, one hour only), so the chart picks up where it left off.</li>
         <li>The per-core bars are grouped by tier in two colors, named the way the chip names them: super + performance cores on M5 Pro / Max / Ultra, performance + efficiency cores on other Apple chips. Tiers come from the type the system reports for each core rather than from core numbers (on M5 Pro / Max / Ultra the two tiers are interleaved).</li>
         <li>The process table can be searched by name or PID and sorted by process / CPU / memory / PID; right-click to reveal the owning app in Finder. Only the current user's processes are shown, and there is no "kill process".</li>
         <li>Processes are only sampled while the panel or page is open, and sampling pauses while the window is hidden, so the overhead stays tiny.</li>
+      </ul>
+      <h3>Heat and load alerts</h3>
+      <ul>
+        <li><strong>Thermal throttling alert</strong> (Settings › General › Notifications, on by default): notifies once when your Mac gets hot enough that macOS lowers CPU and GPU speeds, and again only after it has stayed cool for 5 minutes. It listens to the system's thermal state, so the menu bar monitor doesn't need to be on.</li>
+        <li><strong>System load alerts</strong> (same place, all off by default): CPU usage, CPU temperature, memory and startup disk usage, each with its own limit; you're notified only after a reading stays above the limit for 30 seconds, and again only after it has dropped back for a while. Optional sound, and an optional reminder every 5 minutes while it stays high. While any of them is on, sampling continues in the background even with the menu bar monitor off (temperatures every 15 seconds, very little power).</li>
       </ul>
       <h3>System Info page</h3>
       <p>The <strong>System Info</strong> (本机信息) page under MONITOR (<kbd>⌥⌘9</kbd>, <code>dafeiyu://systemInfo</code>) puts the details of this Mac and its system on one page — About This Mac plus the parts of System Information you actually look at:</p>
@@ -594,7 +622,7 @@
         <li>The menu bar panel gets a "Controls" card (the two keep-awake switches and duration, output device, volume); the launcher finds "Keep Display On", "Prevent Sleep" and "Sound Output: …"; the menu bar monitor can show "System power" (the column is hidden on Macs that don't report it).</li>
       </ul>
       <h3>Data sources and overhead</h3>
-      <p>Public, read-only system interfaces only: CPU from mach <code>host_processor_info</code>, memory from <code>host_statistics64</code> (the same accounting as Activity Monitor), network from <code>sysctl NET_RT_IFLIST2</code> (physical interfaces only, so VPN tunnels aren't double-counted), disk I/O from IOKit <code>IOBlockStorageDriver</code>, GPU from IOKit <code>IOAccelerator</code> performance statistics, temperatures and fans from AppleSMC (read-only), and processes from libproc (the current user's processes only).</p>
+      <p>Public, read-only system interfaces only: CPU from mach <code>host_processor_info</code>, memory from <code>host_statistics64</code> (the same accounting as Activity Monitor), network from <code>sysctl NET_RT_IFLIST2</code> (physical interfaces only, so VPN tunnels aren't double-counted), disk I/O from IOKit <code>IOBlockStorageDriver</code>, GPU from IOKit <code>IOAccelerator</code> performance statistics, temperatures and fans from AppleSMC (read-only; the SSD temperature and fan target keys follow the catalogue in <a href="https://github.com/exelban/stats">Stats</a>), power from AppleSmartBattery in the IORegistry (laptops; desktops use the SMC system power sensor), throttling from the system's <code>ProcessInfo.thermalState</code>, and processes from libproc (the current user's processes only).</p>
       <p>Each sample takes under 1 ms. The process list is only sampled while the panel or monitor page is open; purgeable space is slow to compute and refreshes every 30 seconds; temperatures are read every 4 seconds (every 15 when nothing shows them). When the main window is covered, minimized, on another desktop or the display is asleep, continuous animations, monitor sampling and the page's own timers all stop.</p>
     </div>
 

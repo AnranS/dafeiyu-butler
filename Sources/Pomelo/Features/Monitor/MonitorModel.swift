@@ -5,7 +5,7 @@ import SwiftUI
 
 /// 菜单栏上可以显示的指标
 enum MenuBarItem: String, CaseIterable, Identifiable {
-    case network, cpu, gpu, memory, temperature, power, disk, diskPercent, aiQuota, aiSpeed
+    case network, cpu, gpu, memory, temperature, fan, power, disk, diskPercent, aiQuota, aiSpeed
 
     var id: String { rawValue }
 
@@ -16,6 +16,7 @@ enum MenuBarItem: String, CaseIterable, Identifiable {
         case .gpu: return "GPU"
         case .memory: return L("内存")
         case .temperature: return L("温度")
+        case .fan: return L("风扇转速")
         case .power: return L("整机功耗")
         case .disk: return L("磁盘可用空间")
         case .diskPercent: return L("磁盘剩余百分比")
@@ -28,7 +29,8 @@ enum MenuBarItem: String, CaseIterable, Identifiable {
     var detail: String? {
         switch self {
         case .aiSpeed: return L("本机 Claude Code、Codex、Antigravity 最近 2 分钟的输出速度（TPS，token/秒），按会话记录估算，只读本机文件")
-        case .power: return L("整机功耗（瓦），读的是 SMC 的传感器。有些机型（比如 Mac Studio）不报这个数，读不到时这一列不显示")
+        case .power: return L("整机功耗（瓦）。笔记本读电池管理芯片报的整机负载，台式机读 SMC 的传感器；有些机型不报这个数，读不到时这一列不显示")
+        case .fan: return L("风扇转速（RPM）。有几个风扇时可以选显示最快、平均还是最慢的那个；没有风扇的机型不显示这一列")
         default: return nil
         }
     }
@@ -53,6 +55,8 @@ final class MonitorModel {
     var gpuHistory: [Double] = []
     var cpuTempHistory: [Double] = []
     var gpuTempHistory: [Double] = []
+    /// 最近一小时的温度和风扇（界面读的那份；和别的历史一样，只在有界面在看时才交出去）
+    var thermalHistory = ThermalHistory()
     /// 菜单栏上显示的图（模板图，自动适配深浅色菜单栏）
     var menuBarImage: NSImage?
     /// 监控页进程表的排序、搜索和选中的行。放在这里而不是页面自己的 @State 里：
@@ -72,6 +76,17 @@ final class MonitorModel {
         var cpuTemp: [Double] = [], gpuTemp: [Double] = []
     }
     @ObservationIgnored private var store = Histories()
+    /// 温度和风扇的历史一直攒着（后台 15 秒一个点），有界面打开时交出去；大约每分钟存一次文件
+    @ObservationIgnored private var thermalStore = ThermalHistory()
+    @ObservationIgnored private var lastSensorsTime: Double = -1
+    @ObservationIgnored private var thermalDirty = false
+    @ObservationIgnored private var thermalSavedAt: Double = 0
+    @ObservationIgnored private var thermalLoaded = false
+    @ObservationIgnored private var terminateObserver: Any?
+    /// 调试截图：用示例数据，不采样
+    @ObservationIgnored private var sampleMode = false
+    /// 每次采样后调一下（系统负载提醒、过热降频提醒）
+    @ObservationIgnored var onSample: ((MonitorSnapshot) -> Void)?
 
     /// 有详情界面（菜单栏面板 / 监控页）打开时才采样进程列表、才更新界面读的那份数据；平时只采样几项计数器，开销很小
     private(set) var detailViewers = 0
@@ -94,8 +109,20 @@ final class MonitorModel {
 
     func endDetail() {
         detailViewers = max(0, detailViewers - 1)
-        // 菜单栏没开、也没有界面在看时，停止采样
-        if detailViewers == 0 && !prefs.showMenuBarMonitor { stop() }
+        // 菜单栏没开、没开负载提醒、也没有界面在看时，停止采样
+        if detailViewers == 0 && !needsBackgroundSampling { stop() }
+    }
+
+    /// 没有界面在看的时候还要不要采样：菜单栏上显示着监控，或者开了系统负载提醒（要知道是不是一直高着）
+    var needsBackgroundSampling: Bool { prefs.showMenuBarMonitor || prefs.anyLoadAlert }
+
+    /// 菜单栏监控、负载提醒的开关变了以后：该采样就开始，不该采样就停
+    func refreshRunning() {
+        if needsBackgroundSampling || showsDetail {
+            if timer == nil { start() }
+        } else {
+            stop()
+        }
     }
 
     // MARK: 菜单栏面板的内容
@@ -212,7 +239,9 @@ final class MonitorModel {
     }
 
     func start() {
+        guard !sampleMode else { return }
         installFoldGesture()
+        loadThermalHistory()
         timer?.invalidate()
         let t = Timer(timeInterval: max(1, prefs.monitorInterval), repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -230,17 +259,19 @@ final class MonitorModel {
     }
 
     func tick() {
-        guard !sampling else { return }
+        guard !sampling, !sampleMode else { return }
         sampling = true
         let withProcesses = showsDetail
-        // 温度、风扇读一遍要几十次 SMC 调用：有界面在看、或者菜单栏上显示温度时 4 秒一次，否则 15 秒一次
-        // （后台只用它来判断“是不是很烫”和画历史曲线）
-        let showsTemperature = !prefs.menuBarCollapsed
-            && (prefs.menuBarItems.contains(MenuBarItem.temperature.rawValue) || prefs.menuBarItems.contains(MenuBarItem.power.rawValue))
+        // 温度、风扇读一遍要几十次 SMC 调用：有界面在看、或者菜单栏上显示温度 / 风扇 / 功耗时 4 秒一次，否则 15 秒一次
+        // （后台只用它来判断“是不是很烫”、温度提醒和攒历史曲线：一小时的曲线 15 秒一个点够了）
+        let shown = prefs.menuBarCollapsed ? [] : prefs.menuBarItems
+        let showsTemperature = [MenuBarItem.temperature, .power, .fan].contains { shown.contains($0.rawValue) }
         let sensorInterval = withProcesses || showsTemperature ? 3.9 : 15
+        // 电源（适配器、电池的功率）只在面板 / 监控页开着、或菜单栏显示整机功耗时读
+        let withPower = withProcesses || shown.contains(MenuBarItem.power.rawValue)
         let sampler = self.sampler
         queue.async {
-            let s = sampler.sample(includeProcesses: withProcesses, sensorInterval: sensorInterval)
+            let s = sampler.sample(includeProcesses: withProcesses, sensorInterval: sensorInterval, includePower: withPower)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { self.apply(s) }
             }
@@ -249,6 +280,8 @@ final class MonitorModel {
 
     private func apply(_ s: MonitorSnapshot) {
         sampling = false
+        // 换成示例数据之前已经发出去的那次采样：结果不要了（不然会把示例数据盖成本机的）
+        guard !sampleMode else { return }
         latest = s
         func push(_ arr: inout [Double], _ v: Double) {
             arr.append(v)
@@ -263,11 +296,95 @@ final class MonitorModel {
         push(&store.gpu, s.gpu?.utilization ?? 0)
         if let t = s.sensors.cpu { push(&store.cpuTemp, t) }
         if let t = s.sensors.gpu { push(&store.gpuTemp, t) }
+        recordThermal(s)
         let hot = (s.sensors.cpu ?? 0) >= 90 || s.cpu.total >= 0.9
         if hot != isHot { isHot = hot }
         if showsDetail { publish() }
         renderMenuBar()
+        onSample?(s)
     }
+
+    // MARK: 温度历史
+
+    /// 温度和风扇是新读的（不是沿用上一次的）才记一个点
+    private func recordThermal(_ s: MonitorSnapshot) {
+        guard s.sensorsTime != lastSensorsTime else { return }
+        lastSensorsTime = s.sensorsTime
+        let sensors = s.sensors
+        guard sensors.cpu != nil || sensors.gpu != nil || !sensors.fans.isEmpty else { return }
+        let now = Date().timeIntervalSince1970
+        thermalStore.append(ThermalPoint(t: now, sensors: sensors))
+        thermalStore.trim(now: now)
+        thermalDirty = true
+        if now - thermalSavedAt >= 60 { saveThermalHistory() }
+    }
+
+    /// 只有正式的 App 读写历史文件（调试渲染、空转探针用的测试包不碰真实的数据目录）
+    private var persistsThermal: Bool { Bundle.main.bundleIdentifier == Brand.bundleID }
+
+    /// 第一次开始采样时把上次存的历史读回来（后台读，读完接在前面）。退出时再存一次
+    private func loadThermalHistory() {
+        guard !thermalLoaded else { return }
+        thermalLoaded = true
+        thermalSavedAt = Date().timeIntervalSince1970
+        guard persistsThermal else { return }
+        terminateObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil,
+                                                                   queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.saveThermalHistory(sync: true) }
+        }
+        let path = ThermalHistory.defaultPath
+        queue.async {
+            let saved = ThermalHistory.load(path: path, now: Date().timeIntervalSince1970)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard !saved.isEmpty else { return }
+                    self.thermalStore.prepend(saved)
+                    if self.showsDetail { self.thermalHistory = self.thermalStore }
+                }
+            }
+        }
+    }
+
+    /// 有新的点时存一次文件（写文件放在采样的队列上，不占主线程；退出时同步写完）
+    func saveThermalHistory(sync: Bool = false) {
+        guard persistsThermal, thermalDirty else { return }
+        thermalDirty = false
+        let now = Date().timeIntervalSince1970
+        thermalSavedAt = now
+        let snapshot = thermalStore, path = ThermalHistory.defaultPath
+        if sync {
+            snapshot.save(path: path, now: now)
+        } else {
+            queue.async { snapshot.save(path: path, now: now) }
+        }
+    }
+
+    #if DEBUG
+    /// 调试截图：换成示例数据（一台不存在的电脑），停止采样
+    func loadSample(thermal: ProcessInfo.ThermalState = .nominal) {
+        sampleMode = true
+        timer?.invalidate()
+        timer = nil
+        let s = MonitorSample.snapshot(thermal: thermal)
+        latest = s
+        let n = MonitorModel.historyLength
+        func wave(_ base: Double, _ amp: Double, _ period: Double, _ phase: Double = 0) -> [Double] {
+            (0..<n).map { i in max(0, base + amp * sin(Double(i) / period + phase) + amp * 0.4 * sin(Double(i) / (period / 3.7))) }
+        }
+        store.cpu = wave(0.24, 0.08, 9)
+        store.memory = wave(0.59, 0.01, 30)
+        store.down = wave(900_000, 700_000, 5, 1)
+        store.up = wave(90_000, 60_000, 4, 2)
+        store.diskRead = wave(1_800_000, 1_400_000, 6, 0.5)
+        store.diskWrite = wave(700_000, 500_000, 7, 1.5)
+        store.gpu = wave(0.18, 0.07, 11)
+        store.cpuTemp = wave(52, 2, 13)
+        store.gpuTemp = wave(47, 1.5, 17)
+        thermalStore = MonitorSample.thermalHistory(now: Date().timeIntervalSince1970)
+        publish()
+        renderMenuBar()
+    }
+    #endif
 
     /// 把最新数据交给界面读的那份（只在有界面在看时调用）
     private func publish() {
@@ -282,6 +399,7 @@ final class MonitorModel {
         gpuHistory = store.gpu
         cpuTempHistory = store.cpuTemp
         gpuTempHistory = store.gpuTemp
+        if thermalHistory != thermalStore { thermalHistory = thermalStore }
     }
 
     /// 上次画的内容：没变就不重画
@@ -305,7 +423,8 @@ final class MonitorModel {
         let collapsed = items.isEmpty || prefs.menuBarCollapsed
         updateTokenSpeed(running: !collapsed && items.contains(.aiSpeed))
         var columns = collapsed ? [] : MenuBarColumn.make(snapshot: latest, items: items, aiRemaining: aiRemaining(),
-                                                          aiSpeed: tokenSpeed?.speed())
+                                                          aiSpeed: tokenSpeed?.speed(), unit: prefs.tempUnit,
+                                                          fanMode: prefs.menuBarFanMode)
         // 保持唤醒开着的时候在最前面加一列（收起时也留着）：免得开了忘了关
         if let awake = awakeColumn?() { columns.insert(MenuBarColumn(top: awake.top, bottom: awake.bottom), at: 0) }
         // 有智能体在等你：放在最前面，收起时也留着（就是要让人看见）
@@ -366,7 +485,8 @@ struct MenuBarColumn: Equatable {
         return value < danger ? .danger : value < warn ? .warn : .normal
     }
 
-    static func make(snapshot: MonitorSnapshot?, items: [MenuBarItem], aiRemaining: Double?, aiSpeed: Double? = nil) -> [MenuBarColumn] {
+    static func make(snapshot: MonitorSnapshot?, items: [MenuBarItem], aiRemaining: Double?, aiSpeed: Double? = nil,
+                     unit: TemperatureUnit = .celsius, fanMode: String = "max") -> [MenuBarColumn] {
         func percent(_ v: Double?) -> String {
             guard let v else { return "--" }
             return "\(Int((v * 100).rounded()))%"
@@ -379,9 +499,17 @@ struct MenuBarColumn: Equatable {
         return items.compactMap { item -> MenuBarColumn? in
             switch item {
             case .power:
-                // 读不到整机功耗的机器上不占位置
-                guard let w = snapshot?.sensors.systemPower else { return nil }
+                // 读不到整机功耗的机器上不占位置。笔记本用电池管理芯片报的整机负载，和面板里电源那一块一样
+                guard let w = snapshot?.power?.system ?? snapshot?.sensors.systemPower else { return nil }
                 return MenuBarColumn(top: L("功耗"), bottom: w < 100 ? String(format: "%.1fW", w) : String(format: "%.0fW", w))
+            case .fan:
+                // 没有风扇的机器上不占位置。几个风扇时按设置取最快 / 平均 / 最慢的那个；图标不转（转起来菜单栏要一直重画）
+                guard let fans = snapshot?.sensors.fans, !fans.isEmpty else { return nil }
+                let rpms = fans.map(\.rpm)
+                let rpm = fanMode == "min" ? rpms.min()! : fanMode == "avg" ? rpms.reduce(0, +) / Double(rpms.count) : rpms.max()!
+                let level = fans.map(\.level).max() ?? 0
+                return MenuBarColumn(top: L("风扇"), bottom: "\(Int(rpm.rounded()))", metric: .fan,
+                                     alert: level >= 0.85 ? .danger : level >= 0.6 ? .warn : .normal)
             case .network:
                 return MenuBarColumn(top: "↑ " + SpeedFormat.compact(snapshot?.network.upload ?? 0),
                                      bottom: "↓ " + SpeedFormat.compact(snapshot?.network.download ?? 0), isNetwork: true)
@@ -393,7 +521,7 @@ struct MenuBarColumn: Equatable {
                 return MenuBarColumn(top: "GPU", bottom: percent(v), fraction: v, metric: .gpu, alert: alert(v, warn: 0.8, danger: 0.95))
             case .temperature:
                 let t = snapshot?.sensors.cpu
-                return MenuBarColumn(top: L("温度"), bottom: t.map { "\(Int($0.rounded()))°" } ?? "--", metric: .temperature,
+                return MenuBarColumn(top: L("温度"), bottom: t.map { unit.short($0) } ?? "--", metric: .temperature,
                                      alert: alert(t, warn: 75, danger: 90))
             case .memory:
                 let v = snapshot?.memory.usedFraction
