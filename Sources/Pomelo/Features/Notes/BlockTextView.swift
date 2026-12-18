@@ -111,6 +111,12 @@ struct BlockTextView: NSViewRepresentable {
         return p
     }
 
+    /// ==高亮== 的底色：浅色界面是淡黄，深色界面是暗一些的黄
+    static let highlight = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.55, green: 0.45, blue: 0.12, alpha: 0.55) : NSColor(srgbRed: 1, green: 0.88, blue: 0.4, alpha: 0.55)
+    }
+
     // MARK: Coordinator
 
     @MainActor
@@ -160,6 +166,8 @@ struct BlockTextView: NSViewRepresentable {
                         storage.addAttribute(.backgroundColor, value: NSColor.labelColor.withAlphaComponent(0.07), range: span.range)
                     case .strike:
                         storage.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: span.content)
+                    case .highlight:
+                        storage.addAttribute(.backgroundColor, value: BlockTextView.highlight, range: span.content)
                     case .link:
                         storage.addAttribute(.foregroundColor, value: NSColor(Theme.accent), range: span.content)
                         storage.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: span.content)

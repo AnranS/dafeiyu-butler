@@ -1040,6 +1040,19 @@ struct NoteReadOnlyView: View {
         case .image: Label(b.extra.isEmpty ? L("图片") : b.extra, systemImage: "photo").font(.uiCallout).foregroundStyle(Theme.ink3)
         case .page: Label(L("子页面"), systemImage: "doc.text").font(.uiCallout).foregroundStyle(Theme.ink3)
         case .paragraph: Text(text.isEmpty ? " " : text).font(.uiBody)
+        case .table:
+            let table = b.table
+            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 4) {
+                ForEach(Array(table.rows.enumerated()), id: \.offset) { r, cells in
+                    GridRow {
+                        ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
+                            Text(verbatim: NoteInline.plain(cell)).font(.uiBody).fontWeight(table.header && r == 0 ? .semibold : .regular)
+                        }
+                    }
+                }
+            }
+        case .toc: Label(L("目录"), systemImage: "list.bullet.indent").font(.uiCallout).foregroundStyle(Theme.ink3)
+        case .file: Label(b.fileName, systemImage: "paperclip").font(.uiCallout).foregroundStyle(Theme.ink3)
         }
     }
 }

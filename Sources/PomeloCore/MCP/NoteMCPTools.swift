@@ -262,7 +262,7 @@ extension PomeloMCP {
     }
 
     static let noteIDSchema = MCPSchema.string("Note id (from list_notes, search_notes or get_note), e.g. \"k3j2m8x4q9ab\". An exact title also works if it is unique.")
-    static let markdownHelp = "Markdown: # / ## / ### headings, - bullets, 1. numbered lists, - [ ] / - [x] to-dos, > quotes, ``` code blocks, ---, **bold**, *italic*, `code`, [links](https://…); indent list items by two spaces to nest them. Markdown tables are kept as plain text (use a database for tables)."
+    static let markdownHelp = "Markdown: # / ## / ### headings, - bullets, 1. numbered lists, - [ ] / - [x] to-dos, > quotes, ``` code blocks, ---, **bold**, *italic*, `code`, ~~strike~~, ==highlight==, [links](https://…), [Note title](notes://<note id>) to mention another note; indent list items by two spaces to nest them. GitHub pipe tables (| a | b | then | --- | --- |) become simple table blocks (use a database for structured data); [TOC] on its own line is a table of contents; <details><summary>Title</summary> … </details> is a toggle (put <h2>Title</h2> inside the summary for a toggle heading); a line <!-- color: red --> (or red_background; gray, brown, orange, yellow, green, blue, purple, pink, red) colors the block right after it."
 
     /// 笔记的错误换成给模型看的英文（说清楚怎么改）
     static func noteEnglish(_ e: Error) -> String {
@@ -434,8 +434,10 @@ extension PomeloMCP {
             name: "get_note", title: L("读笔记"),
             description: """
             Read one note from the user's Dafeiyu notes. For a page: title, icon, where it is (path), timestamps, its sub-pages \
-            and the whole body as Markdown (callouts are <aside> blocks, toggles are <details> blocks, and links to other notes \
-            look like [Title](<id>.md)). For a database row: also its column values. For a database: its columns (with types \
+            and the whole body as Markdown (callouts are <aside> blocks, toggles are <details> blocks, sub-page links \
+            look like [Title](<id>.md), mentions of other notes inside text look like [Title](notes://<id>), attached files \
+            look like [📎 name](assets/…), tables are pipe tables, [TOC] is a table of contents and <!-- color: … --> lines \
+            color the next block). For a database row: also its column values. For a database: its columns (with types \
             and select options), views, and rows with their values (up to max_rows, with the total count). Read a note before \
             rewriting it with update_note.
             """,

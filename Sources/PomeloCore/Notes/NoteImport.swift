@@ -748,12 +748,19 @@ final class NoteImportRun {
                     referenced.append(id)
                     return lead + "[" + Self.label(item.label, or: titles[id] ?? "") + "](" + id + ".md)"
                 }
+                // 指向别的文件的（Notion 的附件、文件块）：复制进来，变成附件块
+                if let rel = Self.localPath(item.target), !Self.isNoteFile(rel),
+                   let copiedPath = asset(item.target, from: fileDir, for: pageID) {
+                    return lead + Self.fileBlock(copiedPath, label: item.label)
+                }
             case .image:
                 guard let copiedPath = asset(item.target, from: fileDir, for: pageID) else { return line }
                 return lead + "![" + Self.alt(item.label, target: item.target) + "](" + NoteMarkdown.encodeLinkTarget(copiedPath) + ")"
             case .embed:
-                if let copiedPath = embeddedFile(item.target, from: fileDir, for: pageID), Self.isImage(copiedPath) {
-                    return lead + "![](" + NoteMarkdown.encodeLinkTarget(copiedPath) + ")"
+                // ![[图片]] 是图片块，![[别的文件]] 是附件块（嵌入的笔记在后面变成提到页面）
+                if wikiTarget(item.target, from: fileDir) == nil, let copiedPath = embeddedFile(item.target, from: fileDir, for: pageID) {
+                    if Self.isImage(copiedPath) { return lead + "![](" + NoteMarkdown.encodeLinkTarget(copiedPath) + ")" }
+                    if !Self.isNoteFile(copiedPath) { return lead + Self.fileBlock(copiedPath, label: "") }
                 }
             case .wiki:
                 break
@@ -996,6 +1003,14 @@ final class NoteImportRun {
         if !t.isEmpty { return t }
         let f = clean(fallback)
         return f.isEmpty ? L("链接") : f
+    }
+
+    /// 附件块的写法：[📎 名字](assets/…)（名字和文件名一样的，NoteMarkdown 读回来时 extra 空着）
+    static func fileBlock(_ copiedPath: String, label text: String) -> String {
+        var name = label(text, or: Paths.name(copiedPath))
+        if name.hasPrefix("📎") { name = String(name.dropFirst()).trimmingCharacters(in: .whitespaces) }
+        if name.isEmpty { name = label(Paths.name(copiedPath), or: "") }
+        return "[" + NoteMarkdown.fileLabelPrefix + name + "](" + NoteMarkdown.encodeLinkTarget(copiedPath) + ")"
     }
 
     /// 图片的说明：Notion 没写说明时用文件名当说明，那种不要

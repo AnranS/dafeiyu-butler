@@ -26,7 +26,21 @@ import Foundation
 //     ---
 //     ![说明](assets/k3j2…/图.png)
 //     [📄 子页面的标题](子页面的id.md)                                ← 子页面 / 数据库的入口
+//     [📎 报价单.pdf](assets/k3j2…/报价单.pdf)                        ← 附件（文件块）：字以 📎 开头
+//     [TOC]                                                           ← 目录
+//     | 名字 | 说明 |                                                 ← 表格（GitHub 的竖线表格，见 NoteTable）
+//     | --- | --- |
+//     | a | b |
+//     <details open>                                                  ← 折叠标题：<summary> 里是 <h1>～<h3>
+//     <summary><h2>可以收起的标题</h2></summary>
 //
+//       标题下面的内容
+//     </details>
+//     <!-- color: red -->                                             ← 块的颜色：块前面单独一行的 HTML 注释
+//     一段红色的字                                                    （red_background 是背景色；别的工具里看不见）
+//     <!-- table: no-header -->                                       ← 表格的第一行不当标题行
+//
+// 行内还认 ==高亮==；提到别的页面写成 [标题](notes://<页面 id>)。
 // 标题不重复写在正文里（在元数据里）。空的正文段落写成 &nbsp;（不然空行会被合并掉，读回来就少了）。
 // 正文里刚好长得像块标记的行（比如以“# ”开头的一句话）前面加反斜杠，读回来时去掉。
 
@@ -121,6 +135,9 @@ public enum NoteMarkdown {
                 if !tight { lines.append("") }
             }
             let p = pad(b.indent)
+            // 块的属性：前面单独一行的 HTML 注释（别的 Markdown 工具里看不见）
+            if let color = b.color { lines.append(p + "<!-- color: " + color.rawValue + " -->") }
+            if b.kind == .table, b.extra == NoteTable.plainOption { lines.append(p + "<!-- table: no-header -->") }
             let textLines = b.text.components(separatedBy: "\n")
             switch b.kind {
             case .paragraph:
@@ -130,8 +147,19 @@ public enum NoteMarkdown {
                     lines += textLines.map { p + escapeLine($0) }
                 }
             case .heading1, .heading2, .heading3:
+                let oneLine = b.text.replacingOccurrences(of: "\n", with: " ")
+                if b.toggleable {
+                    // 折叠标题：和折叠块一样是 <details>，标题写在 <summary> 里的 <h1>～<h3>
+                    let h = "h\(b.kind.headingLevel)"
+                    lines.append(p + (b.collapsed ? "<details>" : "<details open>"))
+                    lines.append(p + "<summary><" + h + ">" + escapeHTML(oneLine) + "</" + h + "></summary>")
+                    openToggles.append(b.indent)
+                    previous = nil
+                    lines.append("")
+                    continue
+                }
                 let marks = b.kind == .heading1 ? "#" : b.kind == .heading2 ? "##" : "###"
-                lines.append(p + marks + " " + b.text.replacingOccurrences(of: "\n", with: " "))
+                lines.append(p + marks + " " + oneLine)
             case .bullet, .todo, .numbered:
                 let marker: String
                 switch b.kind {
@@ -164,6 +192,14 @@ public enum NoteMarkdown {
             case .page:
                 let name = title(b.text) ?? L("无标题")
                 lines.append(p + "[" + name.replacingOccurrences(of: "]", with: "") + "](" + b.text + ".md)")
+            case .file:
+                lines.append(p + "[" + fileLabelPrefix + fileLabel(b) + "](" + encodeLinkTarget(b.text) + ")")
+            case .toc:
+                lines.append(p + "[TOC]")
+            case .table:
+                // 文件里读来的表格原样写回去（对齐用的冒号这些都留着）；不规整的按格子重新写
+                let rows = b.text.components(separatedBy: "\n")
+                lines += (isTidyTable(rows) ? rows : b.table.markdown.components(separatedBy: "\n")).map { p + $0 }
             case .toggle:
                 lines.append(p + (b.collapsed ? "<details>" : "<details open>"))
                 lines.append(p + "<summary>" + escapeHTML(b.text.replacingOccurrences(of: "\n", with: " ")) + "</summary>")
@@ -179,6 +215,24 @@ public enum NoteMarkdown {
         while lines.first?.isEmpty == true { lines.removeFirst() }
         while lines.last?.isEmpty == true { lines.removeLast() }
         return lines.joined(separator: "\n")
+    }
+
+    /// 附件写成链接时字的开头（和子页面入口、普通链接分开）
+    static let fileLabelPrefix = "📎 "  // l10n:keep 文件里的记号
+
+    /// 附件显示的名字（extra 空着就是文件名）写进链接的字里：去掉 ] 和换行
+    static func fileLabel(_ b: NoteBlock) -> String {
+        cleanFileLabel(b.extra.isEmpty ? NoteAttachment.name(b.text) : b.extra)
+    }
+
+    static func cleanFileLabel(_ s: String) -> String {
+        s.replacingOccurrences(of: "]", with: "").replacingOccurrences(of: "\n", with: " ")
+    }
+
+    /// 竖线表格的每一行都以 | 开头（前后没空格）、第二行是分隔行：原样写进文件，读回来还是这几行
+    static func isTidyTable(_ rows: [String]) -> Bool {
+        guard rows.count >= 2, NoteTable.starts(rows, at: 0) else { return false }
+        return rows.allSatisfy { $0.hasPrefix("|") && $0.hasSuffix("|") && $0 == $0.trimmingCharacters(in: .whitespaces) }
     }
 
     /// 长得像块标记的正文行前面加反斜杠
@@ -215,8 +269,15 @@ public enum NoteMarkdown {
     private static let dividerRE = try! NSRegularExpression(pattern: #"^(?:-{3,}|\*{3,}|_{3,})$"#)
     private static let imageRE = try! NSRegularExpression(pattern: #"^!\[([^\]]*)\]\((.+)\)$"#)
     private static let pageLinkRE = try! NSRegularExpression(pattern: #"^\[([^\]]*)\]\(([A-Za-z0-9_-]{1,64})\.md\)$"#)
+    private static let fileLinkRE = try! NSRegularExpression(pattern: #"^\[📎\s?([^\]]*)\]\((.+)\)$"#)
     private static let summaryRE = try! NSRegularExpression(pattern: #"<summary>(.*?)</summary>"#, options: [.caseInsensitive])
+    private static let summaryHeadingRE = try! NSRegularExpression(pattern: #"^\s*<h([1-6])>(.*)</h[1-6]>\s*$"#, options: [.caseInsensitive])
     private static let alertRE = try! NSRegularExpression(pattern: #"^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(.*)$"#, options: [.caseInsensitive])
+    /// 块的属性：<!-- color: red_background -->、<!-- table: no-header -->
+    private static let attributeRE = try! NSRegularExpression(pattern: #"^<!--\s*(color|table)\s*:\s*([A-Za-z_-]+)\s*-->$"#,
+                                                               options: [.caseInsensitive])
+
+    static func isTOC(_ t: String) -> Bool { t.caseInsensitiveCompare("[TOC]") == .orderedSame }
 
     private static func match(_ re: NSRegularExpression, _ s: String) -> [String?]? {
         let ns = s as NSString
@@ -233,7 +294,9 @@ public enum NoteMarkdown {
         if t.hasPrefix("<details") || t.hasPrefix("</details") || t.hasPrefix("<aside") || t.hasPrefix("```") || t.hasPrefix(">") || t == "&nbsp;" {
             return true
         }
-        for re in [headingRE, todoRE, bulletRE, numberedRE, dividerRE, imageRE, pageLinkRE] where match(re, t) != nil { return true }
+        if isTOC(t) || NoteTable.isDelimiterRow(t) { return true }
+        if t.hasPrefix("<!--"), match(attributeRE, t) != nil { return true }
+        for re in [headingRE, todoRE, bulletRE, numberedRE, dividerRE, imageRE, pageLinkRE, fileLinkRE] where match(re, t) != nil { return true }
         return false
     }
 
@@ -282,6 +345,16 @@ public enum NoteMarkdown {
         let unit = indentUnit(lines)
         var out: [NoteBlock] = []
         var toggles: [Int] = []
+        // 块前面那行注释写的属性，给紧跟着的下一个块
+        var pendingColor: NoteBlockColor?
+        var pendingNoHeader = false
+        func add(_ block: NoteBlock) {
+            var b = block
+            if let pendingColor { b.color = pendingColor }
+            pendingColor = nil
+            pendingNoHeader = false
+            out.append(b)
+        }
         var i = 0
 
         while i < lines.count {
@@ -292,6 +365,17 @@ public enum NoteMarkdown {
             let minIndent = toggles.last.map { $0 + 1 } ?? 0
             let indent = max(spaces / unit, minIndent)
 
+            // 块的属性：<!-- color: red -->、<!-- table: no-header -->
+            if t.hasPrefix("<!--"), let m = match(attributeRE, t) {
+                let value = (m[2] ?? "").lowercased()
+                if (m[1] ?? "").lowercased() == "color" {
+                    pendingColor = NoteBlockColor(rawValue: value)
+                } else {
+                    pendingNoHeader = value == "no-header"
+                }
+                i += 1
+                continue
+            }
             // 折叠块
             if t.lowercased().hasPrefix("</details") {
                 if !toggles.isEmpty { toggles.removeLast() }
@@ -308,7 +392,15 @@ public enum NoteMarkdown {
                         i += 1
                     }
                 }
-                out.append(NoteBlock(kind: .toggle, text: unescapeHTML(title ?? ""), indent: indent, collapsed: !t.lowercased().contains("open")))
+                let collapsed = !t.lowercased().contains("open")
+                if let title, let h = match(summaryHeadingRE, title) {
+                    // 折叠标题：<summary><h2>…</h2></summary>
+                    let level = Int(h[1] ?? "") ?? 1
+                    let kind: NoteBlockKind = level == 1 ? .heading1 : level == 2 ? .heading2 : .heading3
+                    add(NoteBlock(kind: kind, text: unescapeHTML(h[2] ?? ""), indent: indent, collapsed: collapsed, toggleable: true))
+                } else {
+                    add(NoteBlock(kind: .toggle, text: unescapeHTML(title ?? ""), indent: indent, collapsed: collapsed))
+                }
                 toggles.append(indent)
                 continue
             }
@@ -338,7 +430,7 @@ public enum NoteMarkdown {
                     icon = String(first)
                     text = String(text.dropFirst()).trimmingCharacters(in: .whitespaces)
                 }
-                out.append(NoteBlock(kind: .callout, text: text, indent: indent, extra: icon))
+                add(NoteBlock(kind: .callout, text: text, indent: indent, extra: icon))
                 continue
             }
             // 代码
@@ -353,34 +445,65 @@ public enum NoteMarkdown {
                     code.append(dedent(l, spaces))
                     i += 1
                 }
-                out.append(NoteBlock(kind: .code, text: code.joined(separator: "\n"), indent: indent, extra: lang))
+                add(NoteBlock(kind: .code, text: code.joined(separator: "\n"), indent: indent, extra: lang))
                 continue
             }
             if match(dividerRE, t) != nil {
-                out.append(NoteBlock(kind: .divider, indent: indent))
+                add(NoteBlock(kind: .divider, indent: indent))
                 i += 1
                 continue
             }
             if let m = match(headingRE, t) {
                 let level = m[1]?.count ?? 1
                 let kind: NoteBlockKind = level == 1 ? .heading1 : level == 2 ? .heading2 : .heading3
-                out.append(NoteBlock(kind: kind, text: m[2] ?? "", indent: indent))
+                add(NoteBlock(kind: kind, text: m[2] ?? "", indent: indent))
                 i += 1
                 continue
             }
             if t == "&nbsp;" {
-                out.append(NoteBlock(kind: .paragraph, indent: indent))
+                add(NoteBlock(kind: .paragraph, indent: indent))
+                i += 1
+                continue
+            }
+            if isTOC(t) {
+                add(NoteBlock(kind: .toc, indent: indent))
                 i += 1
                 continue
             }
             if let m = match(imageRE, t) {
-                out.append(NoteBlock(kind: .image, text: decodeLinkTarget(m[2] ?? ""), indent: indent, extra: m[1] ?? ""))
+                add(NoteBlock(kind: .image, text: decodeLinkTarget(m[2] ?? ""), indent: indent, extra: m[1] ?? ""))
                 i += 1
                 continue
             }
             if let m = match(pageLinkRE, t) {
-                out.append(NoteBlock(kind: .page, text: m[2] ?? "", indent: indent))
+                add(NoteBlock(kind: .page, text: m[2] ?? "", indent: indent))
                 i += 1
+                continue
+            }
+            // 附件：[📎 名字](路径)；网址不算（那是普通链接）
+            if let m = match(fileLinkRE, t), let target = m[2], !target.contains("://") {
+                let path = decodeLinkTarget(target)
+                let label = (m[1] ?? "").trimmingCharacters(in: .whitespaces)
+                let extra = label.isEmpty || label == cleanFileLabel(NoteAttachment.name(path)) ? "" : label
+                add(NoteBlock(kind: .file, text: path, indent: indent, extra: extra))
+                i += 1
+                continue
+            }
+            // 竖线表格：表头一行 + 分隔行，后面不空的行都是表格的行（直到空行或者别的块）
+            if NoteTable.starts(lines, at: i), t.hasPrefix("|") || !isBlockStart(t) {
+                var rows = [t, lines[i + 1].trimmingCharacters(in: .whitespaces)]
+                i += 2
+                while i < lines.count {
+                    let lt = lines[i].trimmingCharacters(in: .whitespaces)
+                    if lt.isEmpty || (!lt.hasPrefix("|") && isBlockStart(lt)) { break }
+                    rows.append(lt)
+                    i += 1
+                }
+                // 自己写的表格原样留着（再存一次一字不差）；别处来的整理成一样的写法
+                var text = rows.joined(separator: "\n")
+                let header = !pendingNoHeader
+                if !isTidyTable(rows) { text = NoteTable(markdown: text, header: header).markdown }
+                add(NoteBlock(kind: .table, text: text, indent: indent, extra: header ? "" : NoteTable.plainOption))
                 continue
             }
             // 列表：后面缩进更深、又不是新块开头的行是这一项的续行
@@ -404,11 +527,11 @@ public enum NoteMarkdown {
                 while i < lines.count {
                     let l = lines[i]
                     let lt = l.trimmingCharacters(in: .whitespaces)
-                    guard !lt.isEmpty, leadingSpaces(l) >= spaces + 2, !isBlockStart(lt) else { break }
+                    guard !lt.isEmpty, leadingSpaces(l) >= spaces + 2, !isBlockStart(lt), !NoteTable.starts(lines, at: i) else { break }
                     text.append(unescapeLine(lt))
                     i += 1
                 }
-                out.append(NoteBlock(kind: listKind, text: text.joined(separator: "\n"), indent: indent, checked: checked))
+                add(NoteBlock(kind: listKind, text: text.joined(separator: "\n"), indent: indent, checked: checked))
                 continue
             }
             // 引用（GitHub 的 > [!NOTE] 写法当成提示框）
@@ -426,23 +549,23 @@ public enum NoteMarkdown {
                     let icons = ["NOTE": "ℹ️", "TIP": "💡", "IMPORTANT": "❗", "WARNING": "⚠️", "CAUTION": "🛑"]
                     var rest = [m[2] ?? ""] + quote.dropFirst()
                     while rest.first?.isEmpty == true { rest.removeFirst() }
-                    out.append(NoteBlock(kind: .callout, text: rest.joined(separator: "\n"), indent: indent,
-                                         extra: icons[(m[1] ?? "NOTE").uppercased()] ?? "💡"))
+                    add(NoteBlock(kind: .callout, text: rest.joined(separator: "\n"), indent: indent,
+                                  extra: icons[(m[1] ?? "NOTE").uppercased()] ?? "💡"))
                 } else {
-                    out.append(NoteBlock(kind: .quote, text: quote.joined(separator: "\n"), indent: indent))
+                    add(NoteBlock(kind: .quote, text: quote.joined(separator: "\n"), indent: indent))
                 }
                 continue
             }
-            // 正文：一直到空行或者下一个块的开头
+            // 正文：一直到空行、下一个块的开头或者表格的表头
             var para = [unescapeLine(t)]
             i += 1
             while i < lines.count {
                 let lt = lines[i].trimmingCharacters(in: .whitespaces)
-                guard !lt.isEmpty, !isBlockStart(lt) else { break }
+                guard !lt.isEmpty, !isBlockStart(lt), !NoteTable.starts(lines, at: i) else { break }
                 para.append(unescapeLine(lt))
                 i += 1
             }
-            out.append(NoteBlock(kind: .paragraph, text: para.joined(separator: "\n"), indent: indent))
+            add(NoteBlock(kind: .paragraph, text: para.joined(separator: "\n"), indent: indent))
         }
         return out
     }
@@ -459,9 +582,9 @@ extension Character {
 
 // MARK: - 行内的 Markdown
 
-/// 行内写法：**粗体**、*斜体*、`代码`、~~删除线~~、[文字](网址)。编辑器按它给字上样式，搜索、导出纯文本时把记号去掉
+/// 行内写法：**粗体**、*斜体*、`代码`、~~删除线~~、==高亮==、[文字](网址)。编辑器按它给字上样式，搜索、导出纯文本时把记号去掉
 public enum NoteInline {
-    public enum Style: Sendable { case bold, italic, code, strike, link }
+    public enum Style: Sendable { case bold, italic, code, strike, link, highlight }
 
     public struct Span: Equatable, Sendable {
         /// 整段（含记号）
@@ -478,6 +601,7 @@ public enum NoteInline {
     private static let boldRE = try! NSRegularExpression(pattern: #"(\*\*|__)(?=\S)(.+?)(?<=\S)\1"#)
     private static let italicRE = try! NSRegularExpression(pattern: #"(?<![*\w])([*_])(?=[^\s*_])(.+?)(?<=[^\s*_])\1(?![*\w])"#)
     private static let strikeRE = try! NSRegularExpression(pattern: #"~~(?=\S)(.+?)(?<=\S)~~"#)
+    private static let highlightRE = try! NSRegularExpression(pattern: #"==(?=[^\s=])(.+?)(?<=[^\s=])=="#)
     private static let linkRE = try! NSRegularExpression(pattern: #"\[([^\]]+)\]\(([^)\s]+)\)"#)
 
     /// 文字里的样式（按出现的先后）。代码里面的不再认别的样式
@@ -500,10 +624,11 @@ public enum NoteInline {
                                                 NSRange(location: NSMaxRange(label), length: NSMaxRange(r) - NSMaxRange(label))],
                             content: label, style: .link, url: ns.substring(with: m.range(at: 2))))
         }
-        for (re, style) in [(boldRE, Style.bold), (strikeRE, .strike), (italicRE, .italic)] {
+        for (re, style) in [(boldRE, Style.bold), (strikeRE, .strike), (highlightRE, .highlight), (italicRE, .italic)] {
+            guard style != .highlight || text.contains("==") else { continue }
             for m in re.matches(in: text, range: all) where !insideCode(m.range) {
                 let r = m.range
-                let content = m.range(at: style == .strike ? 1 : 2)
+                let content = m.range(at: style == .strike || style == .highlight ? 1 : 2)
                 let markerLength = content.location - r.location
                 out.append(Span(range: r, markers: [NSRange(location: r.location, length: markerLength),
                                                     NSRange(location: NSMaxRange(content), length: NSMaxRange(r) - NSMaxRange(content))],
@@ -515,9 +640,9 @@ public enum NoteInline {
 
     /// 去掉记号的纯文字
     public static func plain(_ text: String) -> String {
-        guard text.contains(where: { "*_`~[".contains($0) }) else { return text }
+        guard text.contains(where: { "*_`~[=".contains($0) }) else { return text }
         var s = text
-        for (re, template) in [(linkRE, "$1"), (codeRE, "$2"), (boldRE, "$2"), (strikeRE, "$1"), (italicRE, "$2")] {
+        for (re, template) in [(linkRE, "$1"), (codeRE, "$2"), (boldRE, "$2"), (strikeRE, "$1"), (highlightRE, "$1"), (italicRE, "$2")] {
             s = re.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: (s as NSString).length), withTemplate: template)
         }
         return s
@@ -531,6 +656,7 @@ public enum NoteInline {
         case .italic: marker = "*"
         case .code: marker = "`"
         case .strike: marker = "~~"
+        case .highlight: marker = "=="
         case .link: marker = ""
         }
         let ns = text as NSString
