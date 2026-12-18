@@ -415,10 +415,15 @@ public struct NoteMeta: Codable, Equatable, Sendable {
     public var schema: [NoteProperty]?
     /// 数据库：视图
     public var views: [NoteView]?
+    /// 封面：附件里的图片（assets/<页面>/<文件>）、渐变（gradient:1…）或纯色（color:blue）。见 NoteCover
+    public var cover: String?
+    /// 全宽：正文不限制在中间那一栏
+    public var fullWidth: Bool
 
     public init(id: String = NoteID.make(), title: String, icon: String? = nil, parent: String? = nil, kind: NotePageKind = .page,
                 created: Date = Date(), updated: Date? = nil, order: Double = 0, favorite: Bool = false,
-                props: [String: NoteValue]? = nil, schema: [NoteProperty]? = nil, views: [NoteView]? = nil) {
+                props: [String: NoteValue]? = nil, schema: [NoteProperty]? = nil, views: [NoteView]? = nil,
+                cover: String? = nil, fullWidth: Bool = false) {
         self.id = id
         self.title = title
         self.icon = icon
@@ -431,9 +436,13 @@ public struct NoteMeta: Codable, Equatable, Sendable {
         self.props = props
         self.schema = schema
         self.views = views
+        self.cover = cover
+        self.fullWidth = fullWidth
     }
 
-    enum CodingKeys: String, CodingKey { case id, title, icon, parent, kind, created, updated, order, favorite, props, schema, views }
+    enum CodingKeys: String, CodingKey {
+        case id, title, icon, parent, kind, created, updated, order, favorite, props, schema, views, cover, fullWidth
+    }
 
     /// 宽松地读：手改过、别的工具写的文件，缺了的字段用默认值
     public init(from decoder: Decoder) throws {
@@ -451,6 +460,8 @@ public struct NoteMeta: Codable, Equatable, Sendable {
         props = try? c.decodeIfPresent([String: NoteValue].self, forKey: .props)
         schema = try? c.decodeIfPresent([NoteProperty].self, forKey: .schema)
         views = try? c.decodeIfPresent([NoteView].self, forKey: .views)
+        cover = (try? c.decodeIfPresent(String.self, forKey: .cover)).flatMap { NoteCover.isValid($0) ? $0 : nil }
+        fullWidth = (try? c.decodeIfPresent(Bool.self, forKey: .fullWidth)) ?? false
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -467,6 +478,90 @@ public struct NoteMeta: Codable, Equatable, Sendable {
         if let props, !props.isEmpty { try c.encode(props, forKey: .props) }
         try c.encodeIfPresent(schema, forKey: .schema)
         try c.encodeIfPresent(views, forKey: .views)
+        try c.encodeIfPresent(cover, forKey: .cover)
+        if fullWidth { try c.encode(true, forKey: .fullWidth) }
+    }
+}
+
+/// 页面封面的几种写法
+public enum NoteCover {
+    /// 渐变的个数（gradient:1 … gradient:count）
+    public static let gradientCount = 6
+
+    public enum Kind: Equatable, Sendable {
+        /// 附件里的图片：相对笔记文件夹的路径
+        case image(String)
+        case gradient(Int)
+        case color(NoteColor)
+    }
+
+    public static func kind(_ cover: String) -> Kind? {
+        if cover.hasPrefix("gradient:"), let n = Int(cover.dropFirst(9)), (1...gradientCount).contains(n) { return .gradient(n) }
+        if cover.hasPrefix("color:"), let c = NoteColor(rawValue: String(cover.dropFirst(6))) { return .color(c) }
+        // 图片只认笔记自己的附件文件夹里的（手改文件写了别处的路径也不去读）
+        if cover.hasPrefix("assets/"), !cover.split(separator: "/").contains(".."), !cover.contains("\\") { return .image(cover) }
+        return nil
+    }
+
+    public static func isValid(_ cover: String) -> Bool { kind(cover) != nil }
+
+    /// 渐变的两头（CSS 颜色）：海蓝、薄荷、日落、薰衣草、晨光、夜空
+    public static func gradient(_ n: Int) -> (String, String) {
+        let all = [("#38bdf8", "#1e3a8a"), ("#6ee7b7", "#0ea5e9"), ("#fb923c", "#db2777"), ("#c4b5fd", "#6366f1"),
+                   ("#fde68a", "#f472b6"), ("#1e293b", "#6d28d9")]
+        return all[(max(1, min(n, all.count)) - 1)]
+    }
+
+    /// 纯色封面用的颜色（偏柔和，一整条铺满也不刺眼）
+    public static func hex(_ color: NoteColor) -> String {
+        switch color {
+        case .gray: return "#9aa1ab"
+        case .brown: return "#a47148"
+        case .orange: return "#e8833a"
+        case .yellow: return "#e9c46a"
+        case .green: return "#52b788"
+        case .blue: return "#4f8fd6"
+        case .purple: return "#8e7cc3"
+        case .pink: return "#e07aa5"
+        case .red: return "#e05d5d"
+        }
+    }
+}
+
+/// 字数、阅读时间
+public enum NoteText {
+    /// 中日韩的字一个算一个，其他文字（英文、数字）按词算
+    public static func counts(_ s: String) -> (cjk: Int, words: Int) {
+        var cjk = 0, words = 0, inWord = false
+        for u in s.unicodeScalars {
+            let v = u.value
+            let isCJK = (0x4E00...0x9FFF).contains(v) || (0x3400...0x4DBF).contains(v) || (0x20000...0x2EBEF).contains(v)
+                || (0xF900...0xFAFF).contains(v) || (0x3040...0x30FF).contains(v) || (0xAC00...0xD7AF).contains(v)
+            if isCJK {
+                cjk += 1
+                inWord = false
+            } else if CharacterSet.alphanumerics.contains(u) {
+                if !inWord { words += 1 }
+                inWord = true
+            } else if inWord, u == "'" || u == "’" || u == "-" || u == "_" {
+                continue  // don't、e-mail 算一个词
+            } else {
+                inWord = false
+            }
+        }
+        return (cjk, words)
+    }
+
+    public static func wordCount(_ s: String) -> Int {
+        let c = counts(s)
+        return c.cjk + c.words
+    }
+
+    /// 大概几分钟读完：中文每分钟 400 字，英文每分钟 220 词；没有字是 0
+    public static func readingMinutes(_ s: String) -> Int {
+        let c = counts(s)
+        guard c.cjk + c.words > 0 else { return 0 }
+        return max(1, Int((Double(c.cjk) / 400 + Double(c.words) / 220).rounded(.up)))
     }
 }
 

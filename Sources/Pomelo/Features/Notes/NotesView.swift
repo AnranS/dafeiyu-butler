@@ -73,6 +73,7 @@ struct NotesView: View {
 private struct NotesSidebar: View {
     @Environment(AppModel.self) private var model
     @State private var showTrash = false
+    @AppStorage("notesShowRecent") private var showRecent = true
 
     var body: some View {
         @Bindable var m = model.notes
@@ -93,6 +94,15 @@ private struct NotesSidebar: View {
                 Menu {
                     Button { m.newPage() } label: { Label(L("新建页面"), systemImage: "doc.badge.plus") }
                     Button { m.newPage(kind: .database) } label: { Label(L("新建数据库"), systemImage: "tablecells.badge.ellipsis") }
+                    Menu {
+                        TemplateMenuItems { m.newPage(from: $0) }
+                        if !m.userTemplates.isEmpty {
+                            Divider()
+                            Menu(L("删除模板")) {
+                                ForEach(m.userTemplates) { t in Button(t.name) { m.deleteTemplate(t) } }
+                            }
+                        }
+                    } label: { Label(L("从模板新建"), systemImage: "doc.on.doc") }
                     Divider()
                     Button { m.chooseImport() } label: { Label(L("导入…"), systemImage: "square.and.arrow.down") }
                     Button { m.exportMarkdown(nil) } label: { Label(L("全部导出为 Markdown…"), systemImage: "square.and.arrow.up") }
@@ -118,6 +128,26 @@ private struct NotesSidebar: View {
                             sectionTitle(L("收藏"))
                             ForEach(favorites.map { ("fav:" + $0.id, $0) }, id: \.0) { item in
                                 NoteTreeRow(page: item.1, depth: 0, showsChevron: false)
+                            }
+                            Spacer().frame(height: 8)
+                        }
+                        let recent = m.recentPages()
+                        if !recent.isEmpty {
+                            Button { withAnimation(Motion.ease) { showRecent.toggle() } } label: {
+                                HStack(spacing: 5) {
+                                    Text(L("最近")).font(.geist(10.5, .semibold))
+                                    Image(systemName: "chevron.right").font(.system(size: 7.5, weight: .bold))
+                                        .rotationEffect(.degrees(showRecent ? 90 : 0))
+                                    Spacer()
+                                }
+                                .foregroundStyle(Theme.ink3).padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 2)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            if showRecent {
+                                ForEach(recent.map { ("recent:" + $0.id, $0) }, id: \.0) { item in
+                                    NoteTreeRow(page: item.1, depth: 0, showsChevron: false)
+                                }
                             }
                             Spacer().frame(height: 8)
                         }
@@ -325,10 +355,11 @@ struct NoteIcon: View {
 /// 页面的“…”菜单
 private struct NotePageMenu<Label: View>: View {
     let page: NotePage
+    var showsInfo = false
     @ViewBuilder var label: () -> Label
 
     var body: some View {
-        Menu { NotePageMenuItems(page: page) } label: { label() }
+        Menu { NotePageMenuItems(page: page, showsInfo: showsInfo) } label: { label() }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
             .foregroundStyle(Theme.ink3)
     }
@@ -338,12 +369,17 @@ private struct NotePageMenu<Label: View>: View {
 struct NotePageMenuItems: View {
     @Environment(AppModel.self) private var model
     let page: NotePage
+    /// 最后列出字数、建立时间（只在打开的页面右上角的“…”里列：页面树每一行的右键菜单不用每次都数一遍）
+    var showsInfo = false
 
     var body: some View {
         let m = model.notes
         if !page.isDatabase && !m.library.isRow(page) {
             Button { m.newPage(parent: page.id) } label: { Label(L("在里面新建页面"), systemImage: "doc.badge.plus") }
             Button { m.newPage(parent: page.id, kind: .database) } label: { Label(L("在里面新建数据库"), systemImage: "tablecells") }
+            Menu {
+                TemplateMenuItems { m.newPage(from: $0, parent: page.id) }
+            } label: { Label(L("在里面用模板新建"), systemImage: "doc.on.doc") }
             Divider()
         }
         Button { m.updateMeta(page.id) { $0.favorite.toggle() }; m.flush() } label: {
@@ -351,6 +387,14 @@ struct NotePageMenuItems: View {
         }
         if !page.isDatabase {
             Button { m.duplicate(page.id) } label: { Label(L("复制一份"), systemImage: "plus.square.on.square") }
+        }
+        if !m.library.isRow(page) {
+            Button { m.saveAsTemplate(page.id) } label: { Label(L("存为模板"), systemImage: "square.on.square.dashed") }
+        }
+        if !page.isDatabase {
+            Toggle(isOn: Binding(get: { page.meta.fullWidth }, set: { on in m.updateMeta(page.id) { $0.fullWidth = on }; m.flush() })) {
+                Label(L("全宽"), systemImage: "arrow.left.and.right")
+            }
         }
         Menu(L("移动到")) {
             Button(L("顶层")) { m.move(page.id, to: nil) }
@@ -368,6 +412,7 @@ struct NotePageMenuItems: View {
         Menu {
             Button { m.exportMarkdown(page.id) } label: { Text(verbatim: "Markdown…") }
             Button { m.exportPDF(page.id) } label: { Text(verbatim: "PDF…") }
+            Button { m.exportHTML(page.id) } label: { Text(verbatim: "HTML…") }
         } label: { Label(L("导出"), systemImage: "square.and.arrow.up") }
         if !page.isDatabase && !m.library.isRow(page) {
             Button { m.chooseImport(parent: page.id) } label: { Label(L("导入到这一页下面…"), systemImage: "square.and.arrow.down") }
@@ -377,7 +422,25 @@ struct NotePageMenuItems: View {
         }
         Divider()
         Button(role: .destructive) { m.trashPage(page.id) } label: { Label(L("删除"), systemImage: "trash") }
+        if showsInfo {
+            Divider()
+            // 字数、建立时间（不能点，只是看）
+            if page.isDatabase {
+                Text(L("\(m.rows(of: page.id).count) 行"))
+            } else {
+                let text = page.plainText
+                Text(L("\(NoteText.wordCount(text)) 字 · 大约 \(NoteText.readingMinutes(text)) 分钟读完"))
+            }
+            Text(L("建于 \(Self.dateFormatter.string(from: page.meta.created))"))
+        }
     }
+
+    static let dateFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f
+    }()
 
     private func copyLink(_ page: NotePage) {
         NSPasteboard.general.clearContents()
@@ -408,6 +471,27 @@ private struct NotesEmptyState: View {
                     .buttonStyle(StudioButtonStyle(kind: .secondary))
                     .help(L("Notion 导出的压缩包、Markdown 文件夹或 CSV"))
             }
+            VStack(spacing: 8) {
+                Text("或者用模板开始").font(.uiCaption).foregroundStyle(Theme.ink3)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], spacing: 8) {
+                    ForEach(NoteTemplates.builtIn() + m.userTemplates) { t in
+                        Button { m.newPage(from: t) } label: {
+                            HStack(spacing: 6) {
+                                Text(verbatim: t.icon ?? "📄")
+                                Text(verbatim: t.name).foregroundStyle(Theme.ink2).lineLimit(1)
+                            }
+                            .font(.uiCallout)
+                            .padding(.horizontal, 10).frame(maxWidth: .infinity, minHeight: 30)
+                            .background(Theme.overlay(0.035), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .frame(maxWidth: 560)
+            }
+            .padding(.top, 6)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -426,20 +510,30 @@ struct NotePageView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    header(m)
-                    if page.isDatabase {
-                        DatabaseView(dbID: page.id)
-                            .padding(.top, 14)
-                    } else {
-                        blocks(m)
-                        // 页面下面的空白：点一下在最后加一块（或者去最后那块空的）
-                        Color.clear.frame(height: 220).contentShape(Rectangle()).onTapGesture { m.focusEnd() }
+                    topBar(m)
+                        .modifier(PageColumn(page: page))
+                    // 封面横跨整个宽度
+                    if let cover = page.meta.cover, NoteCover.isValid(cover) {
+                        NoteCoverView(page: page)
                     }
+                    VStack(alignment: .leading, spacing: 0) {
+                        header(m)
+                        if page.isDatabase {
+                            DatabaseView(dbID: page.id)
+                                .padding(.top, 14)
+                        } else {
+                            blocks(m)
+                            if m.isBlank(page) {
+                                TemplateSuggestions(pageID: page.id)
+                                    .padding(.top, 18)
+                            }
+                            // 页面下面的空白：点一下在最后加一块（或者去最后那块空的）
+                            Color.clear.frame(height: 220).contentShape(Rectangle()).onTapGesture { m.focusEnd() }
+                        }
+                    }
+                    .modifier(PageColumn(page: page))
                 }
-                .frame(maxWidth: page.isDatabase ? .infinity : 860, alignment: .leading)
-                .padding(.horizontal, page.isDatabase ? 32 : 48)
                 .padding(.top, 22)
-                .frame(maxWidth: .infinity)
             }
             .onChange(of: m.focusRequest) { _, req in
                 if let req { proxy.scrollTo(req.block) }
@@ -462,48 +556,68 @@ struct NotePageView: View {
 
     // MARK: 头部
 
-    private func header(_ m: NotesModel) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                // 面包屑：上级页面
-                let path = m.library.path(to: page.id).dropLast()
-                ForEach(Array(path), id: \.id) { p in
-                    Button { m.open(p.id) } label: {
-                        HStack(spacing: 4) {
-                            if let icon = p.meta.icon { Text(verbatim: icon).font(.system(size: 11)) }
-                            Text(verbatim: p.displayTitle).lineLimit(1)
-                        }
+    /// 最上面一行：面包屑、修改时间、收藏、“…”菜单
+    private func topBar(_ m: NotesModel) -> some View {
+        HStack(spacing: 6) {
+            // 面包屑：上级页面
+            let path = m.library.path(to: page.id).dropLast()
+            ForEach(Array(path), id: \.id) { p in
+                Button { m.open(p.id) } label: {
+                    HStack(spacing: 4) {
+                        if let icon = p.meta.icon { Text(verbatim: icon).font(.system(size: 11)) }
+                        Text(verbatim: p.displayTitle).lineLimit(1)
                     }
-                    .buttonStyle(.plain)
-                    Text("/").foregroundStyle(Theme.ink4)
                 }
-                Text(verbatim: page.displayTitle).foregroundStyle(Theme.ink2).lineLimit(1)
-                Spacer()
-                Text(L("改于 \(DateText.relative(page.meta.updated))")).foregroundStyle(Theme.ink4)
-                Button { m.updateMeta(page.id) { $0.favorite.toggle() }; m.flush() } label: {
-                    Image(systemName: page.meta.favorite ? "star.fill" : "star")
-                        .foregroundStyle(page.meta.favorite ? Theme.amber : Theme.ink3)
-                }
-                .buttonStyle(.plain).help(page.meta.favorite ? L("取消收藏") : L("收藏"))
-                NotePageMenu(page: page) {
-                    Image(systemName: "ellipsis").font(.system(size: 13, weight: .semibold)).frame(width: 22, height: 20)
-                }
+                .buttonStyle(.plain)
+                Text("/").foregroundStyle(Theme.ink4)
             }
-            .font(.uiCaption)
-            .foregroundStyle(Theme.ink3)
-            .padding(.bottom, 14)
+            Text(verbatim: page.displayTitle).foregroundStyle(Theme.ink2).lineLimit(1)
+            Spacer()
+            Text(L("改于 \(DateText.relative(page.meta.updated))")).foregroundStyle(Theme.ink4)
+            Button { m.updateMeta(page.id) { $0.favorite.toggle() }; m.flush() } label: {
+                Image(systemName: page.meta.favorite ? "star.fill" : "star")
+                    .foregroundStyle(page.meta.favorite ? Theme.amber : Theme.ink3)
+            }
+            .buttonStyle(.plain).help(page.meta.favorite ? L("取消收藏") : L("收藏"))
+            NotePageMenu(page: page, showsInfo: true) {
+                Image(systemName: "ellipsis").font(.system(size: 13, weight: .semibold)).frame(width: 22, height: 20)
+            }
+        }
+        .font(.uiCaption)
+        .foregroundStyle(Theme.ink3)
+        .padding(.bottom, 14)
+    }
 
+    private func header(_ m: NotesModel) -> some View {
+        let hasCover = page.meta.cover.map(NoteCover.isValid) ?? false
+        return VStack(alignment: .leading, spacing: 10) {
             if let icon = page.meta.icon, !icon.isEmpty {
                 Button { showIcons = true } label: { Text(verbatim: icon).font(.system(size: 44)) }
                     .buttonStyle(.plain)
+                    // 有封面时图标压在封面下沿上
+                    .padding(.top, hasCover ? -34 : 0)
                     .popover(isPresented: $showIcons, arrowEdge: .bottom) { IconPicker(pageID: page.id, close: { showIcons = false }) }
-            } else {
-                Button { showIcons = true } label: {
-                    Label(L("添加图标"), systemImage: "face.smiling").font(.uiCaption)
+            }
+            // 悬停时：添加图标、添加封面
+            if page.meta.icon?.isEmpty ?? true || !hasCover {
+                HStack(spacing: 14) {
+                    if page.meta.icon?.isEmpty ?? true {
+                        Button { showIcons = true } label: {
+                            Label(L("添加图标"), systemImage: "face.smiling").font(.uiCaption)
+                        }
+                        .popover(isPresented: $showIcons, arrowEdge: .bottom) { IconPicker(pageID: page.id, close: { showIcons = false }) }
+                    }
+                    if !hasCover {
+                        Button { m.setCover(page.id, "gradient:\(Int.random(in: 1...NoteCover.gradientCount))") } label: {
+                            Label(L("添加封面"), systemImage: "photo.on.rectangle")
+                                .font(.uiCaption)
+                        }
+                        .help(L("先放一个渐变，悬停在封面上可以换成图片"))
+                    }
                 }
                 .buttonStyle(.plain).foregroundStyle(Theme.ink3)
+                .padding(.top, hasCover ? 14 : 0)
                 .opacity(headerHover ? 1 : 0)
-                .popover(isPresented: $showIcons, arrowEdge: .bottom) { IconPicker(pageID: page.id, close: { showIcons = false }) }
             }
             TextField(L("无标题"), text: Binding(get: { m.editing?.meta.title ?? "" }, set: { m.setTitle($0) }), axis: .vertical)
                 .textFieldStyle(.plain)
@@ -537,6 +651,181 @@ struct NotePageView: View {
             }
         }
         .padding(.leading, -40)
+    }
+}
+
+/// 页面内容那一栏：普通页面居中限宽，数据库和“全宽”的页面占满
+private struct PageColumn: ViewModifier {
+    let page: NotePage
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: page.isDatabase || page.meta.fullWidth ? .infinity : 860, alignment: .leading)
+            .padding(.horizontal, page.isDatabase ? 32 : 48)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - 封面
+
+private struct NoteCoverView: View {
+    @Environment(AppModel.self) private var model
+    let page: NotePage
+    @State private var hover = false
+    @State private var image: NSImage?
+
+    var body: some View {
+        let m = model.notes
+        let cover = page.meta.cover ?? ""
+        background(cover)
+            .frame(maxWidth: .infinity)
+            .frame(height: 200)
+            .clipped()
+            .overlay(alignment: .bottomTrailing) {
+                HStack(spacing: 6) {
+                    Menu { NoteCoverMenu(pageID: page.id) } label: {
+                        Text(L("更换封面")).font(.uiCaption)
+                    }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    Rectangle().fill(Theme.line2).frame(width: 1, height: 12)
+                    Button(L("移除")) { m.setCover(page.id, nil) }
+                        .buttonStyle(.plain).font(.uiCaption)
+                }
+                .foregroundStyle(Theme.ink2)
+                .padding(.horizontal, 10).frame(height: 26)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .padding(12)
+                .opacity(hover ? 1 : 0)
+            }
+            .onHover { hover = $0 }
+            .task(id: cover) {
+                image = nil
+                guard case .image(let link) = NoteCover.kind(cover) else { return }
+                // 大图缩小了再显示（封面最宽也就一个窗口那么宽）
+                image = await WallpaperModel.downsampled(URL(fileURLWithPath: m.store.resolve(link)), maxPixel: 2400, priority: .userInitiated)
+            }
+    }
+
+    @ViewBuilder
+    private func background(_ cover: String) -> some View {
+        switch NoteCover.kind(cover) {
+        case .image:
+            if let image {
+                Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
+            } else {
+                Theme.overlay(0.05)
+            }
+        case .gradient(let n):
+            let (a, b) = NoteCover.gradient(n)
+            LinearGradient(colors: [Self.color(a), Self.color(b)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        case .color(let c):
+            Self.color(NoteCover.hex(c))
+        case nil:
+            Theme.overlay(0.05)
+        }
+    }
+
+    static func color(_ hex: String) -> Color { Color(hex: UInt32(hex.dropFirst(), radix: 16) ?? 0x888888) }
+}
+
+/// 换封面：选图片、渐变、纯色
+private struct NoteCoverMenu: View {
+    @Environment(AppModel.self) private var model
+    let pageID: String
+
+    var body: some View {
+        let m = model.notes
+        Button { m.chooseCoverImage(pageID) } label: { Label(L("选一张图片…"), systemImage: "photo") }
+        Divider()
+        Section(L("渐变")) {
+            ForEach(1...NoteCover.gradientCount, id: \.self) { n in
+                Button { m.setCover(pageID, "gradient:\(n)") } label: {
+                    Text(verbatim: [L("海蓝"), L("薄荷"), L("日落"), L("薰衣草"), L("晨光"), L("夜空")][n - 1])
+                }
+            }
+        }
+        Section(L("纯色")) {
+            ForEach(NoteColor.allCases, id: \.self) { c in
+                Button { m.setCover(pageID, "color:\(c.rawValue)") } label: { Text(verbatim: c.coverName) }
+            }
+        }
+    }
+}
+
+extension NoteColor {
+    /// 纯色封面菜单里的名字
+    var coverName: String {
+        switch self {
+        case .gray: return L("灰")
+        case .brown: return L("棕")
+        case .orange: return L("橙")
+        case .yellow: return L("黄")
+        case .green: return L("绿")
+        case .blue: return L("蓝")
+        case .purple: return L("紫")
+        case .pink: return L("粉")
+        case .red: return L("红")
+        }
+    }
+}
+
+// MARK: - 模板
+
+/// 模板菜单的各项：自带的页面、数据库，自己存的
+struct TemplateMenuItems: View {
+    @Environment(AppModel.self) private var model
+    let pick: (NoteTemplate) -> Void
+
+    var body: some View {
+        let builtIn = NoteTemplates.builtIn()
+        Section(L("页面")) {
+            ForEach(builtIn.filter { $0.kind == .page }) { t in item(t) }
+        }
+        Section(L("数据库")) {
+            ForEach(builtIn.filter { $0.kind == .database }) { t in item(t) }
+        }
+        if !model.notes.userTemplates.isEmpty {
+            Section(L("我的模板")) {
+                ForEach(model.notes.userTemplates) { t in item(t) }
+            }
+        }
+    }
+
+    private func item(_ t: NoteTemplate) -> some View {
+        Button { pick(t) } label: { Text(verbatim: (t.icon.map { $0 + "  " } ?? "") + t.name) }
+    }
+}
+
+/// 空页面下面：用模板开始
+private struct TemplateSuggestions: View {
+    @Environment(AppModel.self) private var model
+    let pageID: String
+
+    var body: some View {
+        let m = model.notes
+        VStack(alignment: .leading, spacing: 8) {
+            Text("或者用模板开始").font(.uiCaption).foregroundStyle(Theme.ink3)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 8) {
+                ForEach(NoteTemplates.builtIn() + m.userTemplates) { t in
+                    Button { m.applyTemplate(t, to: pageID) } label: {
+                        HStack(spacing: 8) {
+                            Text(verbatim: t.icon ?? "📄").font(.system(size: 15))
+                            Text(verbatim: t.name).font(.uiCallout).foregroundStyle(Theme.ink2).lineLimit(1)
+                            Spacer(minLength: 0)
+                            if t.kind == .database {
+                                Image(systemName: "tablecells").font(.system(size: 10)).foregroundStyle(Theme.ink4)
+                            }
+                        }
+                        .padding(.horizontal, 10).frame(height: 32)
+                        .background(Theme.overlay(0.035), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .frame(maxWidth: 640, alignment: .leading)
+        }
     }
 }
 

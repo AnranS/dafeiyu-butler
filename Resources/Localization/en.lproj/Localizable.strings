@@ -153,6 +153,7 @@
 "%@ 天前的" = "Older than %@ days";
 "%@ 天后重置" = "Resets in %@ d";
 "%@ 失败（退出码 %@）" = "%@ failed (exit code %@)";
+"%@ 字 · 大约 %@ 分钟读完" = "%@ words · about %@ min read";
 "%@ 完成" = "%@ finished";
 "%@ 小时" = "%@ h";
 "%@ 小时 %@ 分钟" = "%@ h %@ min";
@@ -198,6 +199,7 @@
 "%@ 组" = "%@ groups";
 "%@ 组，最多可释放 %@" = "%@ groups, up to %@ can be freed";
 "%@ 缓存" = "%@ cache";
+"%@ 行" = "%@ rows";
 "%@ 要求 %@ %@" = "%@ requires %@ %@";
 "%@ 要求 %@ %@，本机没有符合的版本（到“开发环境”里安装）" = "%@ requires %@ %@, but no matching version is installed (install one in “Dev Environment”)";
 "%@ 还没接入大肥鱼管家的 MCP，AI 没法自己在任务上记进展。" = "%@ isn't connected to Dafeiyu's MCP server yet, so the AI can't log progress on the task by itself.";
@@ -593,6 +595,7 @@
 "。先在终端里 git worktree unlock 再移除" = ". Unlock it with git worktree unlock in a terminal first";
 "。先用 git worktree unlock 解锁" = ". Unlock it with git worktree unlock first";
 "。是不是：%@" = ". Did you mean: %@";
+"一句话总结" = "In one sentence";
 "一天最多向 GitHub 查一次最新版本号，不会自动下载或安装，也不发送任何个人信息。" = "Asks GitHub for the latest version number at most once a day. Nothing is downloaded or installed automatically, and no personal information is sent.";
 "一开始就转得比较快，72°C 拉满，适合长时间编译、渲染。" = "Runs fairly fast from the start and reaches full speed at 72°C. Good for long builds and renders.";
 "一直开着" = "Indefinitely";
@@ -619,6 +622,7 @@
 "下" = "Down";
 "下一张（→）" = "Next (→)";
 "下一首" = "Next Track";
+"下周计划" = "Next week";
 "下次 flutter pub get 会重新下载" = "The next flutter pub get will download them again";
 "下次构建会重新下载依赖（等同于 go clean -modcache）" = "The next build downloads dependencies again (same as go clean -modcache)";
 "下次构建会重新下载依赖；本地 install 的私有包会丢失" = "The next build downloads dependencies again; private packages you installed locally will be lost";
@@ -739,6 +743,7 @@
 "今天 Claude Code、Codex、Antigravity 用了多少 token，最近 7 天的趋势" = "Tokens Claude Code, Codex and Antigravity used today, and the trend over the last 7 days";
 "今天到期" = "Due Today";
 "今天到期 %@ 项" = "%@ due today";
+"今天发生了什么" = "What happened today";
 "今日 %@ token" = "%@ tokens today";
 "今日 Token" = "Tokens Today";
 "今日任务" = "Today's Tasks";
@@ -754,6 +759,7 @@
 "从列表里移除" = "Remove from the list";
 "从列表里移除 %@" = "Remove %@ from the list";
 "从未使用" = "Never";
+"从模板新建" = "New from Template";
 "从预设开始" = "Start from Preset";
 "仓库" = "Repository";
 "仓库 %@" = "Repository %@";
@@ -761,6 +767,7 @@
 "代码大全" = "Code Complete";
 "令牌（环境变量或网关）" = "Token (environment variable or gateway)";
 "以下应用正在运行，清理它们的缓存前最好先退出：" = "These apps are running, so it's best to quit them before cleaning their caches:";
+"以后" = "Later";
 "以后忽略此位置" = "Ignore This Location";
 "以方块图展示每个文件夹的大小，逐层点进去，找到真正占空间的东西。" = "Shows the size of every folder as a treemap. Click through level by level to find what's really taking up space.";
 "任务" = "Tasks";
@@ -769,6 +776,7 @@
 "任务提醒" = "Task reminders";
 "任务文件读不出来，已另存为 %@，这次从空的开始\n" = "The task file couldn't be read. It was saved aside as %@ and the board starts empty this time\n";
 "任务文件读不出来，已经另存为 %@，这次先从空的开始" = "The task file couldn't be read. It was saved aside as %@ and the board starts empty this time";
+"任务看板" = "Task Board";
 "任务看板：截止、提醒、清单和进展，AI 工具也能通过 MCP 列任务、记进展" = "Due dates, reminders, checklists and progress; AI tools can use it over MCP";
 "任务详情" = "Task details";
 "企业微信 缓存" = "WeCom cache";
@@ -797,6 +805,8 @@
 "会新建 %@（放大肥鱼管家安装的 Node、Go 等），并在下面的文件末尾加一行 source（先备份）：" = "This creates %@ (for the Node, Go and other tools Dafeiyu installs) and adds a source line to the end of these files (backed up first):";
 "会移除" = "Will remove";
 "会自己运行" = "start on their own";
+"会议记录" = "Meeting Notes";
+"会议记录 {{date}}" = "Meeting notes {{date}}";
 "会运行 git worktree remove，删掉 %@" = "Runs git worktree remove and deletes %@";
 "会退出 %@ 个应用：%@。" = "This quits %@ apps: %@.";
 "伦敦" = "London";
@@ -807,6 +817,7 @@
 "体检" = "Health Check";
 "作为依赖" = "Dependencies";
 "作者" = "Author";
+"作者：　读完日期：{{date}}　评分：" = "Author:   Finished: {{date}}   Rating:";
 "你勾选了以下需要留意的项目：" = "You've selected these items worth a second look:";
 "你在处理用户在大肥鱼管家任务看板上的一个任务（任务 id：%@）。" = "You are working on a task from the user's Dafeiyu task board (task id: %@).";
 "使用 CDN 源时通常不再需要 master 仓库" = "The master repo usually isn't needed when you use the CDN source";
@@ -845,6 +856,7 @@
 "修好设置页浅色模式的对比度" = "Fix contrast of the Settings page in light mode";
 "修改时间" = "Date Modified";
 "值" = "Value";
+"值得感谢的三件事" = "Three things I'm grateful for";
 "偏好设置" = "Preferences";
 "偏高" = "High";
 "偏高，可能降频" = "High, may throttle";
@@ -867,11 +879,13 @@
 "充电盒" = "Case";
 "先写个标题" = "Add a title first";
 "先升小版本，大版本单独开分支。" = "Minor versions first; major upgrades on a separate branch.";
+"先放一个渐变，悬停在封面上可以换成图片" = "Starts with a gradient; hover over the cover to change it to an image";
 "先显示了最近 36 小时的记录，正在读更早的… %@%%" = "Showing the last 36 hours first; reading older records… %@%%";
 "先比较大小，再比较文件头尾，最后逐字节校验（SHA-256），不会误判。\n识别 APFS 克隆副本——它们本来就共享空间，删除并不能腾出空间。" = "Compares sizes first, then the start and end of each file, and finally every byte (SHA-256), so there are no false matches.\nRecognizes APFS clones — they already share space, so deleting them doesn't free any.";
 "光盘映像，可能是虚拟机系统镜像" = "Disc image, possibly an OS image for a virtual machine";
 "兜底" = "Fallback";
 "全不选" = "Deselect All";
+"全宽" = "Full Width";
 "全局包" = "Global Packages";
 "全屏看：按设成桌面时的样子铺满整块屏幕，按任意键退出" = "Full screen: fills the screen the way it will look as your wallpaper. Press any key to exit.";
 "全选" = "Select All";
@@ -1006,6 +1020,8 @@
 "删除容器（数据卷保留）。" = "Deletes the container (its data volumes are kept).";
 "删除所选" = "Delete Selected";
 "删除旧版本和下载缓存，不影响已安装的包。" = "Deletes old versions and the download cache. Installed packages aren't affected.";
+"删除模板" = "Delete Template";
+"删除模板“%@”？" = "Delete the template “%@”?";
 "删除视图" = "Delete View";
 "删除这一行" = "Delete Row";
 "删除这条规则" = "Delete this rule";
@@ -1223,6 +1239,8 @@
 "启用启动器" = "Enable the launcher";
 "周五前交周报" = "Send the weekly report by Friday";
 "周会记录" = "Weekly Meeting Notes";
+"周报" = "Weekly Report";
+"周报 {{date}}" = "Weekly report {{date}}";
 "命令" = "Command";
 "命令执行失败" = "Command failed";
 "命令行" = "Command-line tool";
@@ -1317,6 +1335,7 @@
 "在邮件中打开附件时生成的临时副本" = "Temporary copies created when you open attachments in Mail";
 "在里面新建数据库" = "New Database Inside";
 "在里面新建页面" = "New Page Inside";
+"在里面用模板新建" = "New Sub-page from Template";
 "地区" = "Region";
 "地址" = "Address";
 "均衡" = "Balanced";
@@ -1371,6 +1390,7 @@
 "外观、权限、清理方式、启动器、风扇、开发工具" = "Appearance, permissions, cleanup method, launcher, fans, developer tools";
 "多个按键组合的拖动 / 滚动（暂不支持）" = "Drag / scroll with multiple buttons combined (not supported yet)";
 "多选" = "Multi-select";
+"夜空" = "Night Sky";
 "大于" = "greater than";
 "大写" = "Uppercase";
 "大图没加载出来：%@" = "Couldn't load the full image: %@";
@@ -1421,8 +1441,10 @@
 "子页面" = "Sub-page";
 "字段" = "Fields";
 "字段名" = "Field name";
+"存为模板" = "Save as Template";
 "存储" = "Storage";
 "存在多个相同版本 (%@ %@) 的运行时" = "Multiple runtimes of the same version (%@ %@) are installed";
+"存成模板了：%@" = "Saved as a template: %@";
 "它发来了一条 dafeiyu:// 链接。不是你自己触发的话，选“不允许”。" = "It sent a dafeiyu:// link. If you didn’t trigger this yourself, choose “Don’t Allow”.";
 "安全" = "Security";
 "安全原则" = "Safety Principles";
@@ -1683,6 +1705,7 @@
 "废纸篓是空的" = "The Trash is empty";
 "废纸篓里的 %@ 个项目会被永久删除，" = "The %@ items in the Trash will be permanently deleted.";
 "废纸篓里的所有项目会被永久删除，" = "All items in the Trash will be permanently deleted.";
+"建于 %@" = "Created %@";
 "建立" = "Set Up";
 "建立失败：%@" = "Couldn't set up: %@";
 "建立开发环境目录" = "Set Up Dev Environment Folder";
@@ -1740,6 +1763,7 @@
 "彻底退出%@" = "Quit %@ Completely";
 "彻底退出%@（包括菜单栏监控）" = "Quit %@ completely (including the menu bar monitor)";
 "待办" = "To Do";
+"待办清单" = "To-do List";
 "很可能" = "Likely";
 "循环 %@ 次" = "%@ cycles";
 "循环 %@ 次（设计寿命 %@ 次）" = "%@ cycles (rated for %@)";
@@ -1786,10 +1810,14 @@
 "慢慢滚时每一格走得更少，方便对齐；快速滚动不受影响" = "Each wheel notch moves less when you scroll slowly, for easier alignment; fast scrolling isn't affected";
 "我的工作台" = "My Workspace";
 "我的文件" = "My Files";
+"我的模板" = "My Templates";
+"我要做的" = "What I'll do";
+"或者用模板开始" = "Or start with a template";
 "截屏与录屏" = "Screenshot & Recording";
 "截止" = "Due";
 "截止 %@" = "due %@";
 "截止前一天 9 点" = "9 AM the day before it's due";
+"截止日期" = "Due date";
 "截止：%@" = "Due: %@";
 "所以 /usr/bin/java、Android Studio、部分 IDE 和脚本会找不到 Java。" = "so /usr/bin/java, Android Studio, some IDEs and scripts can't find Java.";
 "所以同名命令会先用到系统自带的旧版本。可以让大肥鱼管家在托管配置里把它挪到系统目录前面（只调整顺序，不改其他目录）。" = "so commands with the same name resolve to the older built-in versions. Dafeiyu can move it ahead of the system folders in its managed config (only the order changes; no other folders are touched).";
@@ -1888,6 +1916,7 @@
 "把整份信息复制成文字；标识按页面上现在的样子，打着码的就是打着码的" = "Copy everything as text. Identifiers are copied the way the page shows them now: masked ones stay masked";
 "把要做的事记在这里：截止日期、提醒、清单和进展都在一张卡片上，拖动卡片改状态。也可以让 Claude Code、Cursor、Codex 等 AI 工具通过 MCP 帮你列任务、提醒你该做什么、边做边记进展（在 设置 › 开发 › AI 工具接入 里接入）。" = "Keep what you need to do here: due date, reminder, checklist and progress all on one card; drag a card to change its status. AI tools such as Claude Code, Cursor and Codex can also list your tasks, tell you what to do next and log progress as they work, over MCP (connect them in Settings › Develop › AI tool integration).";
 "折叠块" = "Toggle";
+"护照、充电器" = "Passport, chargers";
 "拆成几步，勾掉的比例就是进度" = "Break it into steps; the share checked off is the progress";
 "拖到这里" = "Drop here";
 "拖动" = "Dragging";
@@ -1986,6 +2015,7 @@
 "搜索项目、路径、分支、技术栈" = "Search name, path, branch, stack";
 "摄像头" = "Camera";
 "摄氏 °C" = "Celsius °C";
+"摘录" = "Highlights";
 "摩羯座" = "Capricornus";
 "播放 / 暂停" = "Play / Pause";
 "操作" = "Actions";
@@ -2082,6 +2112,7 @@
 "旋转" = "Rotation";
 "无" = "no";
 "无标题" = "Untitled";
+"无标题模板" = "Untitled template";
 "无法创建文件夹：%@" = "Couldn't create the folder: %@";
 "无法安全地交给管理员处理，已跳过" = "Couldn't be handed to the administrator safely, so it was skipped";
 "无法恢复。" = "This can't be undone.";
@@ -2100,6 +2131,8 @@
 "日志与崩溃报告" = "Logs & Crash Reports";
 "日期" = "Date";
 "日期 → 时间戳（秒）" = "Date → timestamp (seconds)";
+"日落" = "Sunset";
+"日记" = "Journal";
 "旧版 QQ 会把接收的图片和文件存放在这里" = "Older versions of QQ store received images and files here";
 "旧版本残留 %lld 个 · %@" = "%lld leftover old versions · %@";
 "旧的设备调试符号 (DeviceSupport)" = "Old device debug symbols (DeviceSupport)";
@@ -2109,7 +2142,9 @@
 "时长：%@（在控制中心里改）" = "Duration: %@ (change it in Controls)";
 "时间" = "Time";
 "时间戳 → 本地时间（%@）" = "Timestamp → local time (%@)";
+"时间：{{now}}　地点：　参会人：" = "Time: {{now}}   Place:   Attendees:";
 "明天" = "Tomorrow";
+"明天想做" = "Tomorrow";
 "明天早上 9 点" = "Tomorrow at 9 AM";
 "星座" = "Constellation";
 "星空" = "Night Sky";
@@ -2132,6 +2167,7 @@
 "显示输出" = "Show output";
 "显示隐藏文件" = "Show Hidden Files";
 "晚于" = "after";
+"晨光" = "Dawn";
 "智能体" = "Agents";
 "智能体会话" = "Agent sessions";
 "智能体做完了" = "Agent finished";
@@ -2141,6 +2177,7 @@
 "智能缩放" = "Smart Zoom";
 "曲线" = "Curve";
 "更多操作" = "More Actions";
+"更换封面" = "Change cover";
 "更推荐运行 conda clean --all" = "Running conda clean --all is the better option";
 "更新" = "Update";
 "更新 App 后连不上服务时用：先卸载再重新登记" = "Use this if the service can't be reached after an app update: unregisters and registers it again";
@@ -2265,6 +2302,7 @@
 "检查更新" = "Check for Updates";
 "检测中…" = "Checking…";
 "检测于 %@" = "Checked %@";
+"棕" = "Brown";
 "棕色" = "Brown";
 "模块缓存" = "Module cache";
 "模型调用" = "Model Calls";
@@ -2278,6 +2316,7 @@
 "横屏" = "Landscape";
 "横屏的图设到%@，竖屏的图设到%@；“换一张”和自动换两边各换一张" = "Landscape images go on %@, portrait images on %@; “Next” and auto-change pick one for each";
 "横轴是最热的 CPU / GPU 温度，纵轴 0% 是风扇的最低转速、100% 是最高转速。每 2 秒看一次温度：升温时跟得快，降温时慢慢降，温度在 3°C 以内来回不改转速，免得风扇忽快忽慢。" = "The horizontal axis is the hottest CPU / GPU temperature; on the vertical axis 0% is the fan's minimum speed and 100% its maximum. The temperature is checked every 2 seconds: speeds follow quickly when it heats up and ease down slowly when it cools, and swings within 3°C don't change the speed, so the fans don't keep surging.";
+"橙" = "Orange";
 "橙色" = "Orange";
 "正在下载原图 %@%%" = "Downloading original %@%%";
 "正在停止…" = "Stopping…";
@@ -2384,13 +2423,16 @@
 "没加成：%@" = "Couldn't add it: %@";
 "没在用" = "Not in use";
 "没复制  %@：%@" = "Not copied  %@: %@";
+"没套用上：%@" = "Couldn't apply the template: %@";
 "没存上：%@" = "Couldn't save: %@";
 "没存下来" = "Not saved";
+"没存成模板：%@" = "Couldn't save as a template: %@";
 "没导出成：%@" = "Couldn't export: %@";
 "没建成：%@" = "Couldn't create: %@";
 "没开起来，点“重新检测”再试一次" = "Not running; click Check Again to retry";
 "没恢复成：%@" = "Couldn't restore: %@";
 "没拿到竖屏的图，竖着的屏幕这次没换" = "Couldn't get portrait images, so the portrait display wasn't changed this time";
+"没换成：%@" = "Couldn't change it: %@";
 "没接设备" = "No device";
 "没提交 %@" = "Uncommitted %@";
 "没有%@" = "No %@";
@@ -2529,6 +2571,7 @@
 "添加一项，回车" = "Add an item, press Return";
 "添加图标" = "Add Icon";
 "添加失败：%@" = "Couldn't add: %@";
+"添加封面" = "Add cover";
 "添加应用" = "Add App";
 "添加应用…" = "Add App…";
 "添加快捷链接" = "Add Quicklink";
@@ -2585,6 +2628,7 @@
 "清除快捷键" = "Clear hotkey";
 "清除数据" = "Clear Data";
 "清除数据后，应用会回到首次启动时的状态（登录、设置都会丢失）。" = "Clearing its data returns the app to its first-launch state (logins and settings are lost).";
+"渐变" = "Gradient";
 "温度" = "Temp";
 "温度上来后比系统早一点、多一点转起来。" = "Spins up a little earlier and a little faster than the system once it warms up.";
 "温度与风扇" = "Temperature & Fans";
@@ -2606,6 +2650,7 @@
 "滚动：平滑 %@、速度 %@" = "Scrolling: smoothness %@, speed %@";
 "滚得越快一格走得越远；连续快速拨动几次会逐步加速，方便翻长文档。" = "The faster you scroll, the farther each notch goes; several quick flicks in a row speed up progressively, handy for long documents.";
 "激活锁" = "Activation Lock";
+"灰" = "Gray";
 "灰色" = "Gray";
 "点一下在 ~ 里开一个终端；点旁边的箭头选在哪个项目、文件夹里开，或者开 Claude Code、Codex" = "Click to open a terminal in ~; use the arrow to pick a project or folder, or start Claude Code or Codex";
 "点一下复制" = "Click to copy";
@@ -2671,6 +2716,7 @@
 "用电池供电" = "On battery";
 "用空间透镜分析" = "Analyze with Space Lens";
 "用过 Codex，或在大肥鱼管家的“AI 用量”里接入 Claude Code 后显示" = "Shows up after you use Codex, or connect Claude Code in Dafeiyu’s “AI Usage”";
+"用这个模板建过的页面不受影响。" = "Pages already made from this template stay as they are.";
 "用这个编辑器打开" = "Open Projects With";
 "用这条曲线" = "Use This Curve";
 "用逗号或空格分开，比如 工作, 发布" = "Separate with commas or spaces, e.g. work, release";
@@ -2717,6 +2763,7 @@
 "监听端口" = "Listening Ports";
 "目录非空" = "Folder not empty";
 "目标位置指向 worktree 外面，不复制" = "the destination points outside the worktree; not copied";
+"目标：用一句话说清楚做成什么样" = "Goal: say in one sentence what done looks like";
 "直接删除 %lld 个文件（%@）？" = "Permanently delete %lld files (%@)?";
 "直接删除…" = "Delete Permanently…";
 "直接删除，不可恢复" = "Delete Permanently (Can't Be Undone)";
@@ -2727,6 +2774,8 @@
 "相似" = "Similar";
 "相似照片" = "Similar Photos";
 "相关文件" = "Related Files";
+"相关链接" = "Links";
+"相机和备用电池" = "Camera and spare batteries";
 "看不懂这个时间：%@（写成 2026-12-20、2026-12-20T15:00、明天、明天 15:00、+2h 这样）" = "Can't read this time: %@ (write it like 2026-12-20, 2026-12-20T15:00, tomorrow, tomorrow 15:00 or +2h)";
 "看二次元" = "Open Anime";
 "看板" = "Board";
@@ -2804,7 +2853,9 @@
 "笔记里的“收件箱”页面，带上现在的时间" = "Goes to the Inbox page in Notes, with the current time";
 "第 %@ 列" = "Column %@";
 "第 %lld 个点" = "Point %lld";
+"第一天：到了先去海边走走" = "Day 1: arrive and take a walk by the sea";
 "第一次读取会话记录，只统计用量数字…" = "Reading session logs for the first time (usage numbers only)…";
+"第二天：上午爬山，晚上吃海鲜" = "Day 2: hike in the morning, seafood for dinner";
 "等了 10 秒系统还是没让出%@的控制，已交还给 macOS" = "The system didn't release %@ within 10 seconds; handed back to macOS";
 "等于" = "is";
 "等你回答" = "Needs input";
@@ -2819,6 +2870,7 @@
 "管理员命令执行失败" = "Administrator command failed";
 "管理员权限" = "Administrator privileges";
 "类型" = "Kind";
+"粉" = "Pink";
 "粉奶" = "Pink Milk";
 "粉色" = "Pink";
 "粘贴" = "Paste";
@@ -2847,14 +2899,17 @@
 "系统镜像" = "System image";
 "索引与缓存" = "Indexes and caches";
 "紧张" = "Critical";
+"紫" = "Purple";
 "紫色" = "Purple";
 "累计释放" = "Total freed";
+"红" = "Red";
 "红色" = "Red";
 "约 %@ 小时 %@ 分" = "About %@ h %@ min left";
 "约 %@ 英寸" = "About %@ inches";
 "约 %@ 英寸（%@ ppi）" = "About %@ inches (%@ ppi)";
 "约复盘会" = "Schedule the review meeting";
 "纯文本" = "Plain Text";
+"纯色" = "Solid Color";
 "终端" = "Terminal";
 "终端会用 PATH 里排在前面的那个。如果版本不是你想要的，可以在下面切换默认版本，或卸载不用的那份。" = "Your terminal uses whichever comes first in PATH. If that's not the version you want, switch the default version below or uninstall the copy you don't use.";
 "终端列表" = "Terminals";
@@ -2873,6 +2928,7 @@
 "结束 %@？" = "Stop %@?";
 "结束进程" = "Stop Process";
 "结果" = "Results";
+"结论" = "Decisions";
 "给新同事写入门文档" = "Write an onboarding guide for the new teammate";
 "给终端改名" = "Rename Terminal";
 "给项目补上单元测试" = "Add unit tests to the project";
@@ -2880,6 +2936,7 @@
 "继续退出" = "Quit Anyway";
 "续费个人域名" = "Renew personal domain";
 "维基精选" = "Wiki Featured";
+"绿" = "Green";
 "绿色" = "Green";
 "缓存" = "Caches";
 "缓存、日志、浏览器、聊天软件、开发工具" = "Caches, logs, browsers, chat apps, developer tools";
@@ -2974,12 +3031,16 @@
 "苹果分配的节点：%@" = "Apple-assigned node: %@";
 "菜单栏显示" = "Show in menu bar";
 "菜单栏监控" = "Menu Bar Monitor";
+"蓝" = "Blue";
 "蓝牙" = "Bluetooth";
 "蓝色" = "Blue";
+"薄荷" = "Mint";
+"薰衣草" = "Lavender";
 "虚拟网桥" = "Virtual bridge";
 "虚拟设备" = "Virtual";
 "蛙眼绿" = "Frog-eye Green";
 "蜂窝网络" = "Cellular";
+"行程" = "Itinerary";
 "补全 / 切换" = "Complete / switch";
 "表格" = "Table";
 "被 %@%@ 依赖" = "Required by %@%@";
@@ -2994,6 +3055,7 @@
 "要写设备的名字（或列表里的编号）" = "Give the device's name (or its number in the list)";
 "要导入什么：dafeiyu notes import <Notion 导出的 .zip 或文件夹、Markdown、.csv>" = "What to import: dafeiyu notes import <a Notion .zip or folder, Markdown, .csv>";
 "要导出到哪里：dafeiyu notes export <id|标题> <文件夹>，或 dafeiyu notes export --all <文件夹>" = "Where to export: dafeiyu notes export <id|title> <folder>, or dafeiyu notes export --all <folder>";
+"要带的东西" = "Packing list";
 "要搜什么：dafeiyu notes search 文字" = "What to search for: dafeiyu notes search <text>";
 "要改成什么状态：todo、doing、blocked 或 done" = "Which status: todo, doing, blocked or done";
 "要管理员权限才能改，请到系统设置 › 通用 › 登录项与扩展里关" = "Needs an administrator: turn it off in System Settings › General › Login Items & Extensions";
@@ -3008,7 +3070,9 @@
 "订阅余量" = "Subscription Quota";
 "订阅额度用到 80%、用完、照现在的速度会在重置前用完，以及用完后重置时发通知。只读本机记录，不联网。" = "Notifies you when a subscription window reaches 80%, runs out, is on pace to run out before it resets, and when it resets after running out. Reads local records only, with no network access.";
 "订阅额度还剩多少、什么时候重置，Claude Code、Codex、Antigravity 用了多少 token，智能体会话在不在等你" = "How much subscription quota is left and when it resets; tokens used by Claude Code, Codex and Antigravity; which agent sessions are waiting for you";
+"讨论" = "Discussion";
 "让 Claude Code、Cursor、Codex 等 AI 工具通过 MCP 查询这台 Mac：开发环境与体检、项目、端口、服务与容器、扩展与包、磁盘、系统状态和 AI 用量（10 个工具，只读，命令行和配置里的密钥会打码）；还能用你的任务看板：列任务、告诉你现在该做什么、新建任务、边做边记进展、完成任务（7 个工具，只改大肥鱼管家自己的任务看板，不能删任务）。" = "Lets Claude Code, Cursor, Codex and other AI tools query this Mac over MCP: dev environment and health check, projects, ports, services and containers, extensions and packages, disk, system status and AI usage (10 read-only tools; secrets in command lines and configs are masked). They can also use your task board: list tasks, tell you what to do next, create tasks, log progress as they work and complete tasks (7 tools that only change Dafeiyu's own task board and cannot delete tasks).";
+"议题" = "Agenda";
 "记一笔" = "Quick Note";
 "记一笔进展：做到哪了、下一步、卡在哪" = "Log progress: what's done, what's next, what's in the way";
 "记下" = "Log";
@@ -3063,6 +3127,7 @@
 "读不到音量" = "Can’t read the volume";
 "读不懂这个文件" = "Can't read this file";
 "读书清单" = "Reading List";
+"读书笔记" = "Reading Notes";
 "读写出错：%@" = "Read/write error: %@";
 "读取" = "Read";
 "读取 Mac Mouse Fix 的滚动和按键设置（只读，不会修改它）" = "Reads Mac Mouse Fix's scrolling and button settings (read-only, it won't be modified)";
@@ -3231,6 +3296,7 @@
 "这台 Mac 读不到功率" = "This Mac doesn't report power";
 "这台显示器不支持硬件调节，使用软件调暗：只能调暗，退出大肥鱼管家后恢复。" = "This display doesn't support hardware control, so software dimming is used: it can only dim, and brightness is restored when Dafeiyu quits.";
 "这台电脑的硬件、系统、显示器、存储、网络、安全状态和外设" = "Hardware, macOS, displays, storage, network and security";
+"这周" = "This week";
 "这张没有原图地址" = "This image has no full-size URL";
 "这是安全 / 管控 / 网络类软件，直接删除可能残留系统扩展或违反公司 IT 策略。请使用它自带的卸载程序，或联系 IT。" = "This is security / device management / network software. Deleting it directly may leave system extensions behind or violate company IT policy. Use its own uninstaller, or contact IT.";
 "这是安全软件、VPN、输入法或同步盘的后台项目，不提供停用" = "This belongs to security software, a VPN, an input method or a sync drive and can't be disabled";
@@ -3278,6 +3344,8 @@
 "选一个仓库" = "Choose a repository";
 "选一个登录时要自动打开的应用" = "Choose an app to open at login";
 "选一个页面" = "Choose a page";
+"选一张图片…" = "Choose an Image…";
+"选一张图片当封面" = "Choose an image for the cover";
 "选中记录后只会复制" = "Choosing an entry only copies it";
 "选择" = "Choose";
 "选择 JAVA_HOME（写进托管的 env.sh）" = "Choose JAVA_HOME (written to the managed env.sh)";
@@ -3309,6 +3377,7 @@
 "速度 %@" = "Speed: %@";
 "速率" = "Link speed";
 "逻辑核心" = "Logical cores";
+"遇到的问题" = "Problems";
 "邮件 App 下载的附件" = "Attachments downloaded by the Mail app";
 "邮件下载的附件" = "Attachments downloaded by Mail";
 "邮件附件" = "Mail Attachments";
@@ -3322,6 +3391,7 @@
 "配置的命令：%@" = "Configured command: %@";
 "配置里的路径和现在的不同：%@" = "The configured path differs from the current one: %@";
 "释放了 %@，清理了 %@ 项缓存和日志" = "Freed %@ from %@ caches and logs";
+"里程碑" = "Milestones";
 "里面正在运行的容器都会停止。" = "All containers running in it will stop.";
 "里面还在运行 %@，关掉会结束它（tmux kill-pane）。" = "%@ is still running in it; closing ends it (tmux kill-pane).";
 "重启" = "Restart";
@@ -3423,6 +3493,7 @@
 "项目目录" = "Project Folders";
 "项目目录可以在 设置 › 开发 里修改（和“项目清理”共用）。" = "You can change the project folders in Settings › Develop (shared with “Project Cleanup”).";
 "项目符号列表" = "Bulleted list";
+"项目计划" = "Project Plan";
 "项目详情" = "Project Details";
 "顺序写入" = "Sequential write";
 "顺序读写和 4K 随机读写" = "Sequential and 4K random read/write";
@@ -3459,6 +3530,7 @@
 "风扇转速显示" = "Fan speed shows";
 "风扇转速（RPM）。有几个风扇时可以选显示最快、平均还是最慢的那个；没有风扇的机型不显示这一列" = "Fan speed (RPM). With several fans you can show the fastest, the average or the slowest; hidden on Macs without fans";
 "风扇：" = "Fans:";
+"风险" = "Risks";
 "飞书" = "Feishu";
 "飞书 图片与表情缓存" = "Feishu image & sticker cache";
 "飞书 日志" = "Feishu logs";
@@ -3476,6 +3548,7 @@
 "麦克风已静音" = "Microphone muted";
 "麦克风现在是静音的" = "The microphone is muted";
 "麦克风静音" = "Mute Microphone";
+"黄" = "Yellow";
 "黄色" = "Yellow";
 "默认" = "Default";
 "默认使用 Go %@" = "Use Go %@ by Default";

@@ -44,6 +44,49 @@ public enum NoteExporter {
         try writePDF(html: NoteHTML(library: library, store: store).printDocument(for: pageID), to: path)
     }
 
+    /// 一个页面导出成单独一个 HTML 文件（发给别人直接打开）：本机的图片嵌进文件里，
+    /// 指向别的笔记、本机附件的链接写成纯文字（别人那里打不开）。网上的图片还是网址
+    public static func writeHTML(pageID: String, library: NoteLibrary, store: NoteStore, to path: String) throws {
+        guard library[pageID] != nil else { throw NoteError.notFound(pageID) }
+        let html = standalone(NoteHTML(library: library, store: store).document(for: pageID))
+        try Data(html.utf8).write(to: URL(fileURLWithPath: Paths.expand(path)), options: .atomic)
+    }
+
+    /// 本机图片换成 data: 网址；notes://、file:// 的链接只留文字
+    static func standalone(_ html: String) -> String {
+        let ns = html as NSString
+        var out = "", last = 0
+        for m in localImageRE.matches(in: html, range: NSRange(location: 0, length: ns.length)) {
+            let src = m.range(at: 1)
+            out += ns.substring(with: NSRange(location: last, length: src.location - last))
+            let value = ns.substring(with: src)
+            if let url = URL(string: NoteHTML.unescape(value)), url.isFileURL, let data = dataURL(url.path) { out += data } else { out += value }
+            last = src.location + src.length
+        }
+        out += ns.substring(from: last)
+        return localLinkRE.stringByReplacingMatches(in: out, range: NSRange(location: 0, length: (out as NSString).length),
+                                                    withTemplate: "<span class=\"local-link\">$1</span>")
+    }
+
+    static let localLinkRE = try! NSRegularExpression(pattern: #"<a\b[^>]*?\bhref\s*=\s*"(?:notes|file)://[^"]*"[^>]*>(.*?)</a>"#,
+                                                       options: [.caseInsensitive])
+
+    /// 一张本机图片变成 data: 网址（只读普通文件、不超过 25 MB）。浏览器不认的格式（HEIC、TIFF…）转成 JPEG
+    static func dataURL(_ path: String) -> String? {
+        var st = stat()
+        guard lstat(path, &st) == 0, st.st_mode & S_IFMT == S_IFREG, st.st_size <= 25 << 20,
+              let data = FileManager.default.contents(atPath: path) else { return nil }
+        let types = ["png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp",
+                     "svg": "image/svg+xml"]
+        if let type = types[(path as NSString).pathExtension.lowercased()] {
+            return "data:\(type);base64," + data.base64EncodedString()
+        }
+        guard let rep = NSBitmapImageRep(data: data), let jpeg = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.85]) else {
+            return nil
+        }
+        return "data:image/jpeg;base64," + jpeg.base64EncodedString()
+    }
+
     /// HTML 排成 A4 存成 PDF（分页）。要用 AppKit 排版，只能在主线程上调。网上的图片不下载，写成链接
     @MainActor
     public static func writePDF(html: String, to path: String) throws {
@@ -556,11 +599,27 @@ struct NoteHTML {
 
     func document(for pageID: String) -> String {
         guard let page = library[pageID] else { return Self.wrap(title: L("无标题"), body: "") }
-        var body = "<h1>" + (page.meta.icon.map { Self.escape($0) + " " } ?? "") + Self.escape(page.displayTitle) + "</h1>\n"
+        var body = cover(page)
+        body += "<h1>" + (page.meta.icon.map { Self.escape($0) + " " } ?? "") + Self.escape(page.displayTitle) + "</h1>\n"
         body += properties(of: page)
         body += render(Self.tree(page.blocks))
         if page.isDatabase { body += databaseTable(page) }
         return Self.wrap(title: page.displayTitle, body: body)
+    }
+
+    /// 封面：附件里的图片，或者渐变、纯色的一条
+    func cover(_ page: NotePage) -> String {
+        guard let c = page.meta.cover, let kind = NoteCover.kind(c) else { return "" }
+        switch kind {
+        case .image(let link):
+            guard let file = NoteExporter.assetFile(link, store: store, assets: assets) else { return "" }
+            return "<img class=\"cover\" src=\"" + Self.escape(URL(fileURLWithPath: file).absoluteString) + "\" alt=\"\">\n"
+        case .gradient(let n):
+            let (a, b) = NoteCover.gradient(n)
+            return "<div class=\"cover\" style=\"background:linear-gradient(135deg,\(a),\(b))\"></div>\n"
+        case .color(let color):
+            return "<div class=\"cover\" style=\"background:\(NoteCover.hex(color))\"></div>\n"
+        }
     }
 
     // MARK: 打印（PDF）用的写法
@@ -904,6 +963,8 @@ struct NoteHTML {
     .subpage { font-weight: 500; }
     .subpage a { color: inherit; border-bottom: 1px solid #d0d7de; }
     .missing { color: #8b949e; }
+    .cover { display: block; width: 100%; height: 200px; object-fit: cover; border-radius: 10px; margin: 0 0 24px; }
+    .local-link { border-bottom: 1px solid #d0d7de; }
     table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 14px; }
     th, td { border: 1px solid #e5e7eb; padding: 5px 8px; text-align: left; vertical-align: top; }
     th { background: #f6f8fa; font-weight: 600; }

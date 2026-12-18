@@ -922,6 +922,34 @@ extension AppModel {
                     notes.loadSample()
                     section = .notes
                     NotesSelfTest.run(notes)
+                case "notes-pages-sample":
+                    // 封面、最近、空页面的模板推荐、套用模板、全宽、没选页面时（示例数据：只在内存里）
+                    notes.loadSample()
+                    section = .notes
+                    notes.setCover("home", "gradient:1")
+                    await wait(0.3)
+                    await shot("notes-pages-cover", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot("notes-pages-cover-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                    notes.newPage()
+                    await wait(0.3)
+                    await shot("notes-pages-blank", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    if let meeting = NoteTemplates.builtIn().first {
+                        notes.newPage(from: meeting)
+                        await wait(0.3)
+                        await shot("notes-pages-template", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    }
+                    if let board = NoteTemplates.builtIn().first(where: { $0.kind == .database }) {
+                        notes.newPage(from: board)
+                        await wait(0.3)
+                        await shot("notes-pages-template-db", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    }
+                    notes.updateMeta("travel") { $0.fullWidth = true; $0.cover = "color:green" }
+                    notes.selection = "travel"
+                    await wait(0.3)
+                    await shot("notes-pages-fullwidth", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    notes.selection = nil
+                    await wait(0.3)
+                    await shot("notes-pages-empty", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
                 case "console-sample":
                     tasks.loadSample()
                     let console = TaskConsoleView().environment(self).background(Theme.page)

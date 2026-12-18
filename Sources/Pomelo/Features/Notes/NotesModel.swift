@@ -39,6 +39,10 @@ final class NotesModel {
     var busy: String?
     /// 正在看哪个页面的历史版本
     var historyFor: HistoryTarget?
+    /// 自己存的模板（读文件夹时一起读）
+    private(set) var userTemplates: [NoteTemplate] = []
+    /// 最近打开的页面（新的在前）
+    private(set) var recent: [String] = UserDefaults.standard.stringArray(forKey: NotesModel.recentKey) ?? []
 
     /// 要把光标放到哪一块（位置 nil：末尾）。那一块的文字框拿到以后清掉
     var focusRequest: FocusRequest?
@@ -82,6 +86,7 @@ final class NotesModel {
 
     private static let lastPageKey = "notesLastPage"
     private static let expandedKey = "notesExpanded"
+    private static let recentKey = "notesRecent"
 
     init(app: AppModel) {
         self.app = app
@@ -133,8 +138,12 @@ final class NotesModel {
                 if known[f.id] != f.modified, let p = store.load(f.id) { changed.append(p) }
             }
             let trash = store.loadTrash()
+            let templates = NoteTemplateStore(store: store).list()
             let found = changed, stamps = times
-            await MainActor.run { self.apply(changed: found, times: stamps, trash: trash, full: full) }
+            await MainActor.run {
+                self.userTemplates = templates
+                self.apply(changed: found, times: stamps, trash: trash, full: full)
+            }
         }
     }
 
@@ -191,6 +200,7 @@ final class NotesModel {
             return
         }
         editing = page
+        noteRecent(id)
         // 祖先都展开（从搜索、链接跳过来时页面树里看得到它）
         for p in library.path(to: id).dropLast() { expanded.insert(p.id) }
         // 空页面：光标直接放在第一块
@@ -200,6 +210,20 @@ final class NotesModel {
                 focusRequest = FocusRequest(block: editing!.blocks[0].id, location: 0)
             }
         }
+    }
+
+    /// 记进“最近”（最多留 12 个；示例数据不记）
+    private func noteRecent(_ id: String) {
+        guard !sample else { return }
+        var r = recent.filter { $0 != id }
+        r.insert(id, at: 0)
+        recent = Array(r.prefix(12))
+        UserDefaults.standard.set(recent, forKey: Self.recentKey)
+    }
+
+    /// 侧边栏“最近”里列的：还在的页面，不含正在看的那一页
+    func recentPages(limit: Int = 5) -> [NotePage] {
+        Array(recent.lazy.filter { $0 != self.selection }.compactMap { self.library[$0] }.prefix(limit))
     }
 
     func open(_ id: String) {
@@ -461,6 +485,130 @@ final class NotesModel {
         library.upsert(c)
         write(c)
         selection = c.id
+    }
+
+    // MARK: 模板
+
+    var templateStore: NoteTemplateStore { NoteTemplateStore(store: store) }
+
+    /// 用模板新建页面（parent 下面最后一个）并打开
+    func newPage(from template: NoteTemplate, parent: String? = nil) {
+        flush()
+        let order = (library.children(of: parent).map(\.meta.order).max() ?? 0) + 1
+        let page: NotePage
+        if sample {
+            var p = NotePage(meta: NoteMeta(title: "", parent: parent, order: order))
+            try? templateStore.apply(template, to: &p)
+            page = p
+        } else {
+            do {
+                page = try templateStore.create(from: template, parent: parent, order: loaded ? order : nil)
+            } catch {
+                message = L("没建成：\(error.localizedDescription)")
+                return
+            }
+        }
+        library.upsert(page)
+        mtimes[page.id] = Paths.modificationDate(store.path(for: page.id))
+        if let parent { expanded.insert(parent) }
+        selection = page.id
+        focusFirstEmptyBlock()
+    }
+
+    /// 还空着的页面：直接套用模板（页面底下的“用模板开始”）
+    func applyTemplate(_ template: NoteTemplate, to id: String) {
+        guard var page = editing, page.id == id, isBlank(page) else { return }
+        do {
+            try templateStore.apply(template, to: &page)
+        } catch {
+            message = L("没套用上：\(error.localizedDescription)")
+            return
+        }
+        editing = page
+        library.upsert(page)
+        touched(page)
+        flush()
+        focusFirstEmptyBlock()
+    }
+
+    /// 空页面：不是数据库、不是数据库的行，正文没有字
+    func isBlank(_ page: NotePage) -> Bool {
+        !page.isDatabase && !library.isRow(page) && page.blocks.allSatisfy { $0.kind == .paragraph && $0.text.isEmpty } && page.blocks.count <= 1
+    }
+
+    /// 光标放到第一个空着的块（套用模板之后接着写）
+    private func focusFirstEmptyBlock() {
+        guard let blocks = editing?.blocks, let b = blocks.first(where: { $0.kind.isText && $0.text.isEmpty }) ?? blocks.first(where: { $0.kind.isText })
+        else { return }
+        focusRequest = FocusRequest(block: b.id, location: nil)
+    }
+
+    func saveAsTemplate(_ id: String) {
+        flush()
+        guard !sample, let page = editing?.id == id ? editing : library[id] else { return }
+        do {
+            let t = try templateStore.save(page)
+            userTemplates = templateStore.list()
+            notice = L("存成模板了：\(t.name)")
+        } catch {
+            message = L("没存成模板：\(error.localizedDescription)")
+        }
+    }
+
+    func deleteTemplate(_ t: NoteTemplate) {
+        guard !sample, !t.builtIn else { return }
+        let alert = NSAlert()
+        alert.messageText = L("删除模板“\(t.name)”？")
+        alert.informativeText = L("用这个模板建过的页面不受影响。")
+        alert.addButton(withTitle: L("删除"))
+        alert.addButton(withTitle: L("取消"))
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            try templateStore.delete(t.id)
+        } catch {
+            message = L("没删成：\(error.localizedDescription)")
+        }
+        userTemplates = templateStore.list()
+    }
+
+    // MARK: 封面、全宽、导出 HTML
+
+    func setCover(_ id: String, _ cover: String?) {
+        updateMeta(id) { $0.cover = cover }
+        flush()
+    }
+
+    /// 选一张图片当封面（复制进这一页的附件）
+    func chooseCoverImage(_ id: String) {
+        guard !sample else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = false
+        panel.message = L("选一张图片当封面")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            setCover(id, try store.importAsset(from: url.path, for: id))
+        } catch {
+            message = L("没换成：\(error.localizedDescription)")
+        }
+    }
+
+    /// 一个页面导出成单独一个 HTML 文件（图片嵌在里面）
+    func exportHTML(_ id: String) {
+        guard !sample, busy == nil, let page = (editing?.id == id ? editing : library[id]) else { return }
+        flush()
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.html]
+        panel.canCreateDirectories = true
+        panel.nameFieldStringValue = page.displayTitle.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-") + ".html"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try NoteExporter.writeHTML(pageID: id, library: library, store: store, to: url.path)
+            notice = L("导出好了")
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        } catch {
+            message = L("没导出成：\(error.localizedDescription)")
+        }
     }
 
     // MARK: 块
@@ -1369,6 +1517,14 @@ final class NotesModel {
                              blocks: [NoteBlock(kind: .paragraph, text: L("想到一个点子：给壁纸加一个按时间换的模式"))])
         var travel = NotePage(meta: meta("travel", L("旅行计划"), "✈️", order: 3, ago: 86400))
         travel.meta.favorite = true
+        travel.blocks = [
+            NoteBlock(kind: .heading2, text: L("行程")),
+            NoteBlock(kind: .numbered, text: L("第一天：到了先去海边走走")),
+            NoteBlock(kind: .numbered, text: L("第二天：上午爬山，晚上吃海鲜")),
+            NoteBlock(kind: .heading2, text: L("要带的东西")),
+            NoteBlock(kind: .todo, text: L("护照、充电器"), checked: true),
+            NoteBlock(kind: .todo, text: L("相机和备用电池")),
+        ]
         let pages = [home, db, meeting, inbox, travel,
                      row("r1", L("三体"), "o3", L("刘慈欣"), 9.5, "2026-11-20", true, 1),
                      row("r2", L("人类简史"), "o2", L("尤瓦尔·赫拉利"), 8.6, nil, true, 2),
@@ -1377,6 +1533,7 @@ final class NotesModel {
                      row("r5", L("代码大全"), "o2", L("史蒂夫·迈克康奈尔"), 8.9, nil, false, 5)]
         library = NoteLibrary(pages: pages)
         expanded = ["home"]
+        recent = ["meeting", "travel", "books"]  // 只在内存里（示例数据不记进设置）
         selection = "home"
     }
 }
