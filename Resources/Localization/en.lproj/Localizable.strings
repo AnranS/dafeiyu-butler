@@ -1209,6 +1209,7 @@
 "在 %@ 里接上" = "Attach in %@";
 "在 Antigravity 应用里安装 agy 命令" = "Install the agy command from the Antigravity app";
 "在 App 里" = "in the app";
+"在 ~ 里" = "In ~";
 "在“%@”里新建" = "New task in \"%@\"";
 "在“系统设置 › 隐私与安全性 › 辅助功能”中允许大肥鱼管家后，按 ↩ 会直接粘贴到当前应用。" = "After you allow Dafeiyu in “System Settings › Privacy & Security › Accessibility”, pressing ↩ pastes directly into the current app.";
 "在“系统设置 › 隐私与安全性 › 辅助功能”中打开大肥鱼管家。如果列表里已经有大肥鱼管家并且开着，先关掉再打开一次（重新安装后系统需要重新确认）。授权后自动生效。" = "Turn on Dafeiyu in “System Settings › Privacy & Security › Accessibility”. If Dafeiyu is already listed and turned on, turn it off and on again (macOS needs to confirm again after a reinstall). It takes effect automatically once allowed.";
@@ -1220,6 +1221,7 @@
 "在后台继续" = "Continue in Background";
 "在哪个文件夹里开终端" = "Choose a folder to open a terminal in";
 "在哪干" = "Where";
+"在哪开新终端" = "Where to open a new terminal";
 "在哪运行" = "Run in";
 "在大肥鱼管家自己的 tmux 里（tmux -L dafeiyu），不碰你自己的 tmux" = "In Dafeiyu's own tmux (tmux -L dafeiyu); your own tmux is never touched";
 "在所有文件中搜索“%@”" = "Search all files for “%@”";
@@ -2476,6 +2478,7 @@
 "滚得越快一格走得越远；连续快速拨动几次会逐步加速，方便翻长文档。" = "The faster you scroll, the farther each notch goes; several quick flicks in a row speed up progressively, handy for long documents.";
 "激活锁" = "Activation Lock";
 "灰色" = "Gray";
+"点一下在 ~ 里开一个终端；点旁边的箭头选在哪个项目、文件夹里开，或者开 Claude Code、Codex" = "Click to open a terminal in ~; use the arrow to pick a project or folder, or start Claude Code or Codex";
 "点一下复制" = "Click to copy";
 "点一下放大预览" = "Click to view larger";
 "点一下显示" = "Click to reveal";

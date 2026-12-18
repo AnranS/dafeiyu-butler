@@ -134,20 +134,33 @@ private struct NewTerminalMenu: View {
         let here = m.selectedWorkspace ?? m.focusedPane.flatMap { m.workspace(of: $0)?.workspace }
         let recent = model.repos.repos.filter { !$0.isWorktree }
             .sorted { ($0.lastActivity ?? .distantPast) > ($1.lastActivity ?? .distantPast) }.prefix(10)
-        Menu {
-            if let here {
-                Section(L("在 \(here.title) 里")) { kinds(here.path) }
+        // 直接点“新终端”：不用选文件夹，在 ~ 里开一个 shell；点旁边的箭头才展开菜单（在哪开、开什么）。
+        // 不用带 primaryAction 的系统菜单按钮：那个是 AppKit 画的，字是灰的、染不成主题色
+        HStack(spacing: 2) {
+            Button { m.newTerminal(in: Paths.home) } label: {
+                Label(m.creating ? L("正在开…") : L("新终端"), systemImage: "plus")
             }
-            Section(L("项目")) {
-                ForEach(Array(recent)) { repo in
-                    Menu(repo.name) { kinds(repo.path) }
+            .buttonStyle(.borderless)
+            .help(L("点一下在 ~ 里开一个终端；点旁边的箭头选在哪个项目、文件夹里开，或者开 Claude Code、Codex"))
+            Menu {
+                Section(L("在 ~ 里")) { kinds(Paths.home) }
+                if let here {
+                    Section(L("在 \(here.title) 里")) { kinds(here.path) }
                 }
+                Section(L("项目")) {
+                    ForEach(Array(recent)) { repo in
+                        Menu(repo.name) { kinds(repo.path) }
+                    }
+                }
+                Button(L("选择文件夹…")) { pickFolder() }
+            } label: {
+                Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
             }
-            Button(L("选择文件夹…")) { pickFolder() }
-        } label: {
-            Label(m.creating ? L("正在开…") : L("新终端"), systemImage: "plus")
+            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+            .accessibilityLabel(L("在哪开新终端"))
         }
-        .menuStyle(.borderlessButton).fixedSize()
+        .foregroundStyle(Theme.accent)
+        .tint(Theme.accent)
         .disabled(m.creating)
         .onAppear { if model.repos.repos.isEmpty { model.repos.scanIfNeeded() } }
     }
