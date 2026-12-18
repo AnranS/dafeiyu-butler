@@ -113,6 +113,20 @@ SOFTWARE.
 - “终端”页：每个 worktree / 任务有自己的终端、几个智能体的终端并排看、标着进行中 / 在等你 / 做完了、点一下跳过去（Orca）；
   终端模拟交给 tmux，大肥鱼管家只做管理（`Sources/PomeloCore/Terminals/`）
 
+## Fanito 与 Stats
+
+- Fanito：https://github.com/Seaony/Fanito（GPL-3.0）
+- Stats：https://github.com/exelban/stats（MIT License）
+
+系统监控里温度、风扇、电源这一块的一些想法参考了 Fanito（ideas inspired by Fanito, GPL-3.0; no code used）：一小时的温度曲线配一条风扇转速、
+按转速快慢转的风扇图标、温度标题旁的降频状态、整机 / 适配器 / 电池的功率、按应用合计的 CPU 占用排行、连续一段时间超过上限才发的负载提醒、
+菜单栏显示风扇转速；菜单栏面板的版式（一列到底、细线分段、左右两个风扇、六个系统小块、底部的运行时长和圆钮）也参考了它的下拉面板。
+**没有使用 Fanito 的任何代码、文字、图片、图标或其他素材，也没有逐行翻译它的代码**，全部用 Swift 按大肥鱼管家自己的设计重新实现
+（`Sources/Pomelo/Features/Monitor/`、`Sources/PomeloCore/System/`）；电源的流向图是我们自己的设计。大肥鱼管家保持 MIT 许可。
+
+SSD 温度（`TH*`）、风扇目标转速（`F*Tg`）、整机功耗（`PSTR`）这些 SMC 键名参考了 Stats 整理的传感器键表（sensor keys from Stats, MIT），
+读取代码为独立编写（`Sources/PomeloCore/System/Sensors.swift`）。
+
 ## 奶蛙形象
 
 “奶蛙”形象主题的头像（`Resources/Widgets/naiwa-avatar.png`、`naiwa-laugh.png`、`naiwa-angry.png`）

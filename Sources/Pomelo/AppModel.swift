@@ -188,7 +188,8 @@ final class AppModel {
         let prefs = Preferences()
         self.prefs = prefs
         self.monitor = MonitorModel(prefs: prefs)
-        if prefs.showMenuBarMonitor { monitor.start() }
+        // 菜单栏监控关着、但开了系统负载提醒时也要在后台采样
+        if prefs.showMenuBarMonitor || prefs.anyLoadAlert { monitor.start() }
         // 真的要退出（不是收到菜单栏）时，AppDelegate 来问一声有没有做到一半的事
         AppDelegate.workInFlight = { [weak self] in
             MainActor.assumeIsolated { self?.workInFlight() ?? [] }
@@ -227,6 +228,8 @@ final class AppModel {
     @ObservationIgnored lazy var widgets = WidgetBridge(app: self)
     /// 系统通知：AI 额度、磁盘空间不足
     @ObservationIgnored lazy var notifier = Notifier(app: self)
+    /// 系统负载提醒、过热降频提醒（每次采样后检查）
+    @ObservationIgnored lazy var monitorAlerts = MonitorAlerts(app: self)
     /// 智能体状态提醒：Claude Code、Codex 的会话在等你 / 做完了（钩子写的事件文件）
     @ObservationIgnored lazy var agentSessions = AgentSessionsModel(app: self)
     /// 检查更新（GitHub 上最新发布的版本）
@@ -262,7 +265,8 @@ final class AppModel {
                 return
             }
             let pages = args[(i + 2)...].prefix { !$0.hasPrefix("-") }
-            volumes = Volumes.mounted().filter { $0.kind != .startup }
+            // 示例数据的页面不列本机的外接盘
+            volumes = pages.contains { $0.contains("sample") } ? [] : Volumes.mounted().filter { $0.kind != .startup }
             renderPagesForDebug(outDir: args[i + 1], pages: Array(pages))
             return
         }
@@ -295,6 +299,8 @@ final class AppModel {
         mouse.start()
         notifier.start()
         monitor.aiRemaining = { [weak self] in self?.aiUsage.menuBarRemaining }
+        monitor.onSample = { [weak self] s in self?.monitorAlerts.check(s) }
+        monitorAlerts.start()
         aiUsage.start()
         agentSessions.start()
         widgets.start()
@@ -871,7 +877,7 @@ final class AppModel {
 
     func setMenuBarMonitor(enabled: Bool) {
         prefs.showMenuBarMonitor = enabled
-        if enabled { monitor.start() } else { monitor.stop() }
+        if enabled { monitor.start() } else { monitor.refreshRunning() }
     }
 }
 
@@ -940,6 +946,73 @@ final class Preferences {
     /// 菜单栏用彩色：圆环按指标上色、数值高了变黄变红、上下行箭头分开上色
     var menuBarColored: Bool { didSet { d.set(menuBarColored, forKey: "menuBarColored") } }
     var monitorInterval: Double { didSet { d.set(monitorInterval, forKey: "monitorInterval") } }
+    /// 温度单位：c（摄氏度，默认）/ f（华氏度）。读数、历史、提醒上限都按摄氏度存，只在显示时换算
+    var temperatureUnit: String { didSet { d.set(temperatureUnit, forKey: "temperatureUnit") } }
+    var tempUnit: TemperatureUnit {
+        get { TemperatureUnit(stored: temperatureUnit) }
+        set { temperatureUnit = newValue.rawValue }
+    }
+    /// 菜单栏“风扇转速”在有几个风扇时显示哪个：max（最快，默认）/ avg（平均）/ min（最慢）
+    var menuBarFanMode: String { didSet { d.set(menuBarFanMode, forKey: "menuBarFanMode") } }
+    /// 温度曲线看最近多久（秒）：600 / 1800 / 3600
+    var thermalRange: Double { didSet { d.set(thermalRange, forKey: "thermalRange") } }
+    /// 过热降频提醒：散热状态到了“偏高，可能降频”时提醒一次
+    var notifyThermal: Bool { didSet { d.set(notifyThermal, forKey: "notifyThermal") } }
+    /// 系统负载提醒（默认都关）：CPU 占用、CPU 温度、内存、启动盘用了多少，连续 30 秒到了上限才提醒。
+    /// 温度的上限按摄氏度存
+    var alertCPU: Bool { didSet { d.set(alertCPU, forKey: "alertCPU") } }
+    var alertCPULimit: Double { didSet { d.set(alertCPULimit, forKey: "alertCPULimit") } }
+    var alertTemperature: Bool { didSet { d.set(alertTemperature, forKey: "alertTemperature") } }
+    var alertTemperatureLimit: Double { didSet { d.set(alertTemperatureLimit, forKey: "alertTemperatureLimit") } }
+    var alertMemory: Bool { didSet { d.set(alertMemory, forKey: "alertMemory") } }
+    var alertMemoryLimit: Double { didSet { d.set(alertMemoryLimit, forKey: "alertMemoryLimit") } }
+    var alertDisk: Bool { didSet { d.set(alertDisk, forKey: "alertDisk") } }
+    var alertDiskLimit: Double { didSet { d.set(alertDiskLimit, forKey: "alertDiskLimit") } }
+    /// 系统负载提醒带提示音
+    var alertSound: Bool { didSet { d.set(alertSound, forKey: "alertSound") } }
+    /// 一直高着的时候每 5 分钟再提醒一次
+    var alertRepeat: Bool { didSet { d.set(alertRepeat, forKey: "alertRepeat") } }
+
+    func alertEnabled(_ kind: LoadAlertKind) -> Bool {
+        switch kind {
+        case .cpu: return alertCPU
+        case .temperature: return alertTemperature
+        case .memory: return alertMemory
+        case .disk: return alertDisk
+        }
+    }
+
+    func setAlertEnabled(_ kind: LoadAlertKind, _ on: Bool) {
+        switch kind {
+        case .cpu: alertCPU = on
+        case .temperature: alertTemperature = on
+        case .memory: alertMemory = on
+        case .disk: alertDisk = on
+        }
+    }
+
+    /// 上限（温度是摄氏度，其余是百分比）
+    func alertLimit(_ kind: LoadAlertKind) -> Double {
+        switch kind {
+        case .cpu: return alertCPULimit
+        case .temperature: return alertTemperatureLimit
+        case .memory: return alertMemoryLimit
+        case .disk: return alertDiskLimit
+        }
+    }
+
+    func setAlertLimit(_ kind: LoadAlertKind, _ value: Double) {
+        let v = min(kind.range.upperBound, max(kind.range.lowerBound, value))
+        switch kind {
+        case .cpu: alertCPULimit = v
+        case .temperature: alertTemperatureLimit = v
+        case .memory: alertMemoryLimit = v
+        case .disk: alertDiskLimit = v
+        }
+    }
+
+    /// 有没有打开任何一项系统负载提醒（菜单栏监控关着时，也要在后台慢慢采样）
+    var anyLoadAlert: Bool { alertCPU || alertTemperature || alertMemory || alertDisk }
     /// 点关闭按钮后常驻后台（不退出）
     var keepRunningInBackground: Bool { didSet { d.set(keepRunningInBackground, forKey: "keepRunningInBackground") } }
     /// 外观：system / dark / light
@@ -1021,6 +1094,20 @@ final class Preferences {
             "wallpaperFollowSkin": false,
             "wallpaperHideNotch": false,
             "monitorInterval": 2.0,
+            "temperatureUnit": "c",
+            "menuBarFanMode": "max",
+            "thermalRange": 600.0,
+            "notifyThermal": true,
+            "alertCPU": false,
+            "alertCPULimit": LoadAlertKind.cpu.defaultLimit,
+            "alertTemperature": false,
+            "alertTemperatureLimit": LoadAlertKind.temperature.defaultLimit,
+            "alertMemory": false,
+            "alertMemoryLimit": LoadAlertKind.memory.defaultLimit,
+            "alertDisk": false,
+            "alertDiskLimit": LoadAlertKind.disk.defaultLimit,
+            "alertSound": true,
+            "alertRepeat": false,
             "appearance": "dark",
             "keepRunningInBackground": true,
             "accent": "whale",
@@ -1098,6 +1185,20 @@ final class Preferences {
         autoCleanLastFreed = Int64(d.integer(forKey: "autoCleanLastFreed"))
         autoCleanLastItems = d.integer(forKey: "autoCleanLastItems")
         monitorInterval = d.double(forKey: "monitorInterval")
+        temperatureUnit = TemperatureUnit(stored: d.string(forKey: "temperatureUnit")).rawValue
+        menuBarFanMode = ["max", "avg", "min"].contains(d.string(forKey: "menuBarFanMode") ?? "") ? d.string(forKey: "menuBarFanMode")! : "max"
+        thermalRange = [600.0, 1800, 3600].contains(d.double(forKey: "thermalRange")) ? d.double(forKey: "thermalRange") : 600
+        notifyThermal = d.bool(forKey: "notifyThermal")
+        alertCPU = d.bool(forKey: "alertCPU")
+        alertCPULimit = d.double(forKey: "alertCPULimit")
+        alertTemperature = d.bool(forKey: "alertTemperature")
+        alertTemperatureLimit = d.double(forKey: "alertTemperatureLimit")
+        alertMemory = d.bool(forKey: "alertMemory")
+        alertMemoryLimit = d.double(forKey: "alertMemoryLimit")
+        alertDisk = d.bool(forKey: "alertDisk")
+        alertDiskLimit = d.double(forKey: "alertDiskLimit")
+        alertSound = d.bool(forKey: "alertSound")
+        alertRepeat = d.bool(forKey: "alertRepeat")
         trashUserData = d.bool(forKey: "trashUserData")
         quitAppsBeforeCleaning = d.bool(forKey: "quitAppsBeforeCleaning")
         ignoredPaths = d.stringArray(forKey: "ignoredPaths") ?? []

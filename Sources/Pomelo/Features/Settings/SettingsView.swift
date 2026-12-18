@@ -96,6 +96,14 @@ private struct GeneralSettingsForm: View {
                     BackgroundPicker()
                 }
                 LanguageSetting()
+                // 读数、历史、提醒上限都按摄氏度存，换单位只影响显示
+                LabeledContent("温度单位") {
+                    LeafTabs(options: [(TemperatureUnit.celsius, L("摄氏 °C")), (.fahrenheit, L("华氏 °F"))],
+                             selection: Binding(get: { prefs.tempUnit }, set: {
+                                 prefs.tempUnit = $0
+                                 model.monitor.renderMenuBar()
+                             }))
+                }
             }
 
             Section("启动与后台") {
@@ -158,6 +166,16 @@ private struct GeneralSettingsForm: View {
                                 }))
                             .toggleStyle(.checkbox)
                             .help(item.detail ?? "")
+                        }
+                    }
+                    if prefs.menuBarItems.contains(MenuBarItem.fan.rawValue) {
+                        LabeledContent("风扇转速显示") {
+                            LeafTabs(options: [("max", L("最快的")), ("avg", L("平均")), ("min", L("最慢的"))],
+                                     selection: Binding(get: { prefs.menuBarFanMode }, set: {
+                                         prefs.menuBarFanMode = $0
+                                         model.monitor.renderMenuBar()
+                                     }))
+                            .help(L("有几个风扇时，菜单栏上显示哪一个的转速"))
                         }
                     }
                     LabeledContent("样式") {
@@ -227,6 +245,7 @@ private struct GeneralSettingsForm: View {
                     }
                 }
                 TaskNotificationSettings()
+                MonitorAlertSettings()
                 HStack {
                     Text("没有收到通知？在系统设置里允许大肥鱼管家发通知。")
                         .font(.uiCaption).foregroundStyle(Theme.ink3)
@@ -508,6 +527,78 @@ struct LaunchAtLoginToggle: View {
             }
         }
         .onAppear { enabled = LoginItem.isEnabled }
+    }
+}
+
+/// 通知里系统监控的几项：过热降频提醒，以及 CPU 占用、CPU 温度、内存、启动盘的负载提醒（各自的上限、提示音、要不要重复提醒）
+private struct MonitorAlertSettings: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var prefs = model.prefs
+        Toggle(isOn: $prefs.notifyThermal) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("过热降频提醒")
+                Text("Mac 热到系统开始降低 CPU、GPU 频率时提醒一次；降下来 5 分钟以后再热起来才会再提醒。不用开着菜单栏监控。")
+                    .font(.uiCaption).foregroundStyle(Theme.ink3)
+            }
+        }
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("系统负载提醒")
+                Text("连续 30 秒超过上限才提醒，回落一会儿以后才会再提醒；开着任何一项时，菜单栏监控关着也会在后台采样（很省电）。")
+                    .font(.uiCaption).foregroundStyle(Theme.ink3)
+            }
+            ForEach(LoadAlertKind.allCases, id: \.self) { kind in
+                row(kind)
+            }
+            if prefs.anyLoadAlert {
+                HStack(spacing: 16) {
+                    Toggle("提示音", isOn: $prefs.alertSound).toggleStyle(.checkbox)
+                    Toggle("一直高着就每 5 分钟再提醒", isOn: $prefs.alertRepeat).toggleStyle(.checkbox)
+                    Spacer()
+                }
+                .padding(.leading, 22)
+            }
+        }
+    }
+
+    private func row(_ kind: LoadAlertKind) -> some View {
+        let prefs = model.prefs
+        let on = prefs.alertEnabled(kind)
+        let unit = prefs.tempUnit
+        let isTemp = kind == .temperature
+        // 温度按选的单位显示和调整（存的是摄氏度）
+        let shown = Binding<Double>(
+            get: { isTemp ? unit.value(prefs.alertLimit(kind)).rounded() : prefs.alertLimit(kind) },
+            set: { prefs.setAlertLimit(kind, isTemp ? unit.celsius($0) : $0) })
+        let range = isTemp ? unit.value(kind.range.lowerBound).rounded()...unit.value(kind.range.upperBound).rounded() : kind.range
+        return HStack(spacing: 10) {
+            Toggle(title(kind), isOn: Binding(get: { on }, set: {
+                prefs.setAlertEnabled(kind, $0)
+                model.monitor.refreshRunning()
+            }))
+            .toggleStyle(.checkbox)
+            Spacer()
+            if on {
+                Text("超过").foregroundStyle(Theme.ink3)
+                Stepper(value: shown, in: range, step: 5) {
+                    Text(verbatim: isTemp ? "\(Int(shown.wrappedValue))\(unit.symbol)" : "\(Int(shown.wrappedValue))%")
+                        .monospacedDigit().frame(minWidth: 44, alignment: .trailing)
+                }
+                .fixedSize()
+            }
+        }
+        .padding(.leading, 22)
+    }
+
+    private func title(_ kind: LoadAlertKind) -> String {
+        switch kind {
+        case .cpu: return L("CPU 占用")
+        case .temperature: return L("CPU 温度")
+        case .memory: return L("内存占用")
+        case .disk: return L("启动盘已用")
+        }
     }
 }
 

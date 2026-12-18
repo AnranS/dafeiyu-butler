@@ -14,8 +14,10 @@ struct MonitorPage: View {
             VStack(spacing: 14) {
                 summaryRow(s)
                 HStack(alignment: .top, spacing: 14) { cpuChart(s); gpuChart(s) }
-                HStack(alignment: .top, spacing: 14) { memoryChart(s); sensorChart(s) }
+                thermalCard(s)
+                HStack(alignment: .top, spacing: 14) { memoryChart(s); powerCard(s) }
                 HStack(alignment: .top, spacing: 14) { networkChart(s); diskChart(s) }
+                appsCard(s)
             }
             .padding(24)
             .frame(width: 1100)
@@ -48,14 +50,16 @@ struct MonitorPage: View {
                             cpuChart(s)
                             gpuChart(s)
                         }
+                        thermalCard(s)
                         HStack(alignment: .top, spacing: 14) {
                             memoryChart(s)
-                            sensorChart(s)
+                            powerCard(s)
                         }
                         HStack(alignment: .top, spacing: 14) {
                             networkChart(s)
                             diskChart(s)
                         }
+                        appsCard(s)
                         processTable(s)
                     }
                     .padding(.horizontal, 24)
@@ -100,7 +104,7 @@ struct MonitorPage: View {
             tile(symbol: "network", title: L("网络"), value: "↓ " + SpeedFormat.full(s.network.download),
                  detail: "↑ " + SpeedFormat.full(s.network.upload), color: Theme.download, fraction: nil)
             if let t = s.sensors.cpu {
-                tile(symbol: "thermometer.medium", title: L("CPU 温度"), value: "\(Int(t.rounded()))°C",
+                tile(symbol: "thermometer.medium", title: L("CPU 温度"), value: model.prefs.tempUnit.format(t),
                      detail: s.sensors.fans.isEmpty ? L("散热\(s.thermalTitle)") : s.sensors.fans.map { "\(Int($0.rpm))" }.joined(separator: " / ") + " RPM",
                      color: t >= 90 ? Theme.danger : t >= 75 ? Theme.warn : Theme.temperature, fraction: min(1, t / 105))
             }
@@ -189,7 +193,7 @@ struct MonitorPage: View {
                     Label("显存使用 \(ByteFormat.string(g.memoryInUse))", systemImage: "memorychip")
                     Label("已分配 \(ByteFormat.string(g.memoryAllocated))", systemImage: "square.stack.3d.up")
                     Spacer()
-                    if let t = s.sensors.gpu { Label("\(Int(t.rounded()))°C", systemImage: "thermometer.medium") }
+                    if let t = s.sensors.gpu { Label(model.prefs.tempUnit.format(t), systemImage: "thermometer.medium") }
                 }
                 .font(.uiCaption).foregroundStyle(Theme.ink3)
             } else {
@@ -206,50 +210,103 @@ struct MonitorPage: View {
         }
     }
 
-    private func sensorChart(_ s: MonitorSnapshot) -> some View {
+    /// 温度与风扇：一小时的温度曲线（CPU、GPU、SSD、电池）+ 下面一条风扇转速，两个风扇卡片，各个传感器的读数
+    private func thermalCard(_ s: MonitorSnapshot) -> some View {
         let t = s.sensors
-        return chartCard(title: L("温度与风扇"), trailing: L("散热状态：\(s.thermalTitle)"), index: 4) {
-            if t.cpu == nil && t.gpu == nil {
+        let unit = model.prefs.tempUnit
+        let range = model.prefs.thermalRange
+        let hasBattery = s.battery != nil
+        let peak = monitor.thermalHistory.peak(range, now: Date().timeIntervalSince1970)
+        return chartCard(title: L("温度与风扇"), trailing: L("散热状态：\(s.thermalTitle)"), index: 3) {
+            HStack(spacing: 10) {
+                ThermalLegend(sensors: t, unit: unit, hasBattery: hasBattery)
+                Spacer(minLength: 8)
+                if let peak {
+                    Text(L("最高 \(unit.format(peak))")).font(.uiCaption).monospacedDigit()
+                        .foregroundStyle(peak >= 90 ? Theme.danger : peak >= 75 ? Theme.warn : Theme.ink3)
+                }
+                ThrottleIndicator(state: s.thermalState)
+                ThermalRangePills(range: Binding(get: { model.prefs.thermalRange }, set: { model.prefs.thermalRange = $0 }))
+            }
+            if t.cpu == nil && t.gpu == nil && t.ssd == nil {
                 Text("无法读取温度传感器").font(.uiCaption).foregroundStyle(Theme.ink3).frame(height: 150)
             } else {
-                HistoryChart(series: [
-                    .init(name: "CPU", values: monitor.cpuTempHistory, color: Theme.temperature),
-                    .init(name: "GPU", values: monitor.gpuTempHistory, color: Theme.gpu),
-                ], interval: model.prefs.monitorInterval, maxY: 110) { "\(Int($0))°" }
-                    .frame(height: 150)
+                ThermalChart(history: monitor.thermalHistory, range: range, unit: unit, plotHeight: 170,
+                             showsFans: !t.fans.isEmpty, hasBattery: hasBattery)
             }
-            HStack(alignment: .top, spacing: 16) {
+            HStack(alignment: .top, spacing: 20) {
+                VStack(alignment: .leading, spacing: 10) {
+                    if t.fans.isEmpty {
+                        Text("没有风扇（被动散热）").font(.uiCaption).foregroundStyle(Theme.ink3)
+                    } else {
+                        FanRow(fans: t.fans, large: true)
+                        FanModeRow(fans: t.fans)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Divider()
                 VStack(alignment: .leading, spacing: 3) {
-                    ForEach(t.rows(cpu: s.cpuInfo, hasBattery: s.battery != nil), id: \.title) { row in
+                    ForEach(t.rows(cpu: s.cpuInfo, hasBattery: hasBattery), id: \.title) { row in
                         tempLine(row.title, row.value, max: row.max)
                     }
                 }
-                Divider()
-                VStack(alignment: .leading, spacing: 6) {
-                    if t.fans.isEmpty {
-                        Text("没有风扇（被动散热）").foregroundStyle(Theme.ink3)
-                    }
-                    ForEach(t.fans) { f in
-                        HStack(spacing: 6) {
-                            SpinningFan(spinning: f.rpm > 0, size: 13)
-                            Text("风扇 \(f.index + 1)").foregroundStyle(Theme.ink3)
-                            Text("\(Int(f.rpm)) RPM").monospacedDigit()
-                        }
-                        MeterBar(fraction: f.level, color: Theme.fan, height: 5)
-                        Text("\(Int(f.minRPM)) – \(Int(f.maxRPM)) RPM").font(.uiCaption2).foregroundStyle(Theme.ink3)
-                    }
-                }
+                .font(.uiCaption)
+                .frame(width: 190, alignment: .leading)
             }
-            .font(.uiCaption)
         }
     }
 
     private func tempLine(_ title: String, _ v: Double?, max: Double? = nil) -> some View {
-        HStack {
+        let unit = model.prefs.tempUnit
+        return HStack {
             Text(title).foregroundStyle(Theme.ink3).frame(width: 44, alignment: .leading)
-            Text(v.map { "\(Int($0.rounded()))°C" } ?? "—").monospacedDigit()
+            Text(v.map { unit.format($0) } ?? "—").monospacedDigit()
                 .foregroundStyle(v.map { $0 >= 90 ? Theme.danger : $0 >= 75 ? Theme.warn : Theme.ink } ?? Theme.ink3)
-            if let max { Text("最高 \(Int(max.rounded()))°").foregroundStyle(Theme.ink3) }
+            if let max { Text("最高 \(unit.short(max))").foregroundStyle(Theme.ink3) }
+        }
+    }
+
+    /// 电源：电从哪来、往哪去（适配器 → 整机 → 电池）+ 几个读数
+    private func powerCard(_ s: MonitorSnapshot) -> some View {
+        let p = s.power
+        let b = s.battery
+        let status = b.map { b in b.isCharging ? L("充电中") : b.onAC ? L("已接电源") : b.minutesRemaining.map { L("约 \($0 / 60) 小时 \($0 % 60) 分") } ?? L("使用电池") }
+        return chartCard(title: L("电源"), trailing: b.map { "\($0.level)% · " + (status ?? "") } ?? L("台式机，没有电池"), index: 5) {
+            if let p, p.system != nil || p.adapter != nil || p.battery != nil {
+                PowerFlowView(power: p, hasBattery: b != nil, batteryLevel: b?.level, large: true)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
+                VStack(alignment: .leading, spacing: 5) {
+                    if let w = p.system { powerLine(L("整机在用"), PowerFlowView.watts(w)) }
+                    if p.onAC {
+                        powerLine(L("适配器"), (p.adapter.map { PowerFlowView.watts($0) } ?? "—") + (p.adapterRated.map { L("（额定 \($0)W）") } ?? ""))
+                    }
+                    if let w = p.battery {
+                        powerLine(L("电池"), w > 0.1 ? L("在充 \(PowerFlowView.watts(w))") : w < -0.1 ? L("在放 \(PowerFlowView.watts(-w))") : L("不充也不放"))
+                    }
+                    if let h = p.health { powerLine(L("最大容量"), "\(h)%") }
+                    if let c = p.cycleCount { powerLine(L("循环次数"), p.designCycles.map { L("\(c) 次（设计寿命 \($0) 次）") } ?? L("\(c) 次")) }
+                }
+                .font(.uiCaption)
+            } else {
+                Text("这台 Mac 读不到功率").font(.uiCaption).foregroundStyle(Theme.ink3)
+                    .frame(maxWidth: .infinity, minHeight: 150)
+            }
+        }
+    }
+
+    private func powerLine(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title).foregroundStyle(Theme.ink3)
+            Spacer()
+            Text(value).monospacedDigit()
+        }
+    }
+
+    /// 应用占用：按应用合计（Helper 算在主应用头上），可以直接退出普通应用
+    private func appsCard(_ s: MonitorSnapshot) -> some View {
+        chartCard(title: L("应用占用"), trailing: L("同一个应用的 Helper 进程算在一起"), index: 8) {
+            TopAppsSection(snapshot: s, large: true)
         }
     }
 
@@ -268,7 +325,7 @@ struct MonitorPage: View {
             (L("App 内存"), m.app, Theme.series[0]), (L("联动内存"), m.wired, Theme.series[1]), (L("被压缩"), m.compressed, Theme.series[2]),
             (L("缓存文件"), m.cached, Theme.series[3]), (L("空闲"), free, Theme.rail),
         ]
-        return chartCard(title: L("内存"), trailing: L("交换 \(ByteFormat.string(m.swapUsed))"), index: 3) {
+        return chartCard(title: L("内存"), trailing: L("交换 \(ByteFormat.string(m.swapUsed))"), index: 4) {
             HistoryChart(series: [.init(name: L("内存"), values: monitor.memoryHistory.map { $0 * 100 }, color: Theme.memory)],
                          interval: model.prefs.monitorInterval, maxY: 100) { "\(Int($0))%" }
                 .frame(height: 150)
@@ -296,7 +353,7 @@ struct MonitorPage: View {
 
     private func networkChart(_ s: MonitorSnapshot) -> some View {
         chartCard(title: L("网络"),
-                  trailing: L("开机以来 ↑ \(ByteFormat.string(Int64(s.network.totalUp)))  ↓ \(ByteFormat.string(Int64(s.network.totalDown)))"), index: 5) {
+                  trailing: L("开机以来 ↑ \(ByteFormat.string(Int64(s.network.totalUp)))  ↓ \(ByteFormat.string(Int64(s.network.totalDown)))"), index: 6) {
             HistoryChart(series: [
                 .init(name: L("下载"), values: monitor.downHistory, color: Theme.download),
                 .init(name: L("上传"), values: monitor.upHistory, color: Theme.upload),
@@ -306,7 +363,7 @@ struct MonitorPage: View {
     }
 
     private func diskChart(_ s: MonitorSnapshot) -> some View {
-        chartCard(title: L("磁盘读写"), trailing: L("读 \(SpeedFormat.full(s.diskIO.read))  写 \(SpeedFormat.full(s.diskIO.write))"), index: 6) {
+        chartCard(title: L("磁盘读写"), trailing: L("读 \(SpeedFormat.full(s.diskIO.read))  写 \(SpeedFormat.full(s.diskIO.write))"), index: 7) {
             HistoryChart(series: [
                 .init(name: L("读取"), values: monitor.diskReadHistory, color: Theme.disk),
                 .init(name: L("写入"), values: monitor.diskWriteHistory, color: Theme.diskWrite),
@@ -352,7 +409,7 @@ struct MonitorPage: View {
                 .font(.uiCaption).foregroundStyle(Theme.ink3)
         }
         .padding(14)
-        .studioCard(index: 7)
+        .studioCard(index: 9)
     }
 
     private func pct(_ v: Double) -> String { "\(Int((v * 100).rounded()))%" }

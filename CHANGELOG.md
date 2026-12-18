@@ -8,6 +8,24 @@ GitHub Release 目前只发布过 1.0.0。
 
 ### 新增
 
+- **温度、风扇、电源监控**（系统监控页和菜单栏面板；只读，不控制风扇）。部分想法参考了开源的 Fanito（GPL-3.0），代码、文字、图片均为独立实现，没有使用它的任何代码或素材
+  - 温度曲线：最近一小时的 CPU、GPU、SSD、电池温度（实线 / 虚线 / 点线），下面一条风扇转速的小方块；可以看最近 10 分 / 30 分 / 1 时，
+    鼠标停在曲线上看那一刻的读数。曲线每分钟存一次、退出时也存（`~/Library/Application Support/Dafeiyu/Monitor/thermal-history.json`），
+    重开后接着画；面板关着时 15 秒记一个点，开着时 4 秒一个
+  - 风扇卡片：现在的转速、最低 / 系统目标 / 最高转速、一条带刻度的转速条，风扇图标按转速快慢转（Core Animation，看不见或“减弱动态效果”时停下）
+  - 降频状态：温度标题旁一个小圆点（绿：未降频，黄：略热，红：降频中，偏高以上时向外泛波纹），鼠标停上去有说明；
+    到“偏高，可能降频”时发一次通知（设置 › 通用 › 通知 › 过热降频提醒，默认开；听系统的散热状态变化，不用开着菜单栏监控）
+  - 电源：电从哪来、往哪去——适配器 → 整机 → 电池三个小圆点之间流动的虚线（越粗流得越快功率越大，用电池时反过来流），
+    整机功率、适配器输入（额定功率）、电池在充 / 在放多少瓦；鼠标停上去看电池最大容量和循环次数
+  - 应用占用排行：一条分段的胶囊条，按应用合计 CPU（Helper 进程算在主应用头上），鼠标停在一段上看是谁、占多少、几个进程；
+    展开看前 5 名，普通应用可以直接退出（先确认；大肥鱼管家、访达、安全软件这些不给退出）；也能按内存排
+  - 系统负载提醒（设置 › 通用 › 通知，默认都关）：CPU 占用、CPU 温度、内存、启动盘用了多少，各自设上限，连续 30 秒超过才提醒；
+    可选提示音、一直高着就每 5 分钟再提醒
+  - 温度单位：设置 › 通用 › 外观 › 温度单位，摄氏 / 华氏（只影响显示，存的都是摄氏度）
+  - 菜单栏可以显示风扇转速（有几个风扇时选最快 / 平均 / 最慢的那个）；整机功耗那一列笔记本也有了（读电池管理芯片报的整机负载）
+- **菜单栏面板换了版式**（参考了 Fanito 下拉面板的排法，代码和素材都是自己的）：400pt 宽一列到底，各段之间一条细线，不再一张张卡片叠着。
+  从上到下：标题栏（右边版本号 + 箭头打开主窗口）、左右两个风扇、风扇模式、温度曲线、六个系统小块（CPU 每个核心的小条、内存点阵、
+  网络上下行两排小点、GPU 和存储的小曲线、电源流向）和智能清理、CPU 占用排行、亮度、控制、AI 余量；最底下是开机多久，右边设置和退出两个圆钮
 - 终端页的“新终端”直接点一下就在 `~` 里开一个 Shell，不用选文件夹；点旁边的箭头才展开菜单（菜单最上面多了“在 ~ 里”，也能在 ~ 里开 Claude Code、Codex）
 - **终端**（实验；侧边栏 开发 › 终端，⌥⌘T，`dafeiyu://terminals`）：每个项目、每个 worktree 有自己的一组终端，Claude Code、Codex 在里面跑，
   一页看到所有终端的实时画面和状态，点开就能打字。终端模拟交给 tmux（要先 `brew install tmux`，没装时页面说明、命令可以复制），
@@ -500,6 +518,17 @@ GitHub Release 目前只发布过 1.0.0。
 
 ### 开发
 
+- 温度 / 风扇 / 电源的核心在 `Sources/PomeloCore/System/`：`ThermalHistory.swift`（一小时的点、按时间分段、存取，文件带版本号，
+  读不到 / 坏了 / 老格式都当空的）、`PowerReader.swift`（AppleSmartBattery 的 PowerTelemetryData、电压电流、循环次数、容量，只读）、
+  `SustainedAlert.swift`（“连续 N 秒超过上限才提醒、回落一会儿才重新布防”的状态机）、`AppUsage.swift`（按应用合计进程、Helper 归到主应用）、
+  `TemperatureUnit.swift`、`MonitorSample.swift`（调试截图用的示例数据）；`Sensors.swift` 多读 SSD（`TH*`）和风扇目标转速（`F*Tg`），
+  SMC 键名参考了 Stats（MIT）
+- 界面在 `Sources/Pomelo/Features/Monitor/`：`ThermalViews.swift`、`FanCardView.swift`、`PowerFlowView.swift`、`TopAppsView.swift`、
+  `SystemBlocks.swift`、`MonitorAlerts.swift`。风扇控制的接入点：`FanControlSlot` 协议，用 `.environment(\.fanControl, …)` 注入后，
+  “风扇模式”一行换成它给的选择器，每个风扇卡片可以加一个附件、画目标转速；不注入时是只读的“自动”
+- 单元测试 `ThermalMonitorTests`（17 项）：历史的追加 / 替换 / 时钟回拨 / 分段和空档、存取和容错读取、单位换算、提醒状态机（持续、重复、回落重新布防、读不到）、
+  按应用合计、电源的换算
+- 调试渲染：popover-sample、popover-sample-hot（降频中）、monitor-sample，全是编出来的数据（不列本机的进程、外接盘、音频设备）
 - 终端的核心在 `Sources/PomeloCore/Terminals/`：`Tmux.swift`（服务器、所有 tmux 命令的参数、list-panes 的解析、会话名）、
   `TerminalANSI.swift`（capture-pane -e 的 SGR → 带样式的行）、`TmuxControl.swift`（控制模式的消息切分和客户端进程）、
   `TmuxLive.swift`（按会话连客户端、攒一下再抓画面）、`TerminalWorkspaces.swift`（分组、窗格和智能体会话对上、按键映射）

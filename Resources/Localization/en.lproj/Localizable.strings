@@ -53,10 +53,8 @@
 " · 参数：%@" = " · Argument: %@";
 " · 旋转 %@°" = " · rotated %@°";
 " 充电中" = " charging";
-" 已接电源" = " plugged in";
 " 等" = " and more";
 " 等 %@ 个" = " and others (%@ total)";
-" 约 %@ 小时 %@ 分" = " (about %@ h %@ min left)";
 "#!/bin/zsh\n# @dafeiyu.title 示例：看看开发环境\n# @dafeiyu.subtitle 打印 Node、Python、Go 的版本（改成你自己的脚本）\n# @dafeiyu.icon terminal\n# @dafeiyu.mode output\n# @dafeiyu.keywords example 示例 版本\n\n# 这个文件夹里的脚本都会出现在大肥鱼管家的启动器里，开头的注释写元数据（键名前加 @dafeiyu.）：\n#   title / subtitle / icon（SF Symbols 名字）/ keywords（额外的搜索词）\n#   mode：silent 只提示结果、output 显示输出、terminal 在终端里运行\n#   argument：需要一个参数时写参数说明，在启动器里输入“标题 参数”\n#   confirm：运行前先确认的提示；cwd：工作目录\necho \"Node   $(node --version 2>/dev/null || echo 没有安装)\"\necho \"Python $(python3 --version 2>/dev/null || echo 没有安装)\"\necho \"Go     $(go version 2>/dev/null || echo 没有安装)\"\n" = "#!/bin/zsh\n# @dafeiyu.title Example: Check Dev Environment\n# @dafeiyu.subtitle Prints the Node, Python and Go versions (replace with your own script)\n# @dafeiyu.icon terminal\n# @dafeiyu.mode output\n# @dafeiyu.keywords example demo version\n\n# Scripts in this folder show up in Dafeiyu's launcher. Metadata goes in the leading comments (prefix each key with @dafeiyu.):\n#   title / subtitle / icon (SF Symbols name) / keywords (extra search terms)\n#   mode: silent shows only the result, output shows the output, terminal runs it in a terminal\n#   argument: if the script needs an argument, describe it here; in the launcher, type “title argument”\n#   confirm: a prompt to confirm before running; cwd: working directory\necho \"Node   $(node --version 2>/dev/null || echo not installed)\"\necho \"Python $(python3 --version 2>/dev/null || echo not installed)\"\necho \"Go     $(go version 2>/dev/null || echo not installed)\"\n";
 "#%@ %@ RPM（%@–%@）" = "#%@ %@ RPM (%@–%@)";
 "%.1f ms/次" = "%.1f ms/sample";
@@ -100,6 +98,7 @@
 "%@ 个子页面" = "%@ sub-pages";
 "%@ 个字符 · %@ 行" = "%@ characters · %@ lines";
 "%@ 个已被新版本替代的软件包" = "%@ packages superseded by newer versions";
+"%@ 个应用 · %@" = "%@ apps · %@";
 "%@ 个应用正在运行" = "%@ apps running";
 "%@ 个应用现在已经装回来了，它们的数据没有动。" = "%@ apps have been installed again, so their data was left untouched.";
 "%@ 个归档" = "%@ archives";
@@ -116,6 +115,7 @@
 "%@ 个目录在扫描后有变化，已跳过。" = "%@ folders changed after the scan and were skipped.";
 "%@ 个终端，在大肥鱼管家自己的 tmux 里（tmux -L dafeiyu）" = "%@ terminals, in Dafeiyu's own tmux (tmux -L dafeiyu)";
 "%@ 个运行中 / 共 %@ 个" = "%@ running / %@ total";
+"%@ 个进程" = "%@ processes";
 "%@ 个附件" = "%@ attachments";
 "%@ 个需要处理" = "%@ to fix";
 "%@ 个页面" = "%@ pages";
@@ -145,6 +145,7 @@
 "%@ 处改动（含未跟踪的文件）会用 git worktree remove --force 一起删掉，找不回来。" = "%@ changes (including untracked files) will be deleted with git worktree remove --force and can't be recovered.";
 "%@ 天" = "%@ d";
 "%@ 天 %@ 小时" = "%@ d %@ h";
+"%@ 天 %@ 小时 %@ 分钟" = "%@ d %@ h %@ min";
 "%@ 天 %@ 小时后重置" = "Resets in %@ d %@ h";
 "%@ 天前" = "%@ days ago";
 "%@ 天前的" = "Older than %@ days";
@@ -152,7 +153,6 @@
 "%@ 失败（退出码 %@）" = "%@ failed (exit code %@)";
 "%@ 完成" = "%@ finished";
 "%@ 小时" = "%@ h";
-"%@ 小时 %@ 分" = "%@ h %@ min";
 "%@ 小时 %@ 分钟" = "%@ h %@ min";
 "%@ 小时前" = "%@ hr ago";
 "%@ 小时后重置" = "Resets in %@ h";
@@ -171,10 +171,10 @@
 "%@ 条记录%@" = "%@ entries%@";
 "%@ 来自 %@，%@ 来自 %@" = "%@ is from %@, %@ is from %@";
 "%@ 核" = "%@ cores";
-"%@ 核 GPU" = "%@-core GPU";
 "%@ 核（%@）" = "%@ cores (%@)";
 "%@ 次" = "%@ calls";
 "%@ 次/秒" = "%@ IOPS";
+"%@ 次（设计寿命 %@ 次）" = "%@ (rated for %@)";
 "%@ 正在使用，没能推出" = "Couldn't eject %@ (in use)";
 "%@ 毫秒" = "%@ ms";
 "%@ 没有退出（可能有未保存的内容），没有重新打开" = "%@ didn’t quit (it may have unsaved changes), so it wasn’t relaunched";
@@ -209,6 +209,8 @@
 "%@… %@ 秒" = "%@… %@ s";
 "%@　%@" = "%@ · %@";
 "%@。下面的检测按常见目录推测，可能不准。" = "%@. The checks below are guesses based on common folders and may be inaccurate.";
+"%@。小条是每个核心的使用率" = "%@. Each bar is one core";
+"%@。小条是每个核心的使用率（青色：%@，蓝色：%@）" = "%@. Each bar is one core (teal: %@, blue: %@)";
 "%@优先" = "%@ priority";
 "%@天前" = "older than %@ days";
 "%@已打开" = "%@ is on";
@@ -232,6 +234,7 @@
 "%@：%@，可用 %@ / %@，剩余 %@%%" = "%@: %@, %@ available of %@, %@%% free";
 "%@：git fetch" = "%@: git fetch";
 "%@：git pull" = "%@: git pull";
+"%@：已用 / 总共。曲线是读（青）和写（粉）的速度" = "%@: used / total. Lines show read (teal) and write (pink) speed";
 "%@：正在删除" = "%@: deleting";
 "%@：正在卸载或清除残留" = "%@: uninstalling or removing leftovers";
 "%@：正在测磁盘速度" = "%@: testing disk speed";
@@ -266,9 +269,12 @@
 "1 小时后" = "In 1 hour";
 "1 小时后提醒" = "Remind in 1 Hour";
 "1 年未使用" = "Unused for 1 Year";
+"1 时" = "1h";
 "1 秒" = "1 sec";
+"10 分" = "10m";
 "15 秒" = "15 s";
 "2 秒" = "2 sec";
+"30 分" = "30m";
 "30 天" = "30 days";
 "30 天内使用过" = "Used in the last 30 days";
 "30 天内未使用的 iOS / watchOS 版本符号文件" = "Symbol files for iOS / watchOS versions not used in the last 30 days";
@@ -310,6 +316,7 @@
 "Android 系统镜像" = "Android system images";
 "Angular 缓存" = "Angular cache";
 "App 内存" = "App memory";
+"App 内存 %@，联动 %@，被压缩 %@，缓存文件 %@" = "App memory %@, wired %@, compressed %@, cached files %@";
 "Apple Configurator 固件缓存" = "Apple Configurator firmware cache";
 "Application Support 中名为 log / logs 的目录" = "Folders named log / logs in Application Support";
 "B 站" = "Bilibili";
@@ -322,8 +329,12 @@
 "CMake 构建目录" = "CMake build folder";
 "CPU %.0f%% (用户 %.0f%% 系统 %.0f%%, %d 核)" = "CPU %.0f%% (user %.0f%% system %.0f%%, %d cores)";
 "CPU 使用率" = "CPU Usage";
+"CPU 占用" = "CPU usage";
+"CPU 占用 %@" = "CPU usage %@";
+"CPU 占用排行" = "Top CPU";
 "CPU 占用最高：" = "Top CPU:";
 "CPU 温度" = "CPU temp";
+"CPU 温度 %@" = "CPU temperature %@";
 "CPU、内存、网络、磁盘读写与进程" = "CPU, memory, network, disk I/O and processes";
 "CPU：%@ · %@ · 散热%@" = "CPU: %@ · %@ · thermal state: %@";
 "Cargo Git 依赖" = "Cargo Git dependencies";
@@ -400,6 +411,8 @@
 "MCP 服务器" = "MCP Servers";
 "Mac Mouse Fix 正在运行，大肥鱼管家先暂停" = "Mac Mouse Fix is running, so Dafeiyu is paused";
 "Mac Studio 扬声器" = "Mac Studio Speakers";
+"Mac 发热降频了" = "Your Mac is throttling";
+"Mac 热到系统开始降低 CPU、GPU 频率时提醒一次；降下来 5 分钟以后再热起来才会再提醒。不用开着菜单栏监控。" = "Notifies once when your Mac gets hot enough that macOS starts lowering CPU and GPU speeds; it notifies again only after things have stayed cool for 5 minutes. Works without the menu bar monitor.";
 "Maven 本地仓库" = "Maven local repository";
 "Maven 编译产物" = "Maven build artifacts";
 "Next.js 构建缓存" = "Next.js build cache";
@@ -549,6 +562,7 @@
 "……（任务内容太长，后面的截掉了）" = "… (the task is too long; the rest was cut off)";
 "…（还有 %@ 行）" = "… (%@ more lines)";
 "← → 切换 · 双击放大 · ↩ 设为壁纸 · Esc 关闭" = "← → browse · double-click to zoom · ↩ set as wallpaper · Esc close";
+"↑ %@ · 共下载 %@" = "↑ %@ · %@ downloaded";
 "↑%@ 未推送" = "↑%@ unpushed";
 "↑↓ 选择 · ↩ 打开 · ⌘↩ 第二个操作 · ⌘K 全部操作（可直接打字筛选） · Esc 返回 / 关闭" = "↑↓ select · ↩ open · ⌘↩ second action · ⌘K all actions (type to filter) · Esc back / close";
 "→ 十进制" = "→ decimal";
@@ -565,6 +579,7 @@
 "一天最多向 GitHub 查一次最新版本号，不会自动下载或安装，也不发送任何个人信息。" = "Asks GitHub for the latest version number at most once a day. Nothing is downloaded or installed automatically, and no personal information is sent.";
 "一直开着" = "Indefinitely";
 "一直开着，直到手动关掉" = "On until you turn it off";
+"一直高着就每 5 分钟再提醒" = "Remind every 5 minutes while it stays high";
 "一级标题" = "Heading 1";
 "三体" = "The Three-Body Problem";
 "三级标题" = "Heading 3";
@@ -582,6 +597,7 @@
 "上次扫描可清理 %@" = "Last scan found %@ to clean up";
 "上海" = "Shanghai";
 "上移" = "Move Up";
+"上面一行是下载，下面一行是上传（越亮越快）。开机以来上传 %@，下载 %@" = "Top row is download, bottom row is upload (brighter means faster). Since startup: %@ up, %@ down";
 "下" = "Down";
 "下一张（→）" = "Next (→)";
 "下一首" = "Next Track";
@@ -605,6 +621,7 @@
 "不保留" = "Off";
 "不做任何事" = "Do Nothing";
 "不允许" = "Don’t Allow";
+"不充也不放" = "Idle";
 "不再托管 JAVA_HOME" = "Stop Managing JAVA_HOME";
 "不再指定默认 Go" = "Clear Default Go";
 "不再指定默认 Node.js" = "Clear Default Node.js";
@@ -645,6 +662,7 @@
 "丢弃改动并移除" = "Discard changes and remove";
 "两个工具同时接管鼠标会互相干扰。停用 Mac Mouse Fix 后，大肥鱼管家的鼠标增强会自动开始工作。" = "Two tools controlling the mouse at the same time interfere with each other. Once Mac Mouse Fix is disabled, Dafeiyu's mouse enhancements start working automatically.";
 "两行小字" = "Two-line text";
+"严重降频" = "Heavily throttling";
 "个人数据" = "Personal data";
 "个人数据移到废纸篓（推荐）" = "Move personal data to the Trash (recommended)";
 "个人数据类项目会移到废纸篓，可以恢复" = "Personal data items will be moved to the Trash and can be restored";
@@ -819,6 +837,7 @@
 "停用：以后开机 / 登录时不再加载（文件不动）" = "Disable: no longer loaded at startup / login (the file is left alone)";
 "像在触控板上用两指一样拖动页面" = "Drag the page as if using two fingers on a trackpad";
 "允许" = "Allow";
+"充电 %@" = "Charging %@";
 "充电中" = "Charging";
 "充电盒" = "Case";
 "先写个标题" = "Add a title first";
@@ -839,7 +858,6 @@
 "全部终端" = "All Terminals";
 "全部退出" = "Quit All";
 "全部页面导出成 Markdown：每个页面一个 .md，下级页面和图片在旁边同名的文件夹里" = "Export every page as Markdown: one .md per page, with sub-pages and images in a folder of the same name next to it";
-"共 %@" = "%@ total";
 "共 %@ · 剩余 %@%%" = "%@ total · %@%% free";
 "共 %@ 个，%@" = "%@ files, %@ in total";
 "共 %@。这些项目会移到废纸篓，可以恢复。" = "%@ in total. These items will be moved to the Trash and can be restored.";
@@ -876,7 +894,10 @@
 "其余 %@ 个较小的文件" = "%@ smaller files";
 "具体时间" = "Time";
 "内存" = "Memory";
+"内存占用" = "Memory usage";
+"内存占用排行" = "Top memory";
 "内存占用最高：" = "Top memory:";
+"内存用了 %@" = "Memory %@ used";
 "内容" = "Content";
 "内容完全相同的文件" = "Files with identical content";
 "内建" = "Built-in";
@@ -1019,11 +1040,11 @@
 "升级并修好编译" = "Upgrade and fix the build";
 "升级示例项目的依赖并跑一遍测试" = "Upgrade the demo project's dependencies and run the tests";
 "半年未使用" = "Unused for 6 Months";
+"华氏 °F" = "Fahrenheit °F";
 "单击" = "Click";
 "单击、双击、长按执行一个动作；按住拖动、按住滚动是持续的手势。没有设置的按键保持原样；只设置了单击时，按住拖动仍按原样传给应用（例如在设计软件里用中键平移画布）。设置了双击的按键，单击要稍等约 0.3 秒确认不是双击。" = "Click, double click and hold run a single action; hold & drag and hold & scroll are continuous gestures. Buttons without rules work as usual; if only a click is set, dragging with the button held still goes to the app as usual (e.g. panning the canvas with the middle button in design apps). For buttons with a double click set, a single click waits about 0.3 s to make sure it isn't a double click.";
 "单选" = "Select";
 "占用 %@，删掉能腾出的只算没有别处硬链接的文件" = "Uses %@; the space freed only counts files with no other hard links";
-"占用最高的进程" = "Top Processes";
 "卡住" = "Blocked";
 "卡住了" = "Blocked";
 "即将损坏" = "Failing";
@@ -1038,7 +1059,7 @@
 "厂商" = "Vendor";
 "历史版本" = "History";
 "历史版本…" = "History…";
-"压力" = "Pressure";
+"压力%@ · 交换 %@" = "Pressure %@ · Swap %@";
 "压缩包" = "Archive";
 "压缩包结构不对" = "Unexpected archive structure";
 "压缩成一行" = "Minified";
@@ -1113,8 +1134,10 @@
 "可能（与其他应用共享）" = "Possible (shared with other apps)";
 "可释放 %@" = "%@ can be freed";
 "台北" = "Taipei";
+"台式机，没有电池" = "Desktop, no battery";
 "史蒂夫·迈克康奈尔" = "Steve McConnell";
 "右" = "Right";
+"右侧风扇" = "Right fan";
 "右边的桌面" = "Move Right a Space";
 "右键" = "Right";
 "右键可以只设到这块屏幕" = "Right-click to set wallpapers on this display only";
@@ -1125,6 +1148,7 @@
 "合并进基准分支、没有没提交的改动以后：移除 worktree，删掉已合并的分支" = "Once it's merged into the base branch with no uncommitted changes: remove the worktree and delete the merged branch";
 "合计" = "Total";
 "合计 %@" = "Total: %@";
+"同一个应用的 Helper 进程算在一起" = "Helper processes count toward their app";
 "同一个目录被加了多次（通常是好几个安装脚本都往配置文件里写了同一行）。不影响使用，但 PATH 变长、排查问题更难。" = "The same folder was added more than once (usually several install scripts wrote the same line to your config files). It doesn't break anything, but PATH gets longer and problems are harder to track down.";
 "同一组里打算留下的文件已被修改或删除，为了不删掉最后一份，已跳过" = "The files you meant to keep in this group were modified or deleted, so this was skipped to avoid deleting the last copy";
 "同时按住 %@" = "While holding %@";
@@ -1159,6 +1183,8 @@
 "启动模式" = "Boot mode";
 "启动盘" = "Startup Disk";
 "启动盘剩余不到 20 GB 或 10% 时提醒，一天最多一次；点通知打开智能清理。" = "Alerts you when free space on the startup disk drops below 20 GB or 10%, at most once a day. Click the notification to open Smart Clean.";
+"启动盘已用" = "Startup disk used";
+"启动盘用了 %@" = "Startup disk %@ full";
 "启动项 / 后台服务" = "Launch items / background services";
 "启用" = "Load";
 "启用启动器" = "Enable the launcher";
@@ -1217,6 +1243,7 @@
 "在上面滚动试试效果：按住 ⇧ 横向滚动、按住 ⌥ 精确滚动、按住 ⌘ 缩放（这里不能缩放，可以到 Safari 或预览里试）。" = "Scroll above to try it: hold ⇧ for horizontal scrolling, ⌥ for precise scrolling, ⌘ to zoom (zooming doesn't work here; try it in Safari or Preview).";
 "在下面加一块" = "Add a block below";
 "在任何地方按快捷键唤出搜索框：打开应用（支持拼音和首字母）、搜索文件、执行大肥鱼管家的功能和系统命令、查看剪贴板历史。需要大肥鱼管家在后台运行。" = "Press the hotkey anywhere to bring up a search box: open apps (pinyin and initials work), search files, run Dafeiyu features and system commands, and view clipboard history. Dafeiyu needs to keep running in the background.";
+"在充 %@" = "Charging at %@";
 "在后台按时清理默认勾选的安全项目：应用缓存、日志、临时文件、开发工具缓存。" = "Cleans the safe items that are checked by default on a schedule, in the background: app caches, logs, temporary files and developer tool caches.";
 "在后台继续" = "Continue in Background";
 "在哪个文件夹里开终端" = "Choose a folder to open a terminal in";
@@ -1227,6 +1254,7 @@
 "在所有文件中搜索“%@”" = "Search all files for “%@”";
 "在打开的“辅助功能”列表里找到大肥鱼管家，打开它右边的开关。已经开着还不生效的话，点“重置后重新开通”。" = "In the Accessibility list that just opened, find Dafeiyu and turn on its switch. If it is already on but still not working, click “Reset and Grant Again”.";
 "在搜索结果最后显示“用%@搜索 …”" = "Show “Search %@ for …” at the end of the results";
+"在放 %@" = "Discharging at %@";
 "在新的 worktree 里（不打扰仓库里正在做的事）" = "In a new worktree (leaves your work in the repository alone)";
 "在新窗口里 tmux attach 到这个会话；关掉那个窗口只是断开，终端照常在跑" = "Runs tmux attach for this session in a new window; closing that window only detaches, the terminal keeps running";
 "在标题后面输入空格和%@" = "Type a space and %@ after the title";
@@ -1430,6 +1458,7 @@
 "屏幕关掉，电脑不睡" = "Turns the display off; the Mac stays awake";
 "屏幕常亮" = "Keep Display On";
 "展开" = "Expand";
+"展开前 5 名" = "Show top 5";
 "展开看一段代码" = "Expand to see some code";
 "展开看它的 worktree" = "Show its worktrees";
 "展开菜单栏上的数字（右键点菜单栏图标也可以）" = "Show the numbers in the menu bar (or right-click the menu bar icon)";
@@ -1441,6 +1470,7 @@
 "工作目录：%@（仓库本身%@）。" = "Working directory: %@ (the repository itself%@).";
 "工具" = "Tool";
 "左" = "Left";
+"左侧风扇" = "Left fan";
 "左右拖动切换桌面，向上拖打开调度中心，向下拖显示应用程序窗口" = "Drag left or right to switch Spaces, drag up to open Mission Control, drag down to show application windows";
 "左右键的设置" = "Left / right button settings";
 "左边的桌面" = "Move Left a Space";
@@ -1517,6 +1547,7 @@
 "已接入 %@，重新打开 %@ 后生效" = "Connected to %@. Reopen %@ for it to take effect";
 "已接入 Claude Code，新开的会话里可以用（/mcp 查看）" = "Connected to Claude Code. Available in new sessions (check with /mcp)";
 "已接电源" = "Plugged in";
+"已接电源，没在充电" = "Plugged in, not charging";
 "已推出 %@ 个磁盘" = "Ejected %@ disks";
 "已收藏" = "Favorited";
 "已改好 %@ 的配置" = "Updated the %@ config";
@@ -1540,6 +1571,9 @@
 "已经不像构建产物了（对应的项目文件不在了），已跳过" = "No longer looks like a build artifact (its project file is gone); skipped";
 "已经合并进 %@，也没有没提交的改动：会用 git worktree remove 移除 %@，" = "It's merged into %@ with no uncommitted changes: git worktree remove will remove %@, ";
 "已经安装过了：%@" = "Already installed: %@";
+"已经连续 30 秒以上不低于 %@。点这里用智能清理释放空间。" = "At or above %@ for over 30 seconds. Click to free up space with Smart Clean.";
+"已经连续 30 秒以上不低于 %@。点这里看看是谁在占。" = "At or above %@ for over 30 seconds. Click to see what's using it.";
+"已经连续 30 秒以上不低于 %@。点这里看看温度曲线和占用排行。" = "At or above %@ for over 30 seconds. Click to see the temperature chart and top apps.";
 "已结束" = "Ended";
 "已结束 %@" = "Stopped %@";
 "已获得完全磁盘访问权限" = "Full Disk Access granted";
@@ -1570,6 +1604,7 @@
 "常用的提醒时间" = "Common reminder times";
 "常驻" = "KeepAlive";
 "平台" = "Platform";
+"平均" = "Average";
 "平均每次 %@" = "%@ per call on average";
 "平滑滚动" = "Smooth scrolling";
 "平滑滚动 %@" = "Smooth scrolling: %@";
@@ -1585,6 +1620,7 @@
 "应用 / 包" = "App / Package";
 "应用与内置浏览器缓存、日志" = "App and built-in browser caches, logs";
 "应用与系统日志、崩溃报告" = "App and system logs, crash reports";
+"应用占用" = "App usage";
 "应用卸载" = "Uninstaller";
 "应用崩溃时生成的诊断报告" = "Diagnostic reports created when apps crash";
 "应用数据" = "App Data";
@@ -1628,7 +1664,6 @@
 "开发环境（由大肥鱼管家创建）。可以重复 source。" = "Dev environment (created by Dafeiyu). Safe to source more than once.";
 "开始扫描" = "Start Scan";
 "开始测速" = "Run Test";
-"开机以来  上传 %@  下载 %@" = "Since startup  Uploaded %@  Downloaded %@";
 "开机以来 ↑ %@  ↓ %@" = "Since startup ↑ %@  ↓ %@";
 "开机后一直保持运行" = "Kept running from startup";
 "开机时运行" = "Runs at startup";
@@ -1662,6 +1697,8 @@
 "彻底退出%@（包括菜单栏监控）" = "Quit %@ completely (including the menu bar monitor)";
 "待办" = "To Do";
 "很可能" = "Likely";
+"循环 %@ 次" = "%@ cycles";
+"循环 %@ 次（设计寿命 %@ 次）" = "%@ cycles (rated for %@)";
 "循环次数" = "Cycle count";
 "微信 3.x 的 MessageTemp" = "WeChat 3.x MessageTemp";
 "微信 图片缓存" = "WeChat image cache";
@@ -1722,6 +1759,7 @@
 "所有鼠标设置都会回到默认值，现在的 %lld 条按键规则会换成默认的那几条。鼠标增强的开关不变。" = "All mouse settings will return to their defaults, and your %lld current button rules will be replaced with the default ones. The main Mouse switch stays as it is.";
 "所选位置中没有内容相同的文件。" = "No files with identical content in the selected locations.";
 "所选位置里没有大于 %@ MB 的文件。可以调低大小，或添加其他文件夹后重新扫描。" = "There are no files larger than %@ MB in the selected locations. Lower the size, or add other folders and scan again.";
+"所选时间里最热的一个读数" = "The hottest reading in the selected time range";
 "手机" = "Phone";
 "手表" = "Watch";
 "打开" = "Open";
@@ -1873,6 +1911,7 @@
 "提示" = "Info";
 "提示框" = "Callout";
 "提示词" = "Prompt";
+"提示音" = "Sound";
 "提醒" = "Remind";
 "提醒：%@" = "Reminder: %@";
 "插入" = "Insert";
@@ -1892,6 +1931,7 @@
 "搜索进程名或 PID" = "Search process name or PID";
 "搜索项目、路径、分支、技术栈" = "Search name, path, branch, stack";
 "摄像头" = "Camera";
+"摄氏 °C" = "Celsius °C";
 "摩羯座" = "Capricornus";
 "播放 / 暂停" = "Play / Pause";
 "操作" = "Actions";
@@ -1921,8 +1961,12 @@
 "放大到原图像素（双击图片也可以）" = "Zoom to actual pixels (or double-click the image)";
 "放大预览" = "View larger";
 "放大预览（点图片也可以）" = "View larger (or click the image)";
+"放电 %@" = "Discharging %@";
 "散热%@" = "Thermal: %@";
+"散热状态正常，CPU、GPU 按满速跑" = "Thermal state is normal; CPU and GPU run at full speed";
 "散热状态：%@" = "Thermal state: %@";
+"散热状态：%@。点这里看看是谁在占 CPU。" = "Thermal state: %@. Click to see what's using the CPU.";
+"散热：%@" = "Thermals: %@";
 "数字" = "Number";
 "数据库" = "Database";
 "数据库 %@ 行" = "database, %@ rows";
@@ -1933,10 +1977,13 @@
 "整个磁盘" = "Entire Disk";
 "整个磁盘（%@）" = "Entire Disk (%@)";
 "整机 %@" = "System %@";
+"整机功率" = "System power";
 "整机功耗" = "System power";
 "整机功耗（SMC 的传感器读数）" = "Total system power (SMC sensor reading)";
-"整机功耗（瓦），读的是 SMC 的传感器。有些机型（比如 Mac Studio）不报这个数，读不到时这一列不显示" = "Total system power in watts, read from an SMC sensor. Some Macs (such as Mac Studio) don't report it; the column is hidden when it can't be read";
+"整机功耗（瓦）。笔记本读电池管理芯片报的整机负载，台式机读 SMC 的传感器；有些机型不报这个数，读不到时这一列不显示" = "System power in watts. Laptops use the load reported by the battery controller, desktops use the SMC sensor; some models don't report it, in which case this item is hidden";
 "整机功耗：%@ W" = "System power: %@ W";
+"整机在用" = "System";
+"整机在用 %@" = "System drawing %@";
 "整理本周的会议纪要" = "Tidy up this week's meeting notes";
 "整理照片图库" = "Organize the photo library";
 "整理磁盘，把旧的安装包清掉" = "Tidy up the disk and clear out old installers";
@@ -1993,7 +2040,6 @@
 "无法读取（权限不足）" = "Can't read (no permission)";
 "无法运行 %@：%@" = "Couldn't run %@: %@";
 "无线标准" = "PHY mode";
-"无风扇（被动散热）" = "No fans (passive cooling)";
 "无（开放网络）" = "None (open network)";
 "日志" = "Logs";
 "日志与崩溃报告" = "Logs & Crash Reports";
@@ -2017,7 +2063,6 @@
 "是" = "Yes";
 "是符号链接，没有跟过去" = "Symbolic link, not followed";
 "显存" = "VRAM";
-"显存 %@" = "VRAM %@";
 "显存使用 %@" = "VRAM in use %@";
 "显示" = "Show";
 "显示 %@ / %@ 行（筛选、搜索隐藏了其余的）" = "Showing %@ of %@ rows (the rest are hidden by filters or search)";
@@ -2050,8 +2095,13 @@
 "更早" = "Earlier";
 "更早的输出" = "Earlier Output";
 "最亮" = "Maximum Brightness";
+"最低 %@ · 最高 %@" = "Min %@ · Max %@";
+"最低 %@ · 目标 %@ · 最高 %@" = "Min %@ · Target %@ · Max %@";
 "最大容量" = "Maximum capacity";
+"最大容量 %@%%" = "Max capacity %@%%";
 "最小" = "Min";
+"最快的" = "Fastest";
+"最慢的" = "Slowest";
 "最耗电的应用" = "Top Energy Users";
 "最耗电的应用：" = "Top energy users:";
 "最近" = "Recent";
@@ -2065,12 +2115,12 @@
 "最近的结果" = "Recent Results";
 "最长 20 秒，会用掉几百 MB 到几 GB 流量。" = "Takes up to 20 seconds and uses hundreds of MB to a few GB of data.";
 "最高 %@" = "Up to %@";
-"最高 %lld°" = "Max %lld°";
 "有" = "yes";
 "有 %@ 处没提交的改动" = "%@ uncommitted changes";
 "有 %@ 条命令失败" = "Failed commands: %@";
 "有 %lld 个项目未能清理（查看）" = "Show %lld Items That Couldn't Be Cleaned";
 "有 %lld 项暂不支持，已跳过" = "%lld items aren't supported yet and were skipped";
+"有几个风扇时，菜单栏上显示哪一个的转速" = "Which fan's speed the menu bar shows when there are several";
 "有好几个任务叫“%@”，请用 id：%@" = "Several tasks are titled \"%@\"; use the id: %@";
 "有好几个页面叫“%@”，请用 id：%@" = "Several pages are called “%@”; use an id: %@";
 "有新版本 %@" = "Version %@ is available";
@@ -2092,6 +2142,7 @@
 "未完成的下载" = "Incomplete downloads";
 "未开始" = "Not started";
 "未找到" = "not found";
+"未接" = "None";
 "未登录" = "Signed out";
 "未知" = "Unknown";
 "未知时间" = "Unknown time";
@@ -2104,6 +2155,7 @@
 "未被链接、也未被 pin 的旧版本，与 brew cleanup 删除的内容相同" = "Old versions that are neither linked nor pinned, the same ones brew cleanup removes";
 "未设置" = "Not set";
 "未连接" = "Not connected";
+"未降频" = "Not throttling";
 "本周" = "Next 7 Days";
 "本周完成" = "Done This Week";
 "本地主机名" = "Local hostname";
@@ -2236,8 +2288,6 @@
 "每一行在这个字段上的值都会去掉。" = "Every row's value in this field will be removed.";
 "每个常用命令在 PATH 里只有一个。" = "Each common command appears only once in PATH.";
 "每个核心" = "Per core";
-"每个核心的使用率" = "Usage per core";
-"每个核心的使用率（青色：%@，蓝色：%@）" = "Usage per core (cyan: %@, blue: %@)";
 "每个项目、worktree 的终端放在一起：实时画面、智能体在不在等你，点开就能打字（实验，用 tmux）" = "Terminals for each project and worktree in one place: live screens, whether agents are waiting, type into any of them (experimental, uses tmux)";
 "每个项目、每个 worktree 有自己的一组终端：Claude Code、Codex 在里面跑，这里一眼看到它们在做什么、在不在等你。" = "Every project and worktree gets its own terminals: run Claude Code or Codex in them and see at a glance what they're doing and whether they're waiting for you.";
 "每周" = "Weekly";
@@ -2464,10 +2514,14 @@
 "清除数据" = "Clear Data";
 "清除数据后，应用会回到首次启动时的状态（登录、设置都会丢失）。" = "Clearing its data returns the app to its first-launch state (logins and settings are lost).";
 "温度" = "Temp";
-"温度 %lld°C" = "Temp %lld°C";
 "温度与风扇" = "Temperature & Fans";
+"温度偏高，系统正在降低 CPU、GPU 的频率来降温，会变慢一些" = "Running hot; macOS is lowering CPU and GPU speeds to cool down, so things may feel slower";
+"温度单位" = "Temperature unit";
+"温度曲线看最近多久" = "How far back the temperature chart goes";
+"温度曲线，从%@到现在" = "Temperature chart from %@ to now";
+"温度有点高，系统开始加大散热，还没有降频" = "Running warm; macOS is cooling harder but not throttling yet";
 "温度：" = "Temperatures: ";
-"渲染" = "Render";
+"渲染 %@ · Tiler %@" = "Renderer %@ · Tiler %@";
 "渲染器" = "Renderer";
 "游戏、远程桌面、虚拟机等自己处理滚轮的应用：不做平滑和变速，只保留“反转方向”。按键规则照常生效。" = "Games, remote desktops, virtual machines and other apps that handle the scroll wheel themselves: no smoothing or acceleration, only “Reverse scroll direction” still applies. Button rules work as usual.";
 "游戏手柄" = "Game controller";
@@ -2534,6 +2588,7 @@
 "用法：dafeiyu <命令> [参数]      （除 trash、worktree remove 外不会删除任何文件；tasks、notes 只改大肥鱼管家自己的任务看板和笔记）\n\n  junk [-v]              智能清理预览：列出所有可清理项目（-v 显示每个位置）\n  tree [路径]            空间分析：列出目录下最大的子项（默认主目录）\n  large [路径] [MB]      大文件（默认主目录，≥500 MB）\n  dup [路径]             重复文件（默认 ~/Downloads）\n  similar [路径]         相似照片（默认 ~/Pictures）\n  apps                   已安装应用及大小\n  leftovers <bundle id>  某个应用的相关文件\n  orphans                已删除应用留下的残留\n  projects [路径]        项目依赖与构建产物（默认主目录）\n  size <路径>            计算占用空间\n  monitor                采样 CPU / 内存 / 网络 / 磁盘读写（菜单栏监控的数据）\n  disk [-a]              磁盘容量与可用空间：启动盘、外置硬盘、网络共享（-a 连磁盘映像和隐藏的卷也列出来）；\n                         要分析某个盘里是什么占了空间：dafeiyu tree /Volumes/<名字>\n  version                版本号\n  trash <路径>...        把指定的文件 / 文件夹移到废纸篓（可恢复；系统和受保护目录会被拒绝）\n%@\n\n  加 --json 输出机器可读的 JSON（junk / tree / large / apps / leftovers / projects / disk / monitor / version / trash），\n  供脚本和其他工具使用。" = "Usage: dafeiyu <command> [arguments]      (only trash and worktree remove delete files; tasks and notes only change Dafeiyu's own task board and notes)\n\n  junk [-v]              Smart Clean preview: list all cleanable items (-v shows every location)\n  tree [path]            Space analysis: list the largest items in a folder (default: home folder)\n  large [path] [MB]      Large Files (default: home folder, ≥500 MB)\n  dup [path]             Duplicates (default: ~/Downloads)\n  similar [path]         Similar Photos (default: ~/Pictures)\n  apps                   Installed apps and their sizes\n  leftovers <bundle id>  Files related to an app\n  orphans                Leftovers from deleted apps\n  projects [path]        Project dependencies and build artifacts (default: home folder)\n  size <path>            Calculate disk usage\n  monitor                Sample CPU / memory / network / disk I/O (same data as the menu bar monitor)\n  disk [-a]              Disk capacity and available space: startup disk, external drives, network shares (-a also lists disk images and hidden volumes);\n                         to see what's taking up space on a drive: dafeiyu tree /Volumes/<name>\n  version                Version number\n  trash <path>...        Move the given files / folders to the Trash (recoverable; system and protected folders are refused)\n%@\n\n  Add --json for machine-readable JSON output (junk / tree / large / apps / leftovers / projects / disk / monitor / version / trash),\n  for scripts and other tools.";
 "用法：dafeiyu worktree add <仓库> <分支名> [--base 分支]" = "Usage: dafeiyu worktree add <repo> <branch> [--base branch]";
 "用法：dafeiyu worktree remove <路径> [--keep-branch]" = "Usage: dafeiyu worktree remove <path> [--keep-branch]";
+"用电池中" = "On battery";
 "用电池供电" = "On battery";
 "用空间透镜分析" = "Analyze with Space Lens";
 "用过 Codex，或在大肥鱼管家的“AI 用量”里接入 Claude Code 后显示" = "Shows up after you use Codex, or connect Claude Code in Dafeiyu’s “AI Usage”";
@@ -2544,8 +2599,14 @@
 "由大肥鱼管家的“开发环境”页生成，请在大肥鱼管家里修改（手动改动会被覆盖）；删掉这一整段即可停用。" = "Generated by the “Dev Environment” page in Dafeiyu. Make changes in Dafeiyu (manual edits will be overwritten); delete this whole block to turn it off.";
 "电压" = "Voltage";
 "电池" = "Battery";
+"电池不充不放" = "Battery idle";
+"电池不充也不放" = "Battery neither charging nor discharging";
 "电池与电源" = "Battery & Power";
+"电池在充 %@" = "Battery charging at %@";
+"电池在放 %@" = "Battery discharging at %@";
 "电池序列号" = "Battery serial number";
+"电池最大容量 %@%%（按满充容量 ÷ 设计容量算，和系统设置可能差几个百分点）" = "Battery max capacity %@%% (full-charge capacity ÷ design capacity; may differ from System Settings by a few points)";
+"电源" = "Power";
 "电源适配器" = "Power adapter";
 "电脑不睡，屏幕照常可以关" = "The Mac stays awake; the display can still turn off";
 "电脑不睡，屏幕照常可以关。下载、跑任务、远程连着的时候用" = "The Mac stays awake; the display can still turn off. For downloads, long jobs and remote sessions";
@@ -2555,6 +2616,7 @@
 "留着" = "Kept";
 "留空用 %@" = "Leave empty for %@";
 "留空用默认分支" = "Leave empty for the default branch";
+"略热，未降频" = "Warm, not throttling";
 "略高" = "Slightly elevated";
 "登录 shell 超过 %@ 秒没有结束" = "Login shell didn't finish within %@ seconds";
 "登录后一直保持运行" = "Kept running after login";
@@ -2601,6 +2663,7 @@
 "确定" = "Certain";
 "确认不再使用后再删除，也可以用 rustup toolchain uninstall" = "Delete only once you're sure it's no longer used; you can also use rustup toolchain uninstall";
 "确认清理 %@" = "Clean %@?";
+"确认退出 %@（有没存的内容时，应用自己会问你）" = "Quit %@? (If there's unsaved work, the app will ask you)";
 "磁盘" = "Disk";
 "磁盘与可清理空间" = "Disk & Reclaimable Space";
 "磁盘剩余百分比" = "Disk free (percent)";
@@ -2615,6 +2678,7 @@
 "磁盘满了，测试已停止" = "The disk is full. The test stopped.";
 "磁盘空间不足" = "Low disk space";
 "磁盘空间不足提醒" = "Low disk space alerts";
+"磁盘空间不足，只剩 %@" = "Low on space, only %@ left";
 "磁盘读写" = "Disk Activity";
 "磁盘读写速度、网速和网络响应能力" = "Disk read/write speed, internet speed and network responsiveness";
 "磁盘：可用 %@" = "Disk: %@ available";
@@ -2694,6 +2758,7 @@
 "系统自带（已过时）" = "Bundled with macOS (outdated)";
 "系统设置" = "System Settings";
 "系统语言" = "System language";
+"系统负载提醒" = "System load alerts";
 "系统镜像" = "System image";
 "索引与缓存" = "Indexes and caches";
 "紧张" = "Critical";
@@ -2795,6 +2860,7 @@
 "能腾出约 %@（只算没有别处硬链接的文件）" = "Removing it frees about %@ (only files with no other hard links count)";
 "脚本" = "Scripts";
 "脚本命令" = "Script Commands";
+"自动 · macOS 按温度调节转速" = "Auto · macOS adjusts fan speed to temperature";
 "自动下载更新" = "Download updates automatically";
 "自动化测试浏览器内核" = "Browser engines for automated testing";
 "自动化测试用的浏览器内核，删除后需重新安装" = "Browser engines for automated testing; they need to be reinstalled after deletion";
@@ -2889,13 +2955,17 @@
 "请求太频繁，等一分钟再试" = "Too many requests — try again in a minute";
 "请确认已在“系统设置 › 隐私与安全性 › 辅助功能”中允许大肥鱼管家，然后点“重新检测”。" = "Make sure Dafeiyu is allowed in “System Settings › Privacy & Security › Accessibility”, then click “Check Again”.";
 "读 %@  写 %@" = "Read %@  Write %@";
+"读 %@ · 写 %@" = "R %@ · W %@";
 "读不了 %@" = "Couldn't read %@";
 "读不了这个文件" = "Can't read this file";
 "读不了这个文件：%@" = "Can't read this file: %@";
 "读不了，或者不是文本文件" = "Can't read it, or it isn't a text file";
 "读不到" = "unreadable";
+"读不到 GPU" = "No GPU reading";
 "读不到 tmux 的终端列表（tmux 没有响应）" = "Couldn't read the terminal list (tmux didn't answer)";
 "读不到亮度" = "Can't read brightness";
+"读不到功率" = "No power reading";
+"读不到散热状态" = "Thermal state unavailable";
 "读不到磁盘信息" = "Can’t read disk info";
 "读不到终端的环境" = "Couldn't read your terminal environment";
 "读不到音量" = "Can’t read the volume";
@@ -2934,6 +3004,7 @@
 "费用按官方 API 标准价（价格表 %@）折算，订阅用户实际不按这个付费；缓存写入按 5 分钟缓存价。可以在 %@ 里补充或修改价格。" = "Costs are estimated at the official standard API prices (price list %@); subscriptions aren't actually billed this way. Cache writes use the 5-minute cache price. You can add or change prices in %@.";
 "超时" = "timed out";
 "超级核" = "Super cores";
+"超过" = "Above";
 "超过 0.5 秒能感觉到。常见原因：nvm、conda 的初始化脚本，或 oh-my-zsh 插件太多。" = "Anything over 0.5 seconds is noticeable. Common causes: nvm or conda init scripts, or too many oh-my-zsh plugins.";
 "超过 3 天未修改 · %@" = "Not modified for over 3 days · %@";
 "超过 3 天的临时文件、未完成的下载" = "Temporary files older than 3 days, incomplete downloads";
@@ -2952,6 +3023,7 @@
 "跳过了 %lld 个（移除前又核对了一遍，情况变了）" = "Skipped %lld (checked again before removing; something changed)";
 "跳过：%@" = "Skipped: %@";
 "转换成" = "Turn Into";
+"转速 %@ RPM（图标的快慢按转速在最低到最高之间的位置画）" = "%@ RPM (the icon spins faster the closer the fan is to its maximum)";
 "轮到它时才开始执行" = "Starts when its turn comes";
 "软件调暗" = "Software dimming";
 "输入" = "Input";
@@ -2968,7 +3040,9 @@
 "输出 %@ · 缓存读 %@" = "Output %@ · cache read %@";
 "输出 %@ 声道" = "%@-ch output";
 "输出设备静音 / 取消静音" = "Mute / unmute the output device";
+"过热降频提醒" = "Thermal throttling alert";
 "过热，正在降频" = "Overheating, throttling";
+"过热，系统大幅降频，可能明显卡顿；看看是谁在占 CPU，或者让电脑歇一会儿" = "Overheating; macOS is throttling hard and things may stutter. Check what's using the CPU, or give your Mac a break";
 "运行" = "Run";
 "运行中" = "Running";
 "运行中 pid %@" = "Running pid %@";
@@ -3018,6 +3092,7 @@
 "还没有页面" = "No pages yet";
 "还没有额度数据" = "No limit data yet";
 "还没查" = "not checked yet";
+"还能用约 %@ 小时 %@ 分" = "About %@ h %@ min left";
 "还装在 %@ 里" = "Also installed in %@";
 "这一轮结束了" = "This turn is finished";
 "这一页还没有历史版本" = "This page has no history yet";
@@ -3047,12 +3122,14 @@
 "这些目录会被直接删除（不进废纸篓）。构建产物下次编译时会自动生成；node_modules、虚拟环境、Pods 等需要重新执行安装命令。" = "These folders will be deleted permanently (not moved to the Trash). Build artifacts are regenerated the next time you build; node_modules, virtual environments, Pods and the like need their install commands run again.";
 "这些都是从本机读的（sysctl、IORegistry、system_profiler），不联网、不上传。序列号、UUID、网卡和蓝牙地址、IP、电脑名、用户名默认打码：点“显示标识”全部显示，或者把鼠标移到那一行上单独点开；复制出去的标识不会进剪贴板历史。Wi-Fi 的网络名称要有定位权限系统才给，大肥鱼管家没有申请，所以不显示。" = "Everything here is read on this Mac (sysctl, IORegistry, system_profiler): nothing goes online and nothing is uploaded. Serial numbers, UUIDs, MAC and Bluetooth addresses, IPs, the computer name and the user name are masked by default: click “Show IDs” to reveal them all, or hover a row to reveal just that one. Identifiers you copy stay out of clipboard history. macOS only gives the Wi-Fi network name to apps with location permission; Dafeiyu doesn't ask for it, so it isn't shown.";
 "这台 Mac 没有 networkQuality（macOS 12 起自带）" = "This Mac doesn't have networkQuality (built in since macOS 12)";
+"这台 Mac 读不到功率" = "This Mac doesn't report power";
 "这台显示器不支持硬件调节，使用软件调暗：只能调暗，退出大肥鱼管家后恢复。" = "This display doesn't support hardware control, so software dimming is used: it can only dim, and brightness is restored when Dafeiyu quits.";
 "这台电脑的硬件、系统、显示器、存储、网络、安全状态和外设" = "Hardware, macOS, displays, storage, network and security";
 "这张没有原图地址" = "This image has no full-size URL";
 "这是安全 / 管控 / 网络类软件，直接删除可能残留系统扩展或违反公司 IT 策略。请使用它自带的卸载程序，或联系 IT。" = "This is security / device management / network software. Deleting it directly may leave system extensions behind or violate company IT policy. Use its own uninstaller, or contact IT.";
 "这是安全软件、VPN、输入法或同步盘的后台项目，不提供停用" = "This belongs to security software, a VPN, an input method or a sync drive and can't be disabled";
 "这段时间没有用过。" = "Not used in this period.";
+"这段时间没有记录" = "Nothing recorded here";
 "这组数字写下的时间。Codex 只在用的时候更新，没在用时数字停在最后一次。" = "When these numbers were recorded. Codex only updates them while in use; when idle they stay at the last values.";
 "这里是大肥鱼管家的笔记：输入 / 选择块类型，**粗体**、`代码` 这些 Markdown 写法直接认。" = "These are Dafeiyu's notes: type / to pick a block type, and Markdown like **bold** and `code` just works.";
 "这里没有终端" = "No terminals here";
@@ -3071,6 +3148,7 @@
 "连拍、重复保存的相似图片" = "Similar images from bursts and repeated saves";
 "连接方式" = "Connection";
 "连接正常：%@ 个工具，协议 %@" = "Connection OK: %@ tools, protocol %@";
+"连续 30 秒超过上限才提醒，回落一会儿以后才会再提醒；开着任何一项时，菜单栏监控关着也会在后台采样（很省电）。" = "Notifies only after a reading stays above the limit for 30 seconds, and again only after it has dropped back for a while. While any of these is on, sampling keeps running in the background even with the menu bar monitor off (it uses very little power).";
 "连续互通" = "Continuity";
 "追加到笔记" = "Append to a note";
 "退出" = "Quit";
@@ -3083,6 +3161,10 @@
 "退出所有应用？" = "Quit all apps?";
 "退出码 %@" = "exit code %@";
 "适合窗口" = "Fit to window";
+"适配器" = "Adapter";
+"适配器 %@" = "Adapter %@";
+"适配器送进来 %@" = "Adapter supplying %@";
+"适配器送进来 %@（额定 %@W）" = "Adapter supplying %@ (rated %@W)";
 "选 Notion 导出的压缩包或文件夹（导出时选“Markdown & CSV”）、Markdown 文件或文件夹，或者 CSV" = "Choose a Notion export as a zip or folder (pick “Markdown & CSV” when exporting), Markdown files or folders, or a CSV";
 "选一个" = "Choose…";
 "选一个仓库" = "Choose a repository";
@@ -3174,6 +3256,7 @@
 "降低安全性" = "Reduced Security";
 "降序" = "Descending";
 "降序排列" = "Sort Descending";
+"降频中" = "Throttling";
 "随机" = "Random";
 "隐藏其他应用" = "Hide Other Apps";
 "隐藏刘海：刘海屏顶部画一条黑边，刘海藏进菜单栏（下次换壁纸时生效）" = "Hide notch: draw a black strip across the top of notched displays so the notch blends into the menu bar (takes effect on the next change)";
@@ -3238,7 +3321,13 @@
 "颜色 · %@" = "Color · %@";
 "颜色描述文件" = "Color profile";
 "风光" = "Scenery";
-"风扇 %lld" = "Fan %lld";
+"风扇" = "Fans";
+"风扇 %@" = "Fan %@";
+"风扇停着" = "Fan stopped";
+"风扇由系统管理，大肥鱼管家只读转速，不改任何设置" = "macOS controls the fans; Dafeiyu only reads their speed and changes nothing";
+"风扇转速" = "Fan speed";
+"风扇转速显示" = "Fan speed shows";
+"风扇转速（RPM）。有几个风扇时可以选显示最快、平均还是最慢的那个；没有风扇的机型不显示这一列" = "Fan speed (RPM). With several fans you can show the fastest, the average or the slowest; hidden on Macs without fans";
 "风扇：" = "Fans:";
 "飞书" = "Feishu";
 "飞书 图片与表情缓存" = "Feishu image & sticker cache";
@@ -3298,6 +3387,7 @@
 "（配置内容不显示）" = "(configuration hidden)";
 "（需要管理员密码）" = " (requires administrator password)";
 "（领先 %@ 个提交）" = " (%@ commits ahead)";
+"（额定 %@W）" = " (rated %@W)";
 "，" = ", ";
 "，分支 %@ 留着" = ", branch %@ kept";
 "，列了前 %@ 个（--limit 改）" = ", showing the first %@ (change with --limit)";

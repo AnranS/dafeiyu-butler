@@ -30,13 +30,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         center.setNotificationCategories(TaskNotifications.categories)
     }
 
-    /// 发一条通知；第一次会向系统请求通知权限。url 是点通知后打开的 dafeiyu:// 链接
-    func post(id: String, title: String, body: String, url: String, extra: [String: String] = [:]) {
+    /// 发一条通知；第一次会向系统请求通知权限。url 是点通知后打开的 dafeiyu:// 链接；sound 为 false 时不响
+    func post(id: String, title: String, body: String, url: String, extra: [String: String] = [:], sound: Bool = true) {
         guard enabled else { return }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        content.sound = .default
+        content.sound = sound ? .default : nil
         content.userInfo = extra.merging(["url": url]) { _, new in new }
         let request = UNNotificationRequest(identifier: id, content: content, trigger: nil)
         Task {
