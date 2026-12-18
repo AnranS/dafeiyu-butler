@@ -543,7 +543,10 @@ GitHub Release 目前只发布过 1.0.0。
   “风扇模式”一行是 `FanControlBar(showsHeader: false)`（面板和监控页各一排，不重复）
 - 单元测试 `ThermalMonitorTests`（17 项）：历史的追加 / 替换 / 时钟回拨 / 分段和空档、存取和容错读取、单位换算、提醒状态机（持续、重复、回落重新布防、读不到）、
   按应用合计、电源的换算
-- 调试渲染：popover-sample、popover-sample-hot（降频中）、monitor-sample，全是编出来的数据（不列本机的进程、外接盘、音频设备）
+- 调试渲染：popover-sample、popover-sample-hot（降频中）、monitor-sample，全是编出来的数据（不列本机的进程、外接盘、显示器、音频设备）
+- 坑：一直在刷新的小图不要用 SwiftUI 的 `Canvas`——它每次重画都经过 RenderBox 的共享离屏表面，空转探针里面板开着时每次采样
+  内存瞬间涨约 250 MB 再回落（`idle_probe.sh --force-visible` 逐段排查出来的）。监控里的图改用 `ShapeCanvas`（`SystemBlocks.swift`）：
+  接口和 GraphicsContext 的 fill / stroke / 写字一样，画完按颜色和画法合成几条路径，变成普通形状；颜色深浅分几档，免得一格一个形状
 - 风扇控制分三块：`Sources/DafeiyuFanKit/`（App、命令行、服务共用）——`SMC.swift` / `IOKitSMCBus.swift`（AppleSMC 用户客户端的读写、
   flt / fpe2 / sp78 编解码、只读包装 `ReadOnlySMCBus`）、`SMCFanDriver.swift`（探测风扇和模式键，Apple 芯片 `F%dmd`（M5）/ `F%dMd`（M1–M4），
   需要时用 `Ftst` 解锁；Intel 用 `F%dMd` + `FS! `；交还时先每台模式 0、目标 0，最后 `Ftst` 0）、`FanCurve.swift`（曲线、预设、平滑、过热保护、

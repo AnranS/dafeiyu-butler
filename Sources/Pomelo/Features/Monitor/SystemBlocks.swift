@@ -3,7 +3,111 @@ import SwiftUI
 
 // 菜单栏面板里两列三行的系统小块：CPU、内存、网络、GPU、存储、电源。
 // 每块：图标 + 名字 + 右边的大数字（单位小一号、淡一点），下面一个小图，最下面一行说明。
-// 小图都是一个 Canvas 画完（每次采样重画一次，没有过渡动画）：几十个小视图各自布局、各自过渡要贵得多。
+// 小图都用 ShapeCanvas 画（每次采样重画一次，没有过渡动画）：几十个小视图各自布局、各自过渡要贵得多。
+
+/// 像 Canvas 一样用代码画（fill / stroke / draw 文字），画出来的是少数几个普通形状：同一种颜色、同一种画法的合成一条路径。
+/// 不用 SwiftUI 的 Canvas：它每次重画都要经过 RenderBox 的共享离屏表面，实测面板开着时每次采样内存瞬间涨两百多 MB 再回落；
+/// 形状直接进窗口的显示列表，没有这一步。监控里一直在刷新的小图（温度曲线、风扇条、核心小条、点阵、排行条）都用它
+struct ShapeCanvas: View {
+    let draw: (inout ShapeRecorder, CGSize) -> Void
+
+    init(_ draw: @escaping (inout ShapeRecorder, CGSize) -> Void) {
+        self.draw = draw
+    }
+
+    var body: some View {
+        GeometryReader { g in
+            let items = ShapeRecorder.record(size: g.size, draw)
+            ZStack(alignment: .topLeading) {
+                ForEach(items.indices, id: \.self) { i in
+                    items[i].view(in: g.size)
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+        }
+    }
+}
+
+/// ShapeCanvas 的画笔：接口和 GraphicsContext 的几样一样（fill / stroke / draw 文字），记下来，最后按颜色和画法合并
+struct ShapeRecorder {
+    enum Shading: Equatable {
+        case color(Color)
+        /// 起止点是画布坐标（和 GraphicsContext 一样）
+        case linearGradient(Gradient, startPoint: CGPoint, endPoint: CGPoint)
+    }
+
+    struct Item {
+        enum Kind {
+            case fill(Shading)
+            case stroke(Shading, StrokeStyle)
+            case text(Text, CGPoint, UnitPoint)
+        }
+        var kind: Kind
+        var path = Path()
+
+        @ViewBuilder func view(in size: CGSize) -> some View {
+            switch kind {
+            case .fill(let shading):
+                Self.paint(RecordedShape(path: path), shading, size: size)
+            case .stroke(let shading, let style):
+                Self.paint(RecordedShape(path: path.strokedPath(style)), shading, size: size)
+            case .text(let text, let point, let anchor):
+                // 一个零大小的框放在那个点上，文字按锚点对齐到它
+                Color.clear.frame(width: 0, height: 0)
+                    .overlay(alignment: Alignment(horizontal: anchor.x <= 0 ? .leading : anchor.x >= 1 ? .trailing : .center,
+                                                  vertical: anchor.y <= 0 ? .top : anchor.y >= 1 ? .bottom : .center)) {
+                        text.fixedSize()
+                    }
+                    .offset(x: point.x, y: point.y)
+            }
+        }
+
+        @ViewBuilder private static func paint(_ shape: RecordedShape, _ shading: Shading, size: CGSize) -> some View {
+            switch shading {
+            case .color(let c):
+                shape.fill(c)
+            case .linearGradient(let g, let a, let b):
+                let w = max(1, size.width), h = max(1, size.height)
+                shape.fill(LinearGradient(gradient: g, startPoint: UnitPoint(x: a.x / w, y: a.y / h),
+                                          endPoint: UnitPoint(x: b.x / w, y: b.y / h)))
+            }
+        }
+    }
+
+    private(set) var items: [Item] = []
+
+    static func record(size: CGSize, _ draw: (inout ShapeRecorder, CGSize) -> Void) -> [Item] {
+        var r = ShapeRecorder()
+        draw(&r, size)
+        return r.items
+    }
+
+    mutating func fill(_ path: Path, with shading: Shading) {
+        if let i = items.firstIndex(where: { if case .fill(let s) = $0.kind { return s == shading } else { return false } }) {
+            items[i].path.addPath(path)
+        } else {
+            items.append(Item(kind: .fill(shading), path: path))
+        }
+    }
+
+    mutating func stroke(_ path: Path, with shading: Shading, style: StrokeStyle) {
+        if let i = items.firstIndex(where: { if case .stroke(let s, let st) = $0.kind { return s == shading && st == style } else { return false } }) {
+            items[i].path.addPath(path)
+        } else {
+            items.append(Item(kind: .stroke(shading, style), path: path))
+        }
+    }
+
+    mutating func draw(_ text: Text, at point: CGPoint, anchor: UnitPoint = .center) {
+        items.append(Item(kind: .text(text, point, anchor)))
+    }
+}
+
+/// 画好的路径当形状用
+struct RecordedShape: Shape {
+    let path: Path
+    func path(in rect: CGRect) -> Path { path }
+}
 
 struct SystemBlock<Visual: View>: View {
     let symbol: String
@@ -60,7 +164,7 @@ struct CoreBarsCanvas: View {
     let info: CPUInfo
 
     var body: some View {
-        Canvas { ctx, size in
+        ShapeCanvas { ctx, size in
             let slots = info.coreSlots(count: cores.count)
             guard !slots.isEmpty else { return }
             let breaks = zip(slots, slots.dropFirst()).filter { $0.tier != $1.tier }.count
@@ -77,9 +181,10 @@ struct CoreBarsCanvas: View {
                 ctx.fill(Path(roundedRect: CGRect(x: x, y: 0, width: w, height: size.height), cornerRadius: r), with: .color(Theme.rail))
                 let h = max(1.5, size.height * CGFloat(min(1, max(0, cores[slot.index]))))
                 let color = Theme.cpuTier(slot.tier)
+                // 同一组的小条共用一个从下到上的渐变（合成一个形状）
                 ctx.fill(Path(roundedRect: CGRect(x: x, y: size.height - h, width: w, height: h), cornerRadius: r),
                          with: .linearGradient(Gradient(colors: [color.opacity(0.55), color]),
-                                               startPoint: CGPoint(x: 0, y: size.height), endPoint: CGPoint(x: 0, y: size.height - h)))
+                                               startPoint: CGPoint(x: 0, y: size.height), endPoint: CGPoint(x: 0, y: 0)))
                 x += w + gap
             }
         }
@@ -93,7 +198,7 @@ struct DotMatrixCanvas: View {
     var rows = 3
 
     var body: some View {
-        Canvas { ctx, size in
+        ShapeCanvas { ctx, size in
             let gap: CGFloat = 2.5
             let s = max(2, (size.height - gap * CGFloat(rows - 1)) / CGFloat(rows))
             let cols = max(1, Int((size.width + gap) / (s + gap)))
@@ -103,8 +208,9 @@ struct DotMatrixCanvas: View {
                 for r in 0..<rows {
                     let i = c * rows + r
                     let rect = CGRect(x: CGFloat(c) * (s + gap), y: size.height - CGFloat(r + 1) * s - CGFloat(r) * gap, width: s, height: s)
-                    // 亮着的格子越靠后越亮一点
-                    let shade = i < lit ? color.opacity(0.55 + 0.45 * Double(i) / Double(max(1, lit))) : Theme.rail
+                    // 亮着的格子越靠后越亮一点（分三档，同一档合成一个形状）
+                    let band = min(2, Int(Double(i) / Double(max(1, lit)) * 3))
+                    let shade = i < lit ? color.opacity([0.6, 0.8, 1][band]) : Theme.rail
                     ctx.fill(Path(roundedRect: rect, cornerRadius: s * 0.3), with: .color(shade))
                 }
             }
@@ -118,7 +224,7 @@ struct DotActivityCanvas: View {
     let up: [Double]
 
     var body: some View {
-        Canvas { ctx, size in
+        ShapeCanvas { ctx, size in
             let d: CGFloat = 4.5, gap: CGFloat = 3
             let n = max(1, Int((size.width + gap) / (d + gap)))
             let peak = max(1, (down.suffix(n) + up.suffix(n)).max() ?? 1)
@@ -129,7 +235,8 @@ struct DotActivityCanvas: View {
                     let k = i - (n - tail.count)
                     let v = k >= 0 ? tail[k] : 0
                     let x = CGFloat(i) * (d + gap)
-                    let level = sqrt(min(1, v / peak))
+                    // 亮度分四档（同一档合成一个形状）
+                    let level = (sqrt(min(1, v / peak)) * 4).rounded(.up) / 4
                     let rect = CGRect(x: x, y: y, width: d, height: d)
                     ctx.fill(Path(ellipseIn: rect), with: .color(level > 0.02 ? color.opacity(0.18 + 0.82 * level) : Theme.rail))
                 }
@@ -149,7 +256,7 @@ struct AreaSparkCanvas: View {
     var capacity = MonitorModel.historyLength
 
     var body: some View {
-        Canvas { ctx, size in
+        ShapeCanvas { ctx, size in
             let peak = maxValue ?? max(1, ((values + (second ?? [])).max() ?? 1) * 1.15)
             let step = size.width / CGFloat(max(1, capacity - 1))
             func points(_ vs: [Double]) -> [CGPoint] {

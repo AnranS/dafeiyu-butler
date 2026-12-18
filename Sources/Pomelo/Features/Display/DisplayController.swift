@@ -52,6 +52,7 @@ final class DisplayController {
     @ObservationIgnored private var keyTap: MediaKeyTap?
     @ObservationIgnored private var refreshToken = 0
     @ObservationIgnored private var started = false
+    @ObservationIgnored private var hiddenForSample = false
     /// 给事件线程看的快照（亮度键要立刻决定是否接管）
     @ObservationIgnored private let snapshot = Locked(KeySnapshot())
 
@@ -99,6 +100,7 @@ final class DisplayController {
 
     /// 重新列出显示器并读取亮度（DDC 较慢，在后台做）
     func refresh() {
+        guard !hiddenForSample else { return }
         refreshToken += 1
         let token = refreshToken
         loading = true
@@ -117,6 +119,16 @@ final class DisplayController {
                 self.publishSnapshot()
             }
         }
+    }
+
+    /// 调试渲染的示例页用：不列本机的显示器（外接显示器的型号不进截图）。还在读的那次结果丢掉，
+    /// 之后的 refresh() 也不再读（菜单栏面板出现时会 refresh 一次）
+    func hideForSample() {
+        hiddenForSample = true
+        refreshToken += 1
+        items = []
+        loading = false
+        loadedOnce = true
     }
 
     // MARK: 设置

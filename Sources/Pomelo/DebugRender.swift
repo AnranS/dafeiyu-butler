@@ -97,8 +97,9 @@ extension AppModel {
                         await shot(dark ? "popover-bottom" : "popover-light-bottom", view: view, size: size, dark: dark, scrollTo: 1)
                     }
                 case "popover-sample", "popover-sample-hot":
-                    // 菜单栏面板 + 示例数据（编出来的应用、风扇、一小时的温度曲线、电源；不列本机的进程和外接盘，音频设备也是编的）。
+                    // 菜单栏面板 + 示例数据（编出来的应用、风扇、一小时的温度曲线、电源；不列本机的进程、外接盘和显示器，音频设备也是编的）。
                     // -hot：散热状态“偏高，可能降频”（降频小圆点泛波纹）
+                    display.hideForSample()
                     monitor.loadSample(thermal: page.hasSuffix("-hot") ? .serious : .nominal)
                     fanControl.loadSample(mode: page.hasSuffix("-hot") ? .performance : .balanced)
                     controls.loadSample()

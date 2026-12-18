@@ -153,7 +153,7 @@ private struct MetricPills: View {
     }
 }
 
-/// 分段的胶囊条：一个 Canvas 画完；鼠标停在哪一段就报哪一段的 id（“其他”那段 id 是空的，不报）
+/// 分段的胶囊条（ShapeCanvas 画）；鼠标停在哪一段就报哪一段的 id（“其他”那段 id 是空的，不报）
 struct ShareBar: View {
     struct Segment: Equatable {
         var id: String
@@ -167,8 +167,7 @@ struct ShareBar: View {
     var body: some View {
         GeometryReader { g in
             let frames = layout(width: g.size.width)
-            Canvas { ctx, size in
-                ctx.clip(to: Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: size.height / 2))
+            ShapeCanvas { ctx, size in
                 ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Theme.rail))
                 for (seg, f) in zip(segments, frames) {
                     let dim = hovered != nil && hovered != seg.id
@@ -176,6 +175,7 @@ struct ShareBar: View {
                              with: .color(seg.color.opacity(dim ? 0.35 : 1)))
                 }
             }
+            .clipShape(Capsule())
             .contentShape(Rectangle())
             .onContinuousHover { phase in
                 switch phase {

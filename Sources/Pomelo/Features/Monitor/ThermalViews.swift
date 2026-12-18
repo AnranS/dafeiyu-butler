@@ -165,12 +165,11 @@ struct ThermalLegend: View {
         HStack(spacing: 12) {
             ForEach(ThermalSeries.allCases.filter { visible($0) }) { series in
                 HStack(spacing: 5) {
-                    Canvas { ctx, size in
-                        var p = Path()
-                        p.move(to: CGPoint(x: 1, y: size.height / 2))
-                        p.addLine(to: CGPoint(x: size.width - 1, y: size.height / 2))
-                        ctx.stroke(p, with: .color(series.color), style: series.style(width: 2))
-                    }
+                    RecordedShape(path: Path { p in
+                        p.move(to: CGPoint(x: 1, y: 3))
+                        p.addLine(to: CGPoint(x: 13, y: 3))
+                    })
+                    .stroke(series.color, style: series.style(width: 2))
                     .frame(width: 14, height: 6)
                     Text(series.title).foregroundStyle(Theme.ink3)
                     Text(series.value(sensors).map { unit.short($0) } ?? "—").monospacedDigit().foregroundStyle(Theme.ink2)
@@ -252,7 +251,7 @@ struct ThermalChart: View {
     }
 }
 
-/// 只画数据（Equatable：数据、范围、单位、时间没变就不重画；鼠标移动不会让它重画）
+/// 只画数据（ShapeCanvas；Equatable：数据、范围、单位、时间没变就不重画；鼠标移动不会让它重画）
 private struct ThermalPlot: View, Equatable {
     let history: ThermalHistory
     let range: Double
@@ -273,7 +272,7 @@ private struct ThermalPlot: View, Equatable {
     static func blockCount(width: CGFloat) -> Int { max(20, min(72, Int(width / 7))) }
 
     var body: some View {
-        Canvas { ctx, size in
+        ShapeCanvas { ctx, size in
             let plotWidth = max(10, size.width - ThermalChart.gutter)
             let buckets = history.buckets(range, count: Self.bucketCount(width: plotWidth), now: now)
             let series = ThermalSeries.allCases.filter { $0 != .battery || hasBattery }
@@ -331,8 +330,10 @@ private struct ThermalPlot: View, Equatable {
                 let x = CGFloat(i) * bw + 0.75
                 if let level = b?.fanLevel {
                     let h = max(2.5, stripHeight * CGFloat(level))
+                    // 深浅分五档（同一档合成一个形状）
+                    let shade = ((0.35 + 0.65 * level) * 5).rounded(.up) / 5
                     ctx.fill(Path(roundedRect: CGRect(x: x, y: top + stripHeight - h, width: max(1, bw - 1.5), height: h), cornerRadius: 1.5),
-                             with: .color(Theme.fan.opacity(0.35 + 0.65 * level)))
+                             with: .color(Theme.fan.opacity(min(1, shade))))
                 } else {
                     ctx.fill(Path(roundedRect: CGRect(x: x, y: top + stripHeight - 2, width: max(1, bw - 1.5), height: 2), cornerRadius: 1),
                              with: .color(Theme.rail))

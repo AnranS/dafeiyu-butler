@@ -142,7 +142,7 @@ struct FanLevelBar: View {
     var target: Double?
 
     var body: some View {
-        Canvas { ctx, size in
+        ShapeCanvas { ctx, size in
             let h: CGFloat = 4, y = (size.height - h) / 2
             let track = Path(roundedRect: CGRect(x: 0, y: y, width: size.width, height: h), cornerRadius: h / 2)
             ctx.fill(track, with: .color(Theme.rail))
@@ -239,7 +239,8 @@ final class FanSpinView: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func configure(color: NSColor, glyphSize: CGFloat, dark: Bool) {
-        guard color != self.color || glyphSize != self.glyphSize || dark != self.dark else { return }
+        // 颜色是固定的主题色（每次传进来的都是新建的动态颜色对象，比不出相等）：只在第一次、换大小、换深浅时重画
+        guard self.color == .clear || glyphSize != self.glyphSize || dark != self.dark else { return }
         self.color = color
         self.glyphSize = glyphSize
         self.dark = dark
