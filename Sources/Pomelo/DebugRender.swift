@@ -913,6 +913,34 @@ extension AppModel {
                     notes.selection = "r1"
                     await wait(0.3)
                     await shot("notes-sample-row", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                case "notes-editor-sample":
+                    // 编辑器后加的：目录、块的颜色、高亮、折叠标题、表格、提到页面、附件、页面最下面的反向链接、整块选中、选页面的框
+                    notes.loadSample()
+                    section = .notes
+                    notes.selection = "editor"
+                    let size = NSSize(width: 1240, height: 900)
+                    await shot("notes-editor-sample", view: RootView().environment(self), size: size)
+                    await shot("notes-editor-sample-light", view: RootView().environment(self), size: size, dark: false)
+                    await shot("notes-editor-sample-bottom", view: RootView().environment(self), size: size, scrollTo: 1)
+                    // 整块选中第 2～4 块（直接设，不抢焦点）
+                    if let blocks = notes.editing?.blocks, blocks.count > 4 {
+                        notes.selectionAnchor = blocks[2].id
+                        notes.selectionHead = blocks[4].id
+                        notes.refreshSelection()
+                    }
+                    await shot("notes-editor-sample-selected", view: RootView().environment(self), size: size)
+                    notes.clearBlockSelection()
+                    // 选页面的框：在一块空正文里打了 [[zh
+                    if let last = notes.editing?.blocks.last?.id {
+                        let id = notes.insertBlock(after: last, text: "[[zh", undoable: false)
+                        notes.focusRequest = nil
+                        notes.mention = NotesModel.MentionState(block: id, anchor: 0, trigger: 2, query: "zh", caret: CGPoint(x: 0, y: 24))
+                    }
+                    await shot("notes-editor-mention", view: RootView().environment(self), size: size, scrollTo: 1)
+                    notes.mention = nil
+                    // 被提到的页面：最下面的反向链接
+                    notes.selection = "meeting"
+                    await shot("notes-editor-backlinks", view: RootView().environment(self), size: size)
                 case "notes-bench":
                     notes.loadSample()
                     section = .notes
