@@ -703,6 +703,7 @@ final class LauncherController {
         }
         if let quick = brightnessQuickItem(q) { out.append(LauncherSection(id: "quick", title: L("亮度"), items: [quick])) }
         if let quick = aiQuickItem(q) { out.append(LauncherSection(id: "quick-ai", title: L("AI 用量"), items: [quick])) }
+        if let capture = noteCaptureItem(q) { out.append(LauncherSection(id: "quick-note", title: L("笔记"), items: [capture])) }
         let tools = devToolItems(q) + portItems(q)
         if !tools.isEmpty { out.append(LauncherSection(id: "tools", title: L("开发小工具"), items: tools)) }
         let results = ranked(items.searchable, pq, limit: 30)
@@ -711,6 +712,11 @@ final class LauncherController {
         if !repoHits.isEmpty { out.append(LauncherSection(id: "repos", title: L("项目"), items: repoHits)) }
         let scriptHits = ranked(scripts, pq, limit: 6)
         if !scriptHits.isEmpty { out.append(LauncherSection(id: "scripts", title: L("脚本"), items: scriptHits)) }
+        // 笔记：标题和正文（调试截图时和别的个人内容一样不列）
+        if !hidesPersonalItems {
+            let notes = noteItems(q)
+            if !notes.isEmpty { out.append(LauncherSection(id: "notes", title: L("笔记"), items: notes)) }
+        }
         if app.prefs.launcherSearchFiles && !hidesPersonalItems {
             fileSearch.search(q, limit: 8)
             let files = fileSearch.results.map(fileItem)
@@ -771,6 +777,52 @@ final class LauncherController {
             actions: [LauncherAction(title: L("打开 AI 用量"), symbol: "arrow.up.right") { [weak self] in
                 self?.openPomelo(.aiUsage) ?? .close
             }])
+    }
+
+    /// 搜到的笔记（最多 6 条）：回车打开那一页
+    private func noteItems(_ q: String) -> [LauncherItem] {
+        let notes = app.notes
+        notes.ensureLoaded()
+        guard q.count >= 1 else { return [] }
+        return notes.library.search(q, limit: 6).map { hit in
+            LauncherItem(id: "note:" + hit.id, title: hit.title, subtitle: hit.snippet.isEmpty ? nil : hit.snippet,
+                         icon: hit.icon.map { .emoji($0) }
+                             ?? .symbol(notes.library[hit.id]?.isDatabase == true ? "tablecells" : "doc.text", Theme.accent),
+                         accessory: L("笔记"),
+                         actions: [LauncherAction(title: L("打开"), symbol: "arrow.up.right") { [weak self] in
+                             guard let self else { return .close }
+                             let r = self.openPomelo(.notes)
+                             notes.open(hit.id)
+                             return r
+                         }])
+        }
+    }
+
+    /// “记一笔 买牛奶”“note 想法”：记到笔记的收件箱
+    private func noteCaptureItem(_ q: String) -> LauncherItem? {
+        let prefixes = ["记一笔", "记一下", "jiyibi", "note", "inbox"]  // l10n:keep 输入的关键词
+        // 后面跟空格（含全角空格）或冒号；大小写都认（Note: 、INBOX …）
+        let lower = q.lowercased()
+        guard let p = prefixes.first(where: { p in [" ", "\u{3000}", ":", "："].contains { lower.hasPrefix(p + $0) } }) else {  // l10n:keep
+            return nil
+        }
+        let text = String(q.dropFirst(p.count + 1)).trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return nil }
+        return LauncherItem(
+            id: "quick:note", title: L("记到收件箱：\(text)"), subtitle: L("笔记里的“收件箱”页面，带上现在的时间"),
+            icon: .symbol("tray.and.arrow.down.fill", Theme.accent), accessory: L("记一笔"),
+            actions: [
+                LauncherAction(title: L("记下"), symbol: "checkmark") { [weak self] in
+                    guard self?.app.notes.capture(text) != nil else { return .toast(L("没记上")) }
+                    return .closeWithHUD(L("记好了"))
+                },
+                LauncherAction(title: L("记下并打开收件箱"), symbol: "arrow.up.right") { [weak self] in
+                    guard let self, let id = self.app.notes.capture(text) else { return .toast(L("没记上")) }
+                    let r = self.openPomelo(.notes)
+                    self.app.notes.open(id)
+                    return r
+                },
+            ])
     }
 
     /// AI 用量那一条正显示着：额度或 token 数变了就重画一次（重画时会再挂上）
@@ -1045,6 +1097,7 @@ final class LauncherController {
             .aiUsage: "AI usage tokens quota limits Claude Codex 用量 额度 余量 token 消耗",  // l10n:keep 搜索关键词
             .speedTest: "Speed test disk network internet bandwidth wifi 测速 网速 磁盘速度 硬盘 读写 带宽",  // l10n:keep 搜索关键词
             .tasks: "Tasks todo to-do board kanban reminders checklist 任务 看板 待办 提醒 清单 进展",  // l10n:keep 搜索关键词
+            .notes: "Notes notion docs wiki pages database markdown 笔记 记事 文档 页面 数据库 知识库 biji",  // l10n:keep 搜索关键词
             .startup: "Startup login items launch agents daemons autostart background 开机自启 自启动 启动项 登录项 开机启动 后台项目",  // l10n:keep 搜索关键词
             .controls: "Controls control center keep awake caffeinate audio output input volume sound device 控制中心 保持唤醒 屏幕常亮 不睡眠 音频 输出 输入 音量 声音 扬声器 麦克风",  // l10n:keep 搜索关键词
             .systemInfo: "System Info about this mac hardware specs serial model chip memory 本机信息 关于本机 硬件 配置 型号 序列号 芯片 内存",  // l10n:keep 搜索关键词
@@ -1064,6 +1117,13 @@ final class LauncherController {
                 actions.insert(LauncherAction(title: L("新建任务"), symbol: "plus") { [weak self] in
                     _ = self?.openPomelo(.tasks)
                     self?.app.taskBoard.newTask()
+                    return .none
+                }, at: 0)
+            }
+            if s == .notes {
+                actions.insert(LauncherAction(title: L("新建笔记"), symbol: "square.and.pencil") { [weak self] in
+                    _ = self?.openPomelo(.notes)
+                    self?.app.notes.newPage()
                     return .none
                 }, at: 0)
             }

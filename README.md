@@ -49,6 +49,7 @@ One line each — the **[user guide](https://anrans.github.io/dafeiyu-butler/gui
 - **System Info** — model, chip, memory, displays, drives, network, security status and peripherals on one page; serial numbers and other identifiers are masked by default.
 - **Launcher** (⌥Space) — apps (pinyin works), files, system commands, quicklinks, clipboard history, quick dev tools and your own scripts.
 - **Tasks** — a personal kanban with due dates, reminders, checklists and a progress log that AI tools can read and update.
+- **Notes** — Notion-style pages with a block editor (slash menu, to-dos, toggles, callouts, code, images, sub-pages) and databases with table and board views. Each page is a Markdown file on this Mac; nothing goes online. Imports a Notion export, Markdown and CSV; exports Markdown and PDF. Search notes from the launcher, type "note …" to drop a line into your inbox, and let AI tools read and write them.
 - **Mouse** — smooth scrolling, modifier scrolling and zoom, side-button and drag gestures for regular mice; imports Mac Mouse Fix settings.
 - **Displays** — real hardware brightness for external monitors over DDC/CI, brightness keys included.
 - **Speed Test** — disk sequential and 4K random read/write; network speed, responsiveness and latency against a nearby node.
@@ -58,7 +59,7 @@ One line each — the **[user guide](https://anrans.github.io/dafeiyu-butler/gui
 - **Dev environment** — every installed language version and the one in use, a PATH health check with fixes, install and switch versions.
 - **Projects · Extensions & packages · Services & ports** — your git repos at a glance, editor extensions, Homebrew, global packages, MCP configs, ports and containers.
 - **AI Usage** — Codex and Claude Code quota left, daily tokens for Claude Code, Codex and Antigravity, cost at API prices; plus desktop widgets.
-- **MCP server** — 17 tools that let Claude Code, Cursor, Codex and friends look at this Mac and work with your task board.
+- **MCP server** — 24 tools that let Claude Code, Cursor, Codex and friends look at this Mac and work with your task board and notes.
 
 **Looks** — clear glass over a slowly drifting starry sky, with a constellation at the bottom right of the window (or the theme's own background); dark or light, two character themes with six accents each. Animations stop with Reduce Motion.
 
@@ -95,11 +96,11 @@ Signing, icons, translations, releases and the project layout are in the guide: 
 claude mcp add-json --scope user dafeiyu '{"command":"/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu","args":["mcp"]}'
 ```
 
-Thirteen tools are read-only (dev environment, projects, ports, services, packages, disk, system status, AI usage, tasks), with secrets masked. Four task tools — `create_task`, `update_task`, `log_progress`, `complete_task` — let an AI tool add tasks and log its progress on your board as it works; they only touch Dafeiyu's own task file and can't delete anything. See [AI tools (MCP)](https://anrans.github.io/dafeiyu-butler/guide.html?lang=en#mcp).
+Sixteen tools are read-only (dev environment, projects, ports, services, packages, disk, system status, AI usage, tasks, notes), with secrets masked. Four task tools — `create_task`, `update_task`, `log_progress`, `complete_task` — let an AI tool add tasks and log its progress on your board as it works. Four note tools — `create_note`, `append_to_note`, `update_note`, `add_database_row` — let it write notes and add database rows; before a page's content is replaced, the old version is kept in its history. They only touch Dafeiyu's own task and note files and can't delete anything. See [AI tools (MCP)](https://anrans.github.io/dafeiyu-butler/guide.html?lang=en#mcp).
 
 ## Command line
 
-The app ships a `dafeiyu` command at `/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu`. `dafeiyu --help` lists everything — Smart Clean preview, disk usage, dev environment, ports, AI usage, speed test, `dafeiyu tasks` and more, most with `--json`. Apart from `trash`, it never deletes anything. See [Command line & links](https://anrans.github.io/dafeiyu-butler/guide.html?lang=en#cli).
+The app ships a `dafeiyu` command at `/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu`. `dafeiyu --help` lists everything — Smart Clean preview, disk usage, dev environment, ports, AI usage, speed test, `dafeiyu tasks`, `dafeiyu notes` and more, most with `--json`. Apart from `trash`, it never deletes anything. See [Command line & links](https://anrans.github.io/dafeiyu-butler/guide.html?lang=en#cli).
 
 ## Safety
 

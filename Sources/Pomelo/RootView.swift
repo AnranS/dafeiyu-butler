@@ -42,6 +42,7 @@ struct RootView: View {
         case .systemInfo: SystemInfoView()
         case .controls: ControlsView()
         case .startup: StartupView()
+        case .notes: NotesView()
         case .tasks: TasksView()
         case .mouse: MouseView()
         case .display: DisplayView()
@@ -67,7 +68,7 @@ struct SidebarView: View {
         ("Analyze", [.spaceLens, .largeFiles, .duplicates, .similarPhotos]),
         ("Apps", [.uninstaller, .startup]),
         ("Develop", [.environment, .repos, .extensions, .services, .aiUsage, .projects]),
-        ("Tools", [.tasks, .controls, .mouse, .display, .speedTest, .wallpaper]),
+        ("Tools", [.notes, .tasks, .controls, .mouse, .display, .speedTest, .wallpaper]),
         ("Monitor", [.monitor, .systemInfo]),
     ]
 

@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>大肥鱼管家 · 你的 Mac 管家：清理、监控、开发环境与 AI 用量</title>
-<meta name="description" content="大肥鱼管家（Dafeiyu）：原生 SwiftUI 的 macOS 工具。智能清理、空间透镜、大文件、重复文件、相似照片、应用卸载、项目清理与菜单栏系统监控；启动器、任务看板、测速、壁纸、AI 用量与桌面小组件；开发环境、项目、端口与扩展管理，以及给 AI 工具用的 MCP 服务器。Dafeiyu is your Mac butler: a native SwiftUI app for cleanup, monitoring, tasks, dev environments and AI usage.">
+<meta name="description" content="大肥鱼管家（Dafeiyu）：原生 SwiftUI 的 macOS 工具。智能清理、空间透镜、大文件、重复文件、相似照片、应用卸载、项目清理与菜单栏系统监控；启动器、任务看板、笔记、测速、壁纸、AI 用量与桌面小组件；开发环境、项目、端口与扩展管理，以及给 AI 工具用的 MCP 服务器。Dafeiyu is your Mac butler: a native SwiftUI app for cleanup, monitoring, tasks, notes, dev environments and AI usage.">
 <meta name="theme-color" content="#0b0b0d">
 <meta property="og:title" content="大肥鱼管家 Dafeiyu · 你的 Mac 管家 · Your Mac butler">
 <meta property="og:description" content="磁盘清理、系统监控、开发环境、AI 用量和效率工具，一个原生 App 全管了 · Cleanup, monitoring, dev environment, AI usage and everyday tools in one native macOS app.">
@@ -154,14 +154,14 @@
       <h2 lang="zh-CN">不只是清理</h2>
       <h2 lang="en">More than a cleaner</h2>
       <p lang="zh-CN">记事、测速、换壁纸、看 AI 额度——每天用得上的小事，也交给大肥鱼管家。</p>
-      <p lang="en">Tasks, speed tests, wallpapers and AI quotas — the small daily things, handled by the same app.</p>
+      <p lang="en">Tasks, notes, speed tests, wallpapers and AI quotas — the small daily things, handled by the same app.</p>
     </div>
     <div class="grid cols-4">
       <article class="glass feature" style="--c: var(--sky)">
         <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15 4v16"/><path d="m4.8 9 1 1 1.7-2"/></svg></div>
-        <h3><span lang="zh-CN">任务看板</span><span lang="en">Task board</span></h3>
-        <p lang="zh-CN">待办 / 进行中 / 卡住 / 已完成四列，截止、提醒、清单和进展；Claude Code 等 AI 工具能通过 MCP 列任务、边做边记。</p>
-        <p lang="en">To Do / In Progress / Blocked / Done with due dates, reminders, checklists and a progress log — and AI tools can read and update it over MCP.</p>
+        <h3><span lang="zh-CN">任务看板与笔记</span><span lang="en">Tasks &amp; notes</span></h3>
+        <p lang="zh-CN">四列看板管截止、提醒、清单和进展；像 Notion 那样的页面、块编辑器和数据库，存成本机的 Markdown。Claude Code 等 AI 工具都能通过 MCP 读写。</p>
+        <p lang="en">A four-column board with due dates, reminders, checklists and progress; Notion-style pages, blocks and databases saved as local Markdown. AI tools can read and update both over MCP.</p>
       </article>
       <article class="glass feature" style="--c: var(--accent)">
         <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
@@ -182,7 +182,7 @@
         <p lang="en">4K anime art, Bing and Wikimedia Commons picks and theme wallpapers — per display, portrait-aware, changing on a schedule.</p>
       </article>
     </div>
-    <p class="center" style="margin-top:22px;font-size:15px"><a href="guide.html#tasks" data-keep-lang><span lang="zh-CN">任务看板、测速、壁纸的用法 →</span><span lang="en">How to use the task board, speed test and wallpapers →</span></a></p>
+    <p class="center" style="margin-top:22px;font-size:15px"><a href="guide.html#tasks" data-keep-lang><span lang="zh-CN">任务看板、笔记、测速、壁纸的用法 →</span><span lang="en">How to use the task board, notes, speed test and wallpapers →</span></a></p>
   </div>
 </section>
 
@@ -364,14 +364,14 @@
         <li>安装和切换默认版本，只改 env.sh 里属于大肥鱼管家的那一段</li>
         <li>项目一键用编辑器、终端或 Claude Code 打开；启动器里的开发小工具和脚本命令</li>
         <li>编辑器扩展、Homebrew、全局包、MCP 配置；端口、容器、Homebrew 服务</li>
-        <li><span><code>dafeiyu mcp</code>：让 AI 工具查询这些信息（密钥自动打码），还能用你的任务看板列任务、记进展</span></li>
+        <li><span><code>dafeiyu mcp</code>：让 AI 工具查询这些信息（密钥自动打码），还能用你的任务看板列任务、记进展，读写你的笔记</span></li>
       </ul>
       <ul class="checks" lang="en">
         <li>Health check: PATH order, duplicate and missing entries, conflicting version managers — each with a fix</li>
         <li>Install and switch default versions, touching only Dafeiyu's own block in env.sh</li>
         <li>Open a project in your editor, terminal or Claude Code; dev tools and script commands in the launcher</li>
         <li>Editor extensions, Homebrew, global packages, MCP configs; ports, containers, Homebrew services</li>
-        <li><span><code>dafeiyu mcp</code>: lets AI tools query all of this (secrets masked) and work with your task board</span></li>
+        <li><span><code>dafeiyu mcp</code>: lets AI tools query all of this (secrets masked), work with your task board and read and write your notes</span></li>
       </ul>
       <p style="margin-top:18px"><a href="guide.html#devenv" data-keep-lang><span lang="zh-CN">开发环境使用说明 →</span><span lang="en">How to use the dev tools →</span></a></p>
     </div>

@@ -523,10 +523,12 @@ final class TaskMCPTests: XCTestCase {
 
     func testAnnotationsAndOrder() {
         let all = PomeloMCP.tools { PomeloMCPSettings(projectRoots: [], tasksFile: "/nonexistent/tasks.json") }
-        XCTAssertEqual(all.suffix(7).map(\.name),
+        // 任务的工具接在原来的 10 个后面（笔记的工具再往后，见 NotesMCPTests）
+        XCTAssertEqual(all.dropFirst(10).prefix(7).map(\.name),
                        ["list_tasks", "get_task", "task_agenda", "create_task", "update_task", "log_progress", "complete_task"])
         XCTAssertEqual(all.prefix(10).last?.name, "ai_usage")   // 原来的顺序不变，新的加在后面
-        let writes: Set<String> = ["create_task", "update_task", "log_progress", "complete_task"]
+        let writes: Set<String> = ["create_task", "update_task", "log_progress", "complete_task",
+                                   "create_note", "append_to_note", "update_note", "add_database_row"]
         for t in all {
             let a = t.definition["annotations"] as! [String: Any]
             XCTAssertEqual(a["readOnlyHint"] as? Bool, !writes.contains(t.name), t.name)

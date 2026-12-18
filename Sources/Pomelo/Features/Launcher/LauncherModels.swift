@@ -36,6 +36,8 @@ enum LauncherIcon {
     /// SF Symbol + 颜色
     case symbol(String, Color)
     case image(NSImage)
+    /// 一个 emoji（笔记页面的图标）
+    case emoji(String)
 }
 
 /// 操作的快捷键（启动器里按下时直接执行，不需要打开 ⌘K 面板）

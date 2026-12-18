@@ -49,6 +49,9 @@
 - **本机信息**：型号、芯片、内存、显示器、硬盘、网络、安全状态和外设一页看全，序列号这些标识默认打码
 - **启动器**（⌥空格）：搜应用（支持拼音）、文件、系统命令、快捷链接、剪贴板历史、开发小工具和自己写的脚本
 - **任务看板**：截止、提醒、清单和进展记录，AI 工具也能列任务、边做边记进展
+- **笔记**：像 Notion 那样的页面和块编辑器（斜杠菜单、待办、折叠、提示框、代码、图片、子页面），还有表格和看板视图的数据库；
+  每页一个 Markdown 文件存在本机，不联网。能导入 Notion 导出的压缩包、Markdown 和 CSV，导出 Markdown 和 PDF；
+  启动器里能搜笔记，打“记一笔 …”直接记进收件箱，AI 工具也能读写
 - **鼠标增强**：给普通鼠标平滑滚动、修饰键滚动和缩放、侧键和拖动手势；可以导入 Mac Mouse Fix 的设置
 - **显示器**：通过 DDC/CI 调外接显示器的硬件亮度，键盘亮度键也能用
 - **测速**：磁盘顺序和 4K 随机读写；网速、网络响应能力和延迟，默认连就近节点
@@ -58,7 +61,7 @@
 - **开发环境**：各语言装了哪些版本、哪个在生效，PATH 体检一键修复，安装和切换版本
 - **项目 · 扩展与包 · 服务与端口**：git 仓库状态一览，编辑器扩展、Homebrew、全局包、MCP 配置，监听端口和容器
 - **AI 用量**：Codex、Claude Code 的订阅额度还剩多少，Claude Code、Codex、Antigravity 每天的 token 和按 API 价格折算的费用；另有桌面小组件
-- **MCP 服务器**：17 个工具，让 Claude Code、Cursor、Codex 等看懂这台 Mac，还能一起用你的任务看板
+- **MCP 服务器**：24 个工具，让 Claude Code、Cursor、Codex 等看懂这台 Mac，还能一起用你的任务看板和笔记
 
 **界面**：通透的玻璃，背景是慢慢漂移的星空，窗口右下方画着一个星座（也可以换回形象主题自己的背景）；深浅两色，两套形象主题、每套六种主题色。开启“减弱动态效果”后动画全部停下。
 
@@ -95,11 +98,11 @@ swift test                    # 单元测试
 claude mcp add-json --scope user dafeiyu '{"command":"/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu","args":["mcp"]}'
 ```
 
-其中 13 个工具只读（开发环境、项目、端口、服务、扩展与包、磁盘、系统状态、AI 用量、任务），密钥会打码；另外 4 个任务工具（`create_task`、`update_task`、`log_progress`、`complete_task`）让 AI 工具往你的任务看板里建任务、边做边记进展，只改大肥鱼管家自己的任务文件，不能删任何东西。详见 [AI 工具接入（MCP）](https://anrans.github.io/dafeiyu-butler/guide.html?lang=zh#mcp)。
+其中 16 个工具只读（开发环境、项目、端口、服务、扩展与包、磁盘、系统状态、AI 用量、任务、笔记），密钥会打码；另外 4 个任务工具（`create_task`、`update_task`、`log_progress`、`complete_task`）让 AI 工具往你的任务看板里建任务、边做边记进展，4 个笔记工具（`create_note`、`append_to_note`、`update_note`、`add_database_row`）让它新建笔记、追加内容、往数据库里加一行，整段改写之前会把原来的版本留进历史版本。它们只改大肥鱼管家自己的任务和笔记文件，不能删任何东西。详见 [AI 工具接入（MCP）](https://anrans.github.io/dafeiyu-butler/guide.html?lang=zh#mcp)。
 
 ## 命令行
 
-App 里带着一个 `dafeiyu` 命令，位置是 `/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu`。`dafeiyu --help` 列出全部命令：智能清理预览、磁盘占用、开发环境、端口、AI 用量、测速、`dafeiyu tasks` 等，多数支持 `--json`。除了 `trash` 以外不删除任何东西。详见 [命令行与链接](https://anrans.github.io/dafeiyu-butler/guide.html?lang=zh#cli)。
+App 里带着一个 `dafeiyu` 命令，位置是 `/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu`。`dafeiyu --help` 列出全部命令：智能清理预览、磁盘占用、开发环境、端口、AI 用量、测速、`dafeiyu tasks`、`dafeiyu notes` 等，多数支持 `--json`。除了 `trash` 以外不删除任何东西。详见 [命令行与链接](https://anrans.github.io/dafeiyu-butler/guide.html?lang=zh#cli)。
 
 ## 安全
 

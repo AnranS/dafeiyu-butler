@@ -4,7 +4,7 @@ import PomeloCore
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, startup, projects, monitor, systemInfo, tasks, controls, mouse, display, speedTest, wallpaper, environment, repos, extensions, services, aiUsage, settings
+    case junk, spaceLens, largeFiles, duplicates, similarPhotos, uninstaller, startup, projects, monitor, systemInfo, tasks, notes, controls, mouse, display, speedTest, wallpaper, environment, repos, extensions, services, aiUsage, settings
 
     var id: String { rawValue }
 
@@ -22,6 +22,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .monitor: return LKey("系统监控")
         case .systemInfo: return LKey("本机信息")
         case .tasks: return LKey("任务")
+        case .notes: return LKey("笔记")
         case .controls: return LKey("控制中心")
         case .mouse: return LKey("鼠标增强")
         case .display: return LKey("显示器")
@@ -51,6 +52,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .monitor: return L("CPU、内存、网络、磁盘读写与进程")
         case .systemInfo: return L("这台电脑的硬件、系统、显示器、存储、网络、安全状态和外设")
         case .tasks: return L("任务看板：截止、提醒、清单和进展，AI 工具也能通过 MCP 列任务、记进展")
+        case .notes: return L("页面、块编辑器、数据库，存在本机的 Markdown 文件里")
         case .controls: return L("保持唤醒、音频设备和音量、常用系统开关、最耗电的应用")
         case .mouse: return L("平滑滚动、侧键前进后退、按住拖动切换桌面")
         case .display: return L("外接显示器的硬件亮度、对比度，键盘亮度键")
@@ -77,6 +79,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .monitor: return "gauge.with.dots.needle.67percent"
         case .systemInfo: return "info.circle"
         case .controls: return "switch.2"
+        case .notes: return "note.text"
         case .startup: return "power"
         case .tasks: return "checklist"
         case .mouse: return "computermouse"
@@ -95,7 +98,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     /// ⌘1…⌘0 给原来的模块，开发工具用 ⌥⌘1…
     var shortcutModifiers: EventModifiers {
         switch self {
-        case .environment, .repos, .extensions, .services, .aiUsage, .speedTest, .wallpaper, .tasks, .systemInfo, .controls, .startup: return [.command, .option]
+        case .environment, .repos, .extensions, .services, .aiUsage, .speedTest, .wallpaper, .tasks, .systemInfo, .controls, .startup, .notes: return [.command, .option]
         default: return .command
         }
     }
@@ -123,6 +126,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .systemInfo: return "9"
         case .controls: return "0"
         case .startup: return "-"
+        case .notes: return "="
         case .settings: return ","
         }
     }
@@ -228,6 +232,7 @@ final class AppModel {
     @ObservationIgnored lazy var systemInfo = SystemInfoModel(app: self)
     @ObservationIgnored lazy var controls = ControlsModel(app: self)
     @ObservationIgnored lazy var startup = StartupModel(app: self)
+    @ObservationIgnored lazy var notes = NotesModel(app: self)
     /// 定时自动清理（默认关闭）
     @ObservationIgnored lazy var autoCleaner = AutoCleaner(app: self)
 
@@ -385,7 +390,7 @@ final class AppModel {
         case .similarPhotos: similar.scan()
         case .uninstaller: uninstaller.loadApps()
         case .projects: projects.scan()
-        case .monitor, .mouse, .display, .settings, .speedTest, .wallpaper, .tasks, .systemInfo, .controls, .startup: break
+        case .monitor, .mouse, .display, .settings, .speedTest, .wallpaper, .tasks, .systemInfo, .controls, .startup, .notes: break
         case .environment: devEnv.scan()
         case .repos: repos.scan()
         case .extensions: extensions.reloadAll()
@@ -610,6 +615,7 @@ final class AppModel {
             "tasks": .tasks, "task": .tasks, "todo": .tasks, "board": .tasks,
             "systeminfo": .systemInfo, "system-info": .systemInfo, "sysinfo": .systemInfo, "info": .systemInfo,
             "about": .systemInfo, "hardware": .systemInfo,
+            "notes": .notes, "note": .notes, "notion": .notes, "docs": .notes,
             "startup": .startup, "login-items": .startup, "loginitems": .startup, "autostart": .startup,
             "controls": .controls, "control": .controls, "audio": .controls, "sound": .controls, "awake": .controls,
         ]
@@ -648,6 +654,8 @@ final class AppModel {
             if let id = query["id"], !id.isEmpty { taskBoard.open(id: id) }
             if query["filter"]?.lowercased() == "today" { taskBoard.filter = .today }
         }
+        // dafeiyu://notes?id=<页面 id>（笔记里“复制链接”复制的就是这个）
+        if section == .notes, let id = query["id"], NoteID.isValid(id) { notes.open(id) }
         // dafeiyu://speedtest?run=disk|net|all、dafeiyu://wallpaper?next=1
         if let action { perform(action) }
         defer {
@@ -727,6 +735,7 @@ final class AppModel {
         case .display, .wallpaper, .extensions, .services, .aiUsage, .tasks: return true
         case .systemInfo: return !systemInfo.loading
         case .startup: return !startup.loading
+        case .notes: return notes.loaded
         case .monitor, .mouse, .speedTest, .settings, .controls: return false   // 实时的 / 没有可刷新的
         }
     }
@@ -756,6 +765,7 @@ final class AppModel {
         case .tasks: taskBoard.reload()
         case .systemInfo: systemInfo.refresh()
         case .startup: startup.reload()
+        case .notes: notes.reload(full: true)
         case .monitor, .mouse, .speedTest, .settings, .controls: break
         }
     }

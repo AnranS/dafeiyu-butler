@@ -284,6 +284,8 @@ struct LauncherIconView: View {
             AsyncFileIcon(path: path, size: size)
         case .image(let img):
             Image(nsImage: img).resizable().scaledToFit().frame(width: size, height: size)
+        case .emoji(let e):
+            Text(e).font(.system(size: size * 0.78)).frame(width: size, height: size)
         case .symbol(let name, let color):
             ZStack {
                 RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(color.opacity(0.18))

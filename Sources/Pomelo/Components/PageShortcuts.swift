@@ -11,7 +11,7 @@ extension AppSection {
     /// 这一页有没有搜索框
     var hasSearchField: Bool {
         switch self {
-        case .uninstaller, .monitor, .wallpaper, .repos, .extensions, .tasks, .systemInfo, .startup: return true
+        case .uninstaller, .monitor, .wallpaper, .repos, .extensions, .tasks, .systemInfo, .startup, .notes: return true
         default: return false
         }
     }

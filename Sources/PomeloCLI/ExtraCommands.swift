@@ -14,7 +14,7 @@ enum ExtraCommands {
       ports                  正在监听的端口：进程、命令行、工作目录、对应的容器
       services               Homebrew 服务、容器、后台任务（LaunchAgents）
       mcp                    MCP 服务器（stdio）：让 Claude Code、Cursor 等 AI 工具只读地查询开发环境、项目、端口、服务、磁盘，
-                             以及列任务、记进展（只改大肥鱼管家自己的任务看板）
+                             以及列任务、记进展、读写笔记（只改大肥鱼管家自己的任务看板和笔记，不能删）
       display                显示器列表：调节方式、亮度、对比度
       brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）
       ai                     AI 用量：订阅额度还剩多少（Codex、Claude Code……）、什么时候重置，今天 / 7 天 / 30 天的 token 消耗
@@ -24,6 +24,7 @@ enum ExtraCommands {
                              网络的下载、上传和响应能力（macOS 自带的 networkQuality，约 20 秒）。不写 disk / net 就都测。
                              网络默认连就近节点（上传仍交给苹果分配的节点），--server apple 全部连苹果分配的节点
     """) + "\n" + AudioCommand.usage + "\n" + StartupCommand.usage + "\n" + SysInfoCommand.usage + "\n" + TasksCommand.usage
+        + "\n" + NotesCommand.usage
 
     /// 处理了返回 true
     static func handle(_ cmd: String, _ args: [String], json: Bool) -> Bool {
@@ -52,6 +53,8 @@ enum ExtraCommands {
             speedTest(args: Array(args.dropFirst(2)), json: json)
         case "tasks", "task", "todo":
             TasksCommand.run(Array(args.dropFirst(2)), json: json)
+        case "notes", "note":
+            NotesCommand.run(Array(args.dropFirst(2)), json: json)
         case "sysinfo", "info":
             SysInfoCommand.run(Array(args.dropFirst(2)), json: json)
         case "startup", "login-items":

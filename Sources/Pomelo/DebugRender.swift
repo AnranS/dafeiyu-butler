@@ -651,6 +651,29 @@ extension AppModel {
                     await shot("systemInfo-sample-bottom", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), scrollTo: 1)
                     await shot("systemInfo-sample-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
                     await shot("systemInfo-sample-narrow", view: RootView().environment(self), size: NSSize(width: 1000, height: 700))
+                case "notes-sample":
+                    notes.loadSample()
+                    section = .notes
+                    await shot("notes-sample", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    await shot("notes-sample-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
+                    notes.selection = "books"
+                    await wait(0.3)
+                    await shot("notes-sample-table", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    notes.activeView["books"] = "v2"
+                    await wait(0.3)
+                    await shot("notes-sample-board", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    notes.selection = "r1"
+                    await wait(0.3)
+                    await shot("notes-sample-row", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                case "notes-bench":
+                    notes.loadSample()
+                    section = .notes
+                    await NotesSelfTest.bench(notes, app: self, window: window, log: log)
+                case "notes-selftest":
+                    // 编辑器的块操作按顺序走一遍，逐条核对（示例数据模式：只在内存里改，不读写磁盘）
+                    notes.loadSample()
+                    section = .notes
+                    NotesSelfTest.run(notes)
                 case "console-sample":
                     tasks.loadSample()
                     let console = TaskConsoleView().environment(self).background(Theme.page)

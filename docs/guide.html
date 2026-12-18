@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>使用指南 · 大肥鱼管家</title>
-<meta name="description" content="大肥鱼管家使用指南：安装、权限、智能清理、空间透镜、大文件、重复文件、相似照片、应用卸载、项目清理、安全设计、系统监控、通知与定时清理、外观与星空背景、启动器、任务看板、鼠标增强、显示器亮度、测速、壁纸、开发环境、项目、扩展与服务、AI 用量、桌面小组件、AI 工具接入（MCP）、命令行与常见问题。Dafeiyu user guide: cleanup, monitoring, task board, speed test, wallpaper, dev environment, AI usage, widgets and MCP.">
+<meta name="description" content="大肥鱼管家使用指南：安装、权限、智能清理、空间透镜、大文件、重复文件、相似照片、应用卸载、项目清理、安全设计、系统监控、通知与定时清理、外观与星空背景、启动器、任务看板、笔记、鼠标增强、显示器亮度、测速、壁纸、开发环境、项目、扩展与服务、AI 用量、桌面小组件、AI 工具接入（MCP）、命令行与常见问题。Dafeiyu user guide: cleanup, monitoring, task board, notes, speed test, wallpaper, dev environment, AI usage, widgets and MCP.">
 <meta name="theme-color" content="#0b0b0d">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/icon-256.png">
@@ -67,6 +67,7 @@
     <a href="#settings"><span lang="zh-CN">设置一览</span><span lang="en">Settings reference</span></a>
     <a href="#launcher"><span lang="zh-CN">启动器与剪贴板历史</span><span lang="en">Launcher &amp; clipboard</span></a>
     <a href="#tasks"><span lang="zh-CN">任务看板</span><span lang="en">Task board</span></a>
+    <a href="#notes"><span lang="zh-CN">笔记</span><span lang="en">Notes</span></a>
     <a href="#mouse"><span lang="zh-CN">鼠标增强</span><span lang="en">Mouse</span></a>
     <a href="#display"><span lang="zh-CN">显示器亮度</span><span lang="en">Display brightness</span></a>
     <a href="#speedtest"><span lang="zh-CN">测速</span><span lang="en">Speed test</span></a>
@@ -950,8 +951,107 @@
       <p>Tasks live in <code>~/Library/Application Support/Dafeiyu/Tasks/tasks.json</code> (readable JSON). The app, the command line and the MCP server are separate processes: every change takes a file lock, re-reads the latest file, applies the change and replaces the file atomically, so simultaneous edits never overwrite each other. The app watches the folder (file system events, no polling), so changes made elsewhere appear immediately. Fields and tasks it doesn't recognize (written by a newer version) are kept as they are; if the file can't be read at all, it is saved aside as <code>tasks.json.corrupt-…</code> and the board starts empty, with a note on the page. Set <code>DAFEIYU_TASKS_FILE</code> to use another file while trying out MCP or writing scripts, without touching your real tasks.</p>
     </div>
 
-    <!-- 18 鼠标增强 -->
-    <h2 id="mouse"><span class="num">18</span><span lang="zh-CN">鼠标增强</span><span lang="en">Mouse (鼠标增强)</span></h2>
+    <!-- 18 笔记 -->
+    <h2 id="notes"><span class="num">18</span><span lang="zh-CN">笔记</span><span lang="en">Notes</span></h2>
+    <div lang="zh-CN">
+      <p>侧边栏 工具 › <strong>笔记</strong>（<kbd>⌥⌘=</kbd>，<code>dafeiyu://notes</code>）是一套像 Notion 那样的页面和数据库。全部存在这台 Mac 上，不联网、不用登录，每页就是一个 Markdown 文件。</p>
+      <h3>页面</h3>
+      <ul>
+        <li>左边是页面树：页面下面还能放页面，拖动排先后；“…”菜单里有新建子页面 / 子数据库、收藏、复制一份、移动到、复制链接（<code>dafeiyu://notes?id=…</code>）、在访达中显示、历史版本、删除。页面换了上级，正文里指向它的入口也跟着挪。</li>
+        <li>删掉的页面（连同下面的页面）进“最近删除”，可以恢复，也可以彻底删除。</li>
+        <li>页面可以设一个 emoji 图标；<kbd>⌘F</kbd> 搜所有页面的标题、正文和数据库里的值。停下来 0.6 秒自动保存。</li>
+      </ul>
+      <h3>块编辑器</h3>
+      <ul>
+        <li>正文一块一块组成：正文、一到三级标题、待办、项目符号、编号、折叠块、引用、提示框、代码（右上角选语言）、分隔线、图片、子页面。</li>
+        <li>打 <kbd>/</kbd> 弹出菜单（中文输入法下按这个键打出来的“、”也行），接着打字筛选（拼音也行），<kbd>↑</kbd><kbd>↓</kbd> 选、<kbd>↩</kbd> 确认、<kbd>Esc</kbd> 关；或者在行首直接打 Markdown 写法：<code># </code> <code>## </code> <code>### </code> <code>- </code> <code>1. </code> <code>[] </code> <code>&gt; </code> <code>```</code> <code>---</code>。</li>
+        <li><kbd>↩</kbd> 分块，列表和待办接着是同一种，空的一项再按 <kbd>↩</kbd> 退出列表；<kbd>⇧↩</kbd> 块内换行；在最前面按删除键，先变回正文、再和上一块合并；<kbd>Tab</kbd> / <kbd>⇧Tab</kbd> 缩进；<kbd>⌥⌘↑</kbd> <kbd>⌥⌘↓</kbd> 连同下面缩进的一起上下移；<kbd>⌘D</kbd> 复制一块；<kbd>⌘↩</kbd> 勾选待办、展开折叠块；<kbd>⌘Z</kbd> 撤销。左边的把手可以拖动换位置，也能点开这一块的菜单。</li>
+        <li>行内样式写成 Markdown 记号（记号显示得淡一些）：<kbd>⌘B</kbd> 粗体、<kbd>⌘I</kbd> 斜体、<kbd>⌘E</kbd> 行内代码、<kbd>⌘⇧X</kbd> 删除线、<kbd>⌘K</kbd> 链接；按住 <kbd>⌘</kbd> 点链接打开。</li>
+        <li>粘贴多行文字按 Markdown 拆成多块；粘贴或拖进来的图片存成这一页的附件。中文输入法正在组字时编辑器不打断。</li>
+      </ul>
+      <h3>数据库</h3>
+      <ul>
+        <li>数据库也是一个页面，里面每一行都是一个页面（点开能写正文，顶上是这一行的各个字段）。字段有标题、文本、数字、单选、多选、日期、勾选框、网址；新建的数据库带着“名称 / 状态 / 日期”三列。点表头改名、换类型、删字段。</li>
+        <li>视图有表格和看板两种，可以建好几个：每个视图有自己的筛选、排序和隐藏的字段；看板按一个单选字段分列，拖卡片换列。视图里有“是某个选项”的筛选时，新建的行自动带上这个选项。</li>
+      </ul>
+      <h3>启动器</h3>
+      <ul>
+        <li>在启动器里打字，结果里多一组“笔记”（标题、正文、数据库里的值），<kbd>↩</kbd> 打开那一页。</li>
+        <li>打 <code>记一笔 买牛奶</code>（或 <code>note …</code>、<code>inbox …</code>）回车，这一句带上时间记进“收件箱”页面，不用打开主窗口；收件箱不在了会重新建一个。</li>
+      </ul>
+      <h3>导入和导出</h3>
+      <ul>
+        <li>页面树上面的 <strong>+</strong> › 导入：Notion 导出的压缩包或文件夹（“Markdown &amp; CSV”格式，页面层级、图片和数据库都保留）、Markdown 文件或文件夹、CSV（变成一个数据库，按内容猜字段类型）。导入的东西放在一个新页面下面，不碰已有的页面。</li>
+        <li>页面的“…”菜单 › 导出：Markdown（这一页连同下面的页面和图片，存成一个文件夹，链接改成相对路径，别的 Markdown 编辑器能直接打开；数据库另存一份 CSV），或者 PDF（A4，网上的图片写成链接，不去下载）。“…”菜单里的“导入到这一页下面…”把导入的东西放进这一页。</li>
+        <li>导入的东西当成不可信的：里面的符号链接不跟过去，不会读到导入的文件夹外面去，太大的文件跳过，没导入的会列出来。</li>
+      </ul>
+      <h3>让 AI 工具一起用</h3>
+      <p>接入 MCP（见 <a href="#mcp">AI 工具接入</a>）后，Claude Code、Cursor、Codex 等可以列出和搜索笔记、读某一页（数据库给出字段、视图和行）、新建页面、在页面后面追加内容、改标题或整段改写正文、往数据库里加一行。它们不能删任何页面；整段改写之前，原来的那一版先留进这一页的历史版本。</p>
+      <h3>命令行</h3>
+    </div>
+    <div lang="en">
+      <p>The <strong>Notes</strong> (笔记) page under TOOLS (<kbd>⌥⌘=</kbd>, <code>dafeiyu://notes</code>) gives you Notion-style pages and databases. Everything stays on this Mac — no account, no network — and every page is a Markdown file.</p>
+      <h3>Pages</h3>
+      <ul>
+        <li>The page tree on the left nests pages inside pages; drag to reorder. The "…" menu creates sub-pages and sub-databases, adds to Favorites, duplicates, moves, copies a link (<code>dafeiyu://notes?id=…</code>), shows the file in Finder, opens the page history, or deletes. When a page moves to a new parent, its link block moves with it.</li>
+        <li>Deleted pages (with everything under them) go to Recently Deleted, where you can restore them or delete them for good.</li>
+        <li>Give a page an emoji icon; <kbd>⌘F</kbd> searches titles, text and database values across all pages. Changes are saved automatically after a 0.6-second pause.</li>
+      </ul>
+      <h3>Block editor</h3>
+      <ul>
+        <li>A page is made of blocks: text, headings 1–3, to-dos, bullets, numbered items, toggles, quotes, callouts, code (pick the language at the top right), dividers, images and sub-pages.</li>
+        <li>Type <kbd>/</kbd> for the block menu (with a Chinese input method, the "、" that key types works too) and keep typing to filter (pinyin works); <kbd>↑</kbd><kbd>↓</kbd> to pick, <kbd>↩</kbd> to choose, <kbd>Esc</kbd> to close. Or type Markdown at the start of a line: <code># </code> <code>## </code> <code>### </code> <code>- </code> <code>1. </code> <code>[] </code> <code>&gt; </code> <code>```</code> <code>---</code>.</li>
+        <li><kbd>↩</kbd> splits a block — lists and to-dos continue, and <kbd>↩</kbd> on an empty item leaves the list; <kbd>⇧↩</kbd> adds a line break inside a block. Delete at the start of a block first turns it back into text, then merges it into the one above. <kbd>Tab</kbd> / <kbd>⇧Tab</kbd> indent; <kbd>⌥⌘↑</kbd> <kbd>⌥⌘↓</kbd> move a block with its children; <kbd>⌘D</kbd> duplicates; <kbd>⌘↩</kbd> checks a to-do or opens a toggle; <kbd>⌘Z</kbd> undoes. Drag the handle on the left to move a block, or click it for the block menu.</li>
+        <li>Inline styles are written as Markdown (the markers are dimmed): <kbd>⌘B</kbd> bold, <kbd>⌘I</kbd> italic, <kbd>⌘E</kbd> inline code, <kbd>⌘⇧X</kbd> strikethrough, <kbd>⌘K</kbd> link; <kbd>⌘</kbd>-click opens a link.</li>
+        <li>Pasting several lines splits them into blocks as Markdown; pasted or dropped images are stored as attachments of the page. The editor never interrupts an input method while it is composing.</li>
+      </ul>
+      <h3>Databases</h3>
+      <ul>
+        <li>A database is a page whose rows are pages too (open a row to write in it; its fields are at the top). Field types: title, text, number, select, multi-select, date, checkbox and URL; a new database starts with Name / Status / Date. Click a column header to rename it, change its type or delete it.</li>
+        <li>Add as many table and board views as you like, each with its own filters, sorts and hidden fields; a board groups cards by a select field, and dragging a card changes it. When a view filters on "is &lt;option&gt;", new rows get that option.</li>
+      </ul>
+      <h3>Launcher</h3>
+      <ul>
+        <li>Typing in the launcher adds a Notes group (titles, text and database values); <kbd>↩</kbd> opens the page.</li>
+        <li>Type <code>note buy milk</code> (or <code>inbox …</code>, <code>记一笔 …</code>) and press <kbd>↩</kbd> to add that line, with the time, to your Inbox page without opening the main window; the inbox is recreated if it's gone.</li>
+      </ul>
+      <h3>Import &amp; export</h3>
+      <ul>
+        <li><strong>+</strong> above the page tree › Import: a Notion export as a zip or folder (the "Markdown &amp; CSV" format — page nesting, images and databases are kept), Markdown files or folders, or a CSV (it becomes a database, with field types guessed from the content). Everything lands under one new page; existing pages aren't touched.</li>
+        <li>A page's "…" menu › Export: Markdown (the page, its sub-pages and images in one folder, with relative links any Markdown editor can open; databases also get a CSV) or PDF (A4; web images become links and are never downloaded). "Import Into This Page…" in the same menu puts what you import under that page.</li>
+        <li>Imports are treated as untrusted: symbolic links inside them aren't followed, nothing outside the imported folder is read, oversized files are skipped, and anything left out is listed.</li>
+      </ul>
+      <h3>Working with AI tools</h3>
+      <p>Once connected over MCP (see <a href="#mcp">AI tools</a>), Claude Code, Cursor, Codex and others can list and search notes, read a page (a database comes with its fields, views and rows), create pages, append to a page, retitle it or replace its content, and add database rows. They can't delete pages, and before a page's content is replaced, the old version is kept in its history.</p>
+      <h3>Command line</h3>
+    </div>
+    <pre lang="zh-CN"><span class="p">$ </span>dafeiyu notes                           <span class="c"># 页面树；--all 连数据库里的行也列</span>
+<span class="p">$ </span>dafeiyu notes search 周报
+<span class="p">$ </span>dafeiyu notes show &lt;id|标题&gt;            <span class="c"># Markdown；数据库列成表格</span>
+<span class="p">$ </span>dafeiyu notes add "会议纪要" --parent &lt;id&gt; --content "- 第一条"
+<span class="p">$ </span>dafeiyu notes append &lt;id&gt; "- 又想到一条"   <span class="c"># 写 - 从标准输入读</span>
+<span class="p">$ </span>dafeiyu notes import ~/Downloads/Notion导出.zip   <span class="c"># 也可以是文件夹、.md、.csv；--parent 放到某页下面</span>
+<span class="p">$ </span>dafeiyu notes export &lt;id&gt; ~/Desktop/导出     <span class="c"># Markdown；写 xxx.pdf 就是 PDF；--all 导出全部</span></pre>
+    <pre lang="en"><span class="p">$ </span>dafeiyu notes                           <span class="c"># page tree; --all includes database rows</span>
+<span class="p">$ </span>dafeiyu notes search "weekly"
+<span class="p">$ </span>dafeiyu notes show &lt;id|title&gt;           <span class="c"># Markdown; databases as a table</span>
+<span class="p">$ </span>dafeiyu notes add "Meeting notes" --parent &lt;id&gt; --content "- first point"
+<span class="p">$ </span>dafeiyu notes append &lt;id&gt; "- one more"   <span class="c"># - reads from stdin</span>
+<span class="p">$ </span>dafeiyu notes import ~/Downloads/Notion-export.zip   <span class="c"># or a folder, .md, .csv; --parent puts it under a page</span>
+<span class="p">$ </span>dafeiyu notes export &lt;id&gt; ~/Desktop/export     <span class="c"># Markdown; name it xxx.pdf for a PDF; --all for everything</span></pre>
+    <div lang="zh-CN">
+      <p>都支持 <code>--json</code>。<code>notes add --parent</code> 写的是数据库时，是往里加一行。导入、导出和 App 里的一样（见上面）。</p>
+      <h3>存储和历史版本</h3>
+      <p>笔记存在 <code>~/Library/Application Support/Dafeiyu/Notes</code>：每页一个 <code>&lt;id&gt;.md</code>，开头一段 JSON 写标题、图标、上级、数据库的字段和视图，正文是普通 Markdown（折叠块是 <code>&lt;details&gt;</code>，提示框是 <code>&lt;aside&gt;</code>），别的编辑器也能打开、改了这边马上跟着变。图片在 <code>assets/</code>，最近删除在 <code>.trash/</code>。App、命令行、MCP 服务器是不同的进程：写之前加文件锁，整个文件原子替换。别处改了你正在编辑、还没存的页面时，以你手上的为准，另一版留进历史版本；页面“…”菜单 › 历史版本 能看每一份、换回去（换之前当前这一版也先留一份），每页最多留 20 份。试用 MCP、写脚本时可以用环境变量 <code>DAFEIYU_NOTES_DIR</code> 换一个文件夹。</p>
+    </div>
+    <div lang="en">
+      <p>All with <code>--json</code>. With <code>notes add --parent</code> pointing at a database, the new page becomes a row. Import and export work the same as in the app (see above).</p>
+      <h3>Storage &amp; history</h3>
+      <p>Notes live in <code>~/Library/Application Support/Dafeiyu/Notes</code>: one <code>&lt;id&gt;.md</code> per page, starting with a JSON block for the title, icon, parent and a database's fields and views, followed by plain Markdown (toggles are <code>&lt;details&gt;</code>, callouts <code>&lt;aside&gt;</code>). Other editors can open them, and edits made there show up right away. Images are in <code>assets/</code>, Recently Deleted in <code>.trash/</code>. The app, the command line and the MCP server are separate processes, so every write takes a file lock and replaces the file atomically. If something else changes a page while you have unsaved edits in it, your version wins and the other one goes into the page history; the page's "…" menu › History shows every version and can bring one back (keeping the current one first), up to 20 per page. Set <code>DAFEIYU_NOTES_DIR</code> to use another folder while trying out MCP or writing scripts.</p>
+    </div>
+
+    <!-- 19 鼠标增强 -->
+    <h2 id="mouse"><span class="num">19</span><span lang="zh-CN">鼠标增强</span><span lang="en">Mouse (鼠标增强)</span></h2>
     <div lang="zh-CN">
       <p>让普通鼠标用起来像触控板：平滑滚动、按住修饰键横向滚动或缩放、侧键前进后退、按住侧键拖动切换桌面。只接管普通鼠标的滚轮和中键 / 侧键，<strong>触控板、妙控鼠标和左右键不受影响</strong>。默认关闭，在侧边栏“鼠标增强”页右上角打开。</p>
       <h3>滚动</h3>
@@ -1023,8 +1123,8 @@
       <p><strong>Under the hood:</strong> a <code>CGEventTap</code> on its own thread plus a <code>CADisplayLink</code> animation synced to the display (one frame every 4.16 ms measured on a 240 Hz display). Scroll distances come from closed-form "constant speed + friction" curves; unit tests cover the scroll physics, trackpad phases, the button state machine and settings import.</p>
     </div>
 
-    <!-- 19 显示器亮度 -->
-    <h2 id="display"><span class="num">19</span><span lang="zh-CN">显示器亮度</span><span lang="en">Display brightness</span></h2>
+    <!-- 20 显示器亮度 -->
+    <h2 id="display"><span class="num">20</span><span lang="zh-CN">显示器亮度</span><span lang="en">Display brightness</span></h2>
     <div lang="zh-CN">
       <p>侧边栏 工具 › <strong>显示器</strong>（<kbd>⌘0</kbd>）列出每台显示器的分辨率、刷新率和调节方式，可以直接拖动亮度和对比度。</p>
       <table>
@@ -1060,8 +1160,8 @@
       <p><strong>Can't read or change it?</strong> Enable DDC/CI in the monitor's own menu; many monitors lock brightness in HDR mode, and monitors with auto brightness / ambient light sensing change it back on their own.</p>
     </div>
 
-    <!-- 20 测速 -->
-    <h2 id="speedtest"><span class="num">20</span><span lang="zh-CN">测速</span><span lang="en">Speed test</span></h2>
+    <!-- 21 测速 -->
+    <h2 id="speedtest"><span class="num">21</span><span lang="zh-CN">测速</span><span lang="en">Speed test</span></h2>
     <div lang="zh-CN">
       <p>侧边栏 工具 › <strong>测速</strong>（<kbd>⌥⌘6</kbd>，<code>dafeiyu://speedtest</code>；加 <code>?run=disk</code>、<code>net</code> 或 <code>all</code> 直接开始）。启动器里输入“测网速”“测磁盘速度”也行。</p>
       <h3>磁盘</h3>
@@ -1117,8 +1217,8 @@
     <div lang="zh-CN"><p><code>--path</code> 测某个目录所在的磁盘（默认启动盘），<code>--size</code> 默认 1 GB。加 <code>--json</code> 输出 JSON，网络结果里有 <code>server</code>（下载连的哪种节点：nearby / apple）、<code>appleEndpoint</code>（苹果分配的那个节点）和 <code>fellBack</code>（想用就近节点但没测成，这次改用了苹果分配的节点）。</p></div>
     <div lang="en"><p><code>--path</code> tests the disk a folder is on (the startup disk by default); <code>--size</code> defaults to 1 GB. With <code>--json</code>, network results include <code>server</code> (which kind of node the download used: nearby / apple), <code>appleEndpoint</code> (the Apple-assigned node) and <code>fellBack</code> (the nearby node failed, so the Apple-assigned one was used instead).</p></div>
 
-    <!-- 21 壁纸 -->
-    <h2 id="wallpaper"><span class="num">21</span><span lang="zh-CN">壁纸</span><span lang="en">Wallpaper</span></h2>
+    <!-- 22 壁纸 -->
+    <h2 id="wallpaper"><span class="num">22</span><span lang="zh-CN">壁纸</span><span lang="en">Wallpaper</span></h2>
     <div lang="zh-CN">
       <p>侧边栏 工具 › <strong>壁纸</strong>（<kbd>⌥⌘7</kbd>，<code>dafeiyu://wallpaper</code>，加 <code>?next=1</code> 直接换一张；启动器里输入“换一张壁纸”）。功能设计参考了 macOS 壁纸应用 Pap.er，代码为独立实现。</p>
       <h3>图从哪来</h3>
@@ -1176,8 +1276,8 @@
       <p class="note">Wallpapers you set are stored in <code>~/Library/Application Support/Dafeiyu/Wallpapers</code> (up to 24 kept besides favorites); thumbnails are cached in <code>~/Library/Caches/Dafeiyu/Wallpapers</code>, and originals downloaded for the large preview in <code>~/Library/Caches/Dafeiyu/WallpaperPreviews</code> (up to 8). The network is used only while the page is open or auto-change is on, and requests carry no personal information. Image credits are in <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/CREDITS.md">CREDITS.md</a>.</p>
     </div>
 
-    <!-- 22 开发环境 -->
-    <h2 id="devenv"><span class="num">22</span><span lang="zh-CN">开发环境</span><span lang="en">Dev environment</span></h2>
+    <!-- 23 开发环境 -->
+    <h2 id="devenv"><span class="num">23</span><span lang="zh-CN">开发环境</span><span lang="en">Dev environment</span></h2>
     <div lang="zh-CN">
       <p>侧边栏 开发 › <strong>开发环境</strong>（<kbd>⌥⌘1</kbd>）。大肥鱼管家先跑一次你的登录 shell，拿到和终端里一模一样的 PATH，再检测 Node、Python、Rust、Go、Java、.NET、Ruby、Deno、Bun、Swift / Xcode 和 Android SDK。</p>
       <h3>总览</h3>
@@ -1221,8 +1321,8 @@
       </ul>
     </div>
 
-    <!-- 23 扩展与包、服务与端口 -->
-    <h2 id="extensions"><span class="num">23</span><span lang="zh-CN">扩展与包、服务与端口</span><span lang="en">Extensions &amp; services</span></h2>
+    <!-- 24 扩展与包、服务与端口 -->
+    <h2 id="extensions"><span class="num">24</span><span lang="zh-CN">扩展与包、服务与端口</span><span lang="en">Extensions &amp; services</span></h2>
     <div lang="zh-CN">
       <h3>扩展与包（<kbd>⌥⌘3</kbd>）</h3>
       <ul>
@@ -1256,8 +1356,8 @@
       <p>Anything that changes something asks first and shows the exact command, then streams its output in the task console. Commands run one at a time and the rest queue up (queued ones can be cancelled); with the console in the background, the bottom of the sidebar shows what is running, done or failed — click it to return to the console.</p>
     </div>
 
-    <!-- 24 项目、开发小工具与脚本命令 -->
-    <h2 id="repos"><span class="num">24</span><span lang="zh-CN">项目、开发小工具与脚本命令</span><span lang="en">Projects, quick tools &amp; scripts</span></h2>
+    <!-- 25 项目、开发小工具与脚本命令 -->
+    <h2 id="repos"><span class="num">25</span><span lang="zh-CN">项目、开发小工具与脚本命令</span><span lang="en">Projects, quick tools &amp; scripts</span></h2>
     <div lang="zh-CN">
       <h3>项目（<kbd>⌥⌘2</kbd>）</h3>
       <p>在项目目录（设置 › 开发，和“项目清理”共用，默认是主目录）里找出所有 git 仓库（含工作树），按最近活动 / 最近打开 / 名称排序。每行显示分支、改动数、未推送 / 未拉取的提交、技术栈，以及项目声明的版本（<code>.nvmrc</code>、<code>.python-version</code>、<code>package.json</code> 的 engines、<code>pyproject.toml</code>、<code>go.mod</code>、<code>rust-toolchain.toml</code>、<code>.tool-versions</code>……），本机没有符合的版本时标红。查状态用 <code>git status --no-optional-locks</code>，不会在仓库里留下锁文件。</p>
@@ -1324,8 +1424,8 @@ docker compose restart "$1"</pre>
       </ul>
     </div>
 
-    <!-- 25 AI 用量 -->
-    <h2 id="ai"><span class="num">25</span><span lang="zh-CN">AI 用量</span><span lang="en">AI usage</span></h2>
+    <!-- 26 AI 用量 -->
+    <h2 id="ai"><span class="num">26</span><span lang="zh-CN">AI 用量</span><span lang="en">AI usage</span></h2>
     <div lang="zh-CN">
       <p>侧边栏 开发 › <strong>AI 用量</strong>（<kbd>⌥⌘5</kbd>，<code>dafeiyu://ai</code>）分两块：订阅还剩多少，以及用了多少 token。只读本机文件；不读、也不发送任何登录凭据（不读 <code>~/.codex/auth.json</code>、钥匙串，不调用额度接口）。</p>
       <h3>订阅余量</h3>
@@ -1399,8 +1499,8 @@ docker compose restart "$1"</pre>
       </ul>
     </div>
 
-    <!-- 26 桌面小组件 -->
-    <h2 id="widgets"><span class="num">26</span><span lang="zh-CN">桌面小组件</span><span lang="en">Desktop widgets</span></h2>
+    <!-- 27 桌面小组件 -->
+    <h2 id="widgets"><span class="num">27</span><span lang="zh-CN">桌面小组件</span><span lang="en">Desktop widgets</span></h2>
     <figure class="glass" style="max-width:560px"><img lang="zh-CN" src="assets/widgets-dark.png" width="1000" height="1000" alt="桌面小组件（示例数据）" loading="lazy"><img lang="en" src="assets/widgets-dark-en.png" width="1000" height="1000" alt="Desktop widgets (sample data)" loading="lazy">
       <figcaption><span lang="zh-CN">AI 余量、今日 Token、电脑状态的小号和中号（示例数据）。</span><span lang="en">AI Quota, Tokens Today and Mac Status in small and medium sizes (sample data).</span></figcaption></figure>
     <div lang="zh-CN">
@@ -1424,14 +1524,16 @@ docker compose restart "$1"</pre>
       <p class="note">Widgets run in the system sandbox and can only read the snapshot Dafeiyu writes to <code>~/Library/Application Support/Dafeiyu/Widgets/snapshot.json</code> (no emails or other account details); disk and memory are read live. While Dafeiyu runs it refreshes the snapshot every 10 minutes, and the widgets use the app's language. With an ad-hoc signed build macOS may not load the widgets; <code>install_local.sh</code> signs with the Apple Development certificate from your keychain when there is one.</p>
     </div>
 
-    <!-- 27 AI 工具接入（MCP） -->
-    <h2 id="mcp"><span class="num">27</span><span lang="zh-CN">AI 工具接入（MCP）</span><span lang="en">AI tools (MCP)</span></h2>
+    <!-- 28 AI 工具接入（MCP） -->
+    <h2 id="mcp"><span class="num">28</span><span lang="zh-CN">AI 工具接入（MCP）</span><span lang="en">AI tools (MCP)</span></h2>
     <div lang="zh-CN">
-      <p><code>dafeiyu mcp</code> 是一个 <a href="https://modelcontextprotocol.io">MCP</a> 服务器。接入后，Claude Code、Cursor、Codex、Gemini CLI 等 AI 编程工具可以直接问大肥鱼管家这台 Mac 的情况，不用猜，也不用跑一堆命令；还能和你共用 <a href="#tasks">任务看板</a>。一共 17 个工具：</p>
+      <p><code>dafeiyu mcp</code> 是一个 <a href="https://modelcontextprotocol.io">MCP</a> 服务器。接入后，Claude Code、Cursor、Codex、Gemini CLI 等 AI 编程工具可以直接问大肥鱼管家这台 Mac 的情况，不用猜，也不用跑一堆命令；还能和你共用 <a href="#tasks">任务看板</a> 和 <a href="#notes">笔记</a>。一共 24 个工具：</p>
       <ul>
-        <li><strong>13 个只读</strong>：只查询，不安装、不删除、不结束进程、不改配置。</li>
-        <li><strong>4 个任务看板的写入工具</strong>（<code>create_task</code>、<code>update_task</code>、<code>log_progress</code>、<code>complete_task</code>）：只改大肥鱼管家自己的任务文件，不能删任务。它们在 <code>tools/list</code> 里标着 <code>readOnlyHint: false</code>、<code>destructiveHint: false</code>，客户端可以据此决定要不要先问你。</li>
+        <li><strong>16 个只读</strong>：只查询，不安装、不删除、不结束进程、不改配置。</li>
+        <li><strong>4 个任务看板的写入工具</strong>（<code>create_task</code>、<code>update_task</code>、<code>log_progress</code>、<code>complete_task</code>）：只改大肥鱼管家自己的任务文件，不能删任务。</li>
+        <li><strong>4 个笔记的写入工具</strong>（<code>create_note</code>、<code>append_to_note</code>、<code>update_note</code>、<code>add_database_row</code>）：只改大肥鱼管家自己的笔记文件，不能删页面；整段改写正文之前先把原来的版本留进历史版本。</li>
       </ul>
+      <p>写入工具在 <code>tools/list</code> 里标着 <code>readOnlyHint: false</code>、<code>destructiveHint: false</code>，客户端可以据此决定要不要先问你。</p>
       <table>
         <tr><th>工具</th><th>返回什么</th></tr>
         <tr><td><code>dev_environment</code></td><td>各语言（Node、Python、Rust、Go、Java、.NET、Ruby、Deno、Bun、Swift、Android SDK）终端里实际用的版本和路径、装了哪些、从哪来；shell、PATH、DEVTOOLS_HOME</td></tr>
@@ -1451,8 +1553,15 @@ docker compose restart "$1"</pre>
         <tr><td><code>update_task</code> ✎</td><td>改任务的任意字段；清单可以加项、勾选、取消、删除；传 null 清掉截止、提醒、项目</td></tr>
         <tr><td><code>log_progress</code> ✎</td><td>记一笔进展（AI 边做边记），可以顺便勾掉清单项、填进度百分比、改成卡住；待办的会变成进行中</td></tr>
         <tr><td><code>complete_task</code> ✎</td><td>完成任务，可以附一句收尾的话</td></tr>
+        <tr><td><code>list_notes</code></td><td>顶层页面；给了上级就列它下面的页面（数据库列它的行）；给了文字就按标题找任意一层的页面，带路径</td></tr>
+        <tr><td><code>search_notes</code></td><td>全文搜索标题、正文和数据库里的值，带路径和命中的那一段</td></tr>
+        <tr><td><code>get_note</code></td><td>一个页面（id 或唯一的标题）：正文的 Markdown、路径、子页面、历史版本有几份；数据库的行带各个字段的值，数据库带字段、视图和行</td></tr>
+        <tr><td><code>create_note</code> ✎</td><td>新建页面：标题、Markdown 正文、上级、emoji 图标；有上级时在上级正文最后加一个入口</td></tr>
+        <tr><td><code>append_to_note</code> ✎</td><td>在页面最后追加 Markdown，原来的内容不动</td></tr>
+        <tr><td><code>update_note</code> ✎</td><td>改标题、图标，或者整段换掉正文（换之前先留一份历史版本）</td></tr>
+        <tr><td><code>add_database_row</code> ✎</td><td>往数据库里加一行：字段按名字对上，单选 / 多选的选项没有就新建；所有值先检查完才写</td></tr>
       </table>
-      <p>✎ 是会改动任务看板的工具。</p>
+      <p>✎ 是会改动任务看板或笔记的工具。</p>
       <h3>接入</h3>
       <ol>
         <li>打开 设置 › 开发 › <strong>AI 工具接入（MCP）</strong>，列出本机检测到的工具。</li>
@@ -1462,11 +1571,13 @@ docker compose restart "$1"</pre>
       <p>手动接入 Claude Code，或给其他支持 MCP 的工具点“复制 JSON 配置”粘贴进去：</p>
     </div>
     <div lang="en">
-      <p><code>dafeiyu mcp</code> is an <a href="https://modelcontextprotocol.io">MCP</a> server. Once connected, AI coding tools such as Claude Code, Cursor, Codex and Gemini CLI can ask Dafeiyu about this Mac instead of guessing or running a pile of commands, and share your <a href="#tasks">task board</a> with you. There are 17 tools:</p>
+      <p><code>dafeiyu mcp</code> is an <a href="https://modelcontextprotocol.io">MCP</a> server. Once connected, AI coding tools such as Claude Code, Cursor, Codex and Gemini CLI can ask Dafeiyu about this Mac instead of guessing or running a pile of commands, and share your <a href="#tasks">task board</a> and <a href="#notes">notes</a> with you. There are 24 tools:</p>
       <ul>
-        <li><strong>13 read-only tools</strong>: they inspect; they never install, delete, stop processes or edit configs.</li>
-        <li><strong>4 task board write tools</strong> (<code>create_task</code>, <code>update_task</code>, <code>log_progress</code>, <code>complete_task</code>): they only change Dafeiyu's own task file and cannot delete tasks. <code>tools/list</code> marks them <code>readOnlyHint: false</code>, <code>destructiveHint: false</code>, so clients can decide whether to ask you first.</li>
+        <li><strong>16 read-only tools</strong>: they inspect; they never install, delete, stop processes or edit configs.</li>
+        <li><strong>4 task board write tools</strong> (<code>create_task</code>, <code>update_task</code>, <code>log_progress</code>, <code>complete_task</code>): they only change Dafeiyu's own task file and cannot delete tasks.</li>
+        <li><strong>4 note write tools</strong> (<code>create_note</code>, <code>append_to_note</code>, <code>update_note</code>, <code>add_database_row</code>): they only change Dafeiyu's own note files and cannot delete pages; before a page's content is replaced, the old version goes into its history.</li>
       </ul>
+      <p><code>tools/list</code> marks the write tools <code>readOnlyHint: false</code>, <code>destructiveHint: false</code>, so clients can decide whether to ask you first.</p>
       <table>
         <tr><th>Tool</th><th>Returns</th></tr>
         <tr><td><code>dev_environment</code></td><td>For Node, Python, Rust, Go, Java, .NET, Ruby, Deno, Bun, Swift and the Android SDK: the version and path your terminal actually uses, every installed version and where it came from; shell, PATH, DEVTOOLS_HOME</td></tr>
@@ -1486,8 +1597,15 @@ docker compose restart "$1"</pre>
         <tr><td><code>update_task</code> ✎</td><td>Change any field; add / check / uncheck / remove checklist items; pass null to clear the due date, reminder or project</td></tr>
         <tr><td><code>log_progress</code> ✎</td><td>Add a progress note (how an AI tool tracks its work), optionally ticking checklist items, setting a percentage or marking it blocked; a to-do task moves to In Progress</td></tr>
         <tr><td><code>complete_task</code> ✎</td><td>Mark a task done, optionally with a closing note</td></tr>
+        <tr><td><code>list_notes</code></td><td>Top-level pages; with a parent, the pages under it (a database's rows); with text, pages at any depth whose title matches, with their path</td></tr>
+        <tr><td><code>search_notes</code></td><td>Full-text search over titles, text and database values, with the path and the matching snippet</td></tr>
+        <tr><td><code>get_note</code></td><td>One page (by id or unique title): its content as Markdown, path, sub-pages and number of history versions; a row also gets its field values, a database its fields, views and rows</td></tr>
+        <tr><td><code>create_note</code> ✎</td><td>Create a page: title, Markdown content, parent, emoji icon; a link to it is added at the end of the parent</td></tr>
+        <tr><td><code>append_to_note</code> ✎</td><td>Append Markdown to the end of a page, leaving the rest as it is</td></tr>
+        <tr><td><code>update_note</code> ✎</td><td>Change the title or icon, or replace the content (the old version is kept in the page history first)</td></tr>
+        <tr><td><code>add_database_row</code> ✎</td><td>Add a row to a database: fields are matched by name, missing select / multi-select options are created, and every value is checked before anything is written</td></tr>
       </table>
-      <p>✎ marks the tools that change the task board.</p>
+      <p>✎ marks the tools that change the task board or notes.</p>
       <h3>Connecting</h3>
       <ol>
         <li>Open Settings › Develop › <strong>AI tools (MCP)</strong> (AI 工具接入), which lists the tools found on this Mac.</li>
@@ -1514,10 +1632,10 @@ docker compose restart "$1"</pre>
       <p><strong>Protocol:</strong> 2026-07-28 (stateless, <code>server/discover</code>) plus 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05 (<code>initialize</code> handshake). Logs go to stderr only; tool calls run in parallel in the background.</p>
     </div>
 
-    <!-- 28 命令行与链接 -->
-    <h2 id="cli"><span class="num">28</span><span lang="zh-CN">命令行与链接</span><span lang="en">Command line &amp; links</span></h2>
-    <div lang="zh-CN"><p><code>dafeiyu</code> 使用同一套引擎，随 App 安装在 <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>，<code>dafeiyu --help</code> 列出全部命令。除了 <code>trash</code> 之外<strong>只输出结果，从不删除</strong>（<code>speedtest</code> 会写一个临时文件，测完删除；<code>tasks</code> 只改大肥鱼管家自己的任务看板；<code>audio</code>、<code>brightness</code> 带参数时改系统的声音 / 亮度设置，<code>startup disable|enable</code> 改后台项目的开关），适合先看看能清出多少。界面语言设成什么，命令行就用什么语言输出。</p></div>
-    <div lang="en"><p><code>dafeiyu</code> uses the same engine and ships inside the app at <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>; <code>dafeiyu --help</code> lists every command. Apart from <code>trash</code>, it <strong>only prints results and never deletes anything</strong> (<code>speedtest</code> writes a temporary file and deletes it when done; <code>tasks</code> only changes Dafeiyu's own task board; <code>audio</code> and <code>brightness</code> with arguments change the system's sound / brightness settings, and <code>startup disable|enable</code> flips a background item's switch) — handy for a quick look at what could be freed. It speaks whichever interface language you chose in the app.</p></div>
+    <!-- 29 命令行与链接 -->
+    <h2 id="cli"><span class="num">29</span><span lang="zh-CN">命令行与链接</span><span lang="en">Command line &amp; links</span></h2>
+    <div lang="zh-CN"><p><code>dafeiyu</code> 使用同一套引擎，随 App 安装在 <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>，<code>dafeiyu --help</code> 列出全部命令。除了 <code>trash</code> 之外<strong>只输出结果，从不删除</strong>（<code>speedtest</code> 会写一个临时文件，测完删除；<code>tasks</code>、<code>notes</code> 只改大肥鱼管家自己的任务看板和笔记；<code>audio</code>、<code>brightness</code> 带参数时改系统的声音 / 亮度设置，<code>startup disable|enable</code> 改后台项目的开关），适合先看看能清出多少。界面语言设成什么，命令行就用什么语言输出。</p></div>
+    <div lang="en"><p><code>dafeiyu</code> uses the same engine and ships inside the app at <code>Dafeiyu.app/Contents/Helpers/dafeiyu</code>; <code>dafeiyu --help</code> lists every command. Apart from <code>trash</code>, it <strong>only prints results and never deletes anything</strong> (<code>speedtest</code> writes a temporary file and deletes it when done; <code>tasks</code> and <code>notes</code> only change Dafeiyu's own task board and notes; <code>audio</code> and <code>brightness</code> with arguments change the system's sound / brightness settings, and <code>startup disable|enable</code> flips a background item's switch) — handy for a quick look at what could be freed. It speaks whichever interface language you chose in the app.</p></div>
     <pre><span class="p">$ </span>alias dafeiyu=/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu
 <span class="p">$ </span>dafeiyu --help
 <span class="p">$ </span>dafeiyu junk -v</pre>
@@ -1539,29 +1657,31 @@ docker compose restart "$1"</pre>
       <tr><td><code>ai</code> · <code>statusline [-- …]</code></td><td><span lang="zh-CN">AI 用量；给 Claude Code 当状态栏命令（见 <a href="#ai">AI 用量</a>）</span><span lang="en">AI usage; the Claude Code status line command (see <a href="#ai">AI usage</a>)</span></td></tr>
       <tr><td><code>speedtest [disk|net]</code></td><td><span lang="zh-CN">测速：<code>--size 256m|1g|4g</code>、<code>--path</code>、<code>--server nearby|apple</code>（见 <a href="#speedtest">测速</a>）</span><span lang="en">Speed test: <code>--size 256m|1g|4g</code>, <code>--path</code>, <code>--server nearby|apple</code> (see <a href="#speedtest">Speed test</a>)</span></td></tr>
       <tr><td><code>tasks</code> · <code>tasks list|show|add|note|move|done</code></td><td><span lang="zh-CN">任务看板：现在该做什么，以及增改任务（见 <a href="#tasks">任务看板</a>）</span><span lang="en">Task board: what to do now, plus adding and updating tasks (see <a href="#tasks">Task board</a>)</span></td></tr>
+      <tr><td><code>notes</code> · <code>notes list|search|show|add|append|import|export</code></td><td><span lang="zh-CN">笔记：页面树、搜索、看一页，新建页面（或往数据库加一行）、追加内容，导入 Notion / Markdown / CSV，导出 Markdown / PDF（见 <a href="#notes">笔记</a>）</span><span lang="en">Notes: the page tree, search, show a page, create a page (or a database row), append to a page, import Notion / Markdown / CSV, export Markdown / PDF (see <a href="#notes">Notes</a>)</span></td></tr>
       <tr><td><code>audio</code> · <code>audio output|input &lt;device&gt;</code> · <code>audio volume [value]</code> · <code>audio mute|mic [on|off|toggle]</code></td><td><span lang="zh-CN">音频设备列表、默认设备、音量和静音；换默认输出 / 输入设备（名字的一部分或编号）；调音量（<code>60</code>、<code>+10</code>、<code>-10</code>）；输出 / 麦克风静音</span><span lang="en">Audio devices, defaults, volume and mute; switch the default output / input (part of a name, or its number); set the volume (<code>60</code>, <code>+10</code>, <code>-10</code>); mute the output / microphone</span></td></tr>
       <tr><td><code>startup [--login]</code> · <code>startup disable|enable &lt;label&gt;</code></td><td><span lang="zh-CN">开机自启项：后台项目是不是停用了、在不在跑（<code>--login</code> 连登录时打开的应用一起列）；停用 / 启用一个用户的后台项目（不删文件）</span><span lang="en">Startup items: background items, whether they're disabled or running (<code>--login</code> adds the apps opened at login); disable / enable one of your background items (no file is deleted)</span></td></tr>
       <tr><td><code>sysinfo [--reveal] [--quick] [category…]</code></td><td><span lang="zh-CN">本机信息：硬件、系统、处理器、内存、显示器、存储、网络、电池、安全状态和外设；序列号、地址、电脑名这些标识默认打码，<code>--reveal</code> 才显示；写分类的英文名只看那几类（<code>sysinfo storage network</code>）</span><span lang="en">System info: hardware, system, processor, memory, displays, storage, network, battery, security status and peripherals. Identifiers (serial numbers, addresses, the computer name) are masked unless you pass <code>--reveal</code>; name categories to see only those (<code>sysinfo storage network</code>)</span></td></tr>
       <tr><td><code>mcp</code></td><td><span lang="zh-CN">给 AI 工具用的 MCP 服务器（见 <a href="#mcp">AI 工具接入</a>）</span><span lang="en">MCP server for AI tools (see <a href="#mcp">AI tools</a>)</span></td></tr>
       <tr><td><code>version</code></td><td><span lang="zh-CN">版本号</span><span lang="en">Version</span></td></tr>
     </table>
-    <div lang="zh-CN"><p>加 <code>--json</code> 输出机器可读的 JSON（<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code> <code>ai</code> <code>speedtest</code> <code>tasks</code> <code>sysinfo</code> <code>audio</code> <code>startup</code>），带 <code>schema</code> 版本号，字段只增不改，方便脚本和其他工具调用；<code>extensions</code> 的 JSON 里不包含 MCP 的原始配置。</p>
+    <div lang="zh-CN"><p>加 <code>--json</code> 输出机器可读的 JSON（<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code> <code>ai</code> <code>speedtest</code> <code>tasks</code> <code>notes</code> <code>sysinfo</code> <code>audio</code> <code>startup</code>），带 <code>schema</code> 版本号，字段只增不改，方便脚本和其他工具调用；<code>extensions</code> 的 JSON 里不包含 MCP 的原始配置。</p>
       <h3><code>dafeiyu://</code> 链接</h3>
       <p>快捷指令、Alfred、Raycast 或脚本可以用链接打开大肥鱼管家的某个页面或启动器。链接只会打开页面或开始扫描，<strong>从不删除任何东西</strong>。</p>
       <p>有三个链接会改东西：调亮度（<code>brightness?set=</code> / <code>?step=</code>）、开始测速（<code>speedtest?run=</code>）、换壁纸（<code>wallpaper?next=1</code>）。它们从别的程序发来时会先问你：不允许 / 允许 / 始终允许这个来源；选过“始终允许”的来源在设置 › 通用 › 链接里可以收回。做什么只看链接自己写了什么，不看 App 当时停在哪一页。终端和脚本里的 <code>open</code> 发完就退出、认不出是谁，统一算“命令行和脚本”；写脚本更适合直接用命令行 <code>dafeiyu brightness 60</code>、<code>dafeiyu speedtest</code>。</p></div>
-    <div lang="en"><p>Add <code>--json</code> for machine-readable output (<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code> <code>ai</code> <code>speedtest</code> <code>tasks</code> <code>sysinfo</code> <code>audio</code> <code>startup</code>). Output carries a <code>schema</code> version and fields are only ever added, so scripts and other tools can rely on it; the <code>extensions</code> JSON leaves out raw MCP configs.</p>
+    <div lang="en"><p>Add <code>--json</code> for machine-readable output (<code>junk</code> <code>tree</code> <code>large</code> <code>apps</code> <code>leftovers</code> <code>projects</code> <code>disk</code> <code>monitor</code> <code>version</code> <code>trash</code> <code>env</code> <code>doctor</code> <code>repos</code> <code>extensions</code> <code>ports</code> <code>services</code> <code>display</code> <code>ai</code> <code>speedtest</code> <code>tasks</code> <code>notes</code> <code>sysinfo</code> <code>audio</code> <code>startup</code>). Output carries a <code>schema</code> version and fields are only ever added, so scripts and other tools can rely on it; the <code>extensions</code> JSON leaves out raw MCP configs.</p>
       <h3><code>dafeiyu://</code> links</h3>
       <p>Shortcuts, Alfred, Raycast or scripts can open a Dafeiyu page or the launcher with a link. Links only open a page or start a scan — <strong>they never delete anything</strong>.</p>
       <p>Three links change something: brightness (<code>brightness?set=</code> / <code>?step=</code>), starting a speed test (<code>speedtest?run=</code>) and changing the wallpaper (<code>wallpaper?next=1</code>). When another program sends one of these, Dafeiyu asks first: Don't Allow / Allow / Always Allow this source. Sources you always allow can be removed in Settings › General › Links. What happens depends only on the link itself, never on which page the app is showing. An <code>open</code> command in Terminal or a script exits right after sending, so it counts as "command line and scripts"; for scripts, <code>dafeiyu brightness 60</code> and <code>dafeiyu speedtest</code> are a better fit.</p></div>
     <pre><span class="p">$ </span>open "dafeiyu://junk?scan=1"
 <span class="p">$ </span>open "dafeiyu://uninstaller?app=com.example.SomeApp"
 <span class="p">$ </span>open "dafeiyu://tasks?id=&lt;task id&gt;"
+<span class="p">$ </span>open "dafeiyu://notes?id=&lt;page id&gt;"
 <span class="p">$ </span>open "dafeiyu://clipboard"</pre>
-    <div lang="zh-CN"><p>页面名：<code>junk</code> <code>spacelens</code> <code>large-files</code> <code>duplicates</code> <code>similar</code> <code>uninstaller</code> <code>projects</code> <code>monitor</code> <code>settings</code> <code>mouse</code>（鼠标增强）<code>display</code> <code>env</code> <code>repos</code> <code>extensions</code> <code>services</code> <code>ai</code> <code>speedtest</code> <code>wallpaper</code> <code>tasks</code>，以及 <code>launcher</code>（启动器）和 <code>clipboard</code>（剪贴板历史）。<code>scan=1</code> 对智能清理、空间透镜、大文件、项目清理有效；<code>app=</code> 在卸载页选中指定应用；<code>tasks?id=</code> 打开某个任务；<code>settings?tab=dev</code> 打开设置的某一页（<code>general</code> <code>cleaning</code> <code>launcher</code> <code>dev</code> <code>about</code>）；<code>brightness?set=60</code> / <code>?step=-10</code> 调亮度；<code>speedtest?run=disk|net|all</code> 开始测速；<code>wallpaper?next=1</code> 换一张壁纸。</p></div>
-    <div lang="en"><p>Pages: <code>junk</code> <code>spacelens</code> <code>large-files</code> <code>duplicates</code> <code>similar</code> <code>uninstaller</code> <code>projects</code> <code>monitor</code> <code>settings</code> <code>mouse</code> <code>display</code> <code>env</code> <code>repos</code> <code>extensions</code> <code>services</code> <code>ai</code> <code>speedtest</code> <code>wallpaper</code> <code>tasks</code>, plus <code>launcher</code> and <code>clipboard</code>. <code>scan=1</code> works for Smart Clean, Space Lens, Large Files and Project Cleanup; <code>app=</code> selects an app in the Uninstaller; <code>tasks?id=</code> opens a task; <code>settings?tab=dev</code> opens a settings tab (<code>general</code> <code>cleaning</code> <code>launcher</code> <code>dev</code> <code>about</code>); <code>brightness?set=60</code> / <code>?step=-10</code> adjusts brightness; <code>speedtest?run=disk|net|all</code> starts a speed test; <code>wallpaper?next=1</code> changes the wallpaper.</p></div>
+    <div lang="zh-CN"><p>页面名：<code>junk</code> <code>spacelens</code> <code>large-files</code> <code>duplicates</code> <code>similar</code> <code>uninstaller</code> <code>projects</code> <code>monitor</code> <code>settings</code> <code>mouse</code>（鼠标增强）<code>display</code> <code>env</code> <code>repos</code> <code>extensions</code> <code>services</code> <code>ai</code> <code>speedtest</code> <code>wallpaper</code> <code>tasks</code> <code>notes</code>，以及 <code>launcher</code>（启动器）和 <code>clipboard</code>（剪贴板历史）。<code>scan=1</code> 对智能清理、空间透镜、大文件、项目清理有效；<code>app=</code> 在卸载页选中指定应用；<code>tasks?id=</code> 打开某个任务；<code>notes?id=</code> 打开某个笔记页面；<code>settings?tab=dev</code> 打开设置的某一页（<code>general</code> <code>cleaning</code> <code>launcher</code> <code>dev</code> <code>about</code>）；<code>brightness?set=60</code> / <code>?step=-10</code> 调亮度；<code>speedtest?run=disk|net|all</code> 开始测速；<code>wallpaper?next=1</code> 换一张壁纸。</p></div>
+    <div lang="en"><p>Pages: <code>junk</code> <code>spacelens</code> <code>large-files</code> <code>duplicates</code> <code>similar</code> <code>uninstaller</code> <code>projects</code> <code>monitor</code> <code>settings</code> <code>mouse</code> <code>display</code> <code>env</code> <code>repos</code> <code>extensions</code> <code>services</code> <code>ai</code> <code>speedtest</code> <code>wallpaper</code> <code>tasks</code> <code>notes</code>, plus <code>launcher</code> and <code>clipboard</code>. <code>scan=1</code> works for Smart Clean, Space Lens, Large Files and Project Cleanup; <code>app=</code> selects an app in the Uninstaller; <code>tasks?id=</code> opens a task; <code>notes?id=</code> opens a note page; <code>settings?tab=dev</code> opens a settings tab (<code>general</code> <code>cleaning</code> <code>launcher</code> <code>dev</code> <code>about</code>); <code>brightness?set=60</code> / <code>?step=-10</code> adjusts brightness; <code>speedtest?run=disk|net|all</code> starts a speed test; <code>wallpaper?next=1</code> changes the wallpaper.</p></div>
 
-    <!-- 29 从源码构建与参与开发 -->
-    <h2 id="source"><span class="num">29</span><span lang="zh-CN">从源码构建与参与开发</span><span lang="en">Building from source &amp; contributing</span></h2>
+    <!-- 30 从源码构建与参与开发 -->
+    <h2 id="source"><span class="num">30</span><span lang="zh-CN">从源码构建与参与开发</span><span lang="en">Building from source &amp; contributing</span></h2>
     <div lang="zh-CN">
       <p>构建需要 Xcode 26 及以上（用到了 macOS 26 SDK 的 Liquid Glass 接口）；生成的 App 在 macOS 14 及以上运行，旧系统自动退回毛玻璃效果。没有第三方依赖。</p>
     </div>
@@ -1680,8 +1800,8 @@ Resources/                   Info.plist, the icon (Icon/dafeiyu.png is the artwo
       </ul>
     </div>
 
-    <!-- 30 常见问题 -->
-    <h2 id="faq"><span class="num">30</span><span lang="zh-CN">常见问题</span><span lang="en">FAQ</span></h2>
+    <!-- 31 常见问题 -->
+    <h2 id="faq"><span class="num">31</span><span lang="zh-CN">常见问题</span><span lang="en">FAQ</span></h2>
     <div lang="zh-CN">
       <h3>Pomelo 柚子清理去哪了？</h3>
       <p>2.0 起改名为<strong>大肥鱼管家</strong>（英文名 Dafeiyu），图标是“爱干饭的鲸鱼女仆”大肥鱼：App 是 <code>Dafeiyu.app</code>，命令行工具是 <code>dafeiyu</code>，链接是 <code>dafeiyu://</code>。从旧版本升级时，设置和系统授权都保留；数据目录从 <code>~/Library/Application Support/Pomelo</code> 自动搬到 <code>…/Dafeiyu</code>；env.sh 里旧的托管段照常生效，下次修改时换成新标记；旧的 <code>pomelo://</code> 链接和脚本里的 <code>@pomelo.</code> 写法也还能用。</p>

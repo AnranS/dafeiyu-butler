@@ -6,23 +6,29 @@ public struct PomeloMCPSettings: Sendable {
     public var ignoredPaths: [String]
     /// 任务看板的文件（默认 Application Support 里那份；环境变量 DAFEIYU_TASKS_FILE 可以换）
     public var tasksFile: String
+    /// 笔记的文件夹（默认 Application Support 里那个；环境变量 DAFEIYU_NOTES_DIR 可以换）
+    public var notesDirectory: String
 
-    public init(projectRoots: [String], ignoredPaths: [String] = [], tasksFile: String = TaskStore.defaultPath) {
+    public init(projectRoots: [String], ignoredPaths: [String] = [], tasksFile: String = TaskStore.defaultPath,
+                notesDirectory: String = NoteStore.defaultDirectory) {
         self.projectRoots = projectRoots
         self.ignoredPaths = ignoredPaths
         self.tasksFile = tasksFile
+        self.notesDirectory = notesDirectory
     }
 }
 
 /// 大肥鱼管家给 AI 工具（Claude Code、Cursor、Codex……）用的 MCP 服务器：查询本机的开发环境（只读），
-/// 以及用户自己的任务看板（列任务、该做什么、新建、更新、记进展、完成；不能删）。
+/// 用户自己的任务看板（列任务、该做什么、新建、更新、记进展、完成；不能删），
+/// 以及用户自己的笔记（列、搜、读，新建、追加、改写、数据库加一行；不能删，改写正文前留旧版本）。
 public enum PomeloMCP {
     // l10n:keep 下面是英文，只带中文名
     public static let instructions = """
-    Dafeiyu (大肥鱼管家) is a macOS utility that knows this Mac's developer environment and keeps the user's personal task board. \
-    All tools are read-only (they inspect; they never install, delete, stop or change anything) except the task tools \
-    create_task, update_task, log_progress and complete_task, which only change the user's own Dafeiyu task board (nothing \
-    else on the Mac, and no task can be deleted over MCP). Prefer the read-only tools over guessing or running many shell commands: \
+    Dafeiyu (大肥鱼管家) is a macOS utility that knows this Mac's developer environment and keeps the user's personal task board \
+    and notes. All tools are read-only (they inspect; they never install, delete, stop or change anything) except the task tools \
+    create_task, update_task, log_progress and complete_task, which only change the user's own Dafeiyu task board, and the note \
+    tools create_note, append_to_note, update_note and add_database_row, which only change the user's own Dafeiyu notes (nothing \
+    else on the Mac; no task or note can be deleted over MCP). Prefer the read-only tools over guessing or running many shell commands: \
     dev_environment (which Node/Python/Go/Rust/Java/... versions are installed and which one the user's login shell actually uses), \
     dev_doctor (PATH and toolchain problems, with exact fix commands), list_projects / project_details (the user's git repositories, \
     declared tool versions, running dev servers, build artifacts), listening_ports (what is using a port), dev_services \
@@ -33,7 +39,11 @@ public enum PomeloMCP {
     shows exactly what will run and asks for confirmation. Task board: when the user asks what to do next, call task_agenda; \
     list_tasks / get_task to look tasks up; create_task when the user asks you to remember or plan something; while you work \
     on a task, call log_progress after each meaningful step (it can tick checklist items and set a percentage) and \
-    complete_task when it is finished. The user sees every change live in the Dafeiyu app, marked as made by an AI tool.
+    complete_task when it is finished. The user sees every task change live in the Dafeiyu app, marked as made by an AI tool. \
+    Notes are the user's Notion-like pages and databases, stored as Markdown files on this Mac: search_notes or list_notes to \
+    find a note, get_note to read it as Markdown (for a database: its columns and rows); append_to_note to add to a page, \
+    create_note for a new page, update_note to rename or rewrite one (the previous version is kept in its history), \
+    add_database_row to add a row to a database. The user sees note changes live in the Dafeiyu app.
     """
 
     public static func server(version: String, settings: @escaping @Sendable () -> PomeloMCPSettings) -> MCPServer {
@@ -44,8 +54,10 @@ public enum PomeloMCP {
     public static func tools(settings: @escaping @Sendable () -> PomeloMCPSettings) -> [MCPTool] {
         [devEnvironment, devDoctor, listProjects(settings), projectDetails, listeningPorts, devServices, installedPackages,
          diskOverview(settings), systemStatus, aiUsage]
-            // 任务看板的工具排在最后（加在后面，前面的顺序不变）
+            // 任务看板的工具排在后面（加在后面，前面的顺序不变）
             + taskTools(store: { TaskStore(path: settings().tasksFile) })
+            // 笔记的工具接在任务后面
+            + noteTools(store: { NoteStore(directory: settings().notesDirectory) })
     }
 
     // MARK: - dev_environment
