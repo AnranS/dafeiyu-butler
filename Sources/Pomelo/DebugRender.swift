@@ -724,6 +724,66 @@ extension AppModel {
                     await shot("controls-sample-light", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), dark: false)
                     await shot("controls-sample-narrow", view: RootView().environment(self), size: NSSize(width: 1000, height: 700))
                     controls.stopAwake()
+                case "agents-sample":
+                    // 智能体状态提醒和编程智能体：全是示例数据（不读事件文件、不碰 Claude Code / Codex 的配置、不跑任何命令）
+                    agentSessions.loadSample()
+                    devEnv.loadCodingAgentsSample()
+                    for dark in [true, false] {
+                        let suffix = dark ? "" : "-light"
+                        @MainActor func panel(_ v: some View, width: CGFloat) -> some View {
+                            v.padding(24).frame(width: width, alignment: .topLeading).background(Theme.page).environment(self)
+                                .momentsAppearance(dark ? .dark : .light)
+                        }
+                        await shot("agents-section" + suffix, view: panel(AgentSessionsSection(), width: 980), size: NSSize(width: 980, height: 470), dark: dark)
+                        await shot("agents-setup" + suffix, view: panel(AgentHooksSetupCard(), width: 980), size: NSSize(width: 980, height: 230), dark: dark)
+                        await shot("agents-card" + suffix, view: panel(AgentSessionsCard {}, width: 380), size: NSSize(width: 380, height: 300), dark: dark)
+                        await shot("agents-clis" + suffix, view: panel(CodingAgentsCard(), width: 980), size: NSSize(width: 980, height: 420), dark: dark)
+                        await shot("agents-hooks-form" + suffix, view: Form { AgentHooksSection() }.formStyle(.grouped).environment(self)
+                                    .momentsAppearance(dark ? .dark : .light).background(Theme.page), size: NSSize(width: 820, height: 420), dark: dark)
+                    }
+                    // 菜单栏：有两个会话在等你时最前面多一列（单色 / 彩色，浅色和深色菜单栏）
+                    let columns = [agentSessions.menuBarColumn ?? MenuBarColumn(top: "?", bottom: "?"),
+                                   MenuBarColumn(top: "↑ 12K/s", bottom: "↓ 3.4M/s", isNetwork: true),
+                                   MenuBarColumn(top: L("内存"), bottom: "61%", fraction: 0.61, metric: .memory)]
+                    let avatar = SkinMenuBarAvatar.image(ThemeSkin.current)
+                    let bars = VStack(alignment: .leading, spacing: 0) {
+                        ForEach([false, true], id: \.self) { dark in
+                            VStack(alignment: .leading, spacing: 6) {
+                                Image(nsImage: MenuBarLabelImage.make(columns, avatar: avatar, dark: dark))
+                                    .foregroundStyle(dark ? Color.white : Color.black)
+                                Image(nsImage: MenuBarLabelImage.make(columns, avatar: avatar, dark: dark, colored: true))
+                            }
+                            .padding(10).frame(width: 260, alignment: .leading)
+                            .background(dark ? Color(white: 0.13) : Color(white: 0.92))
+                        }
+                    }
+                    .scaleEffect(3, anchor: .topLeading)
+                    .frame(width: 780, height: (22 * 2 + 6 + 20) * 2 * 3, alignment: .topLeading)
+                    await shot("agents-menubar", view: bars, size: NSSize(width: 780, height: (22 * 2 + 6 + 20) * 2 * 3), dark: false)
+                case "agents-live":
+                    // 端到端检查：别的进程（这里直接用 AgentEventSpool）往事件文件里写 → App 盯着文件、更新会话表、菜单栏计数，
+                    // 换文件（超过上限改名）也不丢。只在 DAFEIYU_AGENTS_DIR 指向 /tmp 下的文件夹时跑
+                    let dir = AgentEventSpool.defaultDirectory
+                    guard dir.hasPrefix("/tmp/") || dir.hasPrefix("/private/tmp/") else { log("agents-live: set DAFEIYU_AGENTS_DIR=/tmp/…"); continue }
+                    var spool = AgentEventSpool(directory: dir)
+                    spool.maxBytes = 2000
+                    spool.append(AgentEvent(time: Date().timeIntervalSince1970 - 30, agent: .claude, session: "old", event: "PermissionRequest", cwd: "/tmp/x"))
+                    agentSessions.start()
+                    await wait(1)
+                    log("agents-live backlog: \(agentSessions.sessions.map { "\($0.sessionID)=\($0.status.rawValue)" }) waiting=\(agentSessions.waitingCount)")
+                    let now = Date().timeIntervalSince1970
+                    spool.append(AgentEvent(time: now, agent: .codex, session: "live", event: "UserPromptSubmit", cwd: "/tmp/y"))
+                    await wait(0.6)
+                    log("agents-live after prompt: \(agentSessions.sessions.map { "\($0.sessionID)=\($0.status.rawValue)" })")
+                    spool.append(AgentEvent(time: now + 1, agent: .codex, session: "live", event: "PermissionRequest", cwd: "/tmp/y"))
+                    await wait(0.6)
+                    log("agents-live after permission: waiting=\(agentSessions.waitingCount) column=\(agentSessions.menuBarColumn?.bottom ?? "-")")
+                    for i in 0..<40 {
+                        spool.append(AgentEvent(time: now + 2 + Double(i) * 0.01, agent: .claude, session: "burst\(i % 3)", event: i % 2 == 0 ? "PostToolUse" : "Stop", cwd: "/tmp/z"))
+                    }
+                    spool.append(AgentEvent(time: now + 3, agent: .codex, session: "live", event: "Stop", cwd: "/tmp/y", reply: "ok"))
+                    await wait(1)
+                    log("agents-live after rotation: \(agentSessions.sessions.map { "\($0.sessionID)=\($0.status.rawValue)" }) waiting=\(agentSessions.waitingCount) rotated=\(Paths.exists(spool.rotatedFile))")
                 case let p where p.hasPrefix("settings-"):
                     guard let tab = SettingsTab(name: String(p.dropFirst("settings-".count))) else { log("unknown page \(page)"); continue }
                     section = .settings

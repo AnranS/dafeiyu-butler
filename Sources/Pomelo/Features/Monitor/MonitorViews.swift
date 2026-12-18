@@ -108,6 +108,8 @@ struct MonitorPopover: View {
 
     private func cards(_ s: MonitorSnapshot) -> some View {
         VStack(spacing: 10) {
+            // 有智能体会话时放在最上面（在等你的要一眼看到）
+            if !model.agentSessions.sessions.isEmpty { AgentSessionsCard { openMain(.aiUsage) } }
             diskCard(s)
             if !model.display.items.isEmpty { brightnessCard }
             controlsCard

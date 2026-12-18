@@ -22,8 +22,13 @@ struct AIUsageView: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    // 智能体会话：打开过钩子（或者有会话）才放在最上面；还没打开时在页面底部放一张说明卡片
+                    let agents = model.agentSessions
+                    let agentsOn = agents.hooks.values.contains(where: \.installed) || !agents.sessions.isEmpty
+                    if agentsOn { AgentSessionsSection() }
                     QuotaSection()
                     TokenSection()
+                    if !agentsOn && agents.hooks.values.contains(where: \.present) { AgentHooksSetupCard() }
                     FooterNote(L("只读本机文件：Codex 的会话记录、Claude Code 状态栏存下的额度、Persona 汇总的额度（装了 Persona 时），以及 Claude Code、Codex、Antigravity 会话记录里的用量数字（Antigravity 还从它的会话索引里查每个会话的工作目录）。不读、也不发送任何登录凭据，不保存对话内容。额度的算法参考 Persona：同一账号按“窗口长度 + 重置时间”合并，节奏按时间均匀消耗来比。"))
                     FooterNote(L("费用按 Anthropic、OpenAI 官网的 API 标准价折算（价格表 \(AIPricing.updated)），订阅用户实际不按这个付费；缓存写入按 5 分钟缓存价。要补充或修改价格，编辑 \(Paths.display(AIPricing.overridesPath))。项目按会话启动时的工作目录统计。"))
                 }
@@ -35,6 +40,8 @@ struct AIUsageView: View {
         // 窗口关到后台、被挡住时也算“没在看”：回到 5 分钟刷新一次
         .whileOnScreen { visible in
             if visible { m.appear() } else { m.disappear() }
+            // 智能体的钩子装没装：第一次打开这一页时读一次（设置里改了会自己重读）
+            if visible && !model.agentSessions.hooksLoaded { model.agentSessions.refreshHooks() }
         }
     }
 }
@@ -227,7 +234,7 @@ private struct ClaudeSetupCard: View {
                 }
                 Spacer()
             }
-            Text("Claude Code 只把 5 小时 / 每周额度交给“状态栏命令”，不写进任何文件。把状态栏命令设成下面这条，它会把额度存下来（只存额度这一项），再显示一行“模型 · 目录 · 5h 23% · 7d 41%”。已经有状态栏命令的话，写成 dafeiyu statusline -- 原来的命令，显示的还是原来的内容。大肥鱼管家不会自己改 ~/.claude/settings.json。")
+            Text("Claude Code 只把 5 小时 / 每周额度交给“状态栏命令”，不写进任何文件。把状态栏命令设成下面这条，它会把额度存下来（只存额度这一项），再显示一行“模型 · 目录 · 5h 23% · 7d 41%”。已经有状态栏命令的话，写成 dafeiyu statusline -- 原来的命令，显示的还是原来的内容。状态栏命令大肥鱼管家不会替你改。")
                 .font(.uiCaption).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
             Text(m.statusLineSnippet)
                 .font(.geistMono(11.5)).foregroundStyle(Theme.ink2).textSelection(.enabled)

@@ -201,7 +201,7 @@ public enum MCPConfigs {
     }
 
     /// TOML 的基本字符串：反斜杠、引号、换行和其他控制字符都要转义（原样写进去的话这一行就不是合法的 TOML 了）
-    static func tomlString(_ s: String) -> String {
+    public static func tomlString(_ s: String) -> String {
         var out = "\""
         for u in s.unicodeScalars {
             switch u {

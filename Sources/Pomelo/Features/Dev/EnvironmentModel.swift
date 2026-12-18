@@ -14,6 +14,9 @@ final class EnvironmentModel {
     private(set) var findings: [DoctorFinding] = []
     private(set) var managed = ManagedEnvConfig()
     private(set) var lastScan: Date?
+    /// 编程智能体的命令行（Claude Code、Codex……）：版本、登录状态。工具链检测完再查，结果按可执行文件缓存
+    private(set) var codingAgents: [CodingAgentCLI] = []
+    private(set) var agentsScanning = false
     /// 操作后的一句说明（例如“已写入 env.sh，新开的终端生效”）。“开发环境”和“扩展与包”两页都显示它
     var notice: String?
     /// 上面这句说的是“没成”时记下原话：页面据此用警示的样子显示。别处直接给 notice 赋值的按普通说明算
@@ -78,12 +81,42 @@ final class EnvironmentModel {
                 self.managed = managed
                 self.lastScan = Date()
                 self.phase = .ready
+                self.scanCodingAgents(env: env, refreshAuth: refreshEnv)
                 // Python 能装哪些版本要问 uv，得等登录环境解析出来。第一次打开页面时环境还没好，
                 // 以前就不去取了，“安装新版本”菜单一直停在“正在获取版本列表…”
                 if (self.pythonVersions ?? []).isEmpty, env.which("uv") != nil { self.loadReleases(.python) }
             }
         }
     }
+
+    /// 查一遍编程智能体（每个命令最多等 3 秒，一起跑）。refreshAuth：重新问登录状态（否则用 10 分钟内问过的）
+    func scanCodingAgents(env: LoginEnvironment, refreshAuth: Bool) {
+        guard !agentsScanning else { return }
+        agentsScanning = true
+        Task.detached(priority: .utility) {
+            let list = CodingAgents.scan(env: env, refreshAuth: refreshAuth)
+            await MainActor.run {
+                self.codingAgents = list
+                self.agentsScanning = false
+            }
+        }
+    }
+
+    #if DEBUG
+    /// 调试截图用的示例（不运行任何命令）
+    func loadCodingAgentsSample() {
+        codingAgents = [
+            CodingAgentCLI(name: "Claude Code", command: "claude", path: "/Users/demo/.local/bin/claude", version: "2.1.0",
+                           auth: .signedIn, authDetail: L("Claude 订阅账号")),
+            CodingAgentCLI(name: "Codex", command: "codex", path: "/opt/homebrew/bin/codex", version: "0.120.0", auth: .signedIn, authDetail: "ChatGPT"),
+            CodingAgentCLI(name: "Gemini CLI", command: "gemini", path: "/opt/homebrew/bin/gemini", version: "0.20.0", auth: .unsupported),
+            CodingAgentCLI(name: "Cursor Agent", command: "cursor-agent", path: "/Users/demo/.local/bin/cursor-agent", version: "2026.01.01",
+                           auth: .signedOut),
+            CodingAgentCLI(name: "Antigravity", command: "agy", installNote: L("在 Antigravity 应用里安装 agy 命令")),
+            CodingAgentCLI(name: "OpenCode", command: "opencode", installCommand: "curl -fsSL https://opencode.ai/install | bash"),
+        ]
+    }
+    #endif
 
     func scanIfNeeded() {
         if lastScan == nil || Date().timeIntervalSince(lastScan!) > 300 { scan(refreshEnv: lastScan != nil) }

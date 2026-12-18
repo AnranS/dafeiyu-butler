@@ -196,6 +196,8 @@ final class MonitorModel {
     @ObservationIgnored private let prefs: Preferences
     /// 保持唤醒开着时菜单栏上多出来的那一列（控制中心给）
     @ObservationIgnored var awakeColumn: (() -> (top: String, bottom: String)?)?
+    /// 有智能体会话在等你时多出来的那一列（AgentSessionsModel 给）
+    @ObservationIgnored var agentsColumn: (() -> MenuBarColumn?)?
     /// 菜单栏“AI 余量”的数据（AppModel 启动时接上）
     @ObservationIgnored var aiRemaining: () -> Double? = { nil }
     @ObservationIgnored private let sampler = SystemSampler()
@@ -306,6 +308,8 @@ final class MonitorModel {
                                                           aiSpeed: tokenSpeed?.speed())
         // 保持唤醒开着的时候在最前面加一列（收起时也留着）：免得开了忘了关
         if let awake = awakeColumn?() { columns.insert(MenuBarColumn(top: awake.top, bottom: awake.bottom), at: 0) }
+        // 有智能体在等你：放在最前面，收起时也留着（就是要让人看见）
+        if let agents = agentsColumn?() { columns.insert(agents, at: 0) }
         // 头像：设置里关掉了、但一项数字都没选（或收起了）时也留着，不然菜单栏上什么都没有、点不到
         let avatar: ThemeSkin? = prefs.menuBarMascot || columns.isEmpty ? prefs.themeSkin : nil
         // 彩色头像要自己判断菜单栏深浅（模板图由系统着色，不用判断）

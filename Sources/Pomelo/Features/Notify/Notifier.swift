@@ -2,7 +2,8 @@ import AppKit
 import PomeloCore
 import UserNotifications
 
-/// 系统通知：AI 额度快用完 / 用完 / 用得太快 / 已重置，磁盘空间不足，任务提醒（排法见 TaskNotifications）。点通知打开对应的页面。
+/// 系统通知：AI 额度快用完 / 用完 / 用得太快 / 已重置，磁盘空间不足，任务提醒（排法见 TaskNotifications），
+/// 智能体在等你 / 做完了（什么时候发见 AgentAlertRules）。点通知打开对应的页面。
 /// 每个额度窗口在一个重置周期里每种提醒只发一次；磁盘空间不足一天最多一次。
 /// 只有正式的 App 发通知（调试渲染、单元测试、独立 bundle id 的测试包都不发）。
 @MainActor
@@ -30,13 +31,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// 发一条通知；第一次会向系统请求通知权限。url 是点通知后打开的 dafeiyu:// 链接
-    func post(id: String, title: String, body: String, url: String) {
+    func post(id: String, title: String, body: String, url: String, extra: [String: String] = [:]) {
         guard enabled else { return }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
-        content.userInfo = ["url": url]
+        content.userInfo = extra.merging(["url": url]) { _, new in new }
         let request = UNNotificationRequest(identifier: id, content: content, trigger: nil)
         Task {
             let center = UNUserNotificationCenter.current()
@@ -132,6 +133,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         "\(a.provider)|\(a.name)|\(w.minutes)|\(w.model ?? "")"
     }
 
+    // MARK: 智能体
+
+    /// 智能体在等你 / 做完了。点通知切到会话所在的 App（终端、编辑器）；不知道在哪个 App 就打开“AI 用量”里的会话列表
+    func postAgent(id: String, title: String, body: String, activate bundleID: String?) {
+        post(id: id, title: title, body: body, url: "dafeiyu://agents", extra: bundleID.map { ["activate": $0] } ?? [:])
+    }
+
     // MARK: 磁盘空间
 
     /// 可用空间低于 10%（或不到 20 GB）时提醒，一天最多一次
@@ -169,6 +177,14 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             default:
                 break
             }
+        }
+        // 智能体的通知：会话所在的 App 还开着就切过去
+        if let bundleID = info["activate"] as? String {
+            let activated = await MainActor.run { () -> Bool in
+                guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first else { return false }
+                return app.activate()
+            }
+            if activated { return }
         }
         guard let link = info["url"] as? String, let url = URL(string: link) else { return }
         await MainActor.run { _ = NSWorkspace.shared.open(url) }

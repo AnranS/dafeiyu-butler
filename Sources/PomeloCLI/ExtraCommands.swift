@@ -19,6 +19,9 @@ enum ExtraCommands {
       brightness [值] [显示器]  查看 / 设置亮度：60 设为 60%，+10 / -10 相对调节；显示器可写名字的一部分或编号（默认全部）
       ai                     AI 用量：订阅额度还剩多少（Codex、Claude Code……）、什么时候重置，今天 / 7 天 / 30 天的 token 消耗
       statusline [-- 命令]   Claude Code 的状态栏命令：把订阅额度存给大肥鱼管家，显示一行状态；-- 后面接原来的状态栏命令
+      agents                 编程智能体：Claude Code、Codex 等命令行的版本和登录状态，以及正在进行的会话
+                             （会话要先在 设置 › 开发 › 智能体状态提醒 里打开）
+      hook <claude|codex>    智能体的钩子命令：由 Claude Code / Codex 调用，记下会话的状态，不用手动运行
       speedtest [disk|net] [--size 256m|1g|4g] [--path 目录] [--server nearby|apple]
                              测速：磁盘的顺序和 4K 随机读写（默认启动盘、1 GB，测完删除测试文件）；
                              网络的下载、上传和响应能力（macOS 自带的 networkQuality，约 20 秒）。不写 disk / net 就都测。
@@ -49,6 +52,8 @@ enum ExtraCommands {
             ai(json: json)
         case "statusline":
             statusLine(args: Array(CommandLine.arguments.dropFirst(2)))
+        case "agents", "agent":
+            agents(json: json)
         case "speedtest", "speed":
             speedTest(args: Array(args.dropFirst(2)), json: json)
         case "tasks", "task", "todo":
@@ -76,16 +81,23 @@ enum ExtraCommands {
         let devtoolsHome: String?
         let path: [String]
         let toolchains: [Toolchain]
+        /// 编程智能体的命令行：版本、登录状态
+        let codingAgents: [CodingAgentCLI]
     }
 
     static func devEnv(json: Bool) {
         let env = LoginEnvironment.current()
-        let list = ToolchainScanner(env: env).scan()
+        var list: [Toolchain] = [], agents: [CodingAgentCLI] = []
+        let group = DispatchGroup()
+        DispatchQueue.global(qos: .userInitiated).async(group: group) { list = ToolchainScanner(env: env).scan() }
+        DispatchQueue.global(qos: .userInitiated).async(group: group) { agents = CodingAgents.scan(env: env) }
+        group.wait()
         if json {
             JSONOut.emit(EnvJSON(shell: env.shell, shellStartup: env.startupTime, devtoolsHome: env.devtoolsHome,
-                                 path: env.path, toolchains: list))
+                                 path: env.path, toolchains: list, codingAgents: agents))
             return
         }
+        defer { printCodingAgents(agents) }
         print(L("shell \(env.shell)（启动 \(Int(env.startupTime * 1000)) ms）  开发环境目录 \(env.devtoolsHome.map(Paths.display) ?? L("未设置"))"))
         if let e = env.error { print("⚠️ \(e)") }
         for t in list where t.isInstalled {
@@ -124,6 +136,66 @@ enum ExtraCommands {
             case .trash(let title, let paths)?: print(L("    修复：\(title)（\(paths.count) 个）"))
             case nil: break
             }
+        }
+    }
+
+    // MARK: 编程智能体
+
+    static func printCodingAgents(_ agents: [CodingAgentCLI]) {
+        print(L("\n== 编程智能体"))
+        for a in agents {
+            guard let path = a.path else {
+                print(L("   ○ \(pad(a.name, 14)) 没有安装  \(a.installCommand.map { "$ \($0)" } ?? a.installNote ?? "")"))
+                continue
+            }
+            let auth: String
+            switch a.auth {
+            case .signedIn: auth = L("已登录") + (a.authDetail.map { " · \($0)" } ?? "")
+            case .signedOut: auth = L("未登录")
+            case .unknown: auth = L("登录状态未知")
+            case .unsupported: auth = ""
+            }
+            print("   ● \(pad(a.name, 14)) \(pad(a.version ?? "?", 20)) \(pad(auth, 22)) \(Paths.display(path))")
+        }
+    }
+
+    static func agents(json: Bool) {
+        let env = LoginEnvironment.current()
+        let clis = CodingAgents.scan(env: env, refreshAuth: true)
+        let table = AgentSessionTable.load()
+        if json {
+            struct Session: Encodable {
+                let agent: String
+                let sessionID: String
+                let cwd: String?
+                let status: String
+                let since: Date
+                let updated: Date
+                let preview: String?
+                let app: String?
+            }
+            struct J: Encodable {
+                let schema = JSONOut.schema
+                let codingAgents: [CodingAgentCLI]
+                let sessions: [Session]
+            }
+            JSONOut.emit(J(codingAgents: clis, sessions: table.sorted.map {
+                Session(agent: $0.agent.rawValue, sessionID: $0.sessionID, cwd: $0.cwd, status: $0.status.rawValue,
+                        since: $0.since, updated: $0.updated, preview: $0.preview, app: $0.appName)
+            }))
+            return
+        }
+        printCodingAgents(clis)
+        print(L("\n== 会话"))
+        let sessions = table.sorted
+        if sessions.isEmpty {
+            print("   " + L("没有正在进行的会话（要先在 设置 › 开发 › 智能体状态提醒 里打开 Claude Code / Codex 的钩子）"))
+        }
+        for s in sessions {
+            let project = AgentSessionText.project(cwd: s.cwd)
+            print("   \(pad(s.agent.title, 12)) \(pad(s.status.title, 8)) \(pad(project, 24)) \(DateText.relative(s.updated))"
+                  + (s.appName.map { "  · \($0)" } ?? ""))
+            if let p = s.preview { print("      \(AgentHookInput.clip(p, 100) ?? "")") }
         }
     }
 
