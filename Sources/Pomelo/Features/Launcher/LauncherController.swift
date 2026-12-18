@@ -1092,6 +1092,7 @@ final class LauncherController {
             .display: "Display brightness monitor DDC 显示器 亮度 对比度",  // l10n:keep 搜索关键词
             .environment: "Dev environment doctor PATH node python rust go java 开发环境 体检 版本",  // l10n:keep 搜索关键词
             .repos: "Projects repos git 项目 仓库",  // l10n:keep 搜索关键词
+            .terminals: "Terminals tmux sessions panes agents shell 终端 会话 窗格 智能体",  // l10n:keep 搜索关键词
             .extensions: "Extensions packages homebrew brew npm MCP vscode cursor 扩展 插件 包",  // l10n:keep 搜索关键词
             .services: "Services ports docker containers 端口 服务 容器",  // l10n:keep 搜索关键词
             .aiUsage: "AI usage tokens quota limits Claude Codex 用量 额度 余量 token 消耗",  // l10n:keep 搜索关键词

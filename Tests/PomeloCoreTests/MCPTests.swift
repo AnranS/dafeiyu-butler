@@ -175,7 +175,7 @@ final class MCPTests: XCTestCase {
 
     func testToolDefinitionsAreWellFormed() {
         let list = tools()
-        XCTAssertEqual(list.count, 27)
+        XCTAssertEqual(list.count, 28)
         XCTAssertTrue(list.contains { $0.name == "ai_usage" })   // 只检查定义：运行它会读本机真实的会话记录
         XCTAssertEqual(Set(list.map(\.name)).count, list.count)
         for t in list {

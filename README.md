@@ -59,7 +59,8 @@ One line each — the **[user guide](https://anrans.github.io/dafeiyu-butler/gui
 - **Dev environment** — every installed language version and the one in use, a PATH health check with fixes, install and switch versions.
 - **Projects · Extensions & packages · Services & ports** — your git repos at a glance, editor extensions, Homebrew, global packages, MCP configs, ports and containers.
 - **AI Usage** — Codex and Claude Code quota left, daily tokens for Claude Code, Codex and Antigravity, cost at API prices; desktop widgets; opt-in alerts when a Claude Code or Codex session is waiting for you or done
-- **MCP server** — 27 tools that let Claude Code, Cursor, Codex and friends look at this Mac, work with your task board and notes, and create or clean up git worktrees.
+- **Terminals** (experimental) — every project and worktree gets its own terminals in Dafeiyu's own tmux server: a wall of live screens with agent status, type into any of them, attach in iTerm.
+- **MCP server** — 28 tools that let Claude Code, Cursor, Codex and friends look at this Mac, work with your task board and notes, create or clean up git worktrees, and list your terminals.
 
 **Looks** — clear glass over a slowly drifting starry sky, with a constellation at the bottom right of the window (or the theme's own background); dark or light, two character themes with six accents each. Animations stop with Reduce Motion.
 

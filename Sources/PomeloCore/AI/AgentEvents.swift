@@ -79,10 +79,15 @@ public struct AgentEvent: Codable, Sendable, Equatable {
     /// 在哪个 App 里跑的（终端、编辑器……）：bundle id 和名字
     public var app: String?
     public var appName: String?
+    /// 在 tmux 里跑的：$TMUX_PANE（%7 这样的窗格 id）和 $TMUX 里的 socket 路径。
+    /// 是大肥鱼管家的终端（tmux -L dafeiyu）时，“终端”页能把状态标在那个窗格上、点通知直接打开它。老版本的行没有这两项
+    public var tmuxPane: String?
+    public var tmuxSocket: String?
 
     public init(time: Double, agent: AgentKind, session: String, event: String, cwd: String? = nil, transcript: String? = nil,
                 kind: String? = nil, message: String? = nil, tool: String? = nil, detail: String? = nil, reply: String? = nil,
-                pid: Int32? = nil, pidStart: Double? = nil, app: String? = nil, appName: String? = nil) {
+                pid: Int32? = nil, pidStart: Double? = nil, app: String? = nil, appName: String? = nil,
+                tmuxPane: String? = nil, tmuxSocket: String? = nil) {
         self.time = time
         self.agent = agent
         self.session = session
@@ -98,11 +103,13 @@ public struct AgentEvent: Codable, Sendable, Equatable {
         self.pidStart = pidStart
         self.app = app
         self.appName = appName
+        self.tmuxPane = tmuxPane
+        self.tmuxSocket = tmuxSocket
     }
 
     enum CodingKeys: String, CodingKey {
         case time = "t", agent = "a", session = "s", event = "e", cwd, transcript = "tp", kind = "k", message = "m", tool,
-             detail = "d", reply = "r", pid, pidStart = "ps", app, appName = "an"
+             detail = "d", reply = "r", pid, pidStart = "ps", app, appName = "an", tmuxPane = "xp", tmuxSocket = "xs"
     }
 
     /// 这个事件对会话状态意味着什么

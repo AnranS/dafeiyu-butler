@@ -21,6 +21,12 @@ enum HookCommand {
         event.pidStart = found.agentStart
         event.app = found.app
         event.appName = found.appName
+        // 在 tmux 里：记下窗格和服务器的 socket（“终端”页靠它把状态标到窗格上）
+        let env = ProcessInfo.processInfo.environment
+        if let pane = env["TMUX_PANE"], Tmux.isPaneID(pane), let socket = Tmux.socketPath(fromTMUX: env["TMUX"]) {
+            event.tmuxPane = pane
+            event.tmuxSocket = socket
+        }
         AgentEventSpool().append(event)
         exit(0)
     }

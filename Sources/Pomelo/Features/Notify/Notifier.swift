@@ -135,9 +135,10 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     // MARK: 智能体
 
-    /// 智能体在等你 / 做完了。点通知切到会话所在的 App（终端、编辑器）；不知道在哪个 App 就打开“AI 用量”里的会话列表
-    func postAgent(id: String, title: String, body: String, activate bundleID: String?) {
-        post(id: id, title: title, body: body, url: "dafeiyu://agents", extra: bundleID.map { ["activate": $0] } ?? [:])
+    /// 智能体在等你 / 做完了。点通知切到会话所在的 App（终端、编辑器）；在大肥鱼管家的终端里的打开那个终端（url）；
+    /// 不知道在哪个 App 就打开“AI 用量”里的会话列表
+    func postAgent(id: String, title: String, body: String, activate bundleID: String?, url: String = "dafeiyu://agents") {
+        post(id: id, title: title, body: body, url: url, extra: bundleID.map { ["activate": $0] } ?? [:])
     }
 
     // MARK: 磁盘空间

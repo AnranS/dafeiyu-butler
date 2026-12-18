@@ -383,6 +383,7 @@ private struct RepoRow: View {
                 Menu {
                     Section("打开") {
                         ForEach(m.editors) { e in Button("用 \(e.name) 打开") { m.open(repo.path, with: e) } }
+                        Button("在“终端”页里打开") { model.terminals.openWorkspace(repo.path) }
                         Button("在终端里运行 Claude Code") { m.openClaude(repo.path) }
                         Button("在访达中显示") { m.reveal(repo.path) }
                         if let web = repo.webURL, let url = URL(string: web) { Button("打开仓库网页") { NSWorkspace.shared.open(url) } }

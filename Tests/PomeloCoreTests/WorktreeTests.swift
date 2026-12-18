@@ -490,7 +490,8 @@ final class WorktreeTests: XCTestCase {
         let repo = try makeRepo()
         let list = tools()
         let names = list.map(\.name)
-        XCTAssertEqual(Array(names.suffix(3)), ["list_worktrees", "create_worktree", "remove_worktree"], "加在最后，前面的顺序不变")
+        XCTAssertEqual(Array(names.suffix(4)), ["list_worktrees", "create_worktree", "remove_worktree", "list_terminals"],
+                       "worktree 的工具加在后面（后来的终端工具接在它们后面），前面的顺序不变")
         let ann = Dictionary(uniqueKeysWithValues: list.map { ($0.name, $0.annotations) })
         XCTAssertEqual(ann["list_worktrees"], .readOnly)
         XCTAssertEqual(ann["create_worktree"]?.readOnly, false)

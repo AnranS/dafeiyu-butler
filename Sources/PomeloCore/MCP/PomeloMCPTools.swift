@@ -12,6 +12,8 @@ public struct PomeloMCPSettings: Sendable {
     public var worktreeRoot: String
     /// 跑 git 用的登录环境（nil = 解析用户的登录 shell；测试里换成隔离的）
     public var environment: LoginEnvironment?
+    /// 终端页的 tmux 服务器（tmux -L 的名字；测试里换成一次性的）
+    public var tmuxSocket: String = TmuxServer.defaultSocketName
 
     public init(projectRoots: [String], ignoredPaths: [String] = [], tasksFile: String = TaskStore.defaultPath,
                 notesDirectory: String = NoteStore.defaultDirectory, worktreeRoot: String = Worktrees.defaultRoot,
@@ -56,7 +58,9 @@ public enum PomeloMCP {
     create_worktree makes a new branch and worktree in the user's standard worktree folder and returns its path; \
     remove_worktree removes a worktree only when it is clean and merged (it refuses otherwise and never forces; the branch \
     is deleted only when merged and never for main/master/default branches). create_worktree and remove_worktree are the only \
-    tools that change anything outside Dafeiyu's own data, and they only touch git worktrees.
+    tools that change anything outside Dafeiyu's own data, and they only touch git worktrees. \
+    Terminals: list_terminals shows the terminals on Dafeiyu's Terminals page (its own tmux server): folder, running command, and \
+    whether a Claude Code / Codex session in them is waiting for the user — metadata only, never screen contents.
     """
 
     public static func server(version: String, settings: @escaping @Sendable () -> PomeloMCPSettings) -> MCPServer {
@@ -71,8 +75,10 @@ public enum PomeloMCP {
             + taskTools(store: { TaskStore(path: settings().tasksFile) })
             // 笔记的工具接在任务后面
             + noteTools(store: { NoteStore(directory: settings().notesDirectory) })
-            // worktree 的工具接在最后
+            // worktree 的工具接在后面
             + worktreeTools(settings)
+            // 终端的工具接在最后
+            + terminalTools(settings)
     }
 
     // MARK: - dev_environment

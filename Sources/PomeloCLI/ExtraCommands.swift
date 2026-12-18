@@ -22,6 +22,7 @@ enum ExtraCommands {
       agents                 编程智能体：Claude Code、Codex 等命令行的版本和登录状态，以及正在进行的会话
                              （会话要先在 设置 › 开发 › 智能体状态提醒 里打开）
       hook <claude|codex>    智能体的钩子命令：由 Claude Code / Codex 调用，记下会话的状态，不用手动运行
+      terminals              “终端”页的终端（大肥鱼管家自己的 tmux 服务器）：目录、在跑什么、里面的智能体在不在等你（不显示画面内容）
       speedtest [disk|net] [--size 256m|1g|4g] [--path 目录] [--server nearby|apple]
                              测速：磁盘的顺序和 4K 随机读写（默认启动盘、1 GB，测完删除测试文件）；
                              网络的下载、上传和响应能力（macOS 自带的 networkQuality，约 20 秒）。不写 disk / net 就都测。
@@ -54,6 +55,8 @@ enum ExtraCommands {
             statusLine(args: Array(CommandLine.arguments.dropFirst(2)))
         case "agents", "agent":
             agents(json: json)
+        case "terminals", "terminal":
+            terminals(json: json)
         case "speedtest", "speed":
             speedTest(args: Array(args.dropFirst(2)), json: json)
         case "tasks", "task", "todo":
@@ -159,6 +162,39 @@ enum ExtraCommands {
             }
             print("   ● \(pad(a.name, 14)) \(pad(a.version ?? "?", 20)) \(pad(auth, 22)) \(Paths.display(path))")
         }
+    }
+
+    static func terminals(json: Bool) {
+        let list = TerminalList.load(environment: LoginEnvironment.current())
+        if json {
+            struct J: Encodable {
+                let schema = JSONOut.schema
+                let list: TerminalsListJSON
+                func encode(to encoder: Encoder) throws {
+                    try list.encode(to: encoder)
+                    var c = encoder.container(keyedBy: K.self)
+                    try c.encode(schema, forKey: .schema)
+                }
+                enum K: String, CodingKey { case schema }
+            }
+            JSONOut.emit(J(list: list))
+            return
+        }
+        guard list.tmuxInstalled else {
+            print(L("没有找到 tmux：先运行 brew install tmux（“终端”页用 tmux 跑终端）"))
+            return
+        }
+        if list.terminals.isEmpty {
+            print(L("还没有终端：在大肥鱼管家的“终端”页里新建（dafeiyu://terminals）"))
+            return
+        }
+        print(L("== 终端（tmux -L \(TmuxServer.defaultSocketName)）"))
+        for t in list.terminals {
+            let state = t.agentStatus.flatMap(AgentStatus.init(rawValue:))?.title ?? (t.exited == true ? L("已退出") : (t.running ? t.command : ""))
+            print("   \(pad(t.pane, 5)) \(pad(t.title, 28)) \(pad(state, 10)) \(Paths.display(t.path))  · \(t.session)")
+            if let w = t.waitingFor { print("         \(AgentHookInput.clip(w, 100) ?? "")") }
+        }
+        print(L("\n在 iTerm 里接上：tmux -L \(TmuxServer.defaultSocketName) attach -t <会话>"))
     }
 
     static func agents(json: Bool) {

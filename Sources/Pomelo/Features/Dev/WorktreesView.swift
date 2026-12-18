@@ -455,6 +455,7 @@ struct WorktreeRow: View {
                     if !w.isPrunable {
                         Section("打开") {
                             ForEach(m.editors) { e in Button("用 \(e.name) 打开") { m.open(w.path, with: e) } }
+                            Button("在“终端”页里打开") { model.terminals.openWorkspace(w.path) }
                             Button("在终端里运行 Claude Code") { m.openClaude(w.path) }
                             Button("在访达中显示") { m.reveal(w.path) }
                         }
