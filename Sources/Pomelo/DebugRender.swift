@@ -77,6 +77,8 @@ extension AppModel {
             }
             // 任务看板：示例任务（不读、不写本机的任务文件）
             if pages.contains(where: { $0.hasPrefix("tasks") && $0 != "tasks-live" }) { taskBoard.loadSample(empty: pages == ["tasks-empty"]) }
+            // 风扇控制：示例数据（两台风扇、均衡曲线，像服务已经装好的样子；不连服务、不写 SMC）
+            if pages.contains(where: { ["popover", "monitor", "settings-fans", "fans-manual"].contains($0) }) { fanControl.loadSample() }
             log("displays: \(display.items.map { "\($0.device.name) \($0.device.method.rawValue) \($0.brightness.map { Int($0) } ?? -1)%" })")
             mouse.update()
             for page in pages.isEmpty ? ["mouse"] : pages {
@@ -98,6 +100,7 @@ extension AppModel {
                     // 菜单栏面板 + 示例数据（编出来的应用、风扇、一小时的温度曲线、电源；不列本机的进程和外接盘，音频设备也是编的）。
                     // -hot：散热状态“偏高，可能降频”（降频小圆点泛波纹）
                     monitor.loadSample(thermal: page.hasSuffix("-hot") ? .serious : .nominal)
+                    fanControl.loadSample(mode: page.hasSuffix("-hot") ? .performance : .balanced)
                     controls.loadSample()
                     controls.stopAwake()
                     for dark in [true, false] {
@@ -113,6 +116,7 @@ extension AppModel {
                 case "monitor-sample":
                     // 系统监控页 + 示例数据
                     monitor.loadSample()
+                    fanControl.loadSample()
                     section = .monitor
                     await shot("monitor-sample", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
                     await shot("monitor-sample-middle", view: RootView().environment(self), size: NSSize(width: 1240, height: 900), scrollTo: 0.45)
@@ -1027,6 +1031,28 @@ extension AppModel {
                     spool.append(AgentEvent(time: now + 3, agent: .codex, session: "live", event: "Stop", cwd: "/tmp/y", reply: "ok"))
                     await wait(1)
                     log("agents-live after rotation: \(agentSessions.sessions.map { "\($0.sessionID)=\($0.status.rawValue)" }) waiting=\(agentSessions.waitingCount) rotated=\(Paths.exists(spool.rotatedFile))")
+                case "fans-manual":
+                    // 风扇控制的手动模式：设置页（滚到中间）和菜单栏面板各一张
+                    fanControl.loadSample(mode: .manual)
+                    section = .settings
+                    settingsTab = .fans
+                    await shot(page, view: RootView().environment(self), size: NSSize(width: 1240, height: 900), scrollTo: 0.55)
+                    monitor.beginDetail()
+                    for _ in 0..<2 { monitor.tick(); await wait(0.8) }
+                    let view = MonitorPopover().environment(self).background(Theme.page).momentsAppearance(.dark)
+                    await shot(page + "-popover", view: view, size: NSSize(width: 380, height: NSHostingView(rootView: view).fittingSize.height), scrollTo: 0.6)
+                case "fans-states":
+                    // 风扇控制服务不能用时：临时签名的设置页、等待允许的设置页和菜单栏面板
+                    section = .settings
+                    settingsTab = .fans
+                    for state in [FanServiceState.adHocBuild, .requiresApproval] {
+                        fanControl.loadSample(service: state)
+                        await shot("\(page)-\(state.rawValue)", view: RootView().environment(self), size: NSSize(width: 1240, height: 900))
+                    }
+                    monitor.beginDetail()
+                    for _ in 0..<2 { monitor.tick(); await wait(0.8) }
+                    let view = MonitorPopover().environment(self).background(Theme.page).momentsAppearance(.light)
+                    await shot(page + "-popover", view: view, size: NSSize(width: 380, height: NSHostingView(rootView: view).fittingSize.height), dark: false, scrollTo: 0.6)
                 case let p where p.hasPrefix("settings-"):
                     guard let tab = SettingsTab(name: String(p.dropFirst("settings-".count))) else { log("unknown page \(page)"); continue }
                     section = .settings

@@ -263,6 +263,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return !(d.bool(forKey: "keepRunningInBackground") || d.bool(forKey: "showMenuBarMonitor"))
     }
 
+    /// 真要退出前最后做的事（风扇控制：让服务把风扇交还给 macOS）
+    nonisolated(unsafe) static var willTerminateHandler: (() -> Void)?
+
+    func applicationWillTerminate(_ notification: Notification) {
+        AppDelegate.willTerminateHandler?()
+    }
+
     /// 点程序坞图标 / 再次打开 App：把隐藏的主窗口带回来
     nonisolated(unsafe) static var reopenHandler: (() -> Bool)?
 

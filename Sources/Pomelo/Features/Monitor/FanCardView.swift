@@ -4,47 +4,8 @@ import QuartzCore
 import SwiftUI
 
 // 风扇：每个风扇一张卡片（现在的转速、最低 / 目标 / 最高、在最低到最高之间的位置、跟着转速转的风扇图标），
-// 菜单栏面板和监控页共用。
-//
-// ── 风扇控制的扩展点 ──────────────────────────────────────────────────────────
-// 这里只读不写。调速（模式选择、手动滑杆）由风扇控制那部分接进来，接法：
-//   1. 风扇控制的模型实现 FanControlSlot（下面），在根视图上 .environment(\.fanControl, 模型) 挂上去
-//      （菜单栏面板 MonitorPopoverHost、主窗口 RootView 各挂一次）。没挂的时候是 nil：只显示读数，
-//      模式那一行写“自动 · macOS 按温度调节”。
-//   2. modePicker(fans:)：整行宽的模式选择（自动 / 静音 / 均衡 / 强力散热 / 手动）和下面一行说明，
-//      放在风扇卡片下面（FanModeRow）。
-//   3. accessory(for:)：每张风扇卡片最下面的控件（比如手动模式下的转速滑杆），返回 nil 就不显示。
-//      单独用 FanCardView 时也可以直接传 accessory 参数。
-//   4. targetRPM(for:)：接管以后的目标转速（卡片上“目标”那个数和条上的空心刻度）；返回 nil 用 SMC 读到的系统目标。
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// 风扇控制接到界面上的插槽（见文件开头的说明）
-@MainActor
-protocol FanControlSlot: AnyObject {
-    /// 模式选择器和下面一行说明（整行宽）
-    func modePicker(fans: [FanStat]) -> AnyView
-    /// 某个风扇卡片最下面的控件；没有就返回 nil
-    func accessory(for fan: FanStat) -> AnyView?
-    /// 接管后的目标转速；nil 表示用系统的目标（SMC）
-    func targetRPM(for fan: FanStat) -> Double?
-}
-
-extension FanControlSlot {
-    func accessory(for fan: FanStat) -> AnyView? { nil }
-    func targetRPM(for fan: FanStat) -> Double? { nil }
-}
-
-private struct FanControlKey: EnvironmentKey {
-    nonisolated(unsafe) static let defaultValue: (any FanControlSlot)? = nil
-}
-
-extension EnvironmentValues {
-    /// 风扇控制（没接上时是 nil，只显示读数）
-    var fanControl: (any FanControlSlot)? {
-        get { self[FanControlKey.self] }
-        set { self[FanControlKey.self] = newValue }
-    }
-}
+// 菜单栏面板和监控页共用。转速是系统监控每次采样读的（SMC，只读）；最低 / 最高和接管后的目标转速取风扇控制（FanControlModel）的，
+// 模式那一行就是风扇控制的 FanControlBar（不带标题）。改转速的事全在 Features/Fans 里，这里不写 SMC。
 
 enum FanNames {
     /// 两个风扇的机型（14、16 英寸 MacBook Pro 等）：0 号在左边、1 号在右边；一个风扇就叫“风扇”
@@ -103,41 +64,58 @@ extension FanCardView where Accessory == EmptyView {
     }
 }
 
-/// 一排风扇：两个并排（镜像），一个占满，三个以上两列。风扇控制接上时，每张卡片下面放它给的控件
+/// 一排风扇：两个并排（镜像），一个占满，三个以上两列
 struct FanRow: View {
     let fans: [FanStat]
     var large = false
-    @Environment(\.fanControl) private var control
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         let columns = fans.count == 1 ? 1 : 2
+        let control = model.fanControl
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: large ? 24 : 18, alignment: .top), count: columns),
                   alignment: .leading, spacing: 12) {
             ForEach(fans) { fan in
-                FanCardView(fan: fan, title: FanNames.title(fan.index, count: fans.count),
-                            mirrored: columns == 2 && fan.index % 2 == 1, large: large, target: control?.targetRPM(for: fan)) {
-                    if let extra = control?.accessory(for: fan) { extra }
-                }
+                let shown = Self.merged(fan, control)
+                FanCardView(fan: shown.fan, title: FanNames.title(fan.index, count: fans.count),
+                            mirrored: columns == 2 && fan.index % 2 == 1, large: large, target: shown.target)
             }
         }
     }
+
+    /// 卡片上显示的：转速用监控这次读到的；最低 / 最高用风扇控制读到的（同一组 SMC 键，读不到时用自己的）；
+    /// 目标转速：风扇控制接管时是它下发的，否则是系统定的（SMC 的目标）
+    static func merged(_ fan: FanStat, _ control: FanControlModel) -> (fan: FanStat, target: Double?) {
+        var f = fan
+        let reading = control.fans.first { $0.index == fan.index }
+        if let r = reading, r.max > r.min {
+            f.minRPM = r.min
+            f.maxRPM = r.max
+        }
+        let commanded = control.mode == .auto ? nil : control.targets.first { $0.fan == fan.index }.map { Double($0.rpm) }
+        return (f, commanded ?? fan.targetRPM ?? reading?.target)
+    }
 }
 
-/// 风扇模式那一行：风扇控制接上时是它的模式选择器，没接上时只说明“自动”
+/// 风扇模式那一行：能用风扇控制时是它的模式选择（自动 / 静音 / 均衡 / 强力散热 / 手动）和一句说明，
+/// 装不了风扇控制服务的构建上只说明现在是系统在管
 struct FanModeRow: View {
-    let fans: [FanStat]
-    @Environment(\.fanControl) private var control
+    var compact = true
+    /// 打开 设置 › 风扇
+    var openSettings: () -> Void
+
+    @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let control {
-            control.modePicker(fans: fans)
+        if model.fanControl.showsControls {
+            FanControlBar(fans: model.fanControl, compact: compact, showsHeader: false, openSettings: openSettings)
         } else {
             HStack(spacing: 6) {
                 Image(systemName: "gauge.with.dots.needle.33percent").font(.system(size: 10.5)).foregroundStyle(Theme.fan)
                 Text("自动 · macOS 按温度调节转速").font(.uiCaption).foregroundStyle(Theme.ink3)
                 Spacer(minLength: 0)
             }
-            .help(L("风扇由系统管理，大肥鱼管家只读转速，不改任何设置"))
+            .help(L("这个版本不能调风扇（要用开发者证书签名的本机构建，见 设置 › 风扇），由系统按温度管理"))
         }
     }
 }

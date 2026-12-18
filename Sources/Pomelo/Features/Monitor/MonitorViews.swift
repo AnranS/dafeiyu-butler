@@ -115,7 +115,7 @@ struct MonitorPopover: View {
             if hasFans {
                 section(first: !hasAgents, spacing: 12) {
                     FanRow(fans: s.sensors.fans)
-                    FanModeRow(fans: s.sensors.fans)
+                    FanModeRow(compact: true) { model.settingsTab = .fans; openMain(.settings) }
                 }
             }
             section(first: !hasAgents && !hasFans) { thermal(s) }
@@ -571,5 +571,22 @@ struct Sparkline: View {
             p.addCurve(to: p2, control1: c1, control2: c2)
         }
         return p
+    }
+}
+
+/// 转动的风扇小图标（风扇控制那一行的标题用）。转动交给 Core Animation（见 LayerLoop）：系统的旋转符号动画（symbolEffect）
+/// 每一帧都要主线程更新，风扇一直在转的机器上，面板和监控页开着就一直占 CPU
+struct SpinningFan: View {
+    let spinning: Bool
+    /// 图标字号（内容在独立的图层里，读不到外面的字体，要写明）
+    var size: CGFloat = 10.5
+
+    var body: some View {
+        let side = (size * 1.5).rounded()
+        LayerLoop(spinning ? [.spin(duration: 2.4)] : [], width: side, height: side) {
+            Image(systemName: "fanblades").font(.system(size: size)).foregroundStyle(Theme.fan)
+        }
+        .frame(width: side, height: side)
+        .allowsHitTesting(false)
     }
 }

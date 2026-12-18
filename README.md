@@ -44,6 +44,7 @@ One line each — the **[user guide](https://anrans.github.io/dafeiyu-butler/gui
 
 **Everyday tools**
 - **System Monitor** — network, CPU, GPU, memory, temperature, fans, disk and AI quota in the menu bar; an hour of temperatures, fans, throttling, power flow, top apps, and heat / load alerts.
+- **Fan control** — Quiet / Balanced / Max Cooling curves, your own curve or fixed speeds, with overheat and hand-back-to-macOS safeguards (needs a locally built, developer-signed app).
 - **Controls** — keep awake (display on / prevent sleep, with a timer), audio output and input switching with volume, quick switches, top energy users.
 - **Startup Items** — apps opened at login plus user and system background items; disable and restore with one click (no file is deleted).
 - **System Info** — model, chip, memory, displays, drives, network, security status and peripherals on one page; serial numbers and other identifiers are masked by default.

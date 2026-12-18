@@ -13,7 +13,7 @@ APP="build/Dafeiyu.app"
 UNIVERSAL=1 ./scripts/build_app.sh
 
 # 发布包里不能带本机路径（用户名）
-for bin in "$APP"/Contents/MacOS/* "$APP"/Contents/Helpers/*; do
+for bin in "$APP"/Contents/MacOS/* "$APP"/Contents/Helpers/* "$APP"/Contents/Library/HelperTools/*; do
   if strings -a "$bin" | grep -E "/Users/" | grep -vqE "^/Users/Shared"; then
     echo "❌ $bin 里包含本机路径：" >&2
     strings -a "$bin" | grep -E "/Users/" | grep -vE "^/Users/Shared" >&2

@@ -240,7 +240,7 @@ struct MonitorPage: View {
                         Text("没有风扇（被动散热）").font(.uiCaption).foregroundStyle(Theme.ink3)
                     } else {
                         FanRow(fans: t.fans, large: true)
-                        FanModeRow(fans: t.fans)
+                        FanModeRow(compact: false) { model.settingsTab = .fans; model.section = .settings }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
