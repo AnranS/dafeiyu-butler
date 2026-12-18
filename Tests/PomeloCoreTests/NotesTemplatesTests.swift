@@ -199,4 +199,84 @@ final class NotesTemplatesTests: XCTestCase {
         XCTAssertEqual(NoteText.readingMinutes("字"), 1)
         XCTAssertEqual(NoteText.readingMinutes(String(repeating: "字", count: 900)), 3)
     }
+
+    // MARK: 命令行和 MCP 用的：按名字找模板、用模板新建
+
+    func testFindTemplate() throws {
+        let templates = NoteTemplateStore(store: store)
+        XCTAssertEqual(templates.find("builtin.meeting")?.id, "builtin.meeting")
+        XCTAssertEqual(templates.find(" Meeting ")?.id, "builtin.meeting")
+        XCTAssertEqual(templates.find("tasks")?.kind, .database)
+        XCTAssertEqual(templates.find(NoteTemplates.builtIn()[1].name)?.id, "builtin.weekly")
+        XCTAssertNil(templates.find("nope"))
+        XCTAssertNil(templates.find("  "))
+        var page = try store.create(title: "Standup notes", icon: "☕️", blocks: [NoteBlock(kind: .todo, text: "Review PRs")])
+        page = try store.save(page)
+        let mine = try templates.save(page)
+        XCTAssertEqual(templates.find(mine.id)?.name, "Standup notes")
+        XCTAssertEqual(templates.find("standup NOTES")?.id, mine.id)
+        XCTAssertEqual(templates.all().count, NoteTemplates.builtIn().count + 1)
+        XCTAssertThrowsError(try NoteEdits.template("nope", store: store)) { error in
+            guard case .noTemplate(let ref, let available) = error as? NoteEdits.Failure else { return XCTFail("\(error)") }
+            XCTAssertEqual(ref, "nope")
+            XCTAssertTrue(available.contains("\(mine.id) Standup notes"))
+            XCTAssertTrue(available.contains { $0.hasPrefix("builtin.meeting ") })
+        }
+    }
+
+    func testCreateWithTemplate() throws {
+        let now = date("2026-12-20 09:30")
+        let meeting = try NoteEdits.template("meeting", store: store)
+        // 不写标题：用模板的（变量换成当天）
+        let a = try NoteEdits.create(store, title: "", template: meeting, now: now)
+        XCTAssertEqual(a.page.meta.title, NoteTemplates.expand(meeting.title, now: now))
+        XCTAssertTrue(a.page.meta.title.contains("2026-12-20"))
+        XCTAssertEqual(a.page.meta.icon, "📝")
+        XCTAssertEqual(a.page.blocks.map(\.kind), meeting.blocks.map(\.kind))
+        XCTAssertTrue(a.page.blocks[0].text.contains("2026-12-20 09:30"))
+        // 写了标题、图标、正文、上级：标题图标用写的，正文接在模板后面，上级末尾加入口
+        let parent = try NoteEdits.create(store, title: "Team")
+        let b = try NoteEdits.create(store, title: "Weekly sync", markdown: "- Extra point", parent: parent.page.id, icon: "🧭",
+                                     template: meeting, now: now)
+        XCTAssertEqual(b.page.meta.title, "Weekly sync")
+        XCTAssertEqual(b.page.meta.icon, "🧭")
+        XCTAssertEqual(b.page.blocks.count, meeting.blocks.count + 1)
+        XCTAssertEqual(b.page.blocks.last?.kind, .bullet)
+        XCTAssertEqual(b.page.blocks.last?.text, "Extra point")
+        XCTAssertEqual(b.parent?.blocks.last?.kind, .page)
+        XCTAssertEqual(b.parent?.blocks.last?.text, b.page.id)
+        let saved = try XCTUnwrap(store.load(b.page.id))
+        XCTAssertEqual(saved.meta.title, "Weekly sync")
+        XCTAssertEqual(saved.blocks.count, meeting.blocks.count + 1)
+        // 数据库模板：变成数据库；不能带正文
+        let tasks = try NoteEdits.template("tasks", store: store)
+        let c = try NoteEdits.create(store, title: "", template: tasks, now: now)
+        XCTAssertTrue(c.page.isDatabase)
+        XCTAssertEqual(c.page.meta.schema?.count, tasks.schema?.count)
+        XCTAssertEqual(store.load(c.page.id)?.isDatabase, true)
+        XCTAssertThrowsError(try NoteEdits.create(store, title: "", markdown: "text", template: tasks)) { error in
+            XCTAssertEqual(error as? NoteEdits.Failure, .isDatabase(tasks.name))
+        }
+        // 没模板也没标题还是不行
+        XCTAssertThrowsError(try NoteEdits.create(store, title: " ")) { XCTAssertEqual($0 as? NoteEdits.Failure, .emptyTitle) }
+    }
+
+    func testMCPCreateNoteWithTemplate() throws {
+        let dir = store.directory
+        let tool = try XCTUnwrap(PomeloMCP.noteTools(store: { NoteStore(directory: dir) }).first { $0.name == "create_note" })
+        let r = try tool.run(MCPArguments(["template": "journal", "content": "Felt good."]))
+        XCTAssertFalse(r.isError, r.text)
+        let page = try XCTUnwrap(NoteLibrary(pages: store.loadAll()).pages.values.first)
+        XCTAssertEqual(page.meta.icon, "📔")
+        XCTAssertEqual(page.blocks.last?.text, "Felt good.")
+        XCTAssertFalse(page.meta.title.isEmpty)
+        // 模板写错：报错里列出有哪些
+        XCTAssertThrowsError(try tool.run(MCPArguments(["title": "X", "template": "nope"]))) { error in
+            XCTAssertTrue("\(error)".contains("No template 'nope'"), "\(error)")
+            XCTAssertTrue("\(error)".contains("builtin.meeting"), "\(error)")
+        }
+        // 标题和模板都没有
+        XCTAssertThrowsError(try tool.run(MCPArguments([:])))
+        XCTAssertEqual(store.files().count, 1)
+    }
 }

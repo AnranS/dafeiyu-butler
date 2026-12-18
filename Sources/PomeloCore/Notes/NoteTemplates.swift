@@ -207,6 +207,19 @@ public struct NoteTemplateStore: Sendable {
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
+    /// 自带的加自己存的（自带的在前）
+    public func all() -> [NoteTemplate] { NoteTemplates.builtIn() + list() }
+
+    /// 按 id 或名字找一个模板：builtin.meeting、meeting（自带的可以省掉 builtin.）、会议记录、自己存的模板的 id 或名字。
+    /// 名字不分大小写；重名的取第一个（自带的在前）
+    public func find(_ ref: String) -> NoteTemplate? {
+        let key = ref.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { return nil }
+        let all = all()
+        if let t = all.first(where: { $0.id == key || $0.id == "builtin." + key.lowercased() }) { return t }
+        return all.first { $0.name.caseInsensitiveCompare(key) == .orderedSame }
+    }
+
     static func template(from page: NotePage) -> NoteTemplate {
         NoteTemplate(id: page.id, name: NoteTemplates.displayName(page.meta.title), icon: page.meta.icon, kind: page.meta.kind,
                      title: page.meta.title, blocks: page.blocks, schema: page.meta.schema, views: page.meta.views, cover: page.meta.cover)

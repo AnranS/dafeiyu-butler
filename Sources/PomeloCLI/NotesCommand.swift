@@ -9,13 +9,16 @@ enum NotesCommand {
                              笔记：页面树（子页面缩进，数据库写着有几行）；--parent 只看某个页面下面，--all 连数据库里的行也列出来
       notes search <文字>    搜索笔记的标题、正文和数据库里的值
       notes show <id|标题>   一个页面的内容（Markdown）；数据库列成表格
-      notes add "标题" [--parent id] [--content "Markdown"] [--icon 📄]
-                             新建页面（--parent 是数据库时是往里加一行）；--content - 从标准输入读
+      notes add "标题" [--parent id] [--content "Markdown"] [--icon 📄] [--template 模板]
+                             新建页面（--parent 是数据库时是往里加一行）；--content - 从标准输入读；
+                             --template 用模板新建（标题可以不写，--content 接在模板后面）
+      notes templates        有哪些模板（自带的和自己存的）
       notes append <id> "Markdown"   在页面最后追加内容（写 - 从标准输入读）
       notes import <路径…> [--parent id]
                              导入 Notion 导出的 .zip 或文件夹（“Markdown & CSV”）、Markdown 文件或文件夹、.csv（变成数据库）；
                              都是新建的页面，不碰已有的
-      notes export <id|标题> <文件夹>    这一页连同下级页面和图片导出成 Markdown（数据库另有 .csv）；目标写 xxx.pdf 就导出 PDF
+      notes export <id|标题> <文件夹>    这一页连同下级页面和图片导出成 Markdown（数据库另有 .csv）；
+                                         目标写 xxx.pdf 导出 PDF，写 xxx.html 导出一个 HTML 文件（图片嵌在里面）
       notes export --all <文件夹>        全部页面导出成 Markdown
     """)
 
@@ -31,6 +34,7 @@ enum NotesCommand {
             case "search", "find": try search(store, o, json: json)
             case "show", "get", "cat": try show(store, o, json: json)
             case "add", "new", "create": try add(store, o, json: json)
+            case "templates", "template": templates(store, json: json)
             case "append": try append(store, o, json: json)
             case "import": try importFiles(store, o, json: json)
             case "export": try export(store, o, json: json)
@@ -51,7 +55,8 @@ enum NotesCommand {
         var flags = Set<String>()
         var positional: [String] = []
         static let takesValue: [String: String] = ["--parent": "--parent", "-p": "--parent", "--content": "--content",
-                                                   "-c": "--content", "--icon": "--icon", "--limit": "--limit", "-n": "--limit"]
+                                                   "-c": "--content", "--icon": "--icon", "--limit": "--limit", "-n": "--limit",
+                                                   "--template": "--template", "-t": "--template"]
         static let switches: [String: String] = ["--all": "--all", "-a": "--all"]
 
         init(_ args: [String], json: Bool) {
@@ -245,20 +250,51 @@ enum NotesCommand {
 
     static func add(_ store: NoteStore, _ o: Options, json: Bool) throws {
         let title = o.positional.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { fail(L("缺少标题：dafeiyu notes add \"标题\""), json: json) }
+        let template = try o.value("--template").map { try NoteEdits.template($0, store: store) }
+        guard !title.isEmpty || template != nil else { fail(L("缺少标题：dafeiyu notes add \"标题\""), json: json) }
         let text = content(o.value("--content"))
         let icon = o.value("--icon")
         var r: NoteEdits.Result
-        if let ref = o.value("--parent"), try NoteEdits.resolve(ref, in: NoteLibrary(pages: store.loadAll())).isDatabase {
+        if template == nil, let ref = o.value("--parent"), try NoteEdits.resolve(ref, in: NoteLibrary(pages: store.loadAll())).isDatabase {
             r = try NoteEdits.addRow(store, to: ref, title: title, markdown: text, icon: icon)
         } else {
-            r = try NoteEdits.create(store, title: title, markdown: text, parent: o.value("--parent"), icon: icon)
+            r = try NoteEdits.create(store, title: title, markdown: text, parent: o.value("--parent"), icon: icon, template: template)
         }
         if json {
             JSONOut.emit(One(note: NoteSummaryJSON(r.page, in: r.library, withPath: true)))
             return
         }
         print(L("已新建") + "  " + line(r.page, in: r.library) + (r.parent.map { "  " + L("（在“\($0.displayTitle)”里）") } ?? ""))
+    }
+
+    struct TemplatesOut: Encodable {
+        struct Item: Encodable {
+            let id: String
+            let name: String
+            let icon: String?
+            let kind: String
+            let builtIn: Bool
+        }
+        let schema = JSONOut.schema
+        let templates: [Item]
+    }
+
+    static func templates(_ store: NoteStore, json: Bool) {
+        let all = NoteTemplateStore(store: store).all()
+        if json {
+            JSONOut.emit(TemplatesOut(templates: all.map {
+                .init(id: $0.id, name: $0.name, icon: $0.icon, kind: $0.kind.rawValue, builtIn: $0.builtIn)
+            }))
+            return
+        }
+        let nameWidth = all.map { width($0.name) }.max() ?? 0
+        let idWidth = all.map { width($0.id) }.max() ?? 0
+        for t in all {
+            var meta = [t.kind == .database ? L("数据库") : L("页面")]
+            if !t.builtIn { meta.append(L("自己存的")) }
+            print("\(t.icon ?? "📄") \(pad(t.name, nameWidth))  \(pad(t.id, idWidth))  · " + meta.joined(separator: " · "))
+        }
+        print(L("\n用模板新建：dafeiyu notes add [\"标题\"] --template <id|名字>"))
     }
 
     static func append(_ store: NoteStore, _ o: Options, json: Bool) throws {
@@ -340,6 +376,9 @@ enum NotesCommand {
             let page = try NoteEdits.resolve(o.positional.dropLast().joined(separator: " "), in: lib)
             if out.lowercased().hasSuffix(".pdf") {
                 try MainActor.assumeIsolated { try NoteExporter.writePDF(pageID: page.id, library: lib, store: store, to: out) }
+                files = [out]
+            } else if out.lowercased().hasSuffix(".html") || out.lowercased().hasSuffix(".htm") {
+                try NoteExporter.writeHTML(pageID: page.id, library: lib, store: store, to: out)
                 files = [out]
             } else {
                 files = [try NoteExporter.exportMarkdown(pageID: page.id, library: lib, store: store, to: out)]

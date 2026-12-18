@@ -288,6 +288,8 @@ extension PomeloMCP {
                 return "The row title is given twice ('\(a)' and '\(b)'); pass it once as `title`."
             case .nothingToChange:
                 return "Nothing to change: pass at least one of `title`, `content` or `icon` besides `id`."
+            case .noTemplate(let ref, let available):
+                return "No template '\(ref)'. Available templates (id, then name): \(available.joined(separator: "; "))."
             }
         }
         if let e = e as? NoteError {
@@ -474,21 +476,35 @@ extension PomeloMCP {
             Create a page in the user's Dafeiyu notes, for example to save meeting notes, a plan, research findings or a \
             summary the user asked for. `content` is the body as \(markdownHelp) Don't repeat the title as a heading at the \
             top (a leading # heading equal to the title is dropped). With `parent` the page is created inside that page and a \
-            link to it is added at the end of the parent; to add a row to a database use add_database_row instead. The user \
-            sees the new page in the Dafeiyu app right away. Returns the new note with its id.
+            link to it is added at the end of the parent; to add a row to a database use add_database_row instead. With \
+            `template` the page starts from one of the user's Dafeiyu templates (its headings, to-dos and icon; `content` is \
+            added after it, and `title` may be omitted to use the template's dated title). The user sees the new page in the \
+            Dafeiyu app right away. Returns the new note with its id.
             """,
             inputSchema: MCPSchema.object([
-                "title": MCPSchema.string("Title of the new page."),
+                "title": MCPSchema.string("Title of the new page. Required unless `template` is given."),
                 "content": MCPSchema.string("Body of the page as Markdown."),
                 "parent": MCPSchema.string("Create it inside this page (id, or exact title if unique). Default: top level."),
                 "icon": MCPSchema.string("One emoji shown before the title, e.g. \"📝\"."),
-            ], required: ["title"]),
+                "template": MCPSchema.string("""
+                    Start from a template: meeting, weekly, reading, project, journal, todo, or the databases tasks (a task \
+                    board) and books (a reading list; no `content` allowed for databases), or the exact name or id of a \
+                    template the user saved. An unknown name returns the list of available templates.
+                    """),
+            ], required: []),
             annotations: .localWrite(idempotent: false)
         ) { args in
-            guard let title = args.string("title") else { throw MCPToolError("`title` is required.") }
+            let title = args.string("title") ?? ""
+            let templateRef = args.string("template")
+            guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || templateRef != nil else {
+                throw MCPToolError("`title` is required (or pass `template` to use the template's title).")
+            }
             let content = try markdownArg(args, "content")
             return try withEnglishErrors {
-                let r = try NoteEdits.create(store(), title: title, markdown: content, parent: args.string("parent"), icon: args.string("icon"))
+                let s = store()
+                let template = try templateRef.map { try NoteEdits.template($0, store: s) }
+                let r = try NoteEdits.create(s, title: title, markdown: content, parent: args.string("parent"), icon: args.string("icon"),
+                                             template: template)
                 return try .json(NoteWriteOut(
                     note: NoteSummaryJSON(r.page, in: r.library, withPath: true), addedBlocks: nil, changed: nil, historySaved: nil,
                     message: r.parent.map { "Created inside '\($0.displayTitle)'; a link to the new page was added at the end of that page." }))

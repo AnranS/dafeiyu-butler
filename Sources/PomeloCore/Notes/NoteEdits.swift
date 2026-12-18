@@ -25,6 +25,8 @@ public enum NoteEdits {
         /// 行的标题写了两个不一样的（title 一个、字段里一个）
         case titleConflict(String, String)
         case nothingToChange
+        /// 没有这个模板；available 是有的模板（“id 名字”）
+        case noTemplate(String, available: [String])
 
         public var description: String {
             switch self {
@@ -42,8 +44,18 @@ public enum NoteEdits {
             case .badValue(let prop, let type, let value): return L("“\(prop)”是\(type.title)，填不了“\(value)”")
             case .titleConflict(let a, let b): return L("标题写了两个不一样的：“\(a)”和“\(b)”")
             case .nothingToChange: return L("没有要改的")
+            case .noTemplate(let ref, let available):
+                return L("没有这个模板：\(ref)。有这些：\(available.joined(separator: L("；")))")
             }
         }
+    }
+
+    /// 按 id 或名字找模板（见 NoteTemplateStore.find），找不到时报错里列出有哪些
+    public static func template(_ ref: String, store: NoteStore) throws -> NoteTemplate {
+        let templates = NoteTemplateStore(store: store)
+        if let t = templates.find(ref) { return t }
+        throw Failure.noTemplate(ref.trimmingCharacters(in: .whitespacesAndNewlines),
+                                 available: templates.all().map { "\($0.id) \($0.name)" })
     }
 
     // MARK: 找页面
@@ -90,14 +102,16 @@ public enum NoteEdits {
     // MARK: 新建
 
     /// 新建页面，正文是 Markdown。parent 是上级页面的 id 或标题（不能是数据库：往数据库里加行用 addRow）；
-    /// 有上级时在上级正文的最后加一个指向它的入口（和在编辑器里插子页面一样）
+    /// 有上级时在上级正文的最后加一个指向它的入口（和在编辑器里插子页面一样）。
+    /// 有模板时：标题可以空着（用模板的），正文是模板的、markdown 接在后面（数据库模板不能带正文）
     @discardableResult
     public static func create(_ store: NoteStore, title: String, markdown: String? = nil, parent: String? = nil,
-                              icon: String? = nil, now: Date = Date()) throws -> Result {
+                              icon: String? = nil, template: NoteTemplate? = nil, now: Date = Date()) throws -> Result {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { throw Failure.emptyTitle }
+        guard !title.isEmpty || template != nil else { throw Failure.emptyTitle }
         let icon = try checkedIcon(icon)
         let body = Self.blocks(fromMarkdown: markdown ?? "", title: title)
+        if let template, template.kind == .database, !body.isEmpty { throw Failure.isDatabase(template.name) }
         return try store.withLock {
             var lib = NoteLibrary(pages: store.loadAll())
             var up: NotePage?
@@ -106,7 +120,12 @@ public enum NoteEdits {
                 guard !p.isDatabase else { throw Failure.isDatabase(p.displayTitle) }
                 up = p
             }
-            let page = try createInLock(store, lib: lib, title: title, parent: up?.id, icon: icon, blocks: body, now: now)
+            var page = try createInLock(store, lib: lib, title: title, parent: up?.id, icon: icon, blocks: body, now: now)
+            if let template {
+                try NoteTemplateStore(store: store).apply(template, to: &page, now: now)
+                page.blocks += body
+                page = try writeInLock(store, page, touch: false, lib: lib)
+            }
             lib.upsert(page)
             if var p = up {
                 p.blocks.append(NoteBlock(kind: .page, text: page.id))

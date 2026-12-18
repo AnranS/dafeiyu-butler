@@ -49,7 +49,9 @@ public enum NoteExporter {
     public static func writeHTML(pageID: String, library: NoteLibrary, store: NoteStore, to path: String) throws {
         guard library[pageID] != nil else { throw NoteError.notFound(pageID) }
         let html = standalone(NoteHTML(library: library, store: store).document(for: pageID))
-        try Data(html.utf8).write(to: URL(fileURLWithPath: Paths.expand(path)), options: .atomic)
+        let url = URL(fileURLWithPath: Paths.expand(path))
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(html.utf8).write(to: url, options: .atomic)
     }
 
     /// 本机图片换成 data: 网址；notes://、file:// 的链接只留文字
@@ -92,6 +94,7 @@ public enum NoteExporter {
     public static func writePDF(html: String, to path: String) throws {
         let failed = NoteError.invalid(L("生成 PDF 失败"))
         let url = URL(fileURLWithPath: Paths.expand(path))
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let info = NSPrintInfo(dictionary: [.jobSavingURL: url])
         info.jobDisposition = .save
         info.paperSize = NSSize(width: 595.28, height: 841.89)  // A4
