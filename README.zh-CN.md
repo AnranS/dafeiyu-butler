@@ -62,7 +62,7 @@
 **开发者**
 - **开发环境**：各语言装了哪些版本、哪个在生效，PATH 体检一键修复，安装和切换版本
 - **项目 · 扩展与包 · 服务与端口**：git 仓库状态一览，编辑器扩展、Homebrew、全局包、MCP 配置，监听端口和容器
-- **AI 用量**：Codex、Claude Code 的订阅额度还剩多少，Claude Code、Codex、Antigravity 每天的 token 和按 API 价格折算的费用；另有桌面小组件；Claude Code、Codex 的会话在等你、做完了时提醒（要自己打开），开发环境页还能看各个编程智能体命令行的版本和登录状态
+- **AI 用量**：Codex、Claude Code、Antigravity 的订阅额度还剩多少，Claude Code、Codex、Antigravity 每天的 token 和按 API 价格折算的费用；另有桌面小组件；Claude Code、Codex 的会话在等你、做完了时提醒（要自己打开），开发环境页还能看各个编程智能体命令行的版本和登录状态
 - **终端**（实验）：每个项目、worktree 有自己的一组终端（跑在大肥鱼管家自己的 tmux 里），一面墙看实时画面和智能体状态，点开就能打字，随时在 iTerm 里接上
 - **MCP 服务器**：28 个工具，让 Claude Code、Cursor、Codex 等看懂这台 Mac，一起用你的任务看板和笔记，还能新建、清理 git worktree，看看终端
 

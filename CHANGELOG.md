@@ -2,9 +2,9 @@
 
 大肥鱼管家（Dafeiyu，原 Pomelo 柚子清理）每个版本的变化都记在这里，最新的在最上面。
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号是 App 里显示的版本，
-GitHub Release 目前只发布过 1.0.0。
+GitHub Release 发布过 1.0.0 和 2.3.0（中间的 1.1.0～2.2.0 没有单独发布，变化都在 2.3.0 里）。
 
-## 未发布
+## 2.3.0 — 2026-12-19
 
 ### 新增
 
