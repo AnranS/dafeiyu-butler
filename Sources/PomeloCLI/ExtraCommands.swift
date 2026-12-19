@@ -548,6 +548,8 @@ enum ExtraCommands {
     }
 
     static func ai(json: Bool) {
+        // Antigravity 的额度要问 agy 自己（存的超过 5 分钟才问）
+        AIQuota.refreshAgyUsageIfStale()
         let accounts = AIQuota.collect()
         let tokens = AITokenLedger().refresh()
         let prices = AIPricing.table()

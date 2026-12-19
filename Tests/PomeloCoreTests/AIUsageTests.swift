@@ -180,6 +180,94 @@ final class AIUsageTests: XCTestCase {
         XCTAssertEqual(list.first?.provider, "codex", "按最紧张的窗口排序")
     }
 
+    // MARK: Antigravity（agy usage）
+
+    /// `agy usage --json` 输出的样子（数字是编的）
+    static let agyUsageJSON = """
+    {"conversation_id":"","status":"SUCCESS","response":"Usage","num_turns":0,
+     "usage":{"input_tokens":0,"output_tokens":0,"total_tokens":0},
+     "command":{"name":"usage","data":{"description":"Quota","groups":[
+       {"name":"Gemini Models","description":"x","buckets":[
+         {"id":"gemini-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":0.4,"reset_time":"2026-12-20T00:42:45Z"},
+         {"id":"gemini-5h","name":"Five Hour Limit Remaining","window":"5h","remaining_fraction":0.9,"reset_time":"2026-12-19T15:12:55Z"}]},
+       {"name":"Claude and GPT models","description":"y","buckets":[
+         {"id":"3p-weekly","window":"weekly","remaining_fraction":1},
+         {"id":"3p-5h","window":"5h","reset_time":"2026-12-19T16:00:00Z"},
+         {"id":"odd","window":"5h"},
+         {"id":"unknown","window":"fortnightly","remaining_fraction":0.5}]}]}}}
+    """
+
+    func testAgyUsageParsing() {
+        let now = AITime.parse("2026-12-19T12:00:00Z")!
+        let a = AIQuota.parseAgyUsage(Data(Self.agyUsageJSON.utf8), sampledAt: now, now: now)
+        XCTAssertEqual(a?.provider, "agy")
+        XCTAssertEqual(a?.name, "Antigravity")
+        XCTAssertEqual(a?.sources, [.agyUsage])
+        let w = a?.windows ?? []
+        XCTAssertEqual(w.count, 4, "看不懂的窗口、还剩多少和重置时间都没写的不算")
+        func find(_ model: String, _ minutes: Int) -> AIQuotaWindow? { w.first { $0.model == model && $0.minutes == minutes } }
+        XCTAssertEqual(find("Gemini Models", 10_080)?.usedPercent ?? -1, 60, accuracy: 0.001, "给的是还剩的比例：已用 = 1 − 它")
+        XCTAssertEqual(find("Gemini Models", 10_080)?.remainingPercent ?? -1, 40, accuracy: 0.001)
+        XCTAssertEqual(find("Gemini Models", 300)?.usedPercent ?? -1, 10, accuracy: 0.001)
+        XCTAssertEqual(find("Claude and GPT models", 10_080)?.usedPercent, 0, "没用过：还剩 100%")
+        XCTAssertEqual(find("Claude and GPT models", 300)?.usedPercent, 100, "没写还剩多少、但有重置时间：用完了")
+        XCTAssertNil(AIQuota.parseAgyUsage(Data("not json".utf8), sampledAt: now, now: now))
+        // 5 小时的窗口过了重置时间就不要了
+        let later = AITime.parse("2026-12-19T16:30:00Z")!
+        XCTAssertEqual(AIQuota.parseAgyUsage(Data(Self.agyUsageJSON.utf8), sampledAt: later, now: later)?.windows.count, 2)
+    }
+
+    func testAgyUsageReplacesStalePersonaNumbers() {
+        let now = AITime.parse("2026-12-19T12:00:00Z")!
+        // Persona 三天前记下的（那时这一周才用了 20%），同一个一周窗口
+        let persona = """
+        {"runtime:agy:x":{"provider":"agy","name":"someone@example.com","plan":"Google AI Ultra","sampled_at":"2026-12-16T13:00:00Z",
+          "windows":[{"label":"7d","window_minutes":10080,"used_percent":20,"resets_at":"2026-12-20T00:42:45Z","model":"Gemini Models"},
+                     {"label":"7d","window_minutes":10080,"used_percent":0,"model":"Claude and GPT models"},
+                     {"label":"1d","window_minutes":1440,"used_percent":50,"resets_at":"2026-12-19T20:00:00Z","model":"Gemini Models"}]}}
+        """
+        let personaPath = Paths.join(tmp, "windows.json")
+        FileManager.default.createFile(atPath: personaPath, contents: Data(persona.utf8))
+        let cache = Paths.join(tmp, "AIUsage/agy-usage.json")
+        let loc = AIQuota.Locations(codexHomes: [], claudeDropDirs: [], personaWindows: personaPath, agyUsageFile: cache)
+        let sampled = now.addingTimeInterval(-60)
+        AIQuota.saveAgyUsage(AIQuota.parseAgyUsage(Data(Self.agyUsageJSON.utf8), sampledAt: sampled, now: now)!, to: cache)
+        XCTAssertEqual((try? FileManager.default.attributesOfItem(atPath: cache))?[.posixPermissions] as? Int, 0o600)
+
+        let list = AIQuota.collect(loc, now: now)
+        XCTAssertEqual(list.count, 1, "agy usage 和 Persona 里的 Antigravity 是同一个账号")
+        let agy = list.first
+        XCTAssertEqual(agy?.sources, [.agyUsage], "Persona 的旧数字不用")
+        XCTAssertEqual(agy?.plan, "Google AI Ultra", "套餐名还是从 Persona 来")
+        XCTAssertEqual(agy?.windows.first { $0.model == "Gemini Models" && $0.minutes == 10_080 }?.usedPercent ?? -1, 60, accuracy: 0.001)
+        XCTAssertFalse(agy?.windows.contains { $0.minutes == 1440 } ?? true, "旧样本里多出来的窗口也不补")
+        XCTAssertEqual(agy?.sampledAt.timeIntervalSince1970 ?? 0, sampled.timeIntervalSince1970, accuracy: 1)
+        XCTAssertFalse(list.contains { $0.name.contains("@") })
+
+        // 存的样本超过 3 天：不用，退回 Persona 的
+        AIQuota.saveAgyUsage(AIQuota.parseAgyUsage(Data(Self.agyUsageJSON.utf8), sampledAt: now.addingTimeInterval(-4 * 86_400), now: now)!, to: cache)
+        XCTAssertEqual(AIQuota.collect(loc, now: now).first?.sources, [.persona])
+    }
+
+    /// 用一个假的 agy 走一遍：参数对才输出；成功了存下来，失败时原来存的不动
+    func testRefreshAgyUsageRunsCommandAndKeepsOldSampleOnFailure() throws {
+        let bin = Paths.join(tmp, "bin")
+        try FileManager.default.createDirectory(atPath: bin, withIntermediateDirectories: true)
+        let fake = Paths.join(bin, "agy")
+        let script = "#!/bin/sh\n[ \"$1\" = usage ] && [ \"$2\" = --json ] || exit 2\n[ -f \"$(dirname \"$0\")/fail\" ] && exit 1\ncat <<'EOF'\n" + Self.agyUsageJSON + "\nEOF\n"
+        FileManager.default.createFile(atPath: fake, contents: Data(script.utf8), attributes: [.posixPermissions: 0o755])
+        let cache = Paths.join(tmp, "AIUsage/agy-usage.json")
+        let a = AIQuota.refreshAgyUsage(executable: fake, file: cache)
+        XCTAssertNotNil(a)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: cache))
+        let saved = try Data(contentsOf: URL(fileURLWithPath: cache))
+        let text = String(decoding: saved, as: UTF8.self)
+        XCTAssertFalse(text.contains("SUCCESS") || text.contains("Limit Remaining"), "只存窗口的数字，不存输出里别的东西")
+        FileManager.default.createFile(atPath: Paths.join(bin, "fail"), contents: Data())
+        XCTAssertNil(AIQuota.refreshAgyUsage(executable: fake, file: cache))
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: cache)), saved, "失败时原来存的不动")
+    }
+
     // MARK: 节奏
 
     func testPaceAndProjection() {

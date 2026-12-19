@@ -7,6 +7,7 @@ import WidgetKit
 /// “AI 用量”：订阅余量（读本机记录，参考 Persona 的算法）+ token 消耗（增量账本）。
 /// 额度在后台每 5 分钟读一次；token 账本只在有人看的时候更新（页面开着时每分钟，菜单栏面板 / 启动器打开时补一次，
 /// 桌面上放着显示 token 的小组件时每 5 分钟），见 backgroundTick。
+/// Antigravity 的额度要跑一次 `agy usage`（agy 自己去查），有人看时最多 5 分钟一次，平时 30 分钟一次，见 agyDue。
 @MainActor
 @Observable
 final class AIUsageModel {
@@ -52,6 +53,9 @@ final class AIUsageModel {
     /// 正在进行的这一次读不读账本；只读额度的那种进行到一半时又有人要看 token，记在 ledgerQueued 里，读完接着读账本
     @ObservationIgnored private var scanningLedger = false
     @ObservationIgnored private var ledgerQueued = false
+    /// 上一次跑 agy usage 的时间（成没成功都算，失败了也不马上重试）
+    @ObservationIgnored private var agyCheckedAt = Date.distantPast
+    @ObservationIgnored private var agyRunning = false
 
     /// 桌面上会显示 token 数的小组件
     private static let tokenWidgetKinds: Set<String> = ["DafeiyuAIQuota", "DafeiyuTokens"]
@@ -118,6 +122,7 @@ final class AIUsageModel {
 
     /// - Parameter wantsLedger: 读不读 token 账本。false = 只读额度（没人在看 token 数时的后台刷新）
     func refresh(force: Bool = false, ledger wantsLedger: Bool = true) {
+        if agyDue(force: force) { refreshAgy() }
         guard !scanning else {
             // 只读额度的那一次还没完，这一次要账本：等它完了接着读
             if wantsLedger && !scanningLedger { ledgerQueued = true }
@@ -163,6 +168,36 @@ final class AIUsageModel {
                 self.app.widgets.update()
                 // AI 用量页没开着：账本和去重表不留在内存里（页面开着时一分钟读一次，留着省得每次重新解码）
                 if !self.pageVisible { ledger.trimMemory() }
+            }
+        }
+    }
+
+    /// 该不该跑 agy usage 了：AI 用量页或菜单栏面板开着时 5 分钟一次，没人看时 30 分钟一次（菜单栏的余量、快用完的提醒要用）；
+    /// 点“刷新”时只要离上次超过 20 秒就跑
+    private func agyDue(force: Bool) -> Bool {
+        guard !agyRunning else { return false }
+        let gap = Date().timeIntervalSince(agyCheckedAt)
+        if force { return gap > 20 }
+        return gap > (pageVisible || app.monitor.popoverOnScreen ? 300 : 1800)
+    }
+
+    /// 跑一次 `agy usage --json`（装了 agy、用过 Antigravity 时才跑；最多等 20 秒），成功了重新读一遍额度
+    private func refreshAgy() {
+        agyRunning = true
+        agyCheckedAt = Date()
+        Task.detached(priority: .utility) {
+            let env = await self.app.loginEnvironment()
+            var fresh: [AIQuotaAccount]?
+            if Paths.isDirectory(Paths.join(env.home, ".gemini/antigravity-cli")), let agy = env.which("agy"),
+               AIQuota.refreshAgyUsage(executable: agy, environment: env.processEnvironment) != nil {
+                fresh = AIQuota.collect()
+            }
+            await MainActor.run {
+                self.agyRunning = false
+                if let fresh {
+                    self.setAccounts(fresh)
+                    self.app.widgets.update()
+                }
             }
         }
     }

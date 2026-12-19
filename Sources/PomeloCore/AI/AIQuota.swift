@@ -8,6 +8,9 @@ import Foundation
 //     用户把状态栏命令设成 `dafeiyu statusline` 后，它把 rate_limits 存到 Application Support/Dafeiyu/AIUsage/claude*.json；
 //     Persona 的 ~/.persona/usage/claude*.json 也认
 //   · Persona 汇总好的 ~/.persona/usage/windows.json（装了 Persona 时才有，还包括 Antigravity 等）
+//   · Antigravity：agy 不把额度写进任何文件，Persona 里的数字只在 Persona 自己跑 agy 时更新（会停在几天前）。
+//     所以由 App 定时跑 agy 自带的 `agy usage --json`（不开会话；agy 用它自己的登录去查，这里不碰登录凭据），
+//     只把各个窗口的数字存到 Application Support/Dafeiyu/AIUsage/agy-usage.json
 // 合并：同一家、任一个窗口“长度相同、重置时间相同”就是同一个账号；每种长度取最新的样本。
 // 节奏：已用比例和“按时间均匀用掉”的预期比（已过时间 / 窗口长度），差 5 个百分点以上算偏快 / 偏慢，窗口开头 5% 不判断。
 
@@ -42,6 +45,8 @@ public enum AIQuotaSource: String, Codable, Hashable, Sendable {
     case claudeStatusLine
     /// Persona 汇总的 ~/.persona/usage/windows.json
     case persona
+    /// Antigravity 自带的 `agy usage --json`（App 定时跑，存在 AIUsage/agy-usage.json）
+    case agyUsage
 }
 
 /// 一个订阅账号
@@ -102,17 +107,21 @@ public enum AIQuota {
         /// 存 Claude 状态栏 rate_limits 的目录（里面的 claude*.json）
         public var claudeDropDirs: [String]
         public var personaWindows: String?
+        /// `agy usage` 存下来的样本
+        public var agyUsageFile: String?
 
-        public init(codexHomes: [String], claudeDropDirs: [String], personaWindows: String?) {
+        public init(codexHomes: [String], claudeDropDirs: [String], personaWindows: String?, agyUsageFile: String? = nil) {
             self.codexHomes = codexHomes
             self.claudeDropDirs = claudeDropDirs
             self.personaWindows = personaWindows
+            self.agyUsageFile = agyUsageFile
         }
 
         public static var standard: Locations {
             Locations(codexHomes: [Paths.join(Paths.home, ".codex")],
                       claudeDropDirs: [dropDirectory, Paths.join(Paths.home, ".persona/usage")],
-                      personaWindows: Paths.join(Paths.home, ".persona/usage/windows.json"))
+                      personaWindows: Paths.join(Paths.home, ".persona/usage/windows.json"),
+                      agyUsageFile: AIQuota.agyUsageFile)
         }
     }
 
@@ -143,6 +152,7 @@ public enum AIQuota {
         if let p = loc.personaWindows, let data = fm.contents(atPath: p) {
             found += parsePersonaWindows(data, now: now)
         }
+        if let p = loc.agyUsageFile, let a = loadAgyUsage(p, now: now) { found.append(a) }
         return merge(found, now: now)
     }
 
@@ -294,6 +304,97 @@ public enum AIQuota {
         return n
     }
 
+    // MARK: Antigravity（agy usage）
+
+    /// `agy usage` 存下来的样本放在哪
+    public static var agyUsageFile: String { Paths.join(dropDirectory, "agy-usage.json") }
+
+    /// `agy usage --json` 的输出：command.data.groups[] 按模型分组（Gemini Models、Claude and GPT models），
+    /// 每组的 buckets[] 有 window（5h / weekly）、remaining_fraction（还剩的比例 0…1）、reset_time。
+    /// 已用 = (1 − 还剩的比例) × 100。没写还剩多少、但有重置时间的当成用完（protobuf 的 0 会被省掉）；两样都没有的不算
+    public static func parseAgyUsage(_ data: Data, sampledAt: Date, now: Date) -> AIQuotaAccount? {
+        guard let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let command = obj["command"] as? [String: Any], let payload = command["data"] as? [String: Any],
+              let groups = payload["groups"] as? [[String: Any]] else { return nil }
+        var windows: [AIQuotaWindow] = []
+        for g in groups {
+            let model = (g["name"] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
+            for b in (g["buckets"] as? [[String: Any]]) ?? [] {
+                guard let minutes = agyWindowMinutes(b["window"] as? String) else { continue }
+                let resets = AITime.resetsAt(b["reset_time"])
+                let remaining: Double
+                if let r = number(b["remaining_fraction"]) {
+                    remaining = r
+                } else if resets != nil {
+                    remaining = 0
+                } else {
+                    continue
+                }
+                windows.append(AIQuotaWindow(minutes: minutes, usedPercent: clamp((1 - remaining) * 100), resetsAt: resets,
+                                             model: model.isEmpty ? nil : model))
+            }
+        }
+        windows = live(windows, now: now)
+        guard !windows.isEmpty else { return nil }
+        return AIQuotaAccount(provider: "agy", name: providerName("agy"), windows: windows, sampledAt: sampledAt, sources: [.agyUsage])
+    }
+
+    /// agy 的窗口名：5h、weekly……
+    static func agyWindowMinutes(_ window: String?) -> Int? {
+        guard let w = window?.trimmingCharacters(in: .whitespaces).lowercased(), !w.isEmpty else { return nil }
+        switch w {
+        case "weekly", "week": return 10_080
+        case "daily", "day": return 1_440
+        case "hourly", "hour": return 60
+        default: return minutesFromLabel(w)
+        }
+    }
+
+    /// 跑一次 `agy usage --json`：不开会话、不花额度，agy 用它自己的登录去查，这里不读任何登录凭据。
+    /// 成功时只把解析出来的窗口存到 file；失败（没登录、没网、超时）时返回 nil，原来存的不动
+    @discardableResult
+    public static func refreshAgyUsage(executable: String, environment: [String: String]? = nil,
+                                       file: String = agyUsageFile, timeout: TimeInterval = 20) -> AIQuotaAccount? {
+        let r = Shell.run(executable, ["usage", "--json"], timeout: timeout, environment: environment)
+        let now = Date()
+        guard r.ok, let a = parseAgyUsage(Data(r.stdout.utf8), sampledAt: now, now: now) else { return nil }
+        saveAgyUsage(a, to: file)
+        return a
+    }
+
+    /// 命令行用：存的样本没有、或者超过 maxAge 秒时重新跑一次 agy usage。没用过 Antigravity、找不到 agy 时什么都不做
+    public static func refreshAgyUsageIfStale(maxAge: TimeInterval = 300, file: String = agyUsageFile, timeout: TimeInterval = 10) {
+        guard Paths.isDirectory(Paths.join(Paths.home, ".gemini/antigravity-cli")) else { return }
+        if let mod = (try? FileManager.default.attributesOfItem(atPath: file))?[.modificationDate] as? Date,
+           Date().timeIntervalSince(mod) < maxAge { return }
+        let env = LoginEnvironment.current()
+        guard let agy = env.which("agy") else { return }
+        refreshAgyUsage(executable: agy, environment: env.processEnvironment, file: file, timeout: timeout)
+    }
+
+    static func saveAgyUsage(_ a: AIQuotaAccount, to file: String) {
+        let enc = JSONEncoder()
+        enc.dateEncodingStrategy = .iso8601
+        enc.outputFormatting = [.sortedKeys]
+        guard let data = try? enc.encode(a) else { return }
+        try? FileManager.default.createDirectory(atPath: (file as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+        guard (try? data.write(to: URL(fileURLWithPath: file), options: .atomic)) != nil else { return }
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file)
+    }
+
+    /// 存下来的样本：超过 3 天的不要，过了重置时间的窗口去掉
+    static func loadAgyUsage(_ file: String, now: Date) -> AIQuotaAccount? {
+        guard let data = FileManager.default.contents(atPath: file), data.count < 1 << 20 else { return nil }
+        let dec = JSONDecoder()
+        dec.dateDecodingStrategy = .iso8601
+        guard var a = try? dec.decode(AIQuotaAccount.self, from: data), a.provider == "agy",
+              now.timeIntervalSince(a.sampledAt) <= sampleMaxAge else { return nil }
+        a.id = ""
+        a.sources = [.agyUsage]
+        a.windows = live(a.windows, now: now)
+        return a.windows.isEmpty ? nil : a
+    }
+
     /// 服务的名字
     public static func providerName(_ provider: String) -> String {
         switch provider.lowercased() {
@@ -322,8 +423,11 @@ public enum AIQuota {
     ///   · 同一时刻写下、所有窗口一模一样（Persona 的文件里同一个账号会以两个来源各出现一次）
     static func sameAccount(_ a: AIQuotaAccount, _ b: AIQuotaAccount) -> Bool {
         guard a.provider == b.provider else { return false }
-        for x in a.windows where x.model == nil {
-            for y in b.windows where y.model == nil && y.minutes == x.minutes {
+        // agy usage 查的是 agy 现在登录的账号，Persona 里的 Antigravity 也是用同一个 agy 跑出来的：当成一个账号
+        if a.sources.contains(.agyUsage) != b.sources.contains(.agyUsage) { return true }
+        // 同一个窗口（长度、模型都相同）重置时间相同。Antigravity 只有按模型分的窗口，所以模型窗口也算
+        for x in a.windows {
+            for y in b.windows where y.model == x.model && y.minutes == x.minutes {
                 if let r1 = x.resetsAt, let r2 = y.resetsAt,
                    abs(r1.timeIntervalSince(r2)) <= resetTolerance(provider: a.provider, minutes: x.minutes) { return true }
             }
@@ -347,7 +451,11 @@ public enum AIQuota {
         var out: [AIQuotaAccount] = []
         for a in list.sorted(by: { $0.sampledAt > $1.sampledAt }) {
             if let i = out.firstIndex(where: { sameAccount($0, a) }) {
-                // out[i] 更新；只补上它没有的窗口
+                // out[i] 更新；只补上它没有的窗口。agy usage 一次给全所有窗口，旧样本（Persona）里的是旧数字，不补也不算来源
+                if out[i].sources.contains(.agyUsage) {
+                    if out[i].plan == nil { out[i].plan = a.plan }
+                    continue
+                }
                 for w in a.windows where !out[i].windows.contains(where: { $0.minutes == w.minutes && $0.model == w.model }) {
                     out[i].windows.append(w)
                 }
@@ -368,7 +476,8 @@ public enum AIQuota {
         switch s {
         case .codexLog: return 0
         case .claudeStatusLine: return 1
-        case .persona: return 2
+        case .agyUsage: return 2
+        case .persona: return 3
         }
     }
 

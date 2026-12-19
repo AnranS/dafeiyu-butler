@@ -1608,24 +1608,26 @@ docker compose restart "$1"</pre>
     <!-- 26 AI 用量 -->
     <h2 id="ai"><span class="num">26</span><span lang="zh-CN">AI 用量</span><span lang="en">AI usage</span></h2>
     <div lang="zh-CN">
-      <p>侧边栏 开发 › <strong>AI 用量</strong>（<kbd>⌥⌘5</kbd>，<code>dafeiyu://ai</code>）分两块：订阅还剩多少，以及用了多少 token。只读本机文件；不读、也不发送任何登录凭据（不读 <code>~/.codex/auth.json</code>、钥匙串，不调用额度接口）。</p>
+      <p>侧边栏 开发 › <strong>AI 用量</strong>（<kbd>⌥⌘5</kbd>，<code>dafeiyu://ai</code>）分两块：订阅还剩多少，以及用了多少 token。只读本机文件（Antigravity 除外：问 agy 自带的命令，见下）；不读、也不发送任何登录凭据（不读 <code>~/.codex/auth.json</code>、钥匙串，自己不调用额度接口）。</p>
       <h3>订阅余量</h3>
       <p>每个账号的 5 小时 / 每周额度还剩多少、什么时候重置；按时间均匀消耗来比，标出“用得偏快 / 偏慢 / 节奏正常”，照现在的速度会在重置前用完时提醒。算法参考了 Persona 的做法：</p>
       <ul>
         <li><strong>Codex</strong>：会话记录（<code>~/.codex/sessions</code>）里自带额度，用过一次就有。</li>
         <li><strong>Claude Code</strong>：额度只交给“状态栏命令”。把 <code>~/.claude/settings.json</code> 的 <code>statusLine</code> 设成 <code>dafeiyu statusline</code>（页面里可以一键复制，见下），它只把额度存到 <code>~/Library/Application Support/Dafeiyu/AIUsage/claude.json</code>，再显示一行“模型 · 目录 · 5h 23% · 7d 41%”。已经有状态栏命令的，写成 <code>dafeiyu statusline -- 原来的命令</code>。用 API Key 或第三方网关登录时没有订阅额度。状态栏命令大肥鱼管家不会替你改（打开下面的 <a href="#agents">智能体状态提醒</a> 时，只在 <code>hooks</code> 里加自己的几条）。</li>
-        <li><strong>Persona</strong>：装了 Persona 时，也读它汇总的 <code>~/.persona/usage/windows.json</code>。</li>
+        <li><strong>Antigravity</strong>：agy 不把额度写进任何文件，所以跑它自带的 <code>agy usage --json</code>（不开会话、不花额度；agy 用它自己的登录去查，大肥鱼管家不碰登录凭据），按它给的“还剩的比例”算已用，只把各个窗口的数字存到 <code>~/Library/Application Support/Dafeiyu/AIUsage/agy-usage.json</code>。AI 用量页或菜单栏面板开着时最多 5 分钟问一次，平时 30 分钟一次，点“刷新”马上问；<code>dafeiyu ai</code> 存的数字超过 5 分钟时也问一次。没装 agy、没用过 Antigravity 的电脑上不会跑。</li>
+        <li><strong>Persona</strong>：装了 Persona 时，也读它汇总的 <code>~/.persona/usage/windows.json</code>。其中的 Antigravity 只在 Persona 自己跑 agy 时更新，问得到 agy 时以 agy 的为准（套餐名还从 Persona 来）。</li>
         <li>同一账号按“窗口长度 + 重置时间”合并（Codex 同时开着几个会话时，同一窗口的重置时间会差十几分钟，所以 Codex 放宽到 20 分钟以内）；超过 3 天的样本、已过重置时间的窗口不显示；账号名是邮箱时只显示服务名。</li>
       </ul>
     </div>
     <div lang="en">
-      <p>The <strong>AI Usage</strong> (AI 用量) page under DEVELOP (<kbd>⌥⌘5</kbd>, <code>dafeiyu://ai</code>) has two parts: how much of your subscriptions is left, and how many tokens you've used. It reads local files only; no login credentials are read or sent (no <code>~/.codex/auth.json</code>, no Keychain, no quota API calls).</p>
+      <p>The <strong>AI Usage</strong> (AI 用量) page under DEVELOP (<kbd>⌥⌘5</kbd>, <code>dafeiyu://ai</code>) has two parts: how much of your subscriptions is left, and how many tokens you've used. It reads local files only (except for Antigravity, which is asked through agy's own command, see below); no login credentials are read or sent (no <code>~/.codex/auth.json</code>, no Keychain, and Dafeiyu makes no quota API calls itself).</p>
       <h3>Subscription quota</h3>
       <p>How much of each account's 5-hour / weekly limits is left and when they reset. Usage is compared with an even pace over the window ("ahead of pace / behind pace / on pace"), with a warning when you'll run out before the reset at the current rate. The logic follows Persona's approach:</p>
       <ul>
         <li><strong>Codex</strong>: its session logs (<code>~/.codex/sessions</code>) include the limits, so they show up once you've used Codex.</li>
         <li><strong>Claude Code</strong>: it only passes the limits to its "status line command". Set <code>statusLine</code> in <code>~/.claude/settings.json</code> to <code>dafeiyu statusline</code> (the page has a copy button; see below). It saves only the limits to <code>~/Library/Application Support/Dafeiyu/AIUsage/claude.json</code> and prints one line, "model · folder · 5h 23% · 7d 41%". If you already have a status line command, use <code>dafeiyu statusline -- your original command</code>. There are no subscription limits with an API key or a third-party gateway. Dafeiyu never changes your status line command (turning on <a href="#agents">Agent status alerts</a> below only adds its own entries under <code>hooks</code>).</li>
-        <li><strong>Persona</strong>: if Persona is installed, its <code>~/.persona/usage/windows.json</code> is read too.</li>
+        <li><strong>Antigravity</strong>: agy doesn't write its limits to any file, so Dafeiyu runs its own <code>agy usage --json</code> (no conversation, no quota used; agy checks with its own sign-in and Dafeiyu never touches the credentials), turns the "fraction remaining" it reports into usage, and saves only the numbers of each window to <code>~/Library/Application Support/Dafeiyu/AIUsage/agy-usage.json</code>. It asks at most every 5 minutes while the AI Usage page or the menu bar panel is open, every 30 minutes otherwise, and right away when you press Refresh; <code>dafeiyu ai</code> also asks when the saved numbers are more than 5 minutes old. Nothing runs on a Mac without agy or Antigravity data.</li>
+        <li><strong>Persona</strong>: if Persona is installed, its <code>~/.persona/usage/windows.json</code> is read too. Its Antigravity numbers only update while Persona itself runs agy, so agy's own answer wins when available (the plan name still comes from Persona).</li>
         <li>Windows of one account are merged by "window length + reset time" (Codex sessions running at the same time can report the same window's reset ten-odd minutes apart, so Codex allows up to 20 minutes). Samples older than 3 days and windows past their reset are hidden, and an account name that is an email is replaced by the service name.</li>
       </ul>
     </div>

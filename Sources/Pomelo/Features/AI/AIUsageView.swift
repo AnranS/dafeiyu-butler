@@ -121,6 +121,7 @@ private struct AccountCard: View {
             case .codexLog: return L("Codex 会话记录")
             case .claudeStatusLine: return L("Claude Code 状态栏")
             case .persona: return L("Persona")
+            case .agyUsage: return "agy usage"
             }
         }
         return parts.joined(separator: " · ")
