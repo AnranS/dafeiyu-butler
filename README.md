@@ -75,7 +75,7 @@ curl -fsSL https://anrans.github.io/dafeiyu-butler/install.sh | bash
 
 The script downloads the latest release, verifies its SHA-256, installs it to Applications and opens it. To update, quit Dafeiyu completely ("Quit" in the menu bar panel or ⌥⌘Q) and run it again.
 
-Or download `Dafeiyu.dmg` from [Releases](https://github.com/AnranS/dafeiyu-butler/releases/latest) and drag Dafeiyu into Applications. Check the release notes for signing and notarization status. Version 2.3.0 uses an ad-hoc signature and macOS may block its first launch.
+Or download [Dafeiyu.zip](https://github.com/AnranS/dafeiyu-butler/releases/latest/download/Dafeiyu.zip), unzip it and drag Dafeiyu into Applications. The app in [version 2.3.1](https://github.com/AnranS/dafeiyu-butler/releases/tag/v2.3.1) is signed with Developer ID and notarized by Apple.
 
 To scan protected locations such as Mail, Safari and the Trash, grant Full Disk Access in System Settings › Privacy & Security. You may need to grant it again after switching from an ad-hoc build.
 

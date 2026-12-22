@@ -107,10 +107,10 @@
       <p>打开“终端”，运行：</p>
       <pre><span class="p">$ </span>curl -fsSL https://anrans.github.io/dafeiyu-butler/install.sh | bash</pre>
       <p>脚本会从 GitHub Releases 下载最新版，校验 SHA-256，安装到“应用程序”（没有写权限时装到 <code>~/Applications</code>），然后打开大肥鱼管家。以后想更新，先彻底退出大肥鱼管家，再运行同一条命令即可。<a href="https://github.com/AnranS/dafeiyu-butler/blob/main/docs/install.sh">脚本源码</a>。</p>
-      <h3>方式二：下载 DMG</h3>
+      <h3>手动安装 ZIP 版</h3>
       <ol>
-        <li>从 <a href="https://github.com/AnranS/dafeiyu-butler/releases/latest">GitHub Releases</a> 下载 <code>Dafeiyu.dmg</code>，打开后把大肥鱼管家拖进“应用程序”。</li>
-        <li>查看该版本发布说明中的签名和公证状态。2.3.0 使用临时签名，macOS 可能拦截首次打开。</li>
+        <li>从 <a href="https://github.com/AnranS/dafeiyu-butler/releases/latest">GitHub Releases</a> 下载 <code>Dafeiyu.zip</code>，解压后把大肥鱼管家拖进“应用程序”。</li>
+        <li>2.3.1 版已使用 Developer ID 签名并通过 Apple 公证。可将 <code>SHA256SUMS.txt</code> 下载到同一目录，解压前在该目录运行 <code>shasum -a 256 -c SHA256SUMS.txt</code> 校验文件。</li>
       </ol>
 
       <h3>方式三：从源码构建</h3>
@@ -144,10 +144,10 @@
       <p>Open Terminal and run:</p>
       <pre><span class="p">$ </span>curl -fsSL https://anrans.github.io/dafeiyu-butler/install.sh | bash</pre>
       <p>The script downloads the latest release from GitHub Releases, verifies its SHA-256, installs it to Applications (or <code>~/Applications</code> if that isn't writable) and opens Dafeiyu. To update later, quit Dafeiyu completely and run the same command again. <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/docs/install.sh">Script source</a>.</p>
-      <h3>Option 2: download the DMG</h3>
+      <h3>Install from the ZIP file</h3>
       <ol>
-        <li>Download <code>Dafeiyu.dmg</code> from <a href="https://github.com/AnranS/dafeiyu-butler/releases/latest">GitHub Releases</a>, open it and drag Dafeiyu into Applications.</li>
-        <li>Check the release notes for signing and notarization status. Version 2.3.0 uses an ad-hoc signature and macOS may block the first launch.</li>
+        <li>Download <code>Dafeiyu.zip</code> from <a href="https://github.com/AnranS/dafeiyu-butler/releases/latest">GitHub Releases</a>, unzip it and drag Dafeiyu into Applications.</li>
+        <li>Version 2.3.1 is signed with Developer ID and notarized by Apple. To verify the ZIP before extracting it, download <code>SHA256SUMS.txt</code> to the same folder and run <code>shasum -a 256 -c SHA256SUMS.txt</code> there.</li>
       </ol>
 
       <h3>Option 3: build from source</h3>
@@ -1928,7 +1928,7 @@ docker compose restart "$1"</pre>
         <li><strong>签名</strong>：默认使用临时签名（ad-hoc），每次重新构建签名都会变，需要在“完全磁盘访问权限”里重新勾选一次。有开发者证书的话可以用固定签名：<code>SIGN_IDENTITY="Apple Development: 你的名字" ./scripts/build_app.sh</code>。<code>install_local.sh</code> 有证书时自动用钥匙串里的 Apple Development 证书，重建后不用重新授权，桌面小组件也能正常加载；它把构建好的包直接移到“应用程序”，<code>build/</code> 里不留第二份。</li>
         <li><strong>图标</strong>：<code>swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets</code> 用大肥鱼形象（<code>Resources/Icon/dafeiyu.png</code>）生成，同时输出官网用的 <code>icon.png</code>、<code>icon-256.png</code> 和 <code>favicon.png</code>。</li>
         <li><strong>界面文字</strong>：代码里直接写中文（SwiftUI 的 <code>Text("…")</code> 自动本地化，其他地方用 <code>L("…")</code>），英文在 <code>Resources/Localization/en.lproj/Localizable.strings</code>。改了界面文字后运行 <code>python3 scripts/l10n.py check</code>，它会列出漏翻的、忘了包 <code>L()</code> 的中文和占位符不一致的译文；<code>missing</code> / <code>merge</code> 子命令用来导出和合并翻译。</li>
-        <li><strong>发行</strong>：完整版使用 <code>./scripts/make_release.sh --developer-id</code>。发布时保留固定附件名 <code>Dafeiyu.dmg</code>、<code>Dafeiyu.zip</code> 和 <code>SHA256SUMS.txt</code>。详见<a href="https://github.com/AnranS/dafeiyu-butler/blob/main/Store/README.md">签名与发布流程</a>。</li>
+        <li><strong>发行</strong>：一行安装脚本依赖 <code>Dafeiyu.zip</code> 和 <code>SHA256SUMS.txt</code>。如果提供额外的 DMG，也要单独签名和公证。详见<a href="https://github.com/AnranS/dafeiyu-butler/blob/main/Store/README.md">签名与发布流程</a>。</li>
       </ul>
       <h3>项目结构</h3>
     </div>
@@ -1937,7 +1937,7 @@ docker compose restart "$1"</pre>
         <li><strong>Signing</strong>: builds use an ad-hoc signature by default, which changes on every rebuild, so re-tick Dafeiyu under Full Disk Access afterwards. With a developer certificate you can sign with a stable identity: <code>SIGN_IDENTITY="Apple Development: Your Name" ./scripts/build_app.sh</code>. <code>install_local.sh</code> uses the Apple Development certificate from your keychain when there is one, so permissions survive rebuilds and the desktop widgets load; it moves the build straight into Applications, leaving no second copy in <code>build/</code>.</li>
         <li><strong>Icon</strong>: generated from the Dafeiyu artwork (<code>Resources/Icon/dafeiyu.png</code>) with <code>swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets</code>, which also writes the website's <code>icon.png</code>, <code>icon-256.png</code> and <code>favicon.png</code>.</li>
         <li><strong>UI text</strong>: the source language is Chinese — SwiftUI <code>Text("…")</code> is localized automatically, everything else goes through <code>L("…")</code> — and the English lives in <code>Resources/Localization/en.lproj/Localizable.strings</code>. After changing UI text, run <code>python3 scripts/l10n.py check</code>: it lists missing translations, Chinese literals not wrapped in <code>L()</code> and placeholder mismatches; <code>missing</code> / <code>merge</code> export and merge translations.</li>
-        <li><strong>Releases</strong> — Use <code>./scripts/make_release.sh --developer-id</code> for the full edition. Keep the names <code>Dafeiyu.dmg</code>, <code>Dafeiyu.zip</code> and <code>SHA256SUMS.txt</code> for the installer. See the <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/Store/README.md">release instructions</a>.</li>
+        <li><strong>Releases</strong> — The installer needs <code>Dafeiyu.zip</code> and <code>SHA256SUMS.txt</code>. Sign and notarize the disk image separately if you also distribute a DMG. See the <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/Store/README.md">release instructions</a>.</li>
       </ul>
       <h3>Project layout</h3>
     </div>

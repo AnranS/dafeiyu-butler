@@ -22,6 +22,10 @@ python3 scripts/l10n.py check
 
 ## GitHub 完整版
 
+2.3.1 使用 Xcode 的云端 Developer ID 签名并通过 Xcode 提交公证。分发前用 `xcodebuild -exportNotarizedApp` 导出带票据的应用，核对各组件的签名、权限、架构和时间戳。使用 `ditto -c -k --keepParent` 压缩应用，解压后执行 `xcrun stapler validate` 和 `spctl --assess --type execute`。发布附件为 `Dafeiyu.zip` 与 `SHA256SUMS.txt`。
+
+### 使用本机证书同时生成 ZIP 和 DMG
+
 在 Xcode 的 Apple Accounts 中选择付费开发团队，检查 Manage Certificates 里是否有可用的 **Developer ID Application** 身份及其私钥。可用 `security find-identity -v -p codesigning` 检查本机。需由 Apple 开发团队的有权成员签发或导入。已有签名证书时请先确认是否可用，避免误撤销其他项目依赖的证书。
 
 向 Apple 公证时使用本机钥匙串配置。首次运行 `xcrun notarytool store-credentials Dafeiyu`，在终端的交互提示中输入认证信息。Apple 账户方式需使用专用密码，也可以使用已获授权的 App Store Connect API 密钥。切勿把凭据提交到仓库。
@@ -34,7 +38,7 @@ export NOTARY_PROFILE=Dafeiyu
 
 脚本要求匹配团队的唯一有效 Developer ID Application 身份，先签嵌套组件再签主程序，逐架构检查强化运行时和时间戳。App 与 DMG 分两次提交 Apple 公证，分别附加票据，ZIP 内含已附加票据的 App。仅在全部通过后，才会生成 `build/developer-id/<版本>-<构建号>-<随机值>/release/`。同级 `logs` 目录保存公证请求 ID 和日志，等待中断时可使用 `xcrun notarytool info` 查询原请求。
 
-GitHub Release 应指向构建使用的同一提交，上传 `Dafeiyu.dmg`、`Dafeiyu.zip` 和 `SHA256SUMS.txt`。核对附件及校验值后再标为 Latest。无参数的 `./scripts/make_release.sh` 保留旧的本地打包行为，不能代替 Developer ID 流程。
+GitHub Release 应指向构建使用的同一提交，安装脚本依赖 `Dafeiyu.zip` 和 `SHA256SUMS.txt`。可额外附上单独签名和公证的 `Dafeiyu.dmg`。校验单只列出实际发布的安装包。核对附件及校验值后再标为 Latest。无参数的 `./scripts/make_release.sh` 保留旧的本地打包行为，不能代替 Developer ID 流程。
 
 ## Mac App Store
 
