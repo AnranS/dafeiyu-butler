@@ -1,0 +1,68 @@
+name: DafeiyuStore
+options:
+  deploymentTarget:
+    macOS: '14.0'
+  developmentLanguage: zh-Hans
+  createIntermediateGroups: true
+  minimumXcodeGenVersion: 2.40.0
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_HARDENED_RUNTIME: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  DafeiyuStore:
+    type: application
+    platform: macOS
+    # Only the file analysis engines are shared. Never link the full PomeloCore or the helper targets here.
+    sources:
+      - Sources
+      - Resources
+      - ../Resources/AppIcon.icns
+      - ../Sources/PomeloCore/Analyzer/TreeScanner.swift
+      - ../Sources/PomeloCore/Analyzer/Treemap.swift
+      - ../Sources/PomeloCore/Files/Duplicates.swift
+      - ../Sources/PomeloCore/Files/LargeFiles.swift
+      - ../Sources/PomeloCore/Files/StaleCheck.swift
+      - ../Sources/PomeloCore/FS/BulkDirectoryReader.swift
+      - ../Sources/PomeloCore/Util/Concurrency.swift
+      - ../Sources/PomeloCore/Util/Formatting.swift
+      - ../Sources/PomeloCore/Util/L10n.swift
+      - ../Sources/PomeloCore/Util/Paths.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ${DAFEIYU_STORE_ID}
+        PRODUCT_NAME: Dafeiyu
+        PRODUCT_MODULE_NAME: DafeiyuStore
+        INFOPLIST_FILE: Info.plist
+        CODE_SIGN_ENTITLEMENTS: Store.entitlements
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_USER_SELECTED_FILES: readwrite
+        MARKETING_VERSION: ${DAFEIYU_VERSION}
+        CURRENT_PROJECT_VERSION: ${DAFEIYU_BUILD}
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) APP_STORE"
+        DEAD_CODE_STRIPPING: YES
+        SKIP_INSTALL: NO
+  DafeiyuStoreTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests]
+    dependencies:
+      - target: DafeiyuStore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.pomelo.cleaner.store.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Dafeiyu.app/Contents/MacOS/Dafeiyu"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  DafeiyuStore:
+    build:
+      targets:
+        DafeiyuStore: all
+        DafeiyuStoreTests: [test]
+    test:
+      targets: [DafeiyuStoreTests]
+    archive:
+      config: Release

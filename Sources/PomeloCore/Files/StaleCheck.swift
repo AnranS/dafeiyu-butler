@@ -45,6 +45,7 @@ public struct FileStamp: Hashable, Sendable {
     }
 }
 
+#if !APP_STORE
 /// 删除前核对：扫描结果还作不作数
 public enum StaleCheck {
     public enum Verdict: Sendable, Equatable {
@@ -202,3 +203,4 @@ public enum StaleCheck {
         return out
     }
 }
+#endif

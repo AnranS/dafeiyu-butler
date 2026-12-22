@@ -3,10 +3,19 @@
 #   ./scripts/build_app.sh               # 本机架构，release
 #   UNIVERSAL=1 ./scripts/build_app.sh   # Apple 芯片 + Intel 通用二进制
 #   SIGN_IDENTITY="Apple Development: xxx" ./scripts/build_app.sh   # 用固定证书签名（重新构建后无需重新授权完全磁盘访问）
+#   GitHub 正式发行请用 ./scripts/make_release.sh --developer-id
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 APP="build/Dafeiyu.app"
+# 仅供分发脚本使用。调用方创建空的工作目录并负责随后逐项签名。
+if [[ $# -eq 2 && "$1" == "--assemble" && -d "$2" ]]; then
+  APP="$2/Dafeiyu.app"
+  mkdir "$APP"
+elif [[ $# -ne 0 ]]; then
+  echo "用法：./scripts/build_app.sh 或 ./scripts/make_release.sh --help" >&2
+  exit 2
+fi
 
 ARCH_FLAGS=()
 if [[ "${UNIVERSAL:-0}" == "1" ]]; then
@@ -22,7 +31,7 @@ if [[ ! -f Resources/AppIcon.icns ]]; then
   swift scripts/make_icon.swift Resources/AppIcon.icns
 fi
 
-rm -rf "$APP"
+if [[ $# -eq 0 ]]; then rm -rf "$APP"; fi
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Helpers" "$APP/Contents/Resources"
 cp "$BIN_DIR/DafeiyuApp" "$APP/Contents/MacOS/Dafeiyu"
 # 命令行工具（除 trash 外只读；--json 供脚本和其他工具读取扫描结果；mcp 给 AI 工具用）
@@ -56,6 +65,8 @@ for key in CFBundleShortVersionString CFBundleVersion; do
 done
 cp -R Resources/Localization/*.lproj "$APPEX/Contents/Resources/"
 cp Resources/Widgets/*.png "$APPEX/Contents/Resources/"
+
+if [[ $# -ne 0 ]]; then exit 0; fi
 
 # 默认使用临时签名（ad-hoc）。注意：临时签名每次构建都会变化，
 # 系统会把它当成“新应用”，需要重新在“完全磁盘访问权限”里勾选一次。

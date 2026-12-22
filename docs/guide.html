@@ -110,10 +110,9 @@
       <h3>方式二：下载 DMG</h3>
       <ol>
         <li>从 <a href="https://github.com/AnranS/dafeiyu-butler/releases/latest">GitHub Releases</a> 下载 <code>Dafeiyu.dmg</code>，打开后把大肥鱼管家拖进“应用程序”。</li>
-        <li>第一次打开时，系统会提示无法验证大肥鱼管家（它没有付费的 Apple 开发者签名）。点“完成”。</li>
-        <li>打开 系统设置 › 隐私与安全性，在页面下方找到关于大肥鱼管家的提示，点 <strong>仍要打开</strong> 并输入密码。之后就能正常打开了。</li>
+        <li>查看该版本发布说明中的签名和公证状态。2.3.0 使用临时签名，macOS 可能拦截首次打开。</li>
       </ol>
-      <p class="note">也可以在终端执行 <code>xattr -dr com.apple.quarantine /Applications/Dafeiyu.app</code> 去掉下载标记。这两种做法都只是告诉系统“我信任这个 App”，代码是开源的，可以先看再装。</p>
+
       <h3>方式三：从源码构建</h3>
       <pre><span class="p">$ </span>git clone https://github.com/AnranS/dafeiyu-butler.git &amp;&amp; cd dafeiyu-butler
 <span class="p">$ </span>./scripts/build_app.sh                 <span class="c"># 生成 build/Dafeiyu.app</span>
@@ -128,7 +127,7 @@
         <li>把大肥鱼管家拖进列表，打开它的开关。</li>
         <li>回到大肥鱼管家。切回前台时它会自动重新检测，也可以点 <strong>重新检测</strong>；在 设置 › 通用 › 权限 里能看到当前状态。</li>
       </ol>
-      <p class="note">大肥鱼管家使用临时签名，<strong>每个新版本（或每次自己重新构建）签名都会变</strong>，更新后需要在“完全磁盘访问权限”里把大肥鱼管家重新勾选一次。</p>
+      <p class="note">从临时签名切换到开发团队签名后，可能需要重新勾选“完全磁盘访问权限”。</p>
       <h3>第一次打开会发生什么</h3>
       <ul>
         <li>大肥鱼管家会<strong>自动注册为登录项</strong>（只做一次），之后每次开机都会在后台启动，不弹出窗口。不需要的话，在 设置 › 通用 › 启动与后台 里关掉“开机自启”。</li>
@@ -148,10 +147,9 @@
       <h3>Option 2: download the DMG</h3>
       <ol>
         <li>Download <code>Dafeiyu.dmg</code> from <a href="https://github.com/AnranS/dafeiyu-butler/releases/latest">GitHub Releases</a>, open it and drag Dafeiyu into Applications.</li>
-        <li>On first launch macOS says it can't verify Dafeiyu (it isn't signed with a paid Apple Developer ID). Click "Done".</li>
-        <li>Open System Settings › Privacy &amp; Security, find the message about Dafeiyu near the bottom, click <strong>Open Anyway</strong> and enter your password. From then on it opens normally.</li>
+        <li>Check the release notes for signing and notarization status. Version 2.3.0 uses an ad-hoc signature and macOS may block the first launch.</li>
       </ol>
-      <p class="note">Alternatively run <code>xattr -dr com.apple.quarantine /Applications/Dafeiyu.app</code> in Terminal to clear the download flag. Either way you're telling macOS you trust this app — the code is open source, so feel free to read it first.</p>
+
       <h3>Option 3: build from source</h3>
       <pre><span class="p">$ </span>git clone https://github.com/AnranS/dafeiyu-butler.git &amp;&amp; cd dafeiyu-butler
 <span class="p">$ </span>./scripts/build_app.sh                 <span class="c"># builds build/Dafeiyu.app</span>
@@ -166,7 +164,7 @@
         <li>Drag Dafeiyu into the list and turn its switch on.</li>
         <li>Switch back to Dafeiyu. It re-checks automatically when it becomes active, or click <strong>Check again</strong> (重新检测). The current status is also under Settings › General › Permissions (设置 › 通用 › 权限).</li>
       </ol>
-      <p class="note">Dafeiyu is ad-hoc signed, so <strong>the signature changes with every new version (or every rebuild)</strong>; tick Dafeiyu under Full Disk Access again after updating.</p>
+      <p class="note">After switching from an ad-hoc build to a developer-signed build, you may need to grant Full Disk Access again.</p>
       <h3>What happens on first launch</h3>
       <ul>
         <li>Dafeiyu <strong>registers itself as a login item once</strong>, so it starts in the background after every login without opening a window. Turn off "Launch at login" (开机自启) under Settings › General › Launch &amp; Background (启动与后台) if you don't want that.</li>
@@ -635,7 +633,7 @@
         <li><strong>曲线编辑</strong>：拖动点改位置，点空白处加点（最多 8 个），点一下某个点输入准确的温度和百分比或删掉它；预设曲线不能改，可以“复制成自定义”再改。图上的竖虚线是现在最热的温度，红色虚线是 95°C 的过热保护线。</li>
         <li><strong>手动</strong>：每台风扇一根滑杆（勾上“所有风扇一起调”就一起动），松手才生效。“交还给 macOS”选 15 分钟 / 30 分钟 / 1 小时 / 不自动交还，到时间自动回到自动模式并通知；只对手动模式计时，曲线模式一直跟着温度走。</li>
         <li><strong>风扇控制服务</strong>：改转速要写 SMC，需要管理员权限，所以 App 里带了一个很小的后台服务（launchd 守护进程）专门做这件事。在设置页点“安装”，macOS 会提示“已添加后台项目”，再到 系统设置 › 通用 › 登录项与扩展 里允许一次。服务平时不运行，选了非自动模式才启动，没人连它 10 分钟后自己退出；只接受同一个开发者团队签名的大肥鱼管家连接。更新 App 后连不上时点“重新安装”；“卸载”后风扇回到系统控制。</li>
-        <li><strong>发布版用不了</strong>：GitHub 上的发布版是临时签名（ad-hoc）的，没有开发者团队 ID，macOS 不让它登记这种服务。要用风扇控制，用自己的 Apple 开发者证书在本机构建：<code>SIGN_IDENTITY="Apple Development: …" scripts/build_app.sh</code>（<code>scripts/install_local.sh</code> 会自动找钥匙串里的证书）。这时菜单栏面板和监控页不放风扇控制，设置页说明原因。</li>
+        <li><strong>签名要求</strong>：主程序和风扇服务必须由同一开发团队签名。2.3.0 等临时签名版本只能监测风扇。商店版不包含风扇服务。</li>
         <li><strong>保护</strong>：转速永远夹在每台风扇的最低和最高转速之间，只写整数转速、写完读回核对，读不到范围就不接管；最热的 CPU / GPU 到 95°C 时不管什么模式先拉满并通知，降到 85°C 以下 30 秒后恢复；连续 30 秒读不到温度、写 SMC 出错，交还给 macOS 并通知。App 退出、崩溃、连接断开、10 秒没有心跳、电脑睡眠、服务被停止时，服务自己把风扇交还给 macOS（醒来后你选的模式还开着才重新接管）；服务那边还有一道保险：读到 100°C 以上连续 3 秒直接交还。</li>
         <li>命令行 <code>dafeiyu fans</code>（加 <code>--json</code>）只读地看每台风扇的转速、范围、是不是被接管了，以及服务状态和当前模式；MCP 没有改风扇的工具。</li>
       </ul>
@@ -648,7 +646,7 @@
         <li><strong>Curve editor</strong>: drag points to move them, click empty space to add one (up to 8), click a point to type an exact temperature and percentage or delete it. Presets can't be edited, but "Copy to Custom" gives you a copy to change. The dashed line marks the current hottest temperature, the red one the 95°C overheat line.</li>
         <li><strong>Manual</strong>: one slider per fan ("Adjust all fans together" moves them as one), applied when you let go. "Hand back to macOS" offers 15 min / 30 min / 1 hour / Never; when time is up the fans return to Auto and you get a notification. Only manual mode is timed — curve modes keep following the temperature.</li>
         <li><strong>Fan control service</strong>: changing speeds means writing to the SMC, which needs administrator rights, so the app carries a tiny background service (a launchd daemon) that does only that. Click "Install" in Settings; macOS shows "Background Items Added", then allow it once in System Settings › General › Login Items &amp; Extensions. The service doesn't normally run: it starts when you pick a non-Auto mode and exits after 10 minutes without a connection, and it only accepts connections from Dafeiyu signed by the same developer team. Use "Reinstall" if it can't be reached after an update; "Uninstall" returns the fans to the system.</li>
-        <li><strong>Not in release builds</strong>: the GitHub releases are ad-hoc signed with no developer Team ID, and macOS won't register such a service for them. To use fan control, build locally with your own Apple developer certificate: <code>SIGN_IDENTITY="Apple Development: …" scripts/build_app.sh</code> (<code>scripts/install_local.sh</code> picks a certificate from your keychain automatically). Ad-hoc builds leave fan control out of the menu bar panel and Monitor page; Settings explains why.</li>
+        <li><strong>Signing requirements</strong> — The app and service need signatures from the same developer team. Ad-hoc builds such as 2.3.0 can only monitor fans. The Store edition omits the service.</li>
         <li><strong>Safeguards</strong>: speeds always stay between each fan's minimum and maximum, only whole-number speeds are written and read back to confirm, and nothing is taken over if the range can't be read. When the hottest CPU / GPU reaches 95°C the fans go to full speed in any mode and you're notified; your setting returns 30 seconds after it drops below 85°C. No temperature for 30 seconds or an SMC write error hands the fans back to macOS with a notification. If the app quits or crashes, the connection drops, there's no heartbeat for 10 seconds, the Mac sleeps or the service is stopped, the service hands the fans back to macOS by itself (after waking it only takes over again if your mode is still on); the service also hands back on its own after 3 seconds above 100°C.</li>
         <li><code>dafeiyu fans</code> (add <code>--json</code>) shows each fan's speed and range, whether it's taken over, the service status and the current mode, read-only; MCP has no tools that change fans.</li>
       </ul>
@@ -1930,7 +1928,7 @@ docker compose restart "$1"</pre>
         <li><strong>签名</strong>：默认使用临时签名（ad-hoc），每次重新构建签名都会变，需要在“完全磁盘访问权限”里重新勾选一次。有开发者证书的话可以用固定签名：<code>SIGN_IDENTITY="Apple Development: 你的名字" ./scripts/build_app.sh</code>。<code>install_local.sh</code> 有证书时自动用钥匙串里的 Apple Development 证书，重建后不用重新授权，桌面小组件也能正常加载；它把构建好的包直接移到“应用程序”，<code>build/</code> 里不留第二份。</li>
         <li><strong>图标</strong>：<code>swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets</code> 用大肥鱼形象（<code>Resources/Icon/dafeiyu.png</code>）生成，同时输出官网用的 <code>icon.png</code>、<code>icon-256.png</code> 和 <code>favicon.png</code>。</li>
         <li><strong>界面文字</strong>：代码里直接写中文（SwiftUI 的 <code>Text("…")</code> 自动本地化，其他地方用 <code>L("…")</code>），英文在 <code>Resources/Localization/en.lproj/Localizable.strings</code>。改了界面文字后运行 <code>python3 scripts/l10n.py check</code>，它会列出漏翻的、忘了包 <code>L()</code> 的中文和占位符不一致的译文；<code>missing</code> / <code>merge</code> 子命令用来导出和合并翻译。</li>
-        <li><strong>发布</strong>：<code>./scripts/make_release.sh</code> 在 <code>build/release/</code> 下生成 <code>Dafeiyu.dmg</code>、<code>Dafeiyu.zip</code> 和 <code>SHA256SUMS.txt</code>，上传到 GitHub Release 即可（文件名固定，<code>releases/latest/download/…</code> 始终指向最新版）。改动记在 <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/CHANGELOG.md">CHANGELOG.md</a>。</li>
+        <li><strong>发行</strong>：完整版使用 <code>./scripts/make_release.sh --developer-id</code>。发布时保留固定附件名 <code>Dafeiyu.dmg</code>、<code>Dafeiyu.zip</code> 和 <code>SHA256SUMS.txt</code>。详见<a href="https://github.com/AnranS/dafeiyu-butler/blob/main/Store/README.md">签名与发布流程</a>。</li>
       </ul>
       <h3>项目结构</h3>
     </div>
@@ -1939,7 +1937,7 @@ docker compose restart "$1"</pre>
         <li><strong>Signing</strong>: builds use an ad-hoc signature by default, which changes on every rebuild, so re-tick Dafeiyu under Full Disk Access afterwards. With a developer certificate you can sign with a stable identity: <code>SIGN_IDENTITY="Apple Development: Your Name" ./scripts/build_app.sh</code>. <code>install_local.sh</code> uses the Apple Development certificate from your keychain when there is one, so permissions survive rebuilds and the desktop widgets load; it moves the build straight into Applications, leaving no second copy in <code>build/</code>.</li>
         <li><strong>Icon</strong>: generated from the Dafeiyu artwork (<code>Resources/Icon/dafeiyu.png</code>) with <code>swift scripts/make_icon.swift Resources/AppIcon.icns docs/assets</code>, which also writes the website's <code>icon.png</code>, <code>icon-256.png</code> and <code>favicon.png</code>.</li>
         <li><strong>UI text</strong>: the source language is Chinese — SwiftUI <code>Text("…")</code> is localized automatically, everything else goes through <code>L("…")</code> — and the English lives in <code>Resources/Localization/en.lproj/Localizable.strings</code>. After changing UI text, run <code>python3 scripts/l10n.py check</code>: it lists missing translations, Chinese literals not wrapped in <code>L()</code> and placeholder mismatches; <code>missing</code> / <code>merge</code> export and merge translations.</li>
-        <li><strong>Releases</strong>: <code>./scripts/make_release.sh</code> produces <code>Dafeiyu.dmg</code>, <code>Dafeiyu.zip</code> and <code>SHA256SUMS.txt</code> in <code>build/release/</code>; upload them to a GitHub Release (fixed file names keep <code>releases/latest/download/…</code> pointing at the newest version). Changes are recorded in <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</li>
+        <li><strong>Releases</strong> — Use <code>./scripts/make_release.sh --developer-id</code> for the full edition. Keep the names <code>Dafeiyu.dmg</code>, <code>Dafeiyu.zip</code> and <code>SHA256SUMS.txt</code> for the installer. See the <a href="https://github.com/AnranS/dafeiyu-butler/blob/main/Store/README.md">release instructions</a>.</li>
       </ul>
       <h3>Project layout</h3>
     </div>

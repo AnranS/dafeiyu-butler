@@ -31,6 +31,8 @@
 
 界面支持简体中文和 English（设置 › 通用 › 语言）。2.0 起由 **Pomelo 柚子清理** 更名而来，升级时设置和数据都会沿用。
 
+以下介绍的是 **GitHub 完整版**。独立的 [Mac App Store 构建目标](Store/README.md) 在沙盒内提供空间透镜、大文件和重复文件清理，只处理手动选择的文件夹。
+
 ## 功能
 
 这里每样只写一句；每个模块的详细用法、默认勾选规则和常见问题见 **[使用指南](https://anrans.github.io/dafeiyu-butler/guide.html?lang=zh)**。
@@ -44,7 +46,7 @@
 
 **日常工具**
 - **系统监控**：菜单栏实时显示网速、CPU、GPU、内存、温度、风扇、磁盘和 AI 余量；一小时温度曲线、风扇、降频状态、电源流向、按应用的占用排行，过热和负载提醒
-- **风扇控制**：静音 / 均衡 / 强力散热曲线、自己画的曲线或固定转速，过热自动拉满、到时交还给 macOS（要用开发者证书在本机构建）
+- **风扇控制**：静音 / 均衡 / 强力散热曲线、自己画的曲线或固定转速，过热自动拉满、到时交还给 macOS（需要带开发团队签名的完整版）
 - **控制中心**：保持唤醒（屏幕常亮 / 不睡眠，可定时）、音频输入输出设备切换和音量、常用开关、最耗电的应用
 - **开机自启项**：登录时打开的应用、用户和系统的后台启动项，一键停用和恢复（不删文件）
 - **本机信息**：型号、芯片、内存、显示器、硬盘、网络、安全状态和外设一页看全，序列号这些标识默认打码
@@ -76,9 +78,9 @@ curl -fsSL https://anrans.github.io/dafeiyu-butler/install.sh | bash
 
 在“终端”里运行这一行：下载最新版、校验 SHA-256、安装到“应用程序”并打开。以后更新，先彻底退出大肥鱼管家（菜单栏面板的“退出”或 ⌥⌘Q），再运行一次。
 
-也可以从 [Releases](https://github.com/AnranS/dafeiyu-butler/releases/latest) 下载 `Dafeiyu.dmg`，把大肥鱼管家拖进“应用程序”。它没有付费的 Apple 开发者签名，第一次打开会被系统拦下：到 系统设置 › 隐私与安全性，在页面下方点 **仍要打开**（只需一次），或在终端执行 `xattr -dr com.apple.quarantine /Applications/Dafeiyu.app`。
+也可以从 [Releases](https://github.com/AnranS/dafeiyu-butler/releases/latest) 下载 `Dafeiyu.dmg`，把大肥鱼管家拖进“应用程序”。签名和公证状态见对应版本的发布说明。2.3.0 使用临时签名，macOS 可能拦截首次启动。
 
-装好后请授予 **完全磁盘访问权限**（系统设置 › 隐私与安全性 › 完全磁盘访问权限），否则邮件、Safari、废纸篓等受保护的位置扫描不到。每个新版本的临时签名都不同，更新后需要重新勾选一次。
+如需扫描邮件、Safari、废纸篓等受保护位置，可在“系统设置 › 隐私与安全性 › 完全磁盘访问权限”中添加大肥鱼管家。从临时签名升级后，可能需要重新授权。
 
 ## 从源码构建
 
@@ -101,7 +103,7 @@ swift test                    # 单元测试
 claude mcp add-json --scope user dafeiyu '{"command":"/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu","args":["mcp"]}'
 ```
 
-其中 16 个工具只读（开发环境、项目、端口、服务、扩展与包、磁盘、系统状态、AI 用量、任务、笔记），密钥会打码；另外 4 个任务工具（`create_task`、`update_task`、`log_progress`、`complete_task`）让 AI 工具往你的任务看板里建任务、边做边记进展，4 个笔记工具（`create_note`、`append_to_note`、`update_note`、`add_database_row`）让它新建笔记、追加内容、往数据库里加一行，整段改写之前会把原来的版本留进历史版本。它们只改大肥鱼管家自己的任务和笔记文件，不能删任何东西。详见 [AI 工具接入（MCP）](https://anrans.github.io/dafeiyu-butler/guide.html?lang=zh#mcp)。
+其中 18 个工具只读（开发环境、项目、端口、服务、扩展与包、磁盘、系统状态、AI 用量、任务、笔记、worktree 和终端），密钥会打码；另外 4 个任务工具（`create_task`、`update_task`、`log_progress`、`complete_task`）让 AI 工具往你的任务看板里建任务、边做边记进展，4 个笔记工具（`create_note`、`append_to_note`、`update_note`、`add_database_row`）让它新建笔记、追加内容、往数据库里加一行，整段改写之前会把原来的版本留进历史版本。另有两个 worktree 工具，可创建分支和工作目录，或移除干净且已合并的工作目录及对应分支。详见 [AI 工具接入（MCP）](https://anrans.github.io/dafeiyu-butler/guide.html?lang=zh#mcp)。
 
 ## 命令行
 

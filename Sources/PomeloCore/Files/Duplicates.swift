@@ -53,6 +53,7 @@ public struct DuplicateGroup: Identifiable, Hashable, Sendable {
     }
 }
 
+#if !APP_STORE
 public enum KeepStrategy: String, CaseIterable, Identifiable, Sendable {
     case oldest, newest, shortestPath
 
@@ -254,3 +255,4 @@ public enum DuplicateFinder {
         return (hasher.finalize().map { String(format: "%02x", $0) }.joined(), before)
     }
 }
+#endif

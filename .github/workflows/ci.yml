@@ -35,3 +35,11 @@ jobs:
 
       - name: Translations
         run: python3 scripts/l10n.py check
+
+      - name: Test and archive the sandboxed Mac app without release credentials
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          command -v xcodegen > /dev/null || brew install xcodegen
+          ./scripts/store.sh test
+          ./scripts/store.sh preflight

@@ -31,6 +31,8 @@ Around that it bundles the tools you reach for every day: a launcher, a task boa
 
 The app speaks English and Simplified Chinese (Settings › General › Language). It used to be called **Pomelo** (柚子清理); upgrading keeps your settings and data.
 
+This guide covers the **full GitHub edition**. The separate [Mac App Store target](Store/README.md) runs in a sandbox and offers Space Lens, Large Files and Duplicates for folders you choose.
+
 ## Features
 
 One line each — the **[user guide](https://anrans.github.io/dafeiyu-butler/guide.html?lang=en)** walks through every module, the default selection rules and the FAQ.
@@ -44,7 +46,7 @@ One line each — the **[user guide](https://anrans.github.io/dafeiyu-butler/gui
 
 **Everyday tools**
 - **System Monitor** — network, CPU, GPU, memory, temperature, fans, disk and AI quota in the menu bar; an hour of temperatures, fans, throttling, power flow, top apps, and heat / load alerts.
-- **Fan control** — Quiet / Balanced / Max Cooling curves, your own curve or fixed speeds, with overheat and hand-back-to-macOS safeguards (needs a locally built, developer-signed app).
+- **Fan control** — Quiet / Balanced / Max Cooling curves, your own curve or fixed speeds, with overheat and hand-back-to-macOS safeguards (requires the full app signed by a developer team).
 - **Controls** — keep awake (display on / prevent sleep, with a timer), audio output and input switching with volume, quick switches, top energy users.
 - **Startup Items** — apps opened at login plus user and system background items; disable and restore with one click (no file is deleted).
 - **System Info** — model, chip, memory, displays, drives, network, security status and peripherals on one page; serial numbers and other identifiers are masked by default.
@@ -73,9 +75,9 @@ curl -fsSL https://anrans.github.io/dafeiyu-butler/install.sh | bash
 
 The script downloads the latest release, verifies its SHA-256, installs it to Applications and opens it. To update, quit Dafeiyu completely ("Quit" in the menu bar panel or ⌥⌘Q) and run it again.
 
-Or download `Dafeiyu.dmg` from [Releases](https://github.com/AnranS/dafeiyu-butler/releases/latest) and drag Dafeiyu into Applications. It isn't signed with a paid Apple Developer ID, so macOS blocks the first launch: open System Settings › Privacy & Security and click **Open Anyway** near the bottom (only once), or run `xattr -dr com.apple.quarantine /Applications/Dafeiyu.app`.
+Or download `Dafeiyu.dmg` from [Releases](https://github.com/AnranS/dafeiyu-butler/releases/latest) and drag Dafeiyu into Applications. Check the release notes for signing and notarization status. Version 2.3.0 uses an ad-hoc signature and macOS may block its first launch.
 
-Then grant **Full Disk Access** (System Settings › Privacy & Security › Full Disk Access) so protected places such as Mail, Safari and the Trash can be scanned. Every release has a new ad-hoc signature, so tick Dafeiyu again after updating.
+To scan protected locations such as Mail, Safari and the Trash, grant Full Disk Access in System Settings › Privacy & Security. You may need to grant it again after switching from an ad-hoc build.
 
 ## Build from source
 
@@ -98,7 +100,7 @@ Signing, icons, translations, releases and the project layout are in the guide: 
 claude mcp add-json --scope user dafeiyu '{"command":"/Applications/Dafeiyu.app/Contents/Helpers/dafeiyu","args":["mcp"]}'
 ```
 
-Sixteen tools are read-only (dev environment, projects, ports, services, packages, disk, system status, AI usage, tasks, notes), with secrets masked. Four task tools — `create_task`, `update_task`, `log_progress`, `complete_task` — let an AI tool add tasks and log its progress on your board as it works. Four note tools — `create_note`, `append_to_note`, `update_note`, `add_database_row` — let it write notes and add database rows; before a page's content is replaced, the old version is kept in its history. They only touch Dafeiyu's own task and note files and can't delete anything. See [AI tools (MCP)](https://anrans.github.io/dafeiyu-butler/guide.html?lang=en#mcp).
+Eighteen tools are read-only (dev environment, projects, ports, services, packages, disk, system status, AI usage, tasks, notes, worktrees and terminals), with secrets masked. Four task tools — `create_task`, `update_task`, `log_progress`, `complete_task` — let an AI tool add tasks and log its progress on your board as it works. Four note tools — `create_note`, `append_to_note`, `update_note`, `add_database_row` — let it write notes and add database rows; before a page's content is replaced, the old version is kept in its history. Two additional tools can create Git worktrees and branches or remove clean, merged worktrees and their associated branches. See [AI tools (MCP)](https://anrans.github.io/dafeiyu-butler/guide.html?lang=en#mcp).
 
 ## Command line
 

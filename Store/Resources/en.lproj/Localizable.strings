@@ -1,0 +1,18 @@
+/* English strings used by the shared file models. */
+"%@ 个月前" = "%@ mo ago";
+"%@ 分钟前" = "%@ min ago";
+"%@ 天前" = "%@ days ago";
+"%@ 小时前" = "%@ hr ago";
+"%@ 年前" = "%@ yr ago";
+"其他" = "Other";
+"其余 %@ 个较小的文件" = "%@ smaller files";
+"刚刚" = "just now";
+"压缩包" = "Archive";
+"图片" = "Image";
+"安装包" = "Installer";
+"应用 / 包" = "App / Package";
+"文档" = "Document";
+"未知" = "Unknown";
+"磁盘映像" = "Disk Image";
+"视频" = "Video";
+"音频" = "Audio";

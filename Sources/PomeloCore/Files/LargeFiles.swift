@@ -111,6 +111,7 @@ public struct LargeFile: Identifiable, Hashable, Sendable {
     }
 }
 
+#if !APP_STORE
 public enum LargeFileFinder {
     public static func find(roots: [String], minSize: Int64, includeLibrary: Bool = true, cancel: CancelToken,
                             progress: (@Sendable (_ files: Int64, _ path: String) -> Void)? = nil) -> [LargeFile] {
@@ -176,3 +177,4 @@ public enum Spotlight {
         return MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date
     }
 }
+#endif

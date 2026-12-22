@@ -4,8 +4,8 @@
 #
 # 做的事情：从 GitHub Releases 下载最新的 Dafeiyu.zip → 校验 SHA-256 → 安装到 /Applications
 # （没有写权限时装到 ~/Applications）→ 打开。改名前的 Pomelo.app 会移到废纸篓。
-# 没有 Apple 开发者签名；用 curl 下载的文件不带“隔离”标记，所以装好可以直接打开，
-# 不会出现“无法验证开发者”的拦截。脚本源码：https://github.com/AnranS/dafeiyu-butler/blob/main/docs/install.sh
+# 签名和公证状态以对应版本的发布说明为准。保留系统的下载隔离标记。
+# 脚本源码：https://github.com/AnranS/dafeiyu-butler/blob/main/docs/install.sh
 set -euo pipefail
 
 BASE="https://github.com/AnranS/dafeiyu-butler/releases/latest/download"
@@ -59,7 +59,6 @@ fi
 echo "→ 安装到 / Installing to $DEST"
 rm -rf "${DEST:?}/$APP_NAME"
 ditto "$TMP/unpacked/$APP_NAME" "$DEST/$APP_NAME"
-xattr -dr com.apple.quarantine "$DEST/$APP_NAME" 2>/dev/null || true
 # 改名前的旧版移到废纸篓（可以从废纸篓里放回）
 if [[ "$APP_NAME" == "Dafeiyu.app" && -d "$DEST/Pomelo.app" ]]; then
   mv "$DEST/Pomelo.app" "$HOME/.Trash/Pomelo-$(date +%Y%m%d-%H%M%S).app" 2>/dev/null \
