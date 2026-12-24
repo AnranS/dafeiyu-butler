@@ -216,6 +216,26 @@ final class FileSystemTests: XCTestCase {
         XCTAssertEqual(toRemove.count, groups[0].files.count - 1)
     }
 
+    func testAutomaticSelectionRequiresOneAllowedExtensionAcrossEveryCopy() throws {
+        makeFile("cover.JPG")
+        makeFile("backup.jpg")
+        makeFile("store.dat")
+        makeFile("document.pdf")
+        let groups = DuplicateFinder.find(roots: [root], minSize: 1000, cancel: CancelToken()) { _ in }
+        var group = try XCTUnwrap(groups.first)
+        XCTAssertEqual(group.files.count, 4)
+        let copies = Dictionary(uniqueKeysWithValues: group.files.map { ($0.name, $0) })
+        for other in ["store.dat", "document.pdf"] {
+            group.files = try ["cover.JPG", other].map { try XCTUnwrap(copies[$0]) }
+            XCTAssertFalse(group.isUserContent)
+            group.files.reverse()
+            XCTAssertFalse(group.isUserContent)
+        }
+        group.files = try ["cover.JPG", "backup.jpg"].map { try XCTUnwrap(copies[$0]) }
+        XCTAssertTrue(group.isUserContent)
+        XCTAssertEqual(KeepStrategy.oldest.filesToRemove(in: group).count, 1)
+    }
+
     func testProjectArtifacts() throws {
         makeFile("proj/package.json", bytes: 10)
         makeFile("proj/node_modules/lib/index.js", bytes: 200_000)

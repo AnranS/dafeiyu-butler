@@ -820,6 +820,7 @@ final class AppModel {
         for task in tasks.queued { out.append(L("开发任务（排队中）：\(task.title)")) }
         // 磁盘测速中途退出会在被测的盘上留下一个临时文件（下次在那块盘上测速时才清掉）
         if speedTest.diskRunning { out.append(L("\(AppSection.speedTest.title)：正在测磁盘速度")) }
+        if !notes.flush() { out.append(L("笔记有未保存的改动，退出会丢失这些改动")) }
         return out
     }
 

@@ -258,10 +258,11 @@ final class FileSearch {
         q.sortDescriptors = [NSSortDescriptor(key: NSMetadataItemLastUsedDateKey, ascending: false)]
         // 边找边出结果
         q.notificationBatchingInterval = 0.1
+        let queryID = ObjectIdentifier(q)
         for name in [Notification.Name.NSMetadataQueryGatheringProgress, .NSMetadataQueryDidFinishGathering] {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: q, queue: .main) { [weak self] note in
                 let finished = note.name == .NSMetadataQueryDidFinishGathering
-                MainActor.assumeIsolated { self?.collect(q, limit: limit, finished: finished) }
+                MainActor.assumeIsolated { self?.collect(queryID, limit: limit, finished: finished) }
             })
         }
         query = q
@@ -272,8 +273,8 @@ final class FileSearch {
         }
     }
 
-    private func collect(_ q: NSMetadataQuery, limit: Int, finished: Bool) {
-        guard q === query else { return }
+    private func collect(_ queryID: ObjectIdentifier, limit: Int, finished: Bool) {
+        guard let q = query, ObjectIdentifier(q) == queryID else { return }
         q.disableUpdates()
         let count = q.resultCount
         var paths: [String] = []

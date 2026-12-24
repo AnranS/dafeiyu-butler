@@ -34,22 +34,22 @@ public final class JunkScanner: @unchecked Sendable {
     /// 别的十几条规则早就跑完了也得等它。现在拆成几条、位置和先后都不变（结果按下标存放，认领的优先级和以前一样），
     /// 几条外部命令就能同时等
     public static let rules: [Rule] = [
-        Rule(name: L("废纸篓"), run: SystemRules.trash),
-        Rule(name: L("iOS 备份"), run: SystemRules.iosBackups),
-        Rule(name: L("邮件附件"), run: SystemRules.mail),
-        Rule(name: L("安装包"), run: SystemRules.installers),
-        Rule(name: L("本地快照"), run: SystemRules.snapshots),
-        Rule(name: L("聊天软件"), run: AppRules.chat),
-        Rule(name: L("浏览器"), run: AppRules.browsers),
+        Rule(name: L("废纸篓")) { SystemRules.trash($0) },
+        Rule(name: L("iOS 备份")) { SystemRules.iosBackups($0) },
+        Rule(name: L("邮件附件")) { SystemRules.mail($0) },
+        Rule(name: L("安装包")) { SystemRules.installers($0) },
+        Rule(name: L("本地快照")) { SystemRules.snapshots($0) },
+        Rule(name: L("聊天软件")) { AppRules.chat($0) },
+        Rule(name: L("浏览器")) { AppRules.browsers($0) },
     ] + DevRules.parts.map { Rule(name: L("开发工具"), commandOnly: $0.commandOnly, run: $0.run) } + [
-        Rule(name: L("应用数据"), run: AppRules.appSupport),
-        Rule(name: L("日志"), run: SystemRules.userLogs),
-        Rule(name: L("系统日志"), run: SystemRules.systemLogs),
-        Rule(name: L("临时文件"), run: SystemRules.temporary),
-        Rule(name: L("应用缓存"), run: AppRules.genericCaches),
-        Rule(name: L("沙盒应用缓存"), run: AppRules.containerCaches),
-        Rule(name: L("应用组缓存"), run: AppRules.groupContainerCaches),
-        Rule(name: L("命令行工具缓存"), run: AppRules.xdgCache),
+        Rule(name: L("应用数据")) { AppRules.appSupport($0) },
+        Rule(name: L("日志")) { SystemRules.userLogs($0) },
+        Rule(name: L("系统日志")) { SystemRules.systemLogs($0) },
+        Rule(name: L("临时文件")) { SystemRules.temporary($0) },
+        Rule(name: L("应用缓存")) { AppRules.genericCaches($0) },
+        Rule(name: L("沙盒应用缓存")) { AppRules.containerCaches($0) },
+        Rule(name: L("应用组缓存")) { AppRules.groupContainerCaches($0) },
+        Rule(name: L("命令行工具缓存")) { AppRules.xdgCache($0) },
     ]
 
     /// 不足这个大小的条目不展示（避免一堆几 KB 的小项干扰）

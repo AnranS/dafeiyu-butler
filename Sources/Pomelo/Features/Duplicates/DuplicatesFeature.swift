@@ -49,7 +49,7 @@ final class DuplicatesViewModel {
         phase = .scanning
         progress = nil
         let roots = self.roots, minSize = self.minSize, hidden = includeHidden
-        Task {
+        Task { [self] in
             let result = await Task.detached(priority: .userInitiated) {
                 DuplicateFinder.find(roots: roots, minSize: minSize, includeHidden: hidden, cancel: token) { p in
                     onMain { [weak self] in self?.progress = p }
@@ -270,7 +270,7 @@ struct DuplicateGroupRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(group.files[0].name).font(.uiCallout.weight(.medium)).lineLimit(1)
-                        if !group.isUserContent { Pill(text: L("非照片 / 文档，请确认用途"), color: Theme.warn) }
+                        if !group.isUserContent { Pill(text: L("请确认用途后手动勾选"), color: Theme.warn) }
                     }
                     Text("\(group.files.count) 个副本 · 每个 \(ByteFormat.string(group.size)) · \(group.kind.title)")
                         .font(.uiCaption).foregroundStyle(Theme.ink3)
@@ -355,7 +355,7 @@ final class SimilarViewModel {
         phase = .scanning
         progress = nil
         let roots = self.roots, sens = sensitivity
-        Task {
+        Task { [self] in
             let result = await Task.detached(priority: .userInitiated) {
                 SimilarImageFinder.find(roots: roots, sensitivity: sens, cancel: token) { p in
                     onMain { [weak self] in self?.progress = p }

@@ -26,13 +26,13 @@ enum StoreScreenshots {
             if pane == .large {
                 for i in [1, 3] {
                     let file = result.largeFiles[i]
-                    session.setSelected(true, path: file.path, size: file.size)
+                    session.setSelected(true, path: file.path)
                 }
             }
             if pane == .duplicates {
                 for group in result.duplicates.prefix(3) {
                     if let file = group.files.first(where: { $0.path.contains("/" + storeText("分享副本", "Shared copies") + "/") }) {
-                        session.setSelected(true, path: file.path, size: file.size)
+                        session.setSelected(true, path: file.path)
                     }
                 }
             }

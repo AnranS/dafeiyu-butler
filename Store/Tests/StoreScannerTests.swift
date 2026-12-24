@@ -30,6 +30,77 @@ final class StoreScannerTests: XCTestCase {
         try await StoreScanner.scan(root: root, minimumLargeBytes: 1, minimumDuplicateBytes: 1)
     }
 
+    @MainActor
+    func testSelectionUsesAllocatedBytesAcrossBothLists() async throws {
+        let a = try write("a"), b = try write("b")
+        for url in [a, b] {
+            let handle = try FileHandle(forWritingTo: url)
+            try handle.truncate(atOffset: 2_000_001)
+            try handle.close()
+        }
+        let snapshot = try await scan()
+        let large = try XCTUnwrap(snapshot.largeFiles.first { $0.path == a.path })
+        let duplicate = try XCTUnwrap(snapshot.duplicates.first?.files.first { $0.path == a.path })
+        XCTAssertNotEqual(large.size, duplicate.size)
+        let session = StoreSession()
+        session.applyScan(snapshot)
+        for pane in [StorePane.large, .duplicates] {
+            session.pane = pane
+            session.setSelected(true, path: pane == .large ? large.path : duplicate.path)
+            XCTAssertEqual(session.selected, [a.path: large.size])
+            XCTAssertTrue(session.mustKeep(b.path))
+            session.clearSelection()
+        }
+        session.setSelected(true, path: root.path + "/unlisted")
+        XCTAssertTrue(session.selected.isEmpty)
+    }
+
+    func testSampleRejectsDistinctEndsAndConfirmsMatchingSamplesInFull() async throws {
+        let length = 2_000_000
+        let contents = Data(repeating: 7, count: length)
+        for (name, index) in [("head", 0), ("tail", length - 1), ("middle", length / 2)] {
+            var different = contents
+            different[index] = 8
+            try different.write(to: root.appendingPathComponent(name))
+        }
+        for name in ["first", "second"] { try contents.write(to: root.appendingPathComponent(name)) }
+        let updates = Locked([StoreScanProgress]())
+        let result = try await StoreScanner.scan(root: root) { progress in
+            if progress.fraction != nil { updates.withLock { $0.append(progress) } }
+        }
+        XCTAssertEqual(result.duplicates.count, 1)
+        XCTAssertEqual(result.duplicates.first?.files.map(\.name), ["first", "second"])
+        XCTAssertEqual(result.skippedCount, 0)
+        // All five are sampled. Only the three with matching ends are read in full.
+        let history = updates.value_
+        XCTAssertEqual(history.last?.comparedBytes, Int64(5 * 128 * 1024 + 3 * length))
+        let fractions = history.compactMap(\.fraction)
+        XCTAssertEqual(fractions.first, 0)
+        XCTAssertEqual(fractions.last, 1)
+        XCTAssertEqual(fractions, fractions.sorted())
+    }
+
+    func testSmallFilesReadOnlyOnceAndComparisonIsCancellable() async throws {
+        let contents = Data(repeating: 7, count: 128 * 1024)
+        for name in ["a", "b"] { try contents.write(to: root.appendingPathComponent(name)) }
+        let bytes = Locked(Int64(0))
+        let result = try await StoreScanner.scan(root: root, minimumDuplicateBytes: 1) { progress in
+            bytes.withLock { $0 = progress.comparedBytes }
+        }
+        XCTAssertEqual(result.duplicates.count, 1)
+        XCTAssertEqual(bytes.value_, Int64(2 * contents.count))
+        let selected = try XCTUnwrap(root)
+        let job = Task {
+            try await StoreScanner.scan(root: selected, minimumDuplicateBytes: 1) { progress in
+                if progress.fraction == 0 { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+        }
+        do {
+            _ = try await job.value
+            XCTFail("Cancellation at comparison start should stop the scan")
+        } catch is CancellationError {}
+    }
+
     func testSinglePassResultsAndExclusions() async throws {
         let a = try write("a.txt")
         let b = try write("资料/两 份 #1.txt")

@@ -81,7 +81,7 @@ final class LargeFilesViewModel {
         let roots = self.roots
         let minMB = minSizeMB
         let minSize = Int64(minMB) * 1_000_000
-        Task {
+        Task { [self] in
             let result = await Task.detached(priority: .userInitiated) {
                 LargeFileFinder.find(roots: roots, minSize: minSize, cancel: token) { count, path in
                     onMain { [weak self] in

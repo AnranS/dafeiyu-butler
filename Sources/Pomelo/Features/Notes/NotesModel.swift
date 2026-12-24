@@ -112,14 +112,16 @@ final class NotesModel {
     @ObservationIgnored weak var selectionKeyView: NSView?
     /// 改过名、还没把提到它的链接换成新标题的页面：id → 改名前的标题
     @ObservationIgnored var renamed: [String: String] = [:]
-    /// 只是提到页面的链接换了标题的页面：存的时候不改“修改时间”
-    @ObservationIgnored var quiet = Set<String>()
     /// 提到页面的选择框：每个页面标题的搜索键（拼音、首字母），标题变了才重算
     @ObservationIgnored var mentionKeys: [String: (title: String, keys: SearchMatcher.Keys)] = [:]
     /// 示例数据里附件的大小（示例模式不读磁盘）
     @ObservationIgnored var sampleFileSizes: [String: Int64] = [:]
 
-    @ObservationIgnored private var dirty = Set<String>()
+    private(set) var saveFailure: String?
+    @ObservationIgnored private let saves = NoteAutosave()
+    @ObservationIgnored private var saveAgain = false
+    @ObservationIgnored private var reloadSequence = 0
+    @ObservationIgnored private var reloadAfterSave: Bool?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var undoStack: [String: [[NoteBlock]]] = [:]
     @ObservationIgnored private var redoStack: [String: [[NoteBlock]]] = [:]
@@ -145,7 +147,7 @@ final class NotesModel {
         // 退出前把还没存的存掉：停下来 0.6 秒才存，⌘Q、关机、注销时可能还没到（退出时也不一定走到“页面看不见了”）
         terminateObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil,
                                                                    queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.flush() }
+            MainActor.assumeIsolated { _ = self?.flush() }
         }
     }
 
@@ -159,7 +161,7 @@ final class NotesModel {
             reload(full: !loaded)
             startWatching()
         } else {
-            flush()
+            autosave()
             watcher?.stop()
             watcher = nil
         }
@@ -178,7 +180,10 @@ final class NotesModel {
     func reload(full: Bool) {
         guard !sample else { return }
         let store = self.store
-        let known = full ? [:] : mtimes
+        reloadSequence += 1
+        let sequence = reloadSequence, before = mtimes
+        let full = full || !loaded
+        let known = full ? [:] : before
         Task.detached(priority: .userInitiated) {
             let files = store.files()
             var changed: [NotePage] = []
@@ -191,6 +196,14 @@ final class NotesModel {
             let templates = NoteTemplateStore(store: store).list()
             let found = changed, stamps = times
             await MainActor.run {
+                guard self.reloadSequence == sequence else { return }
+                // 一批里前几页写完后就可能再次被外部改写。等整批完成再核对，不能吃掉这次文件通知。
+                guard !self.saves.isWriting else {
+                    self.reloadAfterSave = full || self.reloadAfterSave == true
+                    return
+                }
+                // 这次读取期间本地又写好了文件，丢弃可能过期的结果，按新的时间戳再读一次。
+                guard self.mtimes == before else { self.reload(full: full); return }
                 self.userTemplates = templates
                 self.apply(changed: found, times: stamps, trash: trash, full: full)
             }
@@ -198,26 +211,17 @@ final class NotesModel {
     }
 
     private func apply(changed: [NotePage], times: [String: Date], trash: [NotePage], full: Bool) {
-        var lib = full ? NoteLibrary(pages: []) : library
-        // 不在了的（被删、挪进最近删除）
-        for id in lib.pages.keys where times[id] == nil { lib.remove(id) }
-        for p in changed { lib.upsert(p) }
-        library = lib
-        mtimes = times
+        saves.merge(changed: changed, times: times, full: full, library: &library, mtimes: &mtimes)
+        let lib = library
         self.trash = trash.sorted { $0.meta.updated > $1.meta.updated }
         loaded = true
         // 正在编辑的那一页
-        if let current = editing {
+        if let current = editing, !saves.pending.contains(current.id) {
             if let fresh = lib[current.id] {
-                if changed.contains(where: { $0.id == current.id }) {
-                    if dirty.contains(current.id) {
-                        // 别人也改了：以自己的为准，别人那一版留进历史版本
-                        store.saveHistory(fresh)
-                    } else if !fresh.sameContent(as: current) {
-                        editing = keepingBlockIDs(fresh, from: current)
-                    }
+                if changed.contains(where: { $0.id == current.id }), !fresh.sameContent(as: current) {
+                    editing = keepingBlockIDs(fresh, from: current)
                 }
-            } else if !dirty.contains(current.id) {
+            } else {
                 editing = nil
                 selection = nil
             }
@@ -242,7 +246,7 @@ final class NotesModel {
     }
 
     private func openSelected() {
-        flush()
+        autosave()
         slash = nil
         mention = nil
         clearBlockSelection()
@@ -294,8 +298,7 @@ final class NotesModel {
 
     /// 正在编辑的页面改了：标脏、停一会儿再存
     func touched(_ page: NotePage) {
-        dirty.insert(page.id)
-        quiet.remove(page.id)
+        saves.mark(page.id)
         scheduleSave()
     }
 
@@ -304,35 +307,45 @@ final class NotesModel {
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled else { return }
-            self?.flush()
+            self?.autosave()
         }
     }
 
-    /// 没存的马上存
-    func flush() {
+    /// 停笔、切页、切到后台：正文先留在内存库里，加锁和写盘都在后台。
+    func autosave() {
+        if !renamed.isEmpty { applyRenames() }
         saveTask?.cancel()
         saveTask = nil
-        // 改过名的页面：提到它的链接换成新标题（这些页面一起存）
-        if !renamed.isEmpty { applyRenames() }
-        guard !dirty.isEmpty else { return }
-        let ids = dirty, quietIDs = quiet
-        dirty = []
-        quiet = []
-        for id in ids {
-            let page: NotePage?
-            if editing?.id == id { page = editing } else { page = library[id] }
-            guard var page else { continue }
-            // 空着的最后一块不写进文件（新页面打开时自动放的那一块）
-            if page.blocks.count == 1, page.blocks[0].kind == .paragraph, page.blocks[0].text.isEmpty { page.blocks = [] }
-            write(page, touch: !quietIDs.contains(id))
+        let submitted = saves.begin(editing: editing, library: &library, mtimes: mtimes, store: sample ? nil : store) { [weak self] in
+            guard let self else { return }
+            self.finishSave()
+            if self.saveAgain { self.autosave() }
         }
+        saveAgain = !submitted
+    }
+
+    private func finishSave() {
+        guard saves.isWriting else { return }
+        let error = saves.finish(library: &library, editing: &editing, mtimes: &mtimes)
+        saveFailure = error.map { L("没存上：\($0.localizedDescription)") }
+        if let full = reloadAfterSave {
+            reloadAfterSave = nil
+            reload(full: full)
+        }
+    }
+
+    /// 退出、删除和其他依赖磁盘现状的操作要同步收尾，避免迟到的自动保存重新写出已删除的页面。
+    @discardableResult
+    func flush() -> Bool {
+        finishSave()
+        autosave()
+        finishSave()
+        return saveFailure == nil
     }
 
     /// 别的页面也要存（标脏、停一会儿再存）。quietly：只是提到页面的链接换了标题，不改“修改时间”
     func markDirty(_ id: String, quietly: Bool = false) {
-        if quietly, !dirty.contains(id) { quiet.insert(id) }
-        if !quietly { quiet.remove(id) }
-        dirty.insert(id)
+        saves.mark(id, touch: !quietly)
         scheduleSave()
     }
 
@@ -360,30 +373,6 @@ final class NotesModel {
         }
     }
 
-    private func write(_ page: NotePage, touch: Bool = true) {
-        guard !sample else {
-            library.upsert(page)
-            return
-        }
-        let lib = library
-        do {
-            // 磁盘上那份在我们读过之后被别人改了（AI、命令行、同步盘）：先留进历史版本再覆盖，什么都不丢
-            let path = store.path(for: page.id)
-            if let known = mtimes[page.id], let now = Paths.modificationDate(path), now != known, let theirs = store.load(page.id),
-               !theirs.sameContent(as: page) {
-                store.saveHistory(theirs)
-            }
-            let saved = try store.save(page, touch: touch, titles: { lib.title($0) })
-            var withIDs = saved
-            if let current = editing, current.id == saved.id { withIDs.blocks = current.blocks.count == saved.blocks.count ? current.blocks : saved.blocks }
-            library.upsert(withIDs)
-            mtimes[saved.id] = Paths.modificationDate(store.path(for: saved.id))
-            if editing?.id == saved.id { editing?.meta.updated = saved.meta.updated }
-        } catch {
-            message = L("没存上：\(error.localizedDescription)")
-        }
-    }
-
     /// 改一个页面的元数据（标题、图标、收藏……）。正在编辑的那页改 editing，别的直接改 library
     func updateMeta(_ id: String, _ change: (inout NoteMeta) -> Void) {
         // 改名：记下原来的标题，存的时候把提到它的链接一起换掉（见 applyRenames）
@@ -400,7 +389,7 @@ final class NotesModel {
         } else if var page = library[id] {
             change(&page.meta)
             library.upsert(page)
-            dirty.insert(id)
+            saves.mark(id)
             scheduleSave()
         }
     }
@@ -427,7 +416,7 @@ final class NotesModel {
             }
         }
         library.upsert(page)
-        mtimes[page.id] = Paths.modificationDate(store.path(for: page.id))
+        mtimes[page.id] = NoteStore.modificationDate(store.path(for: page.id))
         if let parent { expanded.insert(parent) }
         if open { selection = page.id }
         return page
@@ -449,7 +438,7 @@ final class NotesModel {
 
     /// 删掉（挪进最近删除，连同下面的页面）
     func trashPage(_ id: String) {
-        flush()
+        guard flush() else { return }
         if sample {
             for i in store.descendants(of: id, in: Array(library.pages.values)) { library.remove(i) }
         } else {
@@ -469,7 +458,7 @@ final class NotesModel {
             let before = page.blocks.count
             page.blocks.removeAll { $0.kind == .page && $0.text == id }
             if page.blocks.count != before {
-                if editing?.id == parent { editing = page; touched(page) } else { library.upsert(page); dirty.insert(parent); scheduleSave() }
+                if editing?.id == parent { editing = page; touched(page) } else { library.upsert(page); saves.mark(parent); scheduleSave() }
             }
         }
         library.remove(id)
@@ -539,7 +528,7 @@ final class NotesModel {
             change(&page.blocks)
             guard page.blocks != before else { return }
             library.upsert(page)
-            dirty.insert(id)
+            saves.mark(id)
             scheduleSave()
         }
     }
@@ -578,7 +567,8 @@ final class NotesModel {
             return b
         }
         library.upsert(c)
-        write(c)
+        saves.mark(c.id)
+        flush()
         selection = c.id
     }
 
@@ -604,7 +594,7 @@ final class NotesModel {
             }
         }
         library.upsert(page)
-        mtimes[page.id] = Paths.modificationDate(store.path(for: page.id))
+        mtimes[page.id] = NoteStore.modificationDate(store.path(for: page.id))
         if let parent { expanded.insert(parent) }
         selection = page.id
         focusFirstEmptyBlock()
@@ -1276,7 +1266,7 @@ final class NotesModel {
             }
         }
         library.upsert(row)
-        mtimes[row.id] = Paths.modificationDate(store.path(for: row.id))
+        mtimes[row.id] = NoteStore.modificationDate(store.path(for: row.id))
         if open { selection = row.id }
         return row
     }
@@ -1663,8 +1653,7 @@ final class NotesModel {
 
     /// 换回某个旧版本（标题、图标、正文；数据库的行连字段值）。现在这一版先留进历史，换回去也能再换回来
     func restoreVersion(_ version: HistoryVersion, of id: String) {
-        flush()
-        guard let current = library[id] else { return }
+        guard flush(), let current = library[id] else { return }
         store.saveHistory(current)
         var page = current
         page.meta.title = version.page.meta.title
@@ -1679,7 +1668,8 @@ final class NotesModel {
             editing = page
             if !page.isDatabase, editing!.blocks.isEmpty { editing!.blocks = [NoteBlock()] }
         }
-        write(page)
+        saves.mark(page.id)
+        flush()
     }
 
     // MARK: 启动器
@@ -1698,8 +1688,7 @@ final class NotesModel {
     @discardableResult
     func capture(_ text: String, now: Date = Date()) -> String? {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty, !sample else { return nil }
-        flush()
+        guard !t.isEmpty, !sample, flush() else { return nil }
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "MM-dd HH:mm"
@@ -1725,8 +1714,8 @@ final class NotesModel {
             }
             UserDefaults.standard.set(page.id, forKey: Self.inboxKey)
             library.upsert(page)
-            mtimes[page.id] = Paths.modificationDate(store.path(for: page.id))
-            if let current = editing, current.id == page.id, !dirty.contains(page.id) { editing = keepingBlockIDs(page, from: current) }
+            mtimes[page.id] = NoteStore.modificationDate(store.path(for: page.id))
+            if let current = editing, current.id == page.id, !saves.pending.contains(page.id) { editing = keepingBlockIDs(page, from: current) }
             return page.id
         } catch {
             message = L("没记上：\(error.localizedDescription)")

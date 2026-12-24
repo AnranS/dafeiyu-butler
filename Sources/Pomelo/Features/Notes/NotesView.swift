@@ -34,6 +34,15 @@ struct NotesView: View {
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .studioCard(cornerRadius: 10)
                 .padding(.bottom, 16)
+            } else if let failure = m.saveFailure {
+                HStack(spacing: 10) {
+                    Label(failure, systemImage: "exclamationmark.triangle.fill")
+                        .font(.uiCaption).foregroundStyle(Theme.warn)
+                    Button(L("重试")) { m.autosave() }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .studioCard(cornerRadius: 10)
+                .padding(.bottom, 16)
             } else if let message = m.message {
                 Label(message, systemImage: "exclamationmark.triangle.fill")
                     .font(.uiCaption).foregroundStyle(Theme.warn)

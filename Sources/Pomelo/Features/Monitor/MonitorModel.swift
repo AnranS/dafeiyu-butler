@@ -118,6 +118,7 @@ final class MonitorModel {
 
     /// 菜单栏监控、负载提醒的开关变了以后：该采样就开始，不该采样就停
     func refreshRunning() {
+        if !prefs.showMenuBarMonitor { updateTokenSpeed(running: false) }
         if needsBackgroundSampling || showsDetail {
             if timer == nil { start() }
         } else {
@@ -264,7 +265,7 @@ final class MonitorModel {
         let withProcesses = showsDetail
         // 温度、风扇读一遍要几十次 SMC 调用：有界面在看、或者菜单栏上显示温度 / 风扇 / 功耗时 4 秒一次，否则 15 秒一次
         // （后台只用它来判断“是不是很烫”、温度提醒和攒历史曲线：一小时的曲线 15 秒一个点够了）
-        let shown = prefs.menuBarCollapsed ? [] : prefs.menuBarItems
+        let shown = visibleMenuBarItems
         let showsTemperature = [MenuBarItem.temperature, .power, .fan].contains { shown.contains($0.rawValue) }
         let sensorInterval = withProcesses || showsTemperature ? 3.9 : 15
         // 电源（适配器、电池的功率）只在面板 / 监控页开着、或菜单栏显示整机功耗时读
@@ -415,14 +416,22 @@ final class MonitorModel {
     @ObservationIgnored private var appearanceObservation: NSKeyValueObservation?
     @ObservationIgnored private weak var observedBar: NSWindow?
 
+    // 负载提醒仍可驱动采样，后台 AI 更新也可触发重绘。隐藏的列不需要额外采样或监听。
+    private var visibleMenuBarItems: [String] {
+        prefs.showMenuBarMonitor && !prefs.menuBarCollapsed ? prefs.menuBarItems : []
+    }
+
     /// 用 AppKit 在 CPU 上画菜单栏的图（左边形象头像，右边几列小字）。
     /// 不用 SwiftUI 的 ImageRenderer：在 App 里它走 GPU（RenderBox），每 2 秒画一次会一直占着 270 MB 左右的显存池
     func renderMenuBar() {
-        let items = prefs.menuBarItems.compactMap(MenuBarItem.init(rawValue:))
+        guard prefs.showMenuBarMonitor else {
+            updateTokenSpeed(running: false)
+            return
+        }
+        let items = visibleMenuBarItems.compactMap(MenuBarItem.init(rawValue:))
         // 收起时只留头像，不显示数字
-        let collapsed = items.isEmpty || prefs.menuBarCollapsed
-        updateTokenSpeed(running: !collapsed && items.contains(.aiSpeed))
-        var columns = collapsed ? [] : MenuBarColumn.make(snapshot: latest, items: items, aiRemaining: aiRemaining(),
+        updateTokenSpeed(running: items.contains(.aiSpeed))
+        var columns = items.isEmpty ? [] : MenuBarColumn.make(snapshot: latest, items: items, aiRemaining: aiRemaining(),
                                                           aiSpeed: tokenSpeed?.speed(), unit: prefs.tempUnit,
                                                           fanMode: prefs.menuBarFanMode)
         // 保持唤醒开着的时候在最前面加一列（收起时也留着）：免得开了忘了关

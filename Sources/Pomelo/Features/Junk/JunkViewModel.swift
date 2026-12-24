@@ -106,7 +106,7 @@ final class JunkViewModel {
         let fda = Permissions.hasFullDiskAccess()
         app.hasFullDiskAccess = fda
         let start = Date()
-        Task {
+        Task { [self] in
             let catalog = await app.loadCatalog()
             let ownID = app.ownBundleID
             let result = await Task.detached(priority: .userInitiated) { () -> [JunkItem] in
@@ -197,7 +197,7 @@ final class JunkViewModel {
         heldBackNames = names
         phase = .cleaning
         cleanProgress = JunkCleaner.Progress(title: L("准备中…"), fraction: 0, freedBytes: 0)
-        Task {
+        Task { [self] in
             let (report, processed, heldBack) = await Task.detached(priority: .userInitiated) { () -> (RemovalReport, Int, [JunkItem]) in
                 var toClean = JunkIgnoreList.apply(ignored, to: picked)
                 guard !toClean.isEmpty else { return (RemovalReport(), 0, []) }

@@ -666,6 +666,7 @@
 "下载 Node、Go、Python、Rust 时用的源" = "Download source for Node, Go, Python and Rust";
 "下载、上传和网络响应能力" = "Download, upload and responsiveness";
 "下载失败（HTTP %@）：%@" = "Download failed (HTTP %@): %@";
+"下载完整版" = "Download full version";
 "下载官方发行包 → 校验 SHA-256 → 解压到 %@" = "Download official build → verify SHA-256 → extract to %@";
 "下载源" = "Download source";
 "下载过的 dmg / pkg 安装包、iOS 固件" = "Downloaded dmg / pkg installers, iOS firmware";
@@ -743,7 +744,7 @@
 "中键点按" = "Middle Click";
 "中间文件与索引，下次编译时自动重建" = "Intermediate files and indexes, rebuilt automatically on the next build";
 "临时文件" = "Temporary Files";
-"临时签名的版本不能安装风扇控制服务，要用开发者证书签名的本机构建" = "Ad-hoc signed builds can't install the fan control service; use a local build signed with a developer certificate";
+"临时签名的构建无法安装风扇控制服务，请使用带开发者签名的完整版" = "Ad-hoc builds can't install the fan control service. Use the developer-signed full version.";
 "为空" = "is empty";
 "主屏" = "Main";
 "主显示器" = "Main display";
@@ -1198,7 +1199,6 @@
 "反色" = "inverse";
 "反转方向" = "Reverse direction";
 "反转滚动方向" = "Reverse scroll direction";
-"发布版是临时签名（ad-hoc）的，没有开发者团队 ID：macOS 不让它登记需要管理员权限的后台服务，服务也不接受没有开发者签名的连接。要用风扇控制，用自己的开发者证书在本机构建：SIGN_IDENTITY=\"Apple Development: …\" scripts/build_app.sh。" = "Release builds are ad-hoc signed with no developer Team ID: macOS won't let them register a background service that runs as administrator, and the service doesn't accept connections without a developer signature. To use fan control, build locally with your own developer certificate: SIGN_IDENTITY=\"Apple Development: …\" scripts/build_app.sh.";
 "发来这条 dafeiyu:// 链接的程序已经退出了，一般是终端或脚本里的 open 命令。不是你自己运行的话，选“不允许”。" = "The program that sent this dafeiyu:// link has already exited — usually an open command in Terminal or a script. If you didn’t run it yourself, choose “Don’t Allow”.";
 "发送速率" = "Tx rate";
 "取不到版本列表：%@" = "Couldn't fetch versions: %@";
@@ -1846,6 +1846,7 @@
 "当前 / 设计容量" = "Current / design capacity";
 "当前上网的接口" = "Primary interface";
 "当前时间戳（秒）· %@" = "Current timestamp (seconds) · %@";
+"当前构建使用临时签名，缺少开发者团队 ID，无法安装风扇控制服务。请从 GitHub 下载带开发者签名的完整版，或用自己的开发者证书在本机编译。" = "This ad-hoc build lacks the developer Team ID required to install the fan control service. Download the signed full version from GitHub or build locally with your own developer certificate.";
 "当前的输出设备不能调音量" = "The current output device has no volume control";
 "当前默认的输入设备" = "Current default input device";
 "形象主题" = "Character theme";
@@ -3032,6 +3033,7 @@
 "端口 %@" = "Ports %@";
 "端口 %@ 没有程序在监听" = "Nothing is listening on port %@";
 "笔记" = "Notes";
+"笔记有未保存的改动，退出会丢失这些改动" = "Notes has unsaved changes that will be lost if you quit.";
 "笔记列表" = "List notes";
 "笔记里的“收件箱”页面，带上现在的时间" = "Goes to the Inbox page in Notes, with the current time";
 "第 %@ 列" = "Column %@";
@@ -3701,7 +3703,7 @@
 "静音" = "Mute";
 "静音曲线" = "Quiet curve";
 "非常干净" = "All Clean";
-"非照片 / 文档，请确认用途" = "Not a photo / document, check what it's for";
+"请确认用途后手动勾选" = "Check before selecting manually";
 "音乐 / 视频类应用的缓存里可能有离线下载的内容" = "Caches of music / video apps may contain offline downloads";
 "音箱" = "Speaker";
 "音量 %@%%" = "Volume %@%%";

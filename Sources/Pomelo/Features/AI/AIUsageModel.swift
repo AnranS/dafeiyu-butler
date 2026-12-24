@@ -58,7 +58,7 @@ final class AIUsageModel {
     @ObservationIgnored private var agyRunning = false
 
     /// 桌面上会显示 token 数的小组件
-    private static let tokenWidgetKinds: Set<String> = ["DafeiyuAIQuota", "DafeiyuTokens"]
+    private nonisolated static let tokenWidgetKinds: Set<String> = ["DafeiyuAIQuota", "DafeiyuTokens"]
 
     init(app: AppModel) { self.app = app }
 
@@ -192,7 +192,7 @@ final class AIUsageModel {
                AIQuota.refreshAgyUsage(executable: agy, environment: env.processEnvironment) != nil {
                 fresh = AIQuota.collect()
             }
-            await MainActor.run {
+            await MainActor.run { [fresh] in
                 self.agyRunning = false
                 if let fresh {
                     self.setAccounts(fresh)

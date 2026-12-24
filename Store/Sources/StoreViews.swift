@@ -42,8 +42,8 @@ struct StoreResults: View {
 
     @ViewBuilder private func fileList(duplicates: Bool) -> some View {
         let hint = duplicates
-            ? storeText("按内容分组，仅比较至少 1 MB 的文件。每组至少保留一份。",
-                        "Files of at least 1 MB are grouped by content. Keep at least one copy per group.")
+            ? storeText("按内容分组，仅比较至少 1 MB 的文件。每组至少保留一份。各行显示磁盘占用。",
+                        "Files of at least 1 MB are grouped by content. Keep one copy or more. Rows show size on disk.")
             : storeText("按磁盘占用排序，列出至少 100 MB 的文件。", "Files using at least 100 MB on disk, largest first.")
         if duplicates ? result.duplicates.isEmpty : result.largeFiles.isEmpty {
             ContentUnavailableView(duplicates ? storeText("没有找到重复文件", "No duplicate files")
@@ -59,34 +59,34 @@ struct StoreResults: View {
                     ForEach(result.duplicates) { group in
                         Section {
                             ForEach(group.files) { file in
-                                row(file.path, size: file.size, modified: file.modificationDate, symbol: group.kind.symbol)
+                                row(file.path, modified: file.modificationDate, symbol: group.kind.symbol)
                             }
                         } header: {
                             HStack {
                                 Label(group.files.first?.name ?? "", systemImage: "doc.on.doc")
                                     .lineLimit(1).truncationMode(.middle)
                                 Spacer()
-                                Text("\(group.files.count) × \(ByteFormat.string(group.size))").monospacedDigit()
+                                Text(storeText("文件大小 ", "File size ") + "\(group.files.count) × \(ByteFormat.string(group.size))").monospacedDigit()
                             }
                         }
                     }
                 } else {
                     ForEach(result.largeFiles) { file in
-                        row(file.path, size: file.size, modified: file.modificationDate, symbol: file.kind.symbol)
+                        row(file.path, modified: file.modificationDate, symbol: file.kind.symbol)
                     }
                 }
             }.listStyle(.inset).id(duplicates)
         }
     }
 
-    private func row(_ path: String, size: Int64, modified: Date, symbol: String) -> some View {
+    private func row(_ path: String, modified: Date, symbol: String) -> some View {
         let file = URL(fileURLWithPath: path, isDirectory: false)
         let directory = file.deletingLastPathComponent().path
         let relative = result.root.lastPathComponent + directory.dropFirst(result.root.path.count)
         let locked = session.mustKeep(path)
         return HStack(spacing: 12) {
             Toggle(isOn: Binding(get: { session.selected[path] != nil },
-                                 set: { session.setSelected($0, path: path, size: size) })) {
+                                 set: { session.setSelected($0, path: path) })) {
                 HStack(spacing: 12) {
                     Image(systemName: symbol).font(.title2).frame(width: 24).foregroundStyle(.tint)
                     VStack(alignment: .leading, spacing: 3) {
@@ -101,7 +101,7 @@ struct StoreResults: View {
                     .help(storeText("每组至少保留一份，取消另一项的勾选后即可更换。", "Deselect another copy to keep that one instead."))
             }
             VStack(alignment: .trailing, spacing: 3) {
-                Text(ByteFormat.string(size)).monospacedDigit().fontWeight(.medium)
+                Text(result.allocatedBytes(for: path).map { ByteFormat.string($0) } ?? "—").monospacedDigit().fontWeight(.medium)
                 Text(modified, style: .date).font(.caption).foregroundStyle(.secondary)
             }.fixedSize()
             Button(storeText("在访达中显示", "Reveal in Finder"), systemImage: "magnifyingglass") {

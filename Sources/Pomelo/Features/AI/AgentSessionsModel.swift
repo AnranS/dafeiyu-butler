@@ -298,7 +298,7 @@ final class AgentSessionsModel {
             for agent in AgentKind.allCases {
                 out[agent] = Self.inspect(agent, env: env, cli: cli)
             }
-            await MainActor.run {
+            await MainActor.run { [out] in
                 self.hooks = out
                 self.hooksLoaded = true
             }

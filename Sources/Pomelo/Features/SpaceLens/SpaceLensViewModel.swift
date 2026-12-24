@@ -77,7 +77,7 @@ final class SpaceLensViewModel {
         progress = nil
         let target = rootPath
         let start = Date()
-        Task {
+        Task { [self] in
             let node = await Task.detached(priority: .userInitiated) {
                 TreeScanner.scan(root: target, cancel: token) { p in
                     onMain { [weak self] in

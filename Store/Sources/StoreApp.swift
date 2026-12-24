@@ -91,9 +91,7 @@ final class StoreSession {
 
     func scan() {
         guard let folder, !busy else { return }
-        clearSelection()
-        result = nil
-        duplicateIndex.removeAll()
+        applyScan(nil)
         issue = nil
         let id = UUID()
         scanID = id
@@ -111,10 +109,7 @@ final class StoreSession {
                     }
                 }
                 try Task.checkCancellation()
-                for (index, group) in snapshot.duplicates.enumerated() {
-                    for file in group.files { duplicateIndex[file.path] = index }
-                }
-                result = snapshot
+                applyScan(snapshot)
             } catch {
                 if !Task.isCancelled { issue = error.localizedDescription }
             }
@@ -130,10 +125,18 @@ final class StoreSession {
     func close() {
         cancel()
         folder = nil
-        result = nil
+        applyScan(nil)
         report = nil
-        duplicateIndex.removeAll()
+    }
+
+    func applyScan(_ snapshot: StoreScanResult?) {
         clearSelection()
+        duplicateIndex.removeAll()
+        result = snapshot
+        guard let snapshot else { return }
+        for (index, group) in snapshot.duplicates.enumerated() {
+            for file in group.files { duplicateIndex[file.path] = index }
+        }
     }
 
     func clearSelection() {
@@ -148,8 +151,9 @@ final class StoreSession {
         return selectedInGroup[i, default: 0] >= result.duplicates[i].files.count - 1
     }
 
-    func setSelected(_ value: Bool, path: String, size: Int64) {
-        guard !busy, result != nil, value != (selected[path] != nil), !mustKeep(path) else { return }
+    func setSelected(_ value: Bool, path: String) {
+        guard !busy, let size = result?.allocatedBytes(for: path),
+              value != (selected[path] != nil), !mustKeep(path) else { return }
         selected[path] = value ? size : nil
         if let i = duplicateIndex[path] { selectedInGroup[i, default: 0] += value ? 1 : -1 }
     }
@@ -158,8 +162,7 @@ final class StoreSession {
         guard let folder, let result, !busy, !selected.isEmpty else { return }
         let paths = Set(selected.keys)
         moving = true
-        clearSelection()
-        self.result = nil
+        applyScan(nil)
         Task {
             do {
                 let report = try await StoreScanner.trash(paths: paths, in: result)
@@ -212,7 +215,10 @@ struct StoreWorkspace: View {
                     HStack(spacing: 14) {
                         let count = session.selected.count
                         Text(storeText("已选 \(count) 项", "\(count) selected")).fontWeight(.medium)
-                        Text("≈ " + ByteFormat.string(session.selected.values.reduce(0, +))).foregroundStyle(.secondary)
+                        let space = ByteFormat.string(session.selected.values.reduce(0, +))
+                        Text(storeText("磁盘占用约 \(space)", "On disk ≈ \(space)")).foregroundStyle(.secondary)
+                            .help(storeText("部分数据块可能共享，清空废纸篓后实际释放的空间可能更少。",
+                                            "Shared blocks may reduce the space freed after emptying the Trash."))
                         Button(storeText("取消全选", "Deselect All")) { session.clearSelection() }.buttonStyle(.link)
                         Spacer()
                         Button(storeText("检查所选文件…", "Review Selection…"), systemImage: "checklist") {
@@ -315,7 +321,9 @@ struct StoreWorkspace: View {
                 Text(progress?.phase ?? storeText("正在扫描文件夹…", "Scanning folder…"))
                     .lineLimit(1).truncationMode(.middle)
                 if let progress {
-                    Text(storeText("\(progress.files) 个文件", "Files scanned · \(progress.files)") + "   ·   " + ByteFormat.string(progress.bytes))
+                    let detail = progress.fraction == nil ? ByteFormat.string(progress.bytes)
+                        : storeText("已读取 ", "Read ") + ByteFormat.string(progress.comparedBytes)
+                    Text(storeText("\(progress.files) 个文件", "Files scanned · \(progress.files)") + "   ·   " + detail)
                         .foregroundStyle(.secondary).monospacedDigit()
                 }
                 Button(session.cancelling ? storeText("正在取消…", "Cancelling…") : storeText("取消扫描", "Cancel Scan")) {

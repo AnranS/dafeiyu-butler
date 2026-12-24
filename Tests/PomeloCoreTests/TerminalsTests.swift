@@ -614,12 +614,13 @@ final class TmuxIntegrationTests: XCTestCase {
         let h = try XCTUnwrap(lock.withLock { latest?.historySize })
         XCTAssertGreaterThan(h, 20)
         let got = expectation(description: "history")
-        var chunk: TmuxHistoryChunk?
+        let received = Locked<TmuxHistoryChunk?>(nil)
         live.history(pane: pane, start: -h, end: -h + 2) { c in
-            chunk = c
+            received.withLock { $0 = c }
             got.fulfill()
         }
         wait(for: [got], timeout: 5)
+        let chunk = received.value_
         XCTAssertEqual(chunk?.firstRow, 0)
         XCTAssertEqual(chunk?.lines.count, 3)
         XCTAssertEqual(chunk?.width, 80)

@@ -11,7 +11,7 @@ enum FanControlAvailability: Equatable {
     case noFans
     /// App 包里没有服务（开发时直接跑可执行文件）
     case missingFromBundle
-    /// 临时签名的发布版
+    /// 临时签名的构建
     case adHocBuild
     case needsInstall
     case needsApproval
@@ -140,7 +140,7 @@ final class FanControlModel {
     var hasFans: Bool { !fans.isEmpty }
 
     /// 菜单栏面板、监控页要不要放风扇控制：有风扇，而且这个构建能装服务
-    /// （临时签名的发布版、没打包服务的开发版永远用不了，只在 设置 › 风扇 里说明原因，不在面板里放一排灰掉的按钮）
+    /// （临时签名或没打包服务的构建只在 设置 › 风扇 里说明原因，不在面板里放一排灰掉的按钮）
     var showsControls: Bool {
         hasFans && (sampleMode || (serviceState != .adHocBuild && serviceState != .missingFromBundle))
     }
@@ -174,7 +174,7 @@ final class FanControlModel {
         case .ready: return nil
         case .noFans: return L("这台 Mac 没有风扇（被动散热）")
         case .missingFromBundle: return L("这个构建里没有风扇控制服务（直接运行的开发版）")
-        case .adHocBuild: return L("临时签名的版本不能安装风扇控制服务，要用开发者证书签名的本机构建")
+        case .adHocBuild: return L("临时签名的构建无法安装风扇控制服务，请使用带开发者签名的完整版")
         case .needsInstall: return L("要先在 设置 › 风扇 里安装风扇控制服务")
         case .needsApproval: return L("需要在 系统设置 › 登录项 中允许")
         case .connecting: return L("正在连接风扇控制服务…")

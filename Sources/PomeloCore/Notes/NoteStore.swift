@@ -38,13 +38,21 @@ public final class NoteStore: @unchecked Sendable {
         list(directory)
     }
 
+    /// 和命令行、MCP 在同一秒内修改了笔记也要能看出来。通用的 Paths.modificationDate 只取整秒。
+    package static func modificationDate(_ path: String) -> Date? {
+        var info = stat()
+        guard lstat(path, &info) == 0 else { return nil }
+        let t = info.st_mtimespec
+        return Date(timeIntervalSince1970: Double(t.tv_sec) + Double(t.tv_nsec) / 1_000_000_000)
+    }
+
     private func list(_ dir: String) -> [(id: String, modified: Date)] {
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: dir) else { return [] }
         return names.compactMap { name in
             guard name.hasSuffix(".md"), !name.hasPrefix(".") else { return nil }
             let id = String(name.dropLast(3))
             guard NoteID.isValid(id) else { return nil }
-            return (id, Paths.modificationDate(Paths.join(dir, name)) ?? .distantPast)
+            return (id, Self.modificationDate(Paths.join(dir, name)) ?? .distantPast)
         }
     }
 
@@ -184,13 +192,18 @@ public final class NoteStore: @unchecked Sendable {
 
     /// 留一份旧版本（整段替换内容之前）。最多留 20 份，旧的删掉
     public func saveHistory(_ page: NotePage, now: Date = Date()) {
+        try? writeHistory(page, now: now)
+    }
+
+    /// 自动保存遇到冲突时必须先成功备份外部版本，失败就保留两边的改动，等用户重试。
+    func writeHistory(_ page: NotePage, now: Date = Date()) throws {
         let dir = Paths.join(historyDirectory, page.id)
-        guard (try? ensureDirectory(dir)) != nil else { return }
+        try ensureDirectory(dir)
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyyMMdd-HHmmss-SSS"
         let file = Paths.join(dir, f.string(from: now) + ".md")
-        try? Data(NoteMarkdown.render(page).utf8).write(to: URL(fileURLWithPath: file), options: .atomic)
+        try Data(NoteMarkdown.render(page).utf8).write(to: URL(fileURLWithPath: file), options: .atomic)
         let all = ((try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []).filter { $0.hasSuffix(".md") }.sorted()
         for old in all.dropLast(20) { try? FileManager.default.removeItem(atPath: Paths.join(dir, old)) }
     }

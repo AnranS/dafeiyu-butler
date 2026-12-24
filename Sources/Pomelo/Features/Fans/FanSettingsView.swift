@@ -216,7 +216,7 @@ private struct FanServiceSection: View {
         case .notInstalled:
             return L("安装时 macOS 会提示“已添加后台项目”，然后需要在 系统设置 › 通用 › 登录项与扩展 里允许一次。")
         case .adHocBuild:
-            return L("发布版是临时签名（ad-hoc）的，没有开发者团队 ID：macOS 不让它登记需要管理员权限的后台服务，服务也不接受没有开发者签名的连接。要用风扇控制，用自己的开发者证书在本机构建：SIGN_IDENTITY=\"Apple Development: …\" scripts/build_app.sh。")
+            return L("当前构建使用临时签名，缺少开发者团队 ID，无法安装风扇控制服务。请从 GitHub 下载带开发者签名的完整版，或用自己的开发者证书在本机编译。")
         case .missingFromBundle:
             return L("直接运行的开发版没有把服务打包进 App；用 scripts/build_app.sh 打出来的 App 才有。")
         }
@@ -233,7 +233,9 @@ private struct FanServiceSection: View {
             Button("重新安装") { fans.reinstall() }.disabled(fans.busy)
                 .help(L("更新 App 后连不上服务时用：先卸载再重新登记"))
             Button("卸载") { fans.uninstall() }.disabled(fans.busy)
-        case .adHocBuild, .missingFromBundle:
+        case .adHocBuild:
+            Link(L("下载完整版"), destination: UpdateChecker.releasesPage)
+        case .missingFromBundle:
             EmptyView()
         }
     }

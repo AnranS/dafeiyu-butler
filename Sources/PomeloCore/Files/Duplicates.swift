@@ -35,8 +35,12 @@ public struct DuplicateGroup: Identifiable, Hashable, Sendable {
     /// 照片、视频、音乐、办公文档、压缩包与安装包：才会被“自动选择”。
     /// 其他类型（数据文件、源码、xml/json、程序库……）只列出、不自动勾选，避免破坏程序或项目。
     public var isUserContent: Bool {
-        let ext = ((files.first?.name ?? "") as NSString).pathExtension.lowercased()
-        return DuplicateGroup.userContentExtensions.contains(ext)
+        // 遍历顺序不固定；内容相同的文件若用途不同，整组留给用户手选。
+        guard let first = files.first else { return false }
+        let ext = (first.name as NSString).pathExtension.lowercased()
+        return Self.userContentExtensions.contains(ext) && files.dropFirst().allSatisfy {
+            ($0.name as NSString).pathExtension.lowercased() == ext
+        }
     }
 
     public static let userContentExtensions: Set<String> = [

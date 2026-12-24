@@ -288,7 +288,7 @@ final class JunkTreeRound3Tests: XCTestCase {
         write("claims/app/specific/s.bin", String(repeating: "s", count: 300_000))
         write("claims/app/other.bin", String(repeating: "o", count: 400_000))
         let specific = path("claims/app/specific"), app = path("claims/app")
-        func item(_ id: String, targets: [CleanTarget] = [], commands: [CommandSpec] = [], size: Int64? = nil) -> JunkItem {
+        @Sendable func item(_ id: String, targets: [CleanTarget] = [], commands: [CommandSpec] = [], size: Int64? = nil) -> JunkItem {
             JunkItem(id: id, category: .developer, title: id, icon: .symbol("x"), targets: targets, commands: commands,
                      commandSize: size, safety: .safe)
         }

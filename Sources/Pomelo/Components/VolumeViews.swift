@@ -169,7 +169,7 @@ struct VolumeListCard: View {
             do { try NSWorkspace.shared.unmountAndEjectDevice(at: url) } catch {
                 failure = L("“\(name)”可能还有文件正在使用：\(error.localizedDescription)")
             }
-            await MainActor.run {
+            await MainActor.run { [failure] in
                 ejecting.remove(v.id)
                 ejectFailure = failure
                 model.refreshVolumes()

@@ -6,7 +6,8 @@ struct StoreScanProgress: Sendable {
     let phase: String
     let files: Int
     let bytes: Int64
-    let fraction: Double?
+    var fraction: Double?
+    var comparedBytes: Int64 = 0
 }
 
 struct StoreScanResult: Sendable {
@@ -19,6 +20,9 @@ struct StoreScanResult: Sendable {
     // The UI can navigate the tree. Only this immutable, scan-time list authorizes a move.
     fileprivate let directory: StoreDirectoryID
     fileprivate let entries: [String: StoreEntry]
+
+    // A duplicate's logical length can be much larger than the blocks it occupies.
+    func allocatedBytes(for path: String) -> Int64? { entries[path]?.allocated }
 }
 
 struct StoreTrashReport: Sendable {
@@ -148,9 +152,12 @@ private final class SelectedFolder {
             && entry.matches(info, device: id.device)
     }
 
-    // A single pass over same-size candidates, with a bounded buffer. Never hash via an
-    // unrestricted path or ask Spotlight for last-opened dates.
-    func digest(_ entry: StoreEntry, buffer: UnsafeMutableRawBufferPointer) throws -> SHA256.Digest? {
+    static let sampleLength: Int64 = 64 * 1024
+
+    // Both passes open a fresh descriptor relative to the selected folder and verify
+    // the original scan-time identity before and after reading.
+    func digest(_ entry: StoreEntry, sample: Bool, buffer: UnsafeMutableRawBufferPointer,
+                didRead: (Int64) -> Void) throws -> SHA256.Digest? {
         guard validate(entry) else { return nil }
         let file = openat(fd, entry.relative, O_RDONLY | O_NOFOLLOW_ANY | O_NONBLOCK | O_CLOEXEC)
         guard file >= 0 else { return nil }
@@ -158,14 +165,19 @@ private final class SelectedFolder {
         var info = stat()
         guard fstat(file, &info) == 0, entry.matches(info, device: id.device) else { return nil }
         var hash = SHA256()
-        var remaining = entry.stamp.size
-        while remaining > 0 {
-            try Task.checkCancellation()
-            let bytes = read(file, buffer.baseAddress, min(buffer.count, Int(remaining)))
-            if bytes < 0 && errno == EINTR { continue }
-            guard bytes > 0 else { return nil }
-            hash.update(bufferPointer: UnsafeRawBufferPointer(rebasing: buffer.prefix(bytes)))
-            remaining -= Int64(bytes)
+        let size = entry.stamp.size
+        let ranges = sample ? [0..<Self.sampleLength, (size - Self.sampleLength)..<size] : [0..<size]
+        for range in ranges {
+            var offset = range.lowerBound
+            while offset < range.upperBound {
+                try Task.checkCancellation()
+                let bytes = pread(file, buffer.baseAddress, min(buffer.count, Int(range.upperBound - offset)), offset)
+                if bytes < 0 && errno == EINTR { continue }
+                guard bytes > 0 else { return nil }
+                hash.update(bufferPointer: UnsafeRawBufferPointer(rebasing: buffer.prefix(bytes)))
+                offset += Int64(bytes)
+                didRead(Int64(bytes))
+            }
         }
         guard fstat(file, &info) == 0, entry.matches(info, device: id.device), validate(entry) else { return nil }
         return hash.finalize()
@@ -333,22 +345,54 @@ private struct FolderScan {
 
     mutating func compare() throws -> [DuplicateGroup] {
         let phase = scanText("正在校验重复文件", "Comparing file contents")
-        let count = candidates.values.reduce(0) { $0 + ($1.count > 1 ? $1.count : 0) }
-        var done = 0
+        let sampleBytes = 2 * SelectedFolder.sampleLength
+        // Budget for both passes. Credit work ruled out by sampling without counting
+        // it as bytes actually read. Even a single large file can advance the bar.
+        let total = candidates.reduce(0.0) { sum, pair in
+            guard pair.value.count > 1 else { return sum }
+            let sample = pair.key > sampleBytes ? sampleBytes : 0
+            return sum + (Double(pair.key) + Double(sample)) * Double(pair.value.count)
+        }
+        var completed = 0.0
+        var update = StoreScanProgress(phase: phase, files: files, bytes: bytes, fraction: 0)
+        if total > 0 { progress(update) }
+        func didRead(_ count: Int64) {
+            completed += Double(count)
+            update.comparedBytes += count
+            if throttle.shouldFire() {
+                update.fraction = min(1, completed / total)
+                progress(update)
+            }
+        }
         var groups = [DuplicateGroup]()
         let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: 1 << 20, alignment: 16)
         defer { buffer.deallocate() }
         for (size, sameSize) in candidates where sameSize.count > 1 {
-            var hashes = [SHA256.Digest: [StoreEntry]]()
-            for entry in sameSize {
-                try Task.checkCancellation()
-                if done == 0 || throttle.shouldFire() {
-                    progress(.init(phase: phase, files: files, bytes: bytes, fraction: Double(done) / Double(count)))
+            let remaining: [StoreEntry]
+            if size > sampleBytes {
+                var samples = [SHA256.Digest: [StoreEntry]]()
+                for entry in sameSize {
+                    try Task.checkCancellation()
+                    let next = completed + Double(sampleBytes)
+                    if let digest = try folder.digest(entry, sample: true, buffer: buffer, didRead: didRead) {
+                        samples[digest, default: []].append(entry)
+                    } else { skipped += 1 }
+                    completed = next
                 }
-                if let digest = try folder.digest(entry, buffer: buffer) {
+                remaining = samples.values.filter { $0.count > 1 }.flatMap { $0 }
+                completed += Double(sameSize.count - remaining.count) * Double(size)
+            } else {
+                remaining = sameSize
+            }
+            // Matching samples alone never authorize a duplicate group.
+            var hashes = [SHA256.Digest: [StoreEntry]]()
+            for entry in remaining {
+                try Task.checkCancellation()
+                let next = completed + Double(size)
+                if let digest = try folder.digest(entry, sample: false, buffer: buffer, didRead: didRead) {
                     hashes[digest, default: []].append(entry)
                 } else { skipped += 1 }
-                done += 1
+                completed = next
             }
             for (digest, matches) in hashes where matches.count > 1 {
                 let copies = matches.map { entry in
@@ -360,7 +404,8 @@ private struct FolderScan {
                 groups.append(DuplicateGroup(hash: digest.map { String(format: "%02x", $0) }.joined(), size: size, files: copies))
             }
         }
-        progress(.init(phase: phase, files: files, bytes: bytes, fraction: 1))
+        update.fraction = 1
+        progress(update)
         return groups.sorted { $0.wasted == $1.wasted ? $0.id < $1.id : $0.wasted > $1.wasted }
     }
 }

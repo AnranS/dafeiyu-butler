@@ -6,14 +6,14 @@ enum DevRules {
     /// 这样 simctl 的两次查询和 docker 可以同时等，不用一个回话了再问下一个。
     /// commandOnly：只产出“执行命令”的条目（没有路径目标），而且要等外部命令
     static let parts: [(commandOnly: Bool, run: @Sendable (JunkContext) -> [JunkItem])] = [
-        (false, xcode),
-        (true, unavailableSimulators),
-        (true, simulatorRuntimes),
-        (false, packageManagers),
-        (false, homebrew),
-        (true, docker),
-        (false, android),
-        (false, misc),
+        (false, { xcode($0) }),
+        (true, { unavailableSimulators($0) }),
+        (true, { simulatorRuntimes($0) }),
+        (false, { packageManagers($0) }),
+        (false, { homebrew($0) }),
+        (true, { docker($0) }),
+        (false, { android($0) }),
+        (false, { misc($0) }),
     ]
 
     /// 全部子规则依次跑一遍（和拆开登记的结果、顺序相同）

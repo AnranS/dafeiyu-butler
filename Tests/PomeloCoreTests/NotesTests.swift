@@ -175,6 +175,96 @@ final class NotesTests: XCTestCase {
 
     // MARK: 存储
 
+    @MainActor
+    func testFailedAutosaveSurvivesSwitchReloadAndRetry() throws {
+        let store = NoteStore(directory: dir), saves = NoteAutosave()
+        let page = try store.create(title: "A"), other = try store.create(title: "B")
+        var library = NoteLibrary(pages: [page, other])
+        var editing: NotePage? = page
+        editing?.blocks = [block(.paragraph, "draft")]
+        let baseline = try XCTUnwrap(NoteStore.modificationDate(store.path(for: page.id)))
+        var stamps = [page.id: baseline]
+        saves.mark(page.id)
+        // 让目录位置是个普通文件，稳定模拟写失败，不依赖当前账户的权限。
+        let unavailable = NoteStore(directory: store.path(for: other.id))
+        saves.begin(editing: editing, library: &library, mtimes: stamps, store: unavailable) {}
+        editing = other
+        XCTAssertNotNil(saves.finish(library: &library, editing: &editing, mtimes: &stamps))
+        XCTAssertEqual(saves.pending, [page.id])
+        for full in [false, true] {
+            saves.merge(changed: [other], times: [:], full: full, library: &library, mtimes: &stamps)
+            XCTAssertEqual(library[page.id]?.blocks.first?.text, "draft")
+            XCTAssertEqual(stamps[page.id], baseline)
+        }
+        saves.begin(editing: editing, library: &library, mtimes: stamps, store: store) {}
+        XCTAssertNil(saves.finish(library: &library, editing: &editing, mtimes: &stamps))
+        XCTAssertTrue(saves.pending.isEmpty)
+        XCTAssertEqual(store.load(page.id)?.blocks.first?.text, "draft")
+        XCTAssertEqual(editing?.id, other.id)
+    }
+
+    @MainActor
+    func testAutosaveDoesNotBlockEditingOrOverwriteNewerDraft() throws {
+        let store = NoteStore(directory: dir), saves = NoteAutosave()
+        let page = try store.create(title: "A")
+        var library = NoteLibrary(pages: [page]), editing: NotePage? = page
+        var stamps: [String: Date] = [:]
+        // 同线程持锁时 begin 必须能返回，不能等文件锁。第一批写完前又改了正文并切页。
+        try store.withLock {
+            editing?.blocks = [block(.paragraph, "first")]
+            saves.mark(page.id)
+            saves.begin(editing: editing, library: &library, mtimes: stamps, store: store) {}
+            XCTAssertFalse(saves.begin(editing: editing, library: &library, mtimes: stamps, store: store) {},
+                           "上次保存还没返回时，重试也要排到下一批")
+            editing?.blocks = [block(.paragraph, "second")]
+            saves.mark(page.id)
+            XCTAssertFalse(saves.begin(editing: editing, library: &library, mtimes: stamps, store: store) {})
+            editing = nil
+        }
+        XCTAssertNil(saves.finish(library: &library, editing: &editing, mtimes: &stamps))
+        XCTAssertEqual(store.load(page.id)?.blocks.first?.text, "first")
+        XCTAssertEqual(library[page.id]?.blocks.first?.text, "second")
+        XCTAssertEqual(saves.pending, [page.id])
+        saves.begin(editing: editing, library: &library, mtimes: stamps, store: store) {}
+        XCTAssertNil(saves.finish(library: &library, editing: &editing, mtimes: &stamps))
+        XCTAssertEqual(store.load(page.id)?.blocks.first?.text, "second")
+        XCTAssertTrue(store.history(of: page.id).isEmpty)
+        try store.trash(page.id)
+        XCTAssertNil(store.load(page.id))
+        XCTAssertEqual(store.loadTrash().first?.blocks.first?.text, "second")
+    }
+
+    @MainActor
+    func testAutosaveKeepsBothVersionsWhenHistoryCannotBeWritten() throws {
+        let store = NoteStore(directory: dir), saves = NoteAutosave()
+        let page = try store.create(title: "external")
+        var editing: NotePage? = page, library = NoteLibrary(pages: [page])
+        editing?.meta.title = "local"
+        // 两个版本发生在同一秒内，仍须识别外部写入。
+        let baseline = Date(timeIntervalSince1970: 1_800_000_000.125)
+        try FileManager.default.setAttributes([.modificationDate: baseline.addingTimeInterval(0.5)],
+                                              ofItemAtPath: store.path(for: page.id))
+        var stamps = [page.id: baseline]
+        saves.mark(page.id)
+        let blocker = URL(fileURLWithPath: store.historyDirectory)
+        try Data().write(to: blocker)
+        saves.begin(editing: editing, library: &library, mtimes: stamps, store: store) {}
+        XCTAssertNotNil(saves.finish(library: &library, editing: &editing, mtimes: &stamps))
+        XCTAssertEqual(store.load(page.id)?.meta.title, "external")
+        let times = [page.id: try XCTUnwrap(store.files().first?.modified)]
+        XCTAssertEqual(times[page.id], baseline.addingTimeInterval(0.5))
+        saves.merge(changed: [page], times: times, full: true, library: &library, mtimes: &stamps)
+        XCTAssertEqual(library[page.id]?.meta.title, "local")
+        XCTAssertEqual(stamps[page.id], baseline)
+        try FileManager.default.removeItem(at: blocker)
+        saves.begin(editing: nil, library: &library, mtimes: stamps, store: store) {}
+        XCTAssertNil(saves.finish(library: &library, editing: &editing, mtimes: &stamps))
+        XCTAssertEqual(store.load(page.id)?.meta.title, "local")
+        let file = try XCTUnwrap(store.history(of: page.id).first)
+        let text = try String(contentsOfFile: file, encoding: .utf8)
+        XCTAssertEqual(NoteMarkdown.parse(text, fallbackID: page.id).meta.title, "external")
+    }
+
     func testStoreCreateSaveTrashRestore() throws {
         let store = NoteStore(directory: dir)
         let root = try store.create(title: "工作")

@@ -24,6 +24,10 @@ python3 scripts/l10n.py check
 
 2.3.1 使用 Xcode 的云端 Developer ID 签名并通过 Xcode 提交公证。分发前用 `xcodebuild -exportNotarizedApp` 导出带票据的应用，核对各组件的签名、权限、架构和时间戳。使用 `ditto -c -k --keepParent` 压缩应用，解压后执行 `xcrun stapler validate` 和 `spctl --assess --type execute`。发布附件为 `Dafeiyu.zip` 与 `SHA256SUMS.txt`。
 
+### 使用 Xcode 云签名生成 ZIP
+
+在 Xcode 登录具备云签名和公证权限的团队账号，设置 `TEAM_ID` 和该团队本机有效的 `SIGN_IDENTITY`（以 `Apple Development: ` 开头的完整名称）。在仓库根目录运行 `python3 -B scripts/cloud_release.py --submit`。脚本在 `build/v<版本>/` 下创建独立目录，构建通用版并通过 Developer ID 渠道提交公证。公证完成后，保持同一提交和团队，执行输出的 `--finish` 命令。若仍在审核中，稍后重试同一个 `--finish` 即可。只有解压验证通过才会生成 `release/Dafeiyu.zip` 和 `release/SHA256SUMS.txt`。此流程不会发布到 GitHub 或商店。
+
 ### 使用本机证书同时生成 ZIP 和 DMG
 
 在 Xcode 的 Apple Accounts 中选择付费开发团队，检查 Manage Certificates 里是否有可用的 **Developer ID Application** 身份及其私钥。可用 `security find-identity -v -p codesigning` 检查本机。需由 Apple 开发团队的有权成员签发或导入。已有签名证书时请先确认是否可用，避免误撤销其他项目依赖的证书。

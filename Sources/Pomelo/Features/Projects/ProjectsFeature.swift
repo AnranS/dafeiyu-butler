@@ -49,7 +49,7 @@ final class ProjectsViewModel {
         phase = .scanning
         progress = nil
         let roots = self.roots
-        Task {
+        Task { [self] in
             let result = await Task.detached(priority: .userInitiated) {
                 ProjectArtifactFinder.find(roots: roots, cancel: token) { p in
                     onMain { [weak self] in self?.progress = p }
