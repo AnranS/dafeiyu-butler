@@ -87,6 +87,7 @@ final class FanControlModel {
     private(set) var connecting = false
     /// 服务确认现在是我们在控制
     private(set) var controlling = false
+    private var handBackUnconfirmed = false
     /// 风扇读数（服务回的；服务没连上时是本机只读读到的）
     private(set) var fans: [FanReading] = []
     /// 最热的 CPU / GPU 温度
@@ -162,6 +163,7 @@ final class FanControlModel {
 
     /// 可以选非自动的模式
     var isAvailable: Bool {
+        if busy { return false }
         switch availability {
         case .ready, .connecting: return true
         default: return false
@@ -186,6 +188,7 @@ final class FanControlModel {
     var caption: String {
         if let message = availabilityMessage { return message }
         if let errorMessage { return errorMessage }
+        if !controlling, mode != .auto || handBackUnconfirmed { return L("正在确认风扇控制状态…") }
         if overriding, let t = hottest {
             return L("最热 \(Int(t.rounded()))°C，临时拉满散热；降到 85°C 以下 30 秒后恢复")
         }
@@ -195,7 +198,7 @@ final class FanControlModel {
             return L("macOS 在控制风扇")
         case .quiet, .balanced, .performance, .custom:
             guard let t = hottest, !rpm.isEmpty else { return L("正在接管：\(mode.title)曲线") }
-            return L("\(mode.title)曲线：最热 \(Int(t.rounded()))°C，目标 \(rpm) RPM")
+            return L("\(mode.title)曲线已接管：最热 \(Int(t.rounded()))°C，目标 \(rpm) RPM")
         case .manual:
             if let left = remaining { return L("手动 \(rpm.isEmpty ? "" : rpm + " RPM")，\(Self.duration(left))后交还给 macOS") }
             return L("手动 \(rpm.isEmpty ? "" : rpm + " RPM")，不自动交还")
@@ -330,8 +333,14 @@ final class FanControlModel {
         busy = true
         errorMessage = nil
         let wasMode = mode
-        deactivate(reason: .requested)
+        let release = deactivate(reason: .requested)
         Task {
+            if let release, !(await release.value) {
+                busy = false
+                mode = .auto
+                d.set(mode.rawValue, forKey: Key.mode)
+                return
+            }
             try? await FanServiceManager.unregister()
             do {
                 try FanServiceManager.register()
@@ -352,9 +361,13 @@ final class FanControlModel {
         errorMessage = nil
         mode = .auto
         d.set(FanMode.auto.rawValue, forKey: Key.mode)
-        deactivate(reason: .requested)
+        let release = deactivate(reason: .requested)
         Task {
-            // 卸载会给服务发 SIGTERM，它退出前也会交还；这里不等也行
+            // 注销会阻止 launchd 拉起服务重试，必须先确认交还。
+            if let release, !(await release.value) {
+                busy = false
+                return
+            }
             do {
                 try await FanServiceManager.unregister()
             } catch {
@@ -402,14 +415,31 @@ final class FanControlModel {
     }
 
     /// 停下控制回路并让服务交还（只有我们在控制或正要接管时才发，别的工具在控制时不去动它）
-    private func deactivate(reason: FanHandBackReason) {
-        let wasActive = loop != nil || controlling
+    @discardableResult
+    private func deactivate(reason: FanHandBackReason) -> Task<Bool, Never>? {
+        let needsRelease = loop != nil || controlling || handBackUnconfirmed ||
+            FileManager.default.fileExists(atPath: FanService.ownershipMarker)
         stopLoop()
         controlling = false
-        if wasActive, serviceState == .enabled {
-            Task { _ = await client.restoreAuto(reason) }
-        }
         publishForCLI()
+        guard needsRelease, serviceState == .enabled else { return nil }
+        handBackUnconfirmed = true
+        return Task {
+            let result = await client.restoreAuto(reason)
+            guard loop == nil, serviceState == .enabled else { return false }
+            let pending = Self.message(for: FanControlError(.handBackFailed))
+            switch result {
+            case .success(let status) where !status.handBackPending && !status.controlling && status.error == nil:
+                handBackUnconfirmed = false
+                if errorMessage == pending { errorMessage = nil }
+                return true
+            case .success:
+                errorMessage = pending
+            case .failure(let failure):
+                errorMessage = Self.message(for: failure)
+            }
+            return false
+        }
     }
 
     /// App 自己判断要交还（定时到了、读不到温度、出错）：回到自动，记下来，发通知
@@ -419,9 +449,9 @@ final class FanControlModel {
         d.set(FanMode.auto.rawValue, forKey: Key.mode)
         switch reason {
         case .timer:
-            notify(L("风扇已交还给 macOS"), L("手动转速到了设定的时间。要一直用手动，在 设置 › 风扇 里把“交还给 macOS”设成“不自动交还”。"))
+            notify(L("正在将风扇交还给 macOS"), L("手动转速到了设定的时间。要一直用手动，在 设置 › 风扇 里把“交还给 macOS”设成“不自动交还”。"))
         case .missingTemperature:
-            notify(L("风扇已交还给 macOS"), L("连续 30 秒读不到 CPU / GPU 温度，没法安全地按曲线调转速。"))
+            notify(L("正在将风扇交还给 macOS"), L("连续 30 秒读不到 CPU / GPU 温度，没法安全地按曲线调转速。"))
         case .overheat:
             notify(L("温度过高，风扇已交还给 macOS"), L("风扇控制服务读到 CPU / GPU 连续几秒在 100°C 以上，交给 macOS 全力散热。"))
         default:
@@ -530,6 +560,10 @@ final class FanControlModel {
         case .success(let s):
             failures = 0
             absorb(s)
+            if s.handBackPending {
+                finish(.error, message: Self.message(for: FanControlError(.handBackFailed)))
+                return
+            }
             if let e = s.error {
                 if e.code == .sleeping { return }
                 controlling = false
@@ -537,6 +571,7 @@ final class FanControlModel {
                 return
             }
             if s.ownedByCaller {
+                handBackUnconfirmed = false
                 if !controlling { controlling = true; publishForCLI() }
                 lastSent = s.targets
                 if s.targets != targets { targets = s.targets }
@@ -620,8 +655,8 @@ final class FanControlModel {
     static func message(for f: FanHelperClient.Failure) -> String {
         switch f {
         case .rejected: return L("风扇控制服务拒绝了连接（可能是更新后旧服务还在运行，或签名对不上），到 设置 › 风扇 点“重新安装”")
-        case .interrupted: return L("风扇控制服务断开了，风扇已交还给 macOS")
-        case .timeout: return L("风扇控制服务没有响应，风扇已交还给 macOS")
+        case .interrupted: return L("风扇控制服务断开了，尚未确认 macOS 是否已接管")
+        case .timeout: return L("风扇控制服务没有响应，尚未确认 macOS 是否已接管")
         case .invalidReply: return L("风扇控制服务的回复看不懂，到 设置 › 风扇 点“重新安装”")
         }
     }
@@ -635,13 +670,15 @@ final class FanControlModel {
         case .invalidRange: return L("\(fan)的最低 / 最高转速读不到或不合理，为了安全不接管")
         case .modeRejected: return L("这台 Mac 不让切换\(fan)到手动（固件拒绝），已交还给 macOS")
         case .unlockTimeout: return L("等了 10 秒系统还是没让出\(fan)的控制，已交还给 macOS")
-        case .modeNotConfirmed: return L("\(fan)切到手动后读回来不对，已交还给 macOS")
+        case .modeNotConfirmed:
+            let message = L("未能确认\(fan)处于手动模式，已交还给 macOS")
+            return e.detail.map { message + " (\($0))" } ?? message
         case .targetNotConfirmed: return L("\(fan)没有收下目标转速，已交还给 macOS")
         case .writeFailed: return L("写 SMC 失败（\(e.detail ?? "")），已交还给 macOS")
         case .unsupportedType: return L("\(fan)的数据格式不认识，不接管")
         case .sleeping: return L("系统正在睡眠")
         case .badRequest: return L("风扇控制服务不认这个请求（版本不一致？），到 设置 › 风扇 点“重新安装”")
-        case .handBackFailed: return L("交还给 macOS 后读回来还是手动，服务会每秒重试")
+        case .handBackFailed: return L("尚未确认 macOS 已接管风扇，服务会每秒重试")
         case .aborted: return L("已取消")
         }
     }

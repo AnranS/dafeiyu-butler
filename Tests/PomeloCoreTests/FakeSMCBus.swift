@@ -17,6 +17,7 @@ final class FakeSMCBus: SMCBus {
     private var keys: [String: Entry] = [:]
     private(set) var writes: [(key: String, bytes: [UInt8])] = []
 
+    var failReads: [String: SMCError] = [:]
     /// 写这个键时抛这个错（值不变）
     var failWrites: [String: SMCError] = [:]
     /// 写这个键时抛错，但值照样写进去（macos-smc-fan 记下的 F%dTg 回 0x87 的现象）
@@ -54,6 +55,7 @@ final class FakeSMCBus: SMCBus {
     // MARK: SMCBus
 
     func read(_ key: SMCKey) throws -> SMCValue {
+        if let error = failReads[key.name] { throw error }
         guard let e = entry(key.name) else { throw SMCError.keyNotFound(key.name) }
         return SMCValue(type: e.type, bytes: e.bytes)
     }

@@ -63,6 +63,7 @@ public final class FanControlSession {
     private var lastHeartbeat: TimeInterval = 0
     private var hotSamples = 0
     private var lastHottest: Double?
+    private var shuttingDown = false
 
     public init(hardware: FanHardware, journal: FanOwnershipJournal, now: @escaping () -> TimeInterval,
                 log: @escaping (String) -> Void = { _ in }) {
@@ -88,11 +89,18 @@ public final class FanControlSession {
 
     /// 写目标转速（同时算一次心跳）。失败时已经交还
     public func apply(_ request: [FanTarget], client: ClientID) -> FanHelperStatus {
+        guard !shuttingDown else { return status(for: client, error: FanControlError(.aborted)) }
         guard !sleeping else { return status(for: client, error: FanControlError(.sleeping)) }
+        guard !handBackPending else { return status(for: client, error: FanControlError(.handBackFailed)) }
         guard !request.isEmpty else { return status(for: client, error: FanControlError(.badRequest)) }
         abort.reset()
+        // 标记是崩溃后恢复的依据。记录失败时不能开始写硬件，已接管的则立即交还。
+        if !journal.isMarked { journal.mark() }
+        guard journal.isMarked else {
+            if owner != nil { handBack(.error) }
+            return status(for: client, error: FanControlError(.writeFailed, detail: "ownership marker"))
+        }
         do {
-            journal.mark()
             let written = try hardware.applyManual(request, shouldAbort: { [abort] in abort.isRaised })
             owner = client
             targets = written
@@ -109,10 +117,23 @@ public final class FanControlSession {
         }
     }
 
-    /// 心跳：只有主人的心跳算数
+    /// 曲线停在最低转速时也要核对硬件，不能仅凭上一次写入就一直报「已接管」。
     public func heartbeat(client: ClientID) -> FanHelperStatus {
-        if owner == client { lastHeartbeat = now() }
-        return status(for: client)
+        let snapshot = status(for: client)
+        guard owner == client else { return snapshot }
+        lastHeartbeat = now()
+        for target in targets {
+            let fan = snapshot.fans.first { $0.index == target.fan }
+            guard fan?.manual == true else {
+                handBack(.error)
+                return status(for: client, error: FanControlError(.modeNotConfirmed, fan: target.fan, detail: "heartbeat"))
+            }
+            guard let rpm = fan?.target, FanMath.confirms(rpm, target: target.rpm) else {
+                handBack(.error)
+                return status(for: client, error: FanControlError(.targetNotConfirmed, fan: target.fan))
+            }
+        }
+        return snapshot
     }
 
     /// App 要求交还（选了“自动”、退出、定时到了……）。不是主人也照样交还：用户要的是 macOS 接管。
@@ -167,6 +188,7 @@ public final class FanControlSession {
 
     /// 服务要退出（SIGTERM）
     public func shutdown() {
+        shuttingDown = true
         if owner != nil || journal.isMarked || handBackPending { handBack(.terminated) }
     }
 
@@ -186,6 +208,9 @@ public final class FanControlSession {
         do {
             try hardware.restoreAuto()
             journal.clear()
+            guard !journal.isMarked else {
+                throw FanControlError(.handBackFailed, detail: "ownership marker")
+            }
             if handBackPending { log("hand back confirmed") }
             handBackPending = false
         } catch {

@@ -34,7 +34,7 @@ enum FanServiceManager {
 
     static func state() -> FanServiceState {
         guard bundleHasHelper else { return .missingFromBundle }
-        guard !appSigning.isAdHoc else { return .adHocBuild }
+        guard helperRequirement != nil else { return .adHocBuild }
         switch service.status {
         case .enabled: return .enabled
         case .requiresApproval: return .requiresApproval
@@ -45,18 +45,23 @@ enum FanServiceManager {
 
     /// 登记。需要用户批准时打开系统设置的登录项页面
     static func register() throws {
+        let helper = Bundle.main.bundleURL.appendingPathComponent(FanService.bundleProgram)
+        guard bundleHasHelper, FanCodeRequirement.validatesHelper(at: helper, forClient: appSigning) else {
+            throw CocoaError(.executableNotLoadable)
+        }
         try service.register()
         if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
     }
 
     static func unregister() async throws {
+        guard helperRequirement != nil else { throw CocoaError(.executableNotLoadable) }
         try await service.unregister()
     }
 
     static func openApproval() { SMAppService.openSystemSettingsLoginItems() }
 
     /// 检查服务的签名要求：同一个团队签名的风扇控制服务
-    static var helperRequirement: String? { appSigning.teamID.flatMap(FanCodeRequirement.helper(teamID:)) }
+    static let helperRequirement = FanCodeRequirement.helper(forClient: appSigning)
 }
 
 /// 和风扇控制服务的 XPC 连接。每个请求带超时；连接一失效下一次请求就重新连。
@@ -81,14 +86,16 @@ final class FanHelperClient: @unchecked Sendable {
         self.requirement = requirement
     }
 
-    private func current() -> (NSXPCConnection, Bool) {
+    private func current() -> (NSXPCConnection, Bool)? {
+        // 即便上层跳过了服务状态检查，没有有效要求也绝不建立未验证的特权连接。
+        guard let requirement, !requirement.isEmpty else { return nil }
         lock.lock()
         defer { lock.unlock() }
         if let connection { return (connection, replied) }
         let c = NSXPCConnection(machServiceName: FanService.machServiceName, options: .privileged)
         c.remoteObjectInterface = NSXPCInterface(with: FanHelperXPC.self)
         // 只和同一个团队签名的服务说话
-        if let requirement { c.setCodeSigningRequirement(requirement) }
+        c.setCodeSigningRequirement(requirement)
         c.invalidationHandler = { [weak self, weak c] in self?.dropIfCurrent(c) }
         connection = c
         replied = false
@@ -117,7 +124,7 @@ final class FanHelperClient: @unchecked Sendable {
     }
 
     private func call(timeout: TimeInterval, _ body: @escaping (FanHelperXPC, @escaping (Data) -> Void) -> Void) async -> Result<FanHelperStatus, Failure> {
-        let (c, hadReply) = current()
+        guard let (c, hadReply) = current() else { return .failure(.rejected) }
         return await withCheckedContinuation { continuation in
             let once = OnceGate()
             let finish: (Result<FanHelperStatus, Failure>) -> Void = { r in

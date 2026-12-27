@@ -210,7 +210,7 @@ private struct FanServiceSection: View {
     private var explanation: String {
         switch fans.serviceState {
         case .enabled:
-            return L("服务平时不运行，选了非自动模式才启动；没人连它 10 分钟后自己退出。")
+            return L("服务异常退出后，系统会重新启动它并优先交还风扇。没有连接或待处理任务时，服务空闲 10 分钟后退出。")
         case .requiresApproval:
             return L("打开 系统设置 › 通用 › 登录项与扩展，在“允许在后台”里打开大肥鱼管家。允许后回到这里就能用。")
         case .notInstalled:

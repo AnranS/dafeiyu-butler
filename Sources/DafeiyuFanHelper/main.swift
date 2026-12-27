@@ -6,37 +6,21 @@ import os
 
 // 大肥鱼管家的风扇控制服务：SMAppService 登记的 launchd 守护进程，以 root 运行，只做调风扇这一件事。
 // 位置：Dafeiyu.app/Contents/Library/HelperTools/DafeiyuFanHelper
-// plist：Dafeiyu.app/Contents/Library/LaunchDaemons/app.pomelo.cleaner.fanhelper.plist（按需由 launchd 拉起，没有 KeepAlive）
+// plist：Dafeiyu.app/Contents/Library/LaunchDaemons/app.pomelo.cleaner.fanhelper.plist（异常退出时由 launchd 自动重启）
 //
 // 什么时候交还给 macOS：App 要求、连接断开、10 秒没心跳、系统睡眠、收到 SIGTERM / SIGINT / SIGHUP、写入出错、
 // 自己读到温度连续过高；上次异常退出留下的记号也会在启动时先交还。具体规则见 DafeiyuFanKit/FanControlSession.swift。
 
 let log = Logger(subsystem: FanService.label, category: "helper")
 
-/// 打不开 AppleSMC 时用：什么都做不了，也没有东西要交还
-final class UnavailableHardware: FanHardware {
-    func topology() throws -> FanTopology { throw FanControlError(.smcUnavailable) }
-    func readFans() throws -> [FanReading] { [] }
-    func applyManual(_ targets: [FanTarget], shouldAbort: () -> Bool) throws -> [FanTarget] { throw FanControlError(.smcUnavailable) }
-    func restoreAuto() throws {}
-    func hottestTemperature() -> Double? { nil }
-}
-
-// 1. 签名：只在启动时读一次自己的团队 ID，之后每个连接都按这份要求检查
-let signing = CodeSigningInfo.current()
-let clientRequirement = signing.teamID.flatMap(FanCodeRequirement.client(teamID:))
+// 1. 签名：只在启动时读一次。签名无效时拒绝所有新连接，但仍须恢复上次遗留的控制。
+let clientRequirement = FanCodeRequirement.client(forHelper: .current())
 if clientRequirement == nil {
-    log.error("helper is not signed with a team identity; every connection will be refused")
+    log.error("missing or invalid helper signing identity; every connection will be refused")
 }
 
-// 2. SMC 和控制逻辑
-let hardware: FanHardware
-do {
-    hardware = SMCFanDriver(bus: try IOKitSMCBus())
-} catch {
-    log.error("AppleSMC unavailable")
-    hardware = UnavailableHardware()
-}
+// 2. 服务重启时 AppleSMC 可能还不可用。打开失败要保留记号，由看门狗继续重试。
+let hardware = SMCFanDriver(bus: RecoveringSMCBus { try IOKitSMCBus() })
 let session = FanControlSession(hardware: hardware, journal: FileOwnershipJournal(), now: { ProcessInfo.processInfo.systemUptime },
                                 log: { message in log.notice("\(message, privacy: .public)") })
 let server = FanHelperServer(session: session)
@@ -55,7 +39,9 @@ for sig in [SIGTERM, SIGINT, SIGHUP] {
     source.setEventHandler {
         log.notice("signal \(sig), handing back")
         server.shutdown()
-        exit(0)
+        // 交还失败不能被 launchd 当成正常空闲退出。服务仍登记时，由它重新拉起恢复。
+        let pending = server.queue.sync { session.handBackPending }
+        exit(pending ? EXIT_FAILURE : EXIT_SUCCESS)
     }
     source.resume()
     signalSources.append(source)
@@ -103,7 +89,7 @@ final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
 let listenerDelegate = ListenerDelegate()
 let listener = NSXPCListener(machServiceName: FanService.machServiceName)
 listener.delegate = listenerDelegate
-server.start()
+server.start()  // 在开始接收请求前，同步检查并尝试恢复遗留的控制
 listener.resume()
 log.notice("started, protocol \(FanService.protocolVersion)")
 dispatchMain()

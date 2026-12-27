@@ -170,6 +170,16 @@ private struct GeneralSettingsForm: View {
                             .help(item.detail ?? "")
                         }
                     }
+                    if prefs.menuBarItems.contains(MenuBarItem.temperature.rawValue) {
+                        LabeledContent("CPU 温度显示") {
+                            LeafTabs(options: [(MenuBarTemperatureMode.average, L("平均")), (.hottest, L("最热"))],
+                                     selection: Binding(get: { prefs.menuBarTemperatureMode }, set: {
+                                         prefs.menuBarTemperatureMode = $0
+                                         model.monitor.renderMenuBar()
+                                     }))
+                            .help(MenuBarItem.temperature.detail ?? "")
+                        }
+                    }
                     if prefs.menuBarItems.contains(MenuBarItem.fan.rawValue) {
                         LabeledContent("风扇转速显示") {
                             LeafTabs(options: [("max", L("最快的")), ("avg", L("平均")), ("min", L("最慢的"))],

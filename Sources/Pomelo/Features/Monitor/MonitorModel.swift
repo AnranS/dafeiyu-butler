@@ -30,6 +30,7 @@ enum MenuBarItem: String, CaseIterable, Identifiable {
         switch self {
         case .aiSpeed: return L("本机 Claude Code、Codex、Antigravity 最近 2 分钟的输出速度（TPS，token/秒），按会话记录估算，只读本机文件")
         case .power: return L("整机功耗（瓦）。笔记本读电池管理芯片报的整机负载，台式机读 SMC 的传感器；有些机型不报这个数，读不到时这一列不显示")
+        case .temperature: return L("菜单栏显示 CPU 传感器的平均温度或最高温度，优先用性能核。风扇曲线还会参考 GPU，读数可能不同。")
         case .fan: return L("风扇转速（RPM）。有几个风扇时可以选显示最快、平均还是最慢的那个；没有风扇的机型不显示这一列")
         default: return nil
         }
@@ -431,9 +432,10 @@ final class MonitorModel {
         let items = visibleMenuBarItems.compactMap(MenuBarItem.init(rawValue:))
         // 收起时只留头像，不显示数字
         updateTokenSpeed(running: items.contains(.aiSpeed))
-        var columns = items.isEmpty ? [] : MenuBarColumn.make(snapshot: latest, items: items, aiRemaining: aiRemaining(),
-                                                          aiSpeed: tokenSpeed?.speed(), unit: prefs.tempUnit,
-                                                          fanMode: prefs.menuBarFanMode)
+        var columns = MenuBarColumn.make(snapshot: latest, items: items,
+                                         aiRemaining: items.contains(.aiQuota) ? aiRemaining() : nil,
+                                         aiSpeed: tokenSpeed?.speed(), unit: prefs.tempUnit,
+                                         fanMode: prefs.menuBarFanMode, temperatureMode: prefs.menuBarTemperatureMode)
         // 保持唤醒开着的时候在最前面加一列（收起时也留着）：免得开了忘了关
         if let awake = awakeColumn?() { columns.insert(MenuBarColumn(top: awake.top, bottom: awake.bottom), at: 0) }
         // 有智能体在等你：放在最前面，收起时也留着（就是要让人看见）
@@ -442,6 +444,10 @@ final class MonitorModel {
         let avatar: ThemeSkin? = prefs.menuBarMascot || columns.isEmpty ? prefs.themeSkin : nil
         // 彩色头像要自己判断菜单栏深浅（模板图由系统着色，不用判断）
         let rings = prefs.menuBarStyle == "rings", colored = prefs.menuBarColored
+        // 文字只显示取整后的读数。小数变动不应重建整张图，告警颜色变化仍会触发重绘。
+        if !rings {
+            for index in columns.indices { columns[index].fraction = nil }
+        }
         let needsInk = colored || (avatar.map { !SkinMenuBarAvatar.image($0).isTemplate } ?? false)
         let key = RenderKey(columns: columns, avatar: avatar, dark: needsInk ? menuBarIsDark() : false, rings: rings, colored: colored)
         guard key != lastKey || menuBarImage == nil else { return }
@@ -495,7 +501,8 @@ struct MenuBarColumn: Equatable {
     }
 
     static func make(snapshot: MonitorSnapshot?, items: [MenuBarItem], aiRemaining: Double?, aiSpeed: Double? = nil,
-                     unit: TemperatureUnit = .celsius, fanMode: String = "max") -> [MenuBarColumn] {
+                     unit: TemperatureUnit = .celsius, fanMode: String = "max",
+                     temperatureMode: MenuBarTemperatureMode = .average) -> [MenuBarColumn] {
         func percent(_ v: Double?) -> String {
             guard let v else { return "--" }
             return "\(Int((v * 100).rounded()))%"
@@ -529,7 +536,7 @@ struct MenuBarColumn: Equatable {
                 let v = snapshot?.gpu?.utilization
                 return MenuBarColumn(top: "GPU", bottom: percent(v), fraction: v, metric: .gpu, alert: alert(v, warn: 0.8, danger: 0.95))
             case .temperature:
-                let t = snapshot?.sensors.cpu
+                let t = snapshot.flatMap { temperatureMode.value(in: $0.sensors) }
                 return MenuBarColumn(top: L("温度"), bottom: t.map { unit.short($0) } ?? "--", metric: .temperature,
                                      alert: alert(t, warn: 75, danger: 90))
             case .memory:

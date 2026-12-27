@@ -17,11 +17,51 @@ public enum FanService {
     public static let clientIdentifier = "app.pomelo.cleaner"
     /// 服务自己的签名标识（scripts/build_app.sh 用 --identifier 指定）
     public static let helperIdentifier = label
-    /// XPC 协议版本：App 和服务对不上时（升级后旧服务进程还活着）App 重新登记一次服务
-    public static let protocolVersion = 1
+    /// 版本 2 要求服务具备崩溃恢复和交还确认。旧服务仍在运行时，App 会重新登记。
+    public static let protocolVersion = 2
     /// 服务正在控制风扇时留的记号。/var/run 开机时会被清空：
     /// 服务异常退出后被重新拉起，看到记号就先把风扇交还给 macOS（不认上一次开机留下的）
     public static let ownershipMarker = "/var/run/app.pomelo.cleaner.fanhelper.active"
+}
+
+/// 只在服务的串行控制队列使用。IOKit 连接失效时保留驱动和已发现的模式键，
+/// 让下一次访问重新打开 AppleSMC。原操作的错误必须上报，尤其不能自动重放写操作。
+public final class RecoveringSMCBus: SMCBus {
+    private let open: () throws -> SMCBus
+    private let now: () -> TimeInterval
+    private var connection: SMCBus?
+    private var retryAfter: TimeInterval = 0
+
+    public init(now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+                open: @escaping () throws -> SMCBus) {
+        self.now = now
+        self.open = open
+    }
+
+    private func access<Value>(_ operation: (SMCBus) throws -> Value) throws -> Value {
+        if connection == nil {
+            // 枚举温度键时可能连续读几千次，不能每次都去打开失效的设备。
+            let time = now()
+            guard time >= retryAfter else { throw SMCError.unavailable }
+            retryAfter = time + 0.5
+            connection = try open()
+        }
+        guard let connection else { throw SMCError.unavailable }
+        do {
+            return try operation(connection)
+        } catch let error as SMCError {
+            switch error {
+            case .ioKit, .unavailable: self.connection = nil
+            default: break  // 缺键或固件拒绝某个操作不代表连接失效
+            }
+            throw error
+        }
+    }
+
+    public func read(_ key: SMCKey) throws -> SMCValue { try access { try $0.read(key) } }
+    public func write(_ key: SMCKey, _ bytes: [UInt8]) throws { try access { try $0.write(key, bytes) } }
+    public func keyCount() throws -> Int { try access { try $0.keyCount() } }
+    public func key(at index: Int) throws -> SMCKey { try access { try $0.key(at: index) } }
 }
 
 public enum FanSafety {

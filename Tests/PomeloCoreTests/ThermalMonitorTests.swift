@@ -238,6 +238,28 @@ final class ThermalMonitorTests: XCTestCase {
         XCTAssertEqual(mem.total, 1411)
     }
 
+    func testSharedAppGroupsKeepPIDOrderAndIndependentRankings() {
+        let path = "/Applications/Editor.app"
+        let procs = [
+            ProcessStat(pid: 7, name: "Helper", appPath: path + "/Contents/Helper.app", cpu: 0.06, memory: 2),
+            ProcessStat(pid: 5, name: "Editor", appPath: nil, cpu: 0, memory: 100),
+            ProcessStat(pid: 4, name: "Editor", appPath: path, cpu: 0.06, memory: 3),
+            ProcessStat(pid: 9, name: "worker", appPath: nil, cpu: 20, memory: 0),
+            ProcessStat(pid: 2, name: "Editor", appPath: nil, cpu: 0, memory: 1),
+        ]
+        let grouped = AppUsage.group(procs)
+        XCTAssertEqual(grouped.map(\.id), [path, "proc:Editor", "proc:worker"])
+        XCTAssertEqual(grouped.map(\.pids), [[7, 4], [5, 2], [9]])
+        let cpu = AppShare.byCPU(grouped: grouped, logicalCores: 4)
+        let memory = AppShare.byMemory(grouped: grouped)
+        XCTAssertEqual(cpu.apps.map(\.id), ["proc:worker", path])
+        XCTAssertEqual(memory.apps.map(\.id), ["proc:Editor", path])
+        XCTAssertEqual(cpu.total, 0.0503, accuracy: 0.000001)
+        XCTAssertEqual(memory.total, 106)
+        XCTAssertEqual(cpu, AppShare.byCPU(procs, logicalCores: 4))
+        XCTAssertEqual(memory, AppShare.byMemory(procs))
+    }
+
     func testOuterApp() {
         XCTAssertEqual(AppUsage.outerApp("/Applications/A.app/Contents/MacOS/A"), "/Applications/A.app")
         XCTAssertEqual(AppUsage.outerApp("/Applications/A.app"), "/Applications/A.app")

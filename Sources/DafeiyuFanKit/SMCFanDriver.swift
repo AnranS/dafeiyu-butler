@@ -35,7 +35,8 @@ public final class SMCFanDriver: FanHardware {
     private let sleep: (TimeInterval) -> Void
     private let now: () -> TimeInterval
     private var cachedTopology: FanTopology?
-    private var temperatureKeys: [SMCKey]?
+    private var temperatureKeys: [SMCKey] = []
+    private var nextTemperatureProbe: TimeInterval = -.infinity
 
     /// - Parameters:
     ///   - sleep / now：等待和单调时钟，测试里换成假的（解锁要等好几秒）
@@ -51,29 +52,46 @@ public final class SMCFanDriver: FanHardware {
     // MARK: 只读
 
     public func topology() throws -> FanTopology {
+        var probeError: Error?
+        let result = try probeTopology(probeError: &probeError)
+        if let probeError { throw probeError }
+        return result
+    }
+
+    /// 接管要求完整探测。交还时仍要尽量释放能读写的控制键，并让服务重试未确认的部分。
+    private func probeTopology(probeError: inout Error?) throws -> FanTopology {
         if let cachedTopology { return cachedTopology }
-        guard let n = bus.number(.fanCount), n >= 1 else { throw FanControlError(.noFans) }
+        guard let raw = bus.number(.fanCount), let n = Int(exactly: raw), (1...10).contains(n) else {
+            throw FanControlError(.noFans)
+        }
         var fans: [FanLimits] = []
-        for i in 0..<min(Int(n), 10) {
+        for i in 0..<n {
             let type = (try? bus.read(.fan(i, "Tg")))?.type ?? ""
             fans.append(FanLimits(index: i, min: bus.number(.fan(i, "Mn")) ?? 0, max: bus.number(.fan(i, "Mx")) ?? 0, targetType: type))
         }
-        var modeKey: FanTopology.ModeKey?
-        switch family {
-        case .appleSilicon:
-            // 先试小写（M5 起），再试大写（M1–M4）
-            if bus.exists(.fan(0, FanTopology.ModeKey.lower.rawValue)) {
-                modeKey = .lower
-            } else if bus.exists(.fan(0, FanTopology.ModeKey.upper.rawValue)) {
-                modeKey = .upper
+        // 只有固件明确返回「键不存在」才允许切换到另一种控制方式。
+        // I/O 暂时失败时保留错误，尤其不能误认为 Intel 只有 FS! 或没有 FS!。
+        func present(_ key: SMCKey) -> Bool {
+            do {
+                guard try !bus.read(key).bytes.isEmpty else { throw SMCError.sizeMismatch(key.name) }
+                return true
+            } catch SMCError.keyNotFound { return false }
+            catch {
+                if probeError == nil { probeError = error }
+                return false
             }
-        case .intel:
-            if bus.exists(.fan(0, FanTopology.ModeKey.upper.rawValue)) { modeKey = .upper }
+        }
+        // 第一台风扇的键暂时不可读，也要能释放其余风扇。
+        let candidates: [FanTopology.ModeKey] = family == .appleSilicon ? [.lower, .upper] : [.upper]
+        let modeKey = candidates.first { mode in
+            fans.contains { present(.fan($0.index, mode.rawValue)) }
         }
         let t = FanTopology(family: family, fans: fans, modeKey: modeKey,
-                            hasForceTest: family == .appleSilicon && bus.exists(.forceTest),
-                            hasForceMask: family == .intel && bus.exists(.legacyForceMask))
-        cachedTopology = t
+                            hasForceTest: family == .appleSilicon && present(.forceTest),
+                            hasForceMask: family == .intel && present(.legacyForceMask))
+        if probeError == nil, modeKey != nil, fans.allSatisfy({ $0.isUsable && !$0.targetType.isEmpty }) {
+            cachedTopology = t
+        }
         return t
     }
 
@@ -87,32 +105,51 @@ public final class SMCFanDriver: FanHardware {
 
     /// 这台风扇是不是手动：模式键读到 1，或者（Intel）FS! 里这一位是 1。读不到时为 nil
     func manualState(_ index: Int, _ t: FanTopology) -> Bool? {
-        if let mk = t.modeKey, let v = bus.number(.fan(index, mk.rawValue)) {
-            if v == 1 { return true }
-            if !t.hasForceMask { return false }
+        var unknown = t.modeKey == nil && !t.hasForceMask
+        if let mk = t.modeKey {
+            switch bus.number(.fan(index, mk.rawValue)) {
+            case 1: return true
+            case 0: break
+            case 3 where t.family == .appleSilicon: break // thermalmonitord
+            default: unknown = true
+            }
         }
-        if t.hasForceMask, let mask = bus.number(.legacyForceMask) {
-            return UInt32(mask) & (1 << UInt32(index)) != 0
+        if t.hasForceMask {
+            guard let mask = forceMask else { return nil }
+            if mask & (1 << index) != 0 { return true }
         }
-        return t.modeKey == nil ? nil : false
+        return unknown ? nil : false
+    }
+
+    private var forceMask: UInt32? {
+        bus.number(.legacyForceMask).flatMap { UInt32(exactly: $0) }
     }
 
     public func hottestTemperature() -> Double? {
-        if temperatureKeys == nil { temperatureKeys = discoverTemperatureKeys() }
-        return temperatureKeys?.compactMap { bus.number($0) }.filter(FanSafety.plausible).max()
+        if now() >= nextTemperatureProbe { discoverTemperatureKeys() }
+        let hottest = temperatureKeys.compactMap { bus.number($0) }.filter(FanSafety.plausible).max()
+        if hottest == nil, nextTemperatureProbe == .infinity { nextTemperatureProbe = now() + 5 }
+        return hottest
     }
 
-    /// 枚举一次所有键，挑出 CPU、GPU 的温度传感器（只保留现在读数合理的，最多 48 个）
-    private func discoverTemperatureKeys() -> [SMCKey] {
+    /// 只缓存键名，读数每次单独校验。部分机型仅 GPU 键就超过 48 个，CPU 键排在后面。
+    /// 枚举不完整时保留已找到的键，限频重探，避免每次心跳都扫描整张表。
+    private func discoverTemperatureKeys() {
+        nextTemperatureProbe = now() + 5
         let prefixes = family == .appleSilicon ? ["Tp", "Te", "Tg"] : ["TC", "TG"]
-        guard let count = try? bus.keyCount() else { return [] }
+        guard let count = try? bus.keyCount(), count > 0 else { return }
         var found: [SMCKey] = []
+        var complete = true
         for i in 0..<min(count, 6000) {
-            guard let key = try? bus.key(at: i), prefixes.contains(String(key.name.prefix(2))) else { continue }
-            if let v = bus.number(key), FanSafety.plausible(v) { found.append(key) }
-            if found.count >= 48 { break }
+            guard let key = try? bus.key(at: i) else { complete = false; continue }
+            if prefixes.contains(String(key.name.prefix(2))) { found.append(key) }
         }
-        return found
+        if complete, !found.isEmpty {
+            temperatureKeys = found
+            nextTemperatureProbe = .infinity
+        } else {
+            temperatureKeys = Array(Set(temperatureKeys + found))
+        }
     }
 
     // MARK: 写
@@ -138,7 +175,11 @@ public final class SMCFanDriver: FanHardware {
             for step in plan {
                 if shouldAbort() { throw FanControlError(.aborted, fan: step.limits.index) }
                 try enterManual(step.limits.index, t, shouldAbort: shouldAbort)
+                if shouldAbort() { throw FanControlError(.aborted, fan: step.limits.index) }
                 try writeTarget(step.limits, step.rpm, shouldAbort: shouldAbort)
+                guard manualState(step.limits.index, t) == true else {
+                    throw FanControlError(.modeNotConfirmed, fan: step.limits.index, detail: "after Tg")
+                }
             }
         } catch {
             try? restoreAuto()
@@ -156,6 +197,25 @@ public final class SMCFanDriver: FanHardware {
         }
     }
 
+    /// 写入被接受后，固件可能暂时仍返回旧值。只轮询模式，不重复写，不用目标转速推断已接管。
+    private func waitForManual(_ index: Int, _ t: FanTopology, shouldAbort: () -> Bool) throws -> Bool {
+        let deadline = now() + FanSafety.readbackTimeout
+        let attempts = Int(ceil(FanSafety.readbackTimeout / FanSafety.readbackInterval))
+        // 写入已发出。取消时也要等它生效或超时，防止把旧的自动模式误当成回滚成功。
+        var cancelled = false
+        for attempt in 0...attempts {
+            cancelled = cancelled || shouldAbort()
+            let confirmed = manualState(index, t) == true
+            let remaining = deadline - now()
+            if confirmed || remaining <= 0 || attempt == attempts {
+                if cancelled { throw FanControlError(.aborted, fan: index) }
+                return confirmed
+            }
+            sleep(min(FanSafety.readbackInterval, remaining))
+        }
+        return false
+    }
+
     private func enterManual(_ index: Int, _ t: FanTopology, shouldAbort: () -> Bool) throws {
         switch t.family {
         case .appleSilicon:
@@ -164,11 +224,12 @@ public final class SMCFanDriver: FanHardware {
             if bus.number(key) == 1 { return }
             // 1. 直接切（M1、M5 上可以）
             let direct = Result { try writeUnsigned(key, 1) }
-            if case .success = direct, bus.number(key) == 1 { return }
+            if case .success = direct, try waitForManual(index, t, shouldAbort: shouldAbort) { return }
             // 2. 被拒（M3、M4 的 thermalmonitord 占着，模式读出来是 3）：写 Ftst=1，等它让出来，再反复重试
             guard t.hasForceTest else {
                 if case .failure(let e) = direct { throw FanControlError(.modeRejected, fan: index, detail: FanControlError(e).detail) }
-                throw FanControlError(.modeNotConfirmed, fan: index)
+                let readback = bus.number(key).map { String(describing: $0) } ?? "nil"
+                throw FanControlError(.modeNotConfirmed, fan: index, detail: "\(key.name)=\(readback)")
             }
             if bus.number(.forceTest) != 1 {
                 try writeUnsigned(.forceTest, 1)
@@ -185,11 +246,13 @@ public final class SMCFanDriver: FanHardware {
             guard t.modeKey != nil || t.hasForceMask else { throw FanControlError(.modeRejected, fan: index, detail: "no mode key") }
             if let mk = t.modeKey { try writeUnsigned(.fan(index, mk.rawValue), 1) }
             if t.hasForceMask {
-                let mask = UInt32(bus.number(.legacyForceMask) ?? 0)
+                guard let mask = forceMask else { throw FanControlError(.writeFailed, fan: index, detail: "FS! read") }
                 let wanted = mask | (1 << UInt32(index))
                 if wanted != mask { try writeUnsigned(.legacyForceMask, wanted) }
             }
-            guard manualState(index, t) == true else { throw FanControlError(.modeNotConfirmed, fan: index) }
+            guard try waitForManual(index, t, shouldAbort: shouldAbort) else {
+                throw FanControlError(.modeNotConfirmed, fan: index)
+            }
         }
     }
 
@@ -216,8 +279,8 @@ public final class SMCFanDriver: FanHardware {
     }
 
     public func restoreAuto() throws {
-        let t = try topology()
         var firstError: Error?
+        let t = try probeTopology(probeError: &firstError)
         func attempt(_ body: () throws -> Void) {
             do { try body() } catch { if firstError == nil { firstError = error } }
         }
@@ -225,27 +288,34 @@ public final class SMCFanDriver: FanHardware {
         case .appleSilicon:
             // 只动现在是手动（或读不出来）的风扇：已经是 0 / 3（系统在管）的不写，写了也会被固件拒绝
             for f in t.fans where manualState(f.index, t) != false {
-                if let mk = t.modeKey { attempt { try writeUnsigned(.fan(f.index, mk.rawValue), 0) } }
+                guard let mk = t.modeKey else { continue }
+                attempt { try writeUnsigned(.fan(f.index, mk.rawValue), 0) }
+                // 未确认已退出手动时，绝不把仍在生效的目标转速清零。
+                guard manualState(f.index, t) == false else { continue }
                 if f.targetType == "flt " || f.targetType == "fpe2" {
                     attempt { try bus.write(.fan(f.index, "Tg"), SMCCodec.encodeRPM(0, as: f.targetType, size: f.targetType == "fpe2" ? 2 : 4)) }
                 }
             }
             // 全部交还后才把 Ftst 写回 0，thermalmonitord 接着管（模式回到 3）
-            if t.hasForceTest, bus.number(.forceTest) == 1 { attempt { try writeUnsigned(.forceTest, 0) } }
+            if t.hasForceTest, bus.number(.forceTest) != 0 {
+                attempt { try writeUnsigned(.forceTest, 0) }
+                if bus.number(.forceTest) != 0, firstError == nil {
+                    firstError = FanControlError(.handBackFailed, detail: "Ftst")
+                }
+            }
         case .intel:
             if let mk = t.modeKey {
                 for f in t.fans where bus.number(.fan(f.index, mk.rawValue)) != 0 {
                     attempt { try writeUnsigned(.fan(f.index, mk.rawValue), 0) }
                 }
             }
-            if t.hasForceMask, let raw = bus.number(.legacyForceMask) {
+            if t.hasForceMask, let mask = forceMask {
                 let ours = t.fans.reduce(UInt32(0)) { $0 | (1 << UInt32($1.index)) }
-                let mask = UInt32(raw)
                 if mask & ours != 0 { attempt { try writeUnsigned(.legacyForceMask, mask & ~ours) } }
             }
         }
-        // 读回确认：不能还有风扇是手动
-        for f in t.fans where manualState(f.index, t) == true {
+        // 必须每台都明确读到系统模式，未知也要保留记号、由服务重试。
+        for f in t.fans where manualState(f.index, t) != false {
             if firstError == nil { firstError = FanControlError(.handBackFailed, fan: f.index) }
         }
         if let firstError { throw FanControlError(firstError) }

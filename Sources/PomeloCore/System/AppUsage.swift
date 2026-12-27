@@ -31,23 +31,23 @@ public struct AppUsage: Identifiable, Sendable, Equatable {
 
     /// 按应用归并（不排序）
     public static func group(_ processes: [ProcessStat]) -> [AppUsage] {
-        var byKey: [String: AppUsage] = [:]
-        var order: [String] = []
+        // 用下标原地累加，保留首次出现的顺序，也避免每加一个 Helper 就复制整组 PID。
+        var indexByKey: [String: Int] = [:]
+        var groups: [AppUsage] = []
         for p in processes {
             let outer = outerApp(p.appPath)
             let key = outer ?? "proc:" + p.name
-            if var u = byKey[key] {
-                u.cpu += p.cpu
-                u.memory += p.memory
-                u.pids.append(p.pid)
-                byKey[key] = u
+            if let i = indexByKey[key] {
+                groups[i].cpu += p.cpu
+                groups[i].memory += p.memory
+                groups[i].pids.append(p.pid)
             } else {
                 let name = outer.map { (($0 as NSString).lastPathComponent as NSString).deletingPathExtension } ?? p.name
-                byKey[key] = AppUsage(id: key, name: name, appPath: outer, cpu: p.cpu, memory: p.memory, pids: [p.pid])
-                order.append(key)
+                indexByKey[key] = groups.count
+                groups.append(AppUsage(id: key, name: name, appPath: outer, cpu: p.cpu, memory: p.memory, pids: [p.pid]))
             }
         }
-        return order.compactMap { byKey[$0] }
+        return groups
     }
 }
 
@@ -69,8 +69,12 @@ public struct AppShare: Sendable, Equatable {
     /// 按 CPU 排：每个应用占单核的百分比加起来，再按核心数折算成占整机的比例。
     /// 不到 minimum（单核百分比）的不算“在用”
     public static func byCPU(_ processes: [ProcessStat], logicalCores: Int, limit: Int = 8, minimum: Double = 0.1) -> AppShare {
+        byCPU(grouped: AppUsage.group(processes), logicalCores: logicalCores, limit: limit, minimum: minimum)
+    }
+
+    static func byCPU(grouped: [AppUsage], logicalCores: Int, limit: Int = 8, minimum: Double = 0.1) -> AppShare {
         let cores = Double(max(1, logicalCores))
-        let apps = AppUsage.group(processes).filter { $0.cpu >= minimum }
+        let apps = grouped.filter { $0.cpu >= minimum }
             .sorted { ($0.cpu, $1.name) > ($1.cpu, $0.name) }
         let total = min(1, apps.reduce(0) { $0 + $1.cpu } / 100 / cores)
         return AppShare(apps: Array(apps.prefix(limit)), count: apps.count, total: total)
@@ -78,7 +82,11 @@ public struct AppShare: Sendable, Equatable {
 
     /// 按内存排：每个应用的内存加起来
     public static func byMemory(_ processes: [ProcessStat], limit: Int = 8) -> AppShare {
-        let apps = AppUsage.group(processes).filter { $0.memory > 0 }
+        byMemory(grouped: AppUsage.group(processes), limit: limit)
+    }
+
+    static func byMemory(grouped: [AppUsage], limit: Int = 8) -> AppShare {
+        let apps = grouped.filter { $0.memory > 0 }
             .sorted { ($0.memory, $1.name) > ($1.memory, $0.name) }
         return AppShare(apps: Array(apps.prefix(limit)), count: apps.count, total: Double(apps.reduce(Int64(0)) { $0 + $1.memory }))
     }

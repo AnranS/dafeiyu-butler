@@ -216,8 +216,9 @@ public final class SystemSampler: @unchecked Sendable {
             s.topCPU = Array(procs.sorted { $0.cpu > $1.cpu }.prefix(6))
             s.topMemory = Array(byMemory.prefix(6))
             s.topEnergy = AppEnergy.rank(procs)
-            s.appsByCPU = AppShare.byCPU(procs, logicalCores: s.cpuInfo.logicalCores)
-            s.appsByMemory = AppShare.byMemory(procs)
+            let grouped = AppUsage.group(procs)
+            s.appsByCPU = AppShare.byCPU(grouped: grouped, logicalCores: s.cpuInfo.logicalCores)
+            s.appsByMemory = AppShare.byMemory(grouped: grouped)
             s.processes = Array(byMemory.prefix(300))
         } else {
             // 面板关闭期间不采样进程；清空基线，避免下次打开时算出一个很长区间的平均值

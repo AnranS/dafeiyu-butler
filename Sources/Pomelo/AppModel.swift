@@ -966,6 +966,9 @@ final class Preferences {
         get { TemperatureUnit(stored: temperatureUnit) }
         set { temperatureUnit = newValue.rawValue }
     }
+    var menuBarTemperatureMode: MenuBarTemperatureMode {
+        didSet { d.set(menuBarTemperatureMode.rawValue, forKey: "menuBarTemperatureMode") }
+    }
     /// 菜单栏“风扇转速”在有几个风扇时显示哪个：max（最快，默认）/ avg（平均）/ min（最慢）
     var menuBarFanMode: String { didSet { d.set(menuBarFanMode, forKey: "menuBarFanMode") } }
     /// 温度曲线看最近多久（秒）：600 / 1800 / 3600
@@ -1124,6 +1127,7 @@ final class Preferences {
             "wallpaperHideNotch": false,
             "monitorInterval": 2.0,
             "temperatureUnit": "c",
+            "menuBarTemperatureMode": MenuBarTemperatureMode.average.rawValue,
             "menuBarFanMode": "max",
             "thermalRange": 600.0,
             "notifyThermal": true,
@@ -1221,6 +1225,7 @@ final class Preferences {
         autoCleanLastItems = d.integer(forKey: "autoCleanLastItems")
         monitorInterval = d.double(forKey: "monitorInterval")
         temperatureUnit = TemperatureUnit(stored: d.string(forKey: "temperatureUnit")).rawValue
+        menuBarTemperatureMode = MenuBarTemperatureMode(stored: d.string(forKey: "menuBarTemperatureMode"))
         menuBarFanMode = ["max", "avg", "min"].contains(d.string(forKey: "menuBarFanMode") ?? "") ? d.string(forKey: "menuBarFanMode")! : "max"
         thermalRange = [600.0, 1800, 3600].contains(d.double(forKey: "thermalRange")) ? d.double(forKey: "thermalRange") : 600
         notifyThermal = d.bool(forKey: "notifyThermal")
