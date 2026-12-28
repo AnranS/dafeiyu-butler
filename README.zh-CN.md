@@ -78,7 +78,7 @@ curl -fsSL https://anrans.github.io/dafeiyu-butler/install.sh | bash
 
 在“终端”里运行这一行：下载最新版、校验 SHA-256、安装到“应用程序”并打开。以后更新，先彻底退出大肥鱼管家（菜单栏面板的“退出”或 ⌥⌘Q），再运行一次。
 
-也可以下载 [Dafeiyu.zip](https://github.com/AnranS/dafeiyu-butler/releases/latest/download/Dafeiyu.zip)，解压后把大肥鱼管家拖进“应用程序”。[2.3.1 版](https://github.com/AnranS/dafeiyu-butler/releases/tag/v2.3.1)已使用 Developer ID 签名并通过 Apple 公证。
+也可以下载 [Dafeiyu.zip](https://github.com/AnranS/dafeiyu-butler/releases/latest/download/Dafeiyu.zip)，解压后把大肥鱼管家拖进“应用程序”。[2.3.3 版](https://github.com/AnranS/dafeiyu-butler/releases/tag/v2.3.3)已使用 Developer ID 签名并通过 Apple 公证。
 
 如需扫描邮件、Safari、废纸篓等受保护位置，可在“系统设置 › 隐私与安全性 › 完全磁盘访问权限”中添加大肥鱼管家。从临时签名升级后，可能需要重新授权。
 
