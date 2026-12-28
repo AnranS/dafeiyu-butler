@@ -33,7 +33,8 @@ def submit(work, team, identity, version, build):
                                                CFBundleIdentifier=BUNDLE_ID, CFBundleShortVersionString=version,
                                                CFBundleVersion=build, SigningIdentity=identity, Team=team))
     (archive / "Info.plist").write_bytes(plistlib.dumps(metadata))
-    options = dict(method="developer-id", destination="upload", signingStyle="automatic", teamID=team)
+    options = dict(method="developer-id", destination="upload", signingStyle="automatic", teamID=team,
+                   manageAppVersionAndBuildNumber=False)
     config = work / "upload.plist"
     config.write_bytes(plistlib.dumps(options))
     run("xcodebuild", "-exportArchive", "-archivePath", archive, "-exportOptionsPlist", config,
